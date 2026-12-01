@@ -339,3 +339,11 @@ export const HISKIA_ONLY_DIRS = ['images/abenteuer/hiskia', 'images/abenteuer/sp
 export function stripHiskiaFiles(outDir: string) {
   strip(outDir, HISKIA_ONLY_DIRS)
 }
+
+/** The folders that belong to the journey "Josia: Das Buch im Haus des HERRN" (id `josia`) alone, in the same three places as Adam and Eve. */
+export const JOSIA_ONLY_DIRS = ['images/abenteuer/josia', 'images/abenteuer/spiele/josia', 'audio/abenteuer/josia']
+
+/** Takes the folders of "Josia: Das Buch im Haus des HERRN" out of a finished build. */
+export function stripJosiaFiles(outDir: string) {
+  strip(outDir, JOSIA_ONLY_DIRS)
+}

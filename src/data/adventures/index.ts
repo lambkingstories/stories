@@ -113,6 +113,8 @@ export const JOHANNES_PREVIEW_KEY = 'lk-preview-johannes'
 export const JOHANNES_UNLOCK_CODE = 'johannes-vorschau-w4k7'
 export const HISKIA_PREVIEW_KEY = 'lk-preview-hiskia'
 export const HISKIA_UNLOCK_CODE = 'hiskia-vorschau-n5q8'
+export const JOSIA_PREVIEW_KEY = 'lk-preview-josia'
+export const JOSIA_UNLOCK_CODE = 'josia-vorschau-d6m3'
 
 /** A journey that is shown only on unlocked devices: the name of its link (`?<param>=<code>`), where the unlock is kept, and how it is loaded. */
 interface PreviewJourney {
@@ -509,6 +511,16 @@ function previewJourneys(): PreviewJourney[] {
       key: HISKIA_PREVIEW_KEY,
       always: import.meta.env.VITE_SHOW_HISKIA === 'true',
       load: async () => (await import('@/data/adventures/hiskia')).hiskia
+    })
+  }
+  if (import.meta.env.VITE_INCLUDE_JOSIA === 'true' || import.meta.env.VITE_SHOW_JOSIA === 'true') {
+    list.push({
+      id: 'josia',
+      param: 'josia',
+      code: JOSIA_UNLOCK_CODE,
+      key: JOSIA_PREVIEW_KEY,
+      always: import.meta.env.VITE_SHOW_JOSIA === 'true',
+      load: async () => (await import('@/data/adventures/josia')).josia
     })
   }
   if (import.meta.env.VITE_INCLUDE_NOAH === 'true' || import.meta.env.VITE_SHOW_NOAH === 'true') {

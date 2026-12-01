@@ -43,5 +43,6 @@ export const REWARD_GAMES: Record<string, number[]> = {
   bergpredigt: [4, 7],
   simson: [5, 7],
   johannes: [5, 8],
-  hiskia: [2, 10]
+  hiskia: [2, 10],
+  josia: [2, 3]
 }

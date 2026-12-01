@@ -107,6 +107,11 @@ export const MEMORY_VERSES: Record<string, MemoryVerse> = {
     en: { ref: '2 Kings 19:6', text: `Be not afraid of the words which thou hast heard.` },
     line: { de: `Hiskia hört böse Worte über seinen Gott. Der HERR lässt ihm sagen: Fürchte dich nicht.`, en: `Hezekiah hears evil words about his God. The LORD sends him word: Be not afraid.` }
   },
+  josia: {
+    de: { ref: '2. Könige 23,2', text: `Und man las vor ihren Ohren alle Worte aus dem Buch des Bundes, das im Hause des HERRN gefunden war.` },
+    en: { ref: '2 Kings 23:2', text: `And he read in their ears all the words of the book of the covenant which was found in the house of the LORD.` },
+    line: { de: `Im Haus des HERRN wird ein Buch gefunden. Der König liest es dem ganzen Volk vor.`, en: `A book is found in the house of the LORD. The king reads it to all the people.` }
+  },
   daniel: {
     de: { ref: 'Daniel 6,23', text: `Und sie zogen Daniel aus dem Graben, und man spürte keinen Schaden an ihm; denn er hatte seinem Gott vertraut.` },
     en: { ref: 'Daniel 6:23', text: `So Daniel was taken up out of the den, and no manner of hurt was found upon him, because he believed in his God.` },

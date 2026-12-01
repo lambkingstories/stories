@@ -50,6 +50,7 @@ export const TIMELINE: TimelineEntry[] = [
   { id: 'elisa', de: 'Elisa und Naaman', en: 'Elisha and Naaman', epoch: 'propheten' },
   { id: 'jona', de: 'Jona', en: 'Jonah', epoch: 'propheten' },
   { id: 'hiskia', de: 'Hiskia: Ein Brief vor Gott', en: 'Hezekiah: A Letter Before God', epoch: 'propheten' },
+  { id: 'josia', de: 'Josia: Das Buch im Haus des HERRN', en: 'Josiah: The Book in the House of the LORD', epoch: 'propheten' },
   { id: 'daniel', de: 'Daniel', en: 'Daniel', epoch: 'propheten' },
   { id: 'ester', de: 'Ester', en: 'Esther', epoch: 'propheten' },
   { id: 'nehemia', de: 'Nehemia baut die Mauer', en: 'Nehemiah builds the wall', epoch: 'propheten' },
