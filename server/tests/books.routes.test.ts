@@ -25,6 +25,26 @@ describe('books routes', () => {
     expect(fields).toContain('previewImage')
   })
 
+  it('leaves books that are not published out of the list of the app, and keeps them for the AdminUI', async () => {
+    await request(app).post('/api/books').set('Authorization', ADMIN_AUTH).send(sampleBook()).expect(201)
+    await request(app)
+      .post('/api/books')
+      .set('Authorization', ADMIN_AUTH)
+      .send(sampleBook({ bookId: 'fa-2-pear', isPublished: false }))
+      .expect(201)
+
+    const shown = async (query: string) => (await request(app).get(`/api/books${query}`).expect(200)).body.books.map((b: { bookId: string }) => b.bookId).sort()
+    expect(await shown('')).toEqual(['fa-1-apple'])
+    expect(await shown('?lean=1')).toEqual(['fa-1-apple'])
+    expect(await shown('?all=true')).toEqual(['fa-1-apple', 'fa-2-pear'])
+    // the AdminUI still opens it to edit it
+    await request(app).get('/api/book/fa-2-pear').expect(200)
+
+    // publishing it brings it back at once (the list cache is cleared on every change)
+    await request(app).put('/api/book/fa-2-pear').set('Authorization', ADMIN_AUTH).send({ isPublished: true }).expect(200)
+    expect(await shown('')).toEqual(['fa-1-apple', 'fa-2-pear'])
+  })
+
   it('creates, fetches, lists (cached on 2nd call), updates, and deletes a book', async () => {
     const created = await request(app).post('/api/books').set('Authorization', ADMIN_AUTH).send(sampleBook())
     expect(created.status).toBe(201)

@@ -36,7 +36,11 @@ export const BookService = {
     }
     let books = absolutizeBooks(docs)
     if (!opts.includeHidden) {
-      books = books.filter((b) => (b as { category?: string }).category !== HIDDEN_CATEGORY)
+      // not for the app: parked books (category NO SHOW) and books that are not published (the AdminUI asks with `?all=true` and gets everything)
+      books = books.filter((b) => {
+        const book = b as { category?: string; isPublished?: boolean }
+        return book.category !== HIDDEN_CATEGORY && book.isPublished !== false
+      })
     }
     // the slim list leaves the text of the story pages out (about three quarters of its size)
     if (opts.lean) books = books.map((b) => leanBook(b))
