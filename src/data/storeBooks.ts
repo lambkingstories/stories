@@ -82,7 +82,7 @@ export const storeBooks: StoreBook[] = [
     series: 'LambKing Bilderbücher',
     title: { de: 'Eine Nacht voller Freude', en: '' },
     text: {
-      de: 'Die Weihnachtsgeschichte für Kinder von 8 bis 10 Jahren, nach dem Lukasevangelium: von der Botschaft an Maria bis zu den Hirten an der Krippe.',
+      de: 'Die Weihnachtsgeschichte nach dem Lukasevangelium: von der Botschaft an Maria bis zu den Hirten an der Krippe.',
       en: ''
     },
     cover: 'images/buecher/nacht-cover.webp',

@@ -497,6 +497,8 @@ export interface HerdRound {
   start: { x: number; y: number }
   rest: { x: number; y: number; r: number }
   obstacle?: { x: number; y: number; r: number }
+  /** More water the animals cannot enter (a lake of several circles): the leader walks round it like round the pond. */
+  water?: { x: number; y: number; r: number }[]
 }
 /** The herding game: the finger leads one animal to the resting place and the herd follows in a row (at most two rounds, no mistakes). */
 export interface HerdGame {

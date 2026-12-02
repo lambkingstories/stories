@@ -74,7 +74,8 @@ function next() {
           span(v-else-if="answered && picked === o.i" class="quiz-x") ✕
         span(class="quiz-text" :class="{ long: o.text.length > 34, longer: o.text.length > 46 }") {{ o.text }}
     div(class="quiz-next")
-      AdvButton(v-if="answered" tone="gold" @click="next") {{ isLast ? t('app.adventure.finish') : t('app.adventure.next') }}
+      div(v-if="answered" class="quiz-pin" data-test="pinned-next")
+        AdvButton(tone="gold" @click="next") {{ isLast ? t('app.adventure.finish') : t('app.adventure.next') }}
 </template>
 
 <style scoped lang="sass">
@@ -176,10 +177,23 @@ function next() {
 
 .quiz-next
   min-height: 70px
-  // the one main button of the questions sits in the middle, like the buttons of the other pages of a stage
+
+// the button itself stays in sight over the tab bar (feedback of a tester, 1.12.2026): nobody has to scroll down for "Next"; its place in the
+// page stays, so nothing jumps (`sticky` does not work here, the page scrolls in `html` and `body` at once)
+.quiz-pin
+  position: fixed
+  left: 0
+  right: 0
+  bottom: calc(var(--lk-tabbar-h, 90px) + env(safe-area-inset-bottom, 0px))
+  z-index: 20
   display: flex
-  align-items: center
   justify-content: center
+  padding: 22px 16px 8px
+  pointer-events: none
+  background: linear-gradient(to top, var(--lk-bg) 55%, transparent)
+
+  > *
+    pointer-events: auto
 
 @media (prefers-reduced-motion: reduce)
   .quiz-option

@@ -536,6 +536,8 @@ button
 
 .ac-bigbooks
   display: flex
+  // every book is as tall as the tallest one, so that the buttons under the books all stand at the same height (Anton, 1.12.2026)
+  align-items: stretch
   gap: 12px
   margin: 0 -14px
   padding: 6px 14px 4px
@@ -549,6 +551,8 @@ button
 
 .ac-bigbook-wrap
   position: relative
+  display: flex
+  flex-direction: column
   flex: 0 0 clamp(142px, 42%, 220px)
   scroll-snap-align: start
 
@@ -604,7 +608,8 @@ button
 
 .ac-bigbook-go
   width: 100%
-  margin-top: 10px
+  // pushed to the bottom of the book: the buttons of all books stand on one line, whether the title takes one line or two
+  margin-top: auto
   min-height: 52px
   gap: 8px
   padding: 0 8px
@@ -615,10 +620,13 @@ button
 
 .ac-bigbook
   width: 100%
+  flex: 1 1 auto
   display: flex
   flex-direction: column
   gap: 8px
   padding: 0
+  // a little space above the button, also for the book with the tallest content
+  margin-bottom: 10px
   border: 0
   background: transparent
   color: var(--lk-text)
@@ -709,6 +717,8 @@ button
   letter-spacing: 0.02em
 
 .ac-bigbook-title
+  // two lines are always reserved: a one-line title does not make its book shorter than the next one
+  min-height: 2.5em
   display: -webkit-box
   -webkit-line-clamp: 2
   -webkit-box-orient: vertical

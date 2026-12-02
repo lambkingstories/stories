@@ -35,11 +35,16 @@ export function clampOutside(p: Pt, c: Circle): Pt {
  * One step of the leader towards the finger: it walks at most `WALK_SPEED * dt` and never into the pond (`obstacle`, already widened by the
  * size of the animal). When the straight step would end inside the pond, the leader ends on its edge, so it slides along it.
  */
-export function walk(leader: Pt, target: Pt, dt: number, obstacle?: Circle): Pt {
+export function walk(leader: Pt, target: Pt, dt: number, obstacle?: Circle | Circle[]): Pt {
   const d = dist(leader, target)
   const max = WALK_SPEED * dt
   const to = d <= max || d === 0 ? { ...target } : { x: leader.x + ((target.x - leader.x) / d) * max, y: leader.y + ((target.y - leader.y) / d) * max }
-  return obstacle ? clampOutside(to, obstacle) : to
+  if (!obstacle) return to
+  // several waters: pushed out of each one, twice, so that a spot between two circles that touch ends outside both
+  const all = Array.isArray(obstacle) ? obstacle : [obstacle]
+  let p = to
+  for (let pass = 0; pass < 2; pass++) for (const c of all) p = clampOutside(p, c)
+  return p
 }
 
 /** Adds a point to the trail when the leader has moved far enough from the last one (the trail does not grow for ever). */
@@ -79,17 +84,28 @@ export function followPositions(trail: Pt[], spacing: number, count: number): Pt
   return out
 }
 
+/** How far the middle of the circle lies from the line from -> to (the nearest point of that line). */
+function lineGap(from: Pt, to: Pt, c: Circle): number {
+  const dx = to.x - from.x
+  const dy = to.y - from.y
+  const len2 = dx * dx + dy * dy || 1
+  const t = Math.max(0, Math.min(1, ((c.x - from.x) * dx + (c.y - from.y) * dy) / len2))
+  return dist({ x: from.x + dx * t, y: from.y + dy * t }, c)
+}
+
 /** The way the help shows: a straight line from the leader to the resting place, bent around the pond when the pond is in the way. */
-export function helpPath(from: Pt, to: Pt, obstacle?: Circle): Pt[] {
+export function helpPath(from: Pt, to: Pt, water?: Circle | Circle[]): Pt[] {
+  const all = water ? (Array.isArray(water) ? water : [water]) : []
+  if (!all.length) return [from, to]
+  // the first water that lies on the line is the one the path bends round (the others are far away on this meadow)
+  const obstacle = all.find((c) => lineGap(from, to, c) < c.r * 1.15)
   if (!obstacle) return [from, to]
-  // the distance of the pond's middle from the line from -> to
+  // the nearest point of the line to the pond's middle
   const dx = to.x - from.x
   const dy = to.y - from.y
   const len2 = dx * dx + dy * dy || 1
   const t = Math.max(0, Math.min(1, ((obstacle.x - from.x) * dx + (obstacle.y - from.y) * dy) / len2))
   const near = { x: from.x + dx * t, y: from.y + dy * t }
-  const gap = dist(near, obstacle)
-  if (gap >= obstacle.r * 1.15) return [from, to]
   // a point beside the pond, on the side the line already passes (or to the right when it goes through the middle)
   const len = Math.sqrt(len2)
   const nx = -dy / len

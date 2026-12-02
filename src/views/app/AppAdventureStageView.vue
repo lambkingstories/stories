@@ -595,6 +595,10 @@ function skipTask() {
     phase.value = 'free'
     return
   }
+  if (keptQuiz.value) {
+    finishKeptQuiz(0)
+    return
+  }
   tryGame.value = 0
   phase.value = 'bridge'
 }
@@ -680,13 +684,74 @@ function taskDone(stars: number) {
     phase.value = 'free'
     return
   }
+  if (keptQuiz.value) {
+    finishKeptQuiz(stars)
+    return
+  }
   tryGame.value = stars
   adv.recordStars(journey.value.id, stage.value.id, stars)
   phase.value = 'bridge'
 }
 
+/**
+ * "Repeat only the game": the answers of the questions that were given just before stay, the game is played once more, and then the
+ * child lands on the result again (no second round of questions). The stars are counted from the new game and the old answers.
+ */
+const keptQuiz = ref<{ correct: number; total: number } | null>(null)
+function retryGame() {
+  if (isExam.value || isQuizStage.value) return
+  // the painting task goes through the painting screen and back (the page is left), so it is repeated with its questions
+  if (isPaint.value) {
+    retry()
+    return
+  }
+  keptQuiz.value = { correct: tryCorrect.value, total: tryCorrect.value + tryWrong.value }
+  tryGame.value = null
+  tryFinal.value = null
+  quizStarted.value = false
+  reached.value = steps.value.indexOf('task')
+  phase.value = 'task'
+}
+function finishKeptQuiz(stars: number) {
+  const j = journey.value
+  const s = stage.value
+  const q = keptQuiz.value
+  if (!j || !s || !q) return
+  keptQuiz.value = null
+  tryGame.value = stars
+  adv.recordStars(j.id, s.id, stars)
+  adv.recordQuiz(j.id, s.id, q.correct)
+  tryCorrect.value = q.correct
+  tryWrong.value = q.total - q.correct
+  const f = finalStars(stars, q.correct, q.total - q.correct)
+  tryFinal.value = f
+  adv.recordFinal(j.id, s.id, f)
+  lastWasFirst.value = false
+  adv.completeStage(j.id, s.id)
+  phase.value = 'result'
+}
+
+/** "Repeat only the quiz": the game of this try keeps its stars, the questions start afresh. */
+function retryQuiz() {
+  if (isExam.value) return
+  // a quiz stage is only questions: a new try is the same as repeating them
+  if (isQuizStage.value) {
+    retry()
+    return
+  }
+  tryGame.value = gameStars.value
+  tryFinal.value = null
+  tryCorrect.value = 0
+  tryWrong.value = 0
+  attempt.value++
+  quizStarted.value = false
+  reached.value = steps.value.indexOf('quiz')
+  phase.value = 'quiz'
+}
+
 /** Play the stage again for more stars: the game (or the questions) start afresh; the best result stays on the map. */
 function retry() {
+  keptQuiz.value = null
   tryGame.value = null
   tryFinal.value = null
   tryCorrect.value = 0
@@ -1040,8 +1105,9 @@ function toFinale() {
         p(v-for="(p, i) in stage.text" :key="i" class="stage-text" :class="{ first: i === 0 }") {{ p }}
         //- an optional second picture after the story (AdventureStage.imageEnd)
         img(v-if="stage.imageEnd" :src="img(stage.imageEnd)" alt="" class="stage-pic stage-pic--end" data-test="stage-image-end" draggable="false")
-        div(class="stage-actions")
-          AdvButton(tone="gold" @click="fromText") {{ backFrom ? t('app.adventure.next') : isQuizStage ? t('app.adventure.toQuestions') : t('app.adventure.toTask') }}
+        div(class="stage-actions stage-actions--pinned")
+          div(class="stage-pin" data-test="pinned-next")
+            AdvButton(tone="gold" @click="fromText") {{ backFrom ? t('app.adventure.next') : isQuizStage ? t('app.adventure.toQuestions') : t('app.adventure.toTask') }}
 
       //- 2. the task
       section(v-else-if="phase === 'task' && stage" ref="taskCardEl" class="stage-card" :class="{ 'stage-card--game': hasGame }")
@@ -1340,8 +1406,9 @@ function toFinale() {
         h2(class="stage-h2") {{ gameStars ? t('app.adventure.bridgeTitle') : t('app.adventure.bridgeTitleSkipped') }}
         p(class="result-line") {{ gameStars ? t('app.adventure.bridgeText') : t('app.adventure.bridgeSkipped') }}
         AdventureOverview(:rows="overviewRows(true)")
-        div(class="stage-actions")
-          AdvButton(tone="gold" @click="phase = 'quiz'") {{ t('app.adventure.toQuestions') }}
+        div(class="stage-actions stage-actions--pinned")
+          div(class="stage-pin" data-test="pinned-next")
+            AdvButton(tone="gold" @click="phase = 'quiz'") {{ t('app.adventure.toQuestions') }}
 
       //- 4. the questions (they stay where they were when the story is read in between)
       section(v-if="quizStarted && phase !== 'result'" v-show="phase === 'quiz'" class="stage-card")
@@ -1390,6 +1457,9 @@ function toFinale() {
           h2(class="stage-h2") {{ shownStars === 0 ? t('app.adventure.stageTryAgain') : t('app.adventure.stageDone') }}
           AdventureStars(:stars="shownStars" :size="60" celebrate :hush="leaving" class="burst-stars")
           p(v-if="shownStars > 0" class="result-line") {{ t('app.adventure.starsEarned', { n: shownStars }, shownStars) }}
+          //- the way on stands right under the stars: nobody has to scroll down the long list of rewards to find it
+          div(class="stage-actions")
+            AdvButton(tone="gold" data-test="result-next" @click="goMap(stage?.id, lastWasFirst)") {{ isLastStage ? t('app.adventure.toExam') : t('app.adventure.backToMap') }}
           //- the account of the stars, only the lines that say something; nothing is shown as a minus number
           ul(v-if="account.game > 0 || account.right > 0 || account.taken > 0" class="account")
             li(v-if="account.game > 0" class="account-row")
@@ -1408,8 +1478,10 @@ function toFinale() {
           NewAwards(:ids="wonNow")
           AdventureOverview(:rows="overviewRows(false)")
           div(class="stage-actions")
-            AdvButton(tone="gold" @click="goMap(stage?.id, lastWasFirst)") {{ isLastStage ? t('app.adventure.toExam') : t('app.adventure.backToMap') }}
-            AdvButton(v-if="shownStars < 3" tone="blau" @click="retry") {{ t('app.adventure.retry') }}
+            //- repeat the questions, or the game: each one alone (a quiz stage has just the questions; the painting task is repeated with its questions)
+            div(class="stage-actions-row")
+              AdvButton(tone="blau" data-test="retry-quiz" @click="retryQuiz") {{ t('app.adventure.retryQuiz') }}
+              AdvButton(v-if="!isQuizStage && (isPaint || hasGame)" tone="blau" data-test="retry-game" @click="retryGame") {{ t('app.adventure.retryGame') }}
 
   div(v-else class="stage stage-missing")
     p {{ t('app.adventure.notFound') }}
@@ -1678,6 +1750,28 @@ $ink: var(--lk-text)
   align-items: center
   gap: 10px
   margin-top: 10px
+
+// the one button that goes on (to the task, to the questions) stays in sight over the tab bar, so that nobody has to scroll down to find it
+// (feedback of a tester, 1.12.2026). The place in the page stays (the text never ends under the button); the button itself is fixed
+// at the bottom of the screen, with a soft fade behind it so that the text under it stays readable. (`sticky` does not work here: the
+// page scrolls in `html` and `body` at once.)
+.stage-actions--pinned
+  min-height: 76px
+
+.stage-pin
+  position: fixed
+  left: 0
+  right: 0
+  bottom: calc(var(--lk-tabbar-h, 90px) + env(safe-area-inset-bottom, 0px))
+  z-index: 20
+  display: flex
+  justify-content: center
+  padding: 22px 16px 8px
+  pointer-events: none
+  background: linear-gradient(to top, var(--lk-bg) 55%, transparent)
+
+  > *
+    pointer-events: auto
 
 .stage-paint
   display: block

@@ -32,8 +32,18 @@ import { pickLocalizedImage } from '@/types/apiBook'
 import { onImgFallback, withPlaceholder } from '@/utils/placeholder'
 import { prependBaseUrl } from '@/utils/function'
 import { contentLocale } from '@/utils/contentLocale'
+import useLambi from '@/use/useLambi'
+import { toLang as lambiLang } from '@/utils/lambiBrain'
 
 const { t, locale } = useI18n({ useScope: 'global' })
+
+// Lambi, the lamb of the app: the parents can turn him off here (the pages then show their own little lamb again)
+const lambiState = useLambi()
+function onLambiSwitch(e: Event) {
+  lambiState.setEnabled((e.target as HTMLInputElement).checked)
+}
+const lambiTitle = computed(() => ({ de: 'Lambi, das Lamm in der App', en: 'Lambi, the lamb in the app', es: 'Lambi, el corderito de la app' })[lambiLang(String(locale.value))])
+const lambiHint = computed(() => ({ de: 'Er läuft herum, gibt Tipps und beantwortet Fragen. Ausgeschaltet bleibt er weg.', en: 'He walks around, gives tips and answers questions. Switched off, he stays away.', es: 'Pasea, da consejos y responde preguntas. Apagado, no aparece.' })[lambiLang(String(locale.value))])
 const router = useRouter()
 const { watchListIds, removeFromWatchList } = useModels()
 const apiBooks = useApiBooks()
@@ -377,6 +387,13 @@ const tileImg = (path: string) => prependBaseUrl(`images/${path}.webp`)
             )
               span(class="palette-dot" aria-hidden="true")
               span {{ opt.label }}
+
+        //- Lambi on or off (parents)
+        div(class="settings-row lambi-row" data-test="lambi-switch-row")
+          span(class="lambi-row-text")
+            span(class="settings-label") {{ lambiTitle }}
+            span(class="lambi-row-hint") {{ lambiHint }}
+          input(type="checkbox" class="lambi-check" role="switch" :aria-label="lambiTitle" :checked="lambiState.enabled.value" @change="onLambiSwitch")
 
         //- Backend feature flag — flip the API host between Render and
         //- the local dev server. Reloads the page so the IndexedDB cache
@@ -1025,6 +1042,22 @@ button
   align-items: center
   justify-content: space-between
   gap: 12px
+
+.lambi-row-text
+  display: flex
+  flex-direction: column
+  gap: 2px
+
+.lambi-row-hint
+  font-size: 0.85rem
+  color: var(--lk-muted)
+
+.lambi-check
+  flex: none
+  width: 28px
+  height: 28px
+  accent-color: var(--lk-accent)
+  cursor: pointer
 
 .settings-row--col
   flex-direction: column

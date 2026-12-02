@@ -249,7 +249,7 @@ describe('the questions: no minimum star (Anton, 19.10.2026)', () => {
   it('a game skipped and every question wrong: 0 stars, a friendly line (no "almost"), and the way to try again stays', async () => {
     const { default: Stage } = await import('@/views/app/AppAdventureStageView.vue')
     const { default: useAdventure } = await import('@/use/useAdventure')
-    for (const [locale, line, again] of [['de', 'Das war schwer. Versuch es noch einmal!', /Nochmal versuchen/], ['en', 'That was hard. Try it again!', /Try again/]] as const) {
+    for (const [locale, line, again] of [['de', 'Das war schwer. Versuch es noch einmal!', /Quiz wiederholen/], ['en', 'That was hard. Try it again!', /Repeat quiz/]] as const) {
       useAdventure().reset('josef')
       route.params = { journeyId: 'josef', stageId: '2' }
       const w = mount(Stage, opts(locale))

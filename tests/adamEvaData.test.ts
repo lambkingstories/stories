@@ -145,14 +145,16 @@ describe('Adam und Eva: every stage has its own new game (no game of Josef or No
     const h = stage(3).task.herd!
     expect(h.rounds[0]!.followers.length).toBe(3)
     expect(h.rounds[1]!.followers.length).toBe(4)
-    expect(h.rounds[0]!.obstacle).toBeUndefined()
+    // the water (the pond in the middle and the lake at the top left) lies in both rounds: the animals have to be led round it
+    expect(h.rounds[0]!.obstacle).toBeDefined()
+    expect(h.rounds[0]!.water?.length).toBeGreaterThanOrEqual(2)
     const pond = h.rounds[1]!.obstacle!
     const near = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, ((a.y - b.y) * 4) / 3)
     for (const r of h.rounds) {
       expect(near(r.start, r.rest), 'the leader starts away from the resting place').toBeGreaterThan(r.rest.r * 2)
-      if (r.obstacle) {
-        expect(near(r.rest, r.obstacle)).toBeGreaterThan(r.rest.r + r.obstacle.r)
-        expect(near(r.start, r.obstacle)).toBeGreaterThan(r.obstacle.r + 8)
+      for (const w of [...(r.obstacle ? [r.obstacle] : []), ...(r.water ?? [])]) {
+        expect(near(r.rest, w), 'the resting place is not in the water').toBeGreaterThan(r.rest.r + w.r - 0.6)
+        expect(near(r.start, w), 'the leader starts outside the water').toBeGreaterThan(w.r + 8)
       }
       for (const a of [r.leader, ...r.followers]) expect(a.label.length).toBeGreaterThan(2)
     }

@@ -111,3 +111,25 @@ describe('the help', () => {
     expect(dist(bent[1]!, { x: 50, y: 100 })).toBeGreaterThan(9)
   })
 })
+
+describe('several waters (a pond and a lake)', () => {
+  const waters = [
+    { x: 30, y: 60, r: 10 },
+    { x: 70, y: 60, r: 10 }
+  ]
+  it('the leader never ends in any of them, whichever way the finger points', () => {
+    for (const target of [{ x: 30, y: 60 }, { x: 70, y: 60 }, { x: 50, y: 60 }]) {
+      let p: Pt = { x: 50, y: 100 }
+      for (let t = 0; t < 6; t += 0.05) {
+        p = walk(p, target, 0.05, waters)
+        for (const w of waters) expect(Math.hypot(p.x - w.x, p.y - w.y)).toBeGreaterThanOrEqual(w.r - 0.001)
+      }
+    }
+  })
+
+  it('the help path bends round the water that lies on the line, and leaves the other alone', () => {
+    const bent = helpPath({ x: 30, y: 100 }, { x: 30, y: 20 }, waters)
+    expect(bent.length).toBe(3)
+    expect(helpPath({ x: 50, y: 100 }, { x: 50, y: 20 }, waters)).toEqual([{ x: 50, y: 100 }, { x: 50, y: 20 }])
+  })
+})

@@ -2217,6 +2217,8 @@ export default {
   starsEarned: '{n} estrella ganada | {n} estrellas ganadas',
   dlg_close: 'Cerrar',
   retry: 'Intentar de nuevo',
+  retryQuiz: 'Repetir el quiz',
+  retryGame: 'Repetir el juego',
   rHead: 'Tus recompensas',
   rHeadStars: 'Tus estrellas',
   rStars: 'Estrellas de esta aventura',

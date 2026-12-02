@@ -84,7 +84,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
       div(v-if="open" class="sheet-backdrop" @click.self="emit('close')")
         div(class="sheet" role="dialog" aria-modal="true" aria-labelledby="parent-title")
           //- the lamb sits on the upper rim of the window
-          LkCompanion(class="sheet-lamb" pose="blick" :size="88")
+          LkCompanion(class="sheet-lamb" pose="blick" :size="88" still)
           div(class="sheet-scroll")
             div(class="sheet-head")
               h2#parent-title(class="sheet-title") {{ t('app.parent.title') }}

@@ -68,7 +68,7 @@ const DIGITS = ['1', '2', '3', '4', '5', '6', '7', '8', '9']
         @click.self="cancel"
       )
         div(class="gate-wrap")
-          LkCompanion(class="gate-lamb" pose="blick" :size="88")
+          LkCompanion(class="gate-lamb" pose="blick" :size="88" still)
           div(
             class="gate-panel relative w-full"
             role="dialog"

@@ -4488,8 +4488,10 @@ watch(queryBook, (id) => {
 
     //- ───────── Floating top bar ─────────
     header(v-if="hasImage" class="ac-top")
-      button(type="button" class="ac-btn" :aria-label="t('app.coloring.back')" @click="onBack")
+      //- the way out of the painting program: a coloured button with its word, so that nobody has to look for it between the tools
+      button(type="button" class="ac-btn ac-back" data-test="paint-back" :aria-label="t('app.coloring.back')" @click="onBack")
         img(:src="LINE_ICONS.back" alt="" draggable="false")
+        span(class="ac-back-label") {{ t('app.coloring.back') }}
       div(v-if="!hasImage" class="ac-title") {{ t('app.coloring.title') }}
       //- the picture of an adventure stage: this button hands the finished picture in and goes back to the stage
       AdvButton(v-if="advCtx && hasImage" class="ac-adv-done" tone="gold" small @click="finishPicture") {{ t('app.coloring.doneShort') }}
@@ -5260,6 +5262,61 @@ $accent-dark: $accent
 
   &.on
     background: rgba(31, 58, 95, 0.12)
+
+// the way out: the teal "Back" button of the whole app (white arrow and word), so that it is not taken for a tool; the other buttons of the bar
+// are light glass, and "Done" is dark blue
+.ac-btn.ac-back
+  display: inline-flex
+  align-items: center
+  justify-content: center
+  gap: 4px
+  width: auto
+  min-width: 48px
+  padding: 0 14px 0 8px
+  border-color: transparent
+  background: var(--lk-accent, #1d6a6a)
+  box-shadow: 0 2px 10px rgba(20, 24, 32, 0.3)
+
+  img
+    width: 22px
+    height: 22px
+    filter: brightness(0) invert(1)
+
+  &:active:not(:disabled)
+    filter: brightness(0.9)
+
+.ac-back-label
+  color: var(--lk-on-accent, #fff)
+  font-weight: 800
+  font-size: 0.95rem
+  line-height: 1
+  white-space: nowrap
+
+// a phone held upright: the bar is full, so the arrow sits over the word (a narrow button, the bar stays in one row)
+@media (max-width: 399px)
+  .ac-top
+    gap: 4px
+
+  .ac-btn.ac-back
+    flex-direction: column
+    gap: 3px
+    height: 52px
+    padding: 0 8px
+
+    img
+      width: 18px
+      height: 18px
+
+  .ac-back-label
+    font-size: 0.72rem
+
+// the narrowest phones: the arrow alone, still in the blue
+@media (max-width: 339px)
+  .ac-btn.ac-back
+    padding: 0
+
+  .ac-back-label
+    display: none
 
 // the eraser page of the menu: size and what a tap does
 .ac-erpop-sizes

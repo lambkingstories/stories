@@ -17,6 +17,7 @@ import useChrome from '@/use/useChrome'
 import ParentalGateModal from '@/components/molecules/ParentalGateModal.vue'
 import PremiumSheet from '@/components/molecules/PremiumSheet.vue'
 import MediaPackGate from '@/components/molecules/MediaPackGate.vue'
+import LambiGuide from '@/components/molecules/LambiGuide.vue'
 import { GAME_USER_LANGUAGE } from '@/utils/constants.ts'
 import { setAdventureLanguage } from '@/use/adventureLanguage'
 import { startActivityTracking, type Section } from '@/use/useActivity'
@@ -337,6 +338,8 @@ function isCrazyGamesUrl() {
     PremiumSheet
     //- Android: waiting screen while the Google Play pack with the pictures and sounds is still downloading (renders nothing elsewhere).
     MediaPackGate
+    //- Lambi, the lamb that lives in the app: walks, hops, answers, feeds, shows the way (only on the screens where he may be; the parents can turn him off).
+    LambiGuide
 </template>
 
 <style lang="sass">

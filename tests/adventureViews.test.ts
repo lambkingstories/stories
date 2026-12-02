@@ -128,8 +128,44 @@ describe('the stars of a try', () => {
     expect(w.text()).not.toContain('Dein bestes Ergebnis')
     expect(useAdventure().stageOf('josef', 2)?.finalStars).toBe(1)
     // trying again starts the questions afresh
-    await press(w, /Nochmal versuchen/)
+    await press(w, /Quiz wiederholen/)
     expect(w.text()).not.toContain('Etappe geschafft')
+    route.query = {}
+    expect(problems()).toEqual([])
+  })
+
+  it('the result page can repeat only the quiz (the game keeps its stars) or only the game (the answers keep their count)', async () => {
+    const { default: Stage } = await import('@/views/app/AppAdventureStageView.vue')
+    const { default: useAdventure } = await import('@/use/useAdventure')
+    useAdventure().reset('josef')
+    useAdventure().recordStars('josef', 2, 3)
+    route.params = { journeyId: 'josef', stageId: '2' }
+    route.query = { back: 'task', stars: '3' }
+    const w = mount(Stage, opts)
+    await flushPromises()
+    await press(w, /Zu den Fragen/)
+    await answerAll(w, 'both')
+    expect(w.text()).toContain('1 Stern geholt')
+    expect(w.find('[data-test="retry-quiz"]').exists()).toBe(true)
+    expect(w.find('[data-test="retry-game"]').exists()).toBe(true)
+    // the way on stands under the stars, before the long list of rewards and before the repeat buttons
+    const next = w.find('[data-test="result-next"]').element
+    expect(next.compareDocumentPosition(w.find('[data-test="retry-quiz"]').element) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(next.compareDocumentPosition(w.find('.rw').element) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+
+    // only the quiz: the questions start afresh, the three stars of the game stay, all right answers give three stars again
+    await press(w, /Quiz wiederholen/)
+    expect(w.find('.stage-result').exists()).toBe(false)
+    await answerAll(w, 'none')
+    expect(w.text()).toContain('3 Sterne geholt')
+
+    // only the game: no second round of questions, the result comes back at once (the game skipped: the old answers count, here all right)
+    await press(w, /Spiel wiederholen/)
+    expect(w.find('.stage-result').exists()).toBe(false)
+    await press(w, /Überspringen/)
+    expect(w.find('.stage-result').exists()).toBe(true)
+    expect(w.find('.quiz-option').exists()).toBe(false)
+    expect(useAdventure().stageOf('josef', 2)?.quizCorrect).toBe(2)
     route.query = {}
     expect(problems()).toEqual([])
   })
@@ -214,7 +250,7 @@ describe('the stars of a try', () => {
     route.query = {}
   })
 
-  it('all right is three stars and no second try is offered', async () => {
+  it('all right is three stars; quiz and game can still be repeated, and there is no extra "try again" button', async () => {
     const { default: Stage } = await import('@/views/app/AppAdventureStageView.vue')
     const { default: useAdventure } = await import('@/use/useAdventure')
     useAdventure().reset('josef')
@@ -225,6 +261,7 @@ describe('the stars of a try', () => {
     await press(w, /Zu den Fragen/)
     await answerAll(w, 'none')
     expect(w.text()).toContain('3 Sterne geholt')
+    expect(w.find('[data-test="retry-quiz"]').exists()).toBe(true)
     expect(w.findAll('button').some((b) => /Nochmal versuchen/.test(b.text()))).toBe(false)
     route.query = {}
   })

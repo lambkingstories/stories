@@ -30,7 +30,7 @@ onBeforeUnmount(() => {
 <template lang="pug">
   div(class="dlg-veil" @click.self="closable && emit('close')")
     div(class="dlg-wrap")
-      LkCompanion(class="dlg-lamb" pose="blick" :size="88")
+      LkCompanion(class="dlg-lamb" pose="blick" :size="88" still)
       div(ref="card" tabindex="-1" class="dlg" role="dialog" aria-modal="true" :aria-label="title")
         h2(class="dlg-title") {{ title }}
         div(class="dlg-body")

@@ -69,11 +69,17 @@ const LICHTER: LightGame = {
  * freien Stück rechts unten (start1) zum schattigen Hain rechts (ruhe1), Runde 2 von links unten (start2) zum Seeufer links oben (ruhe2), der flache Teich in der Mitte liegt im Weg
  * (Kreis, auf Radius 17 verkleinert; der Ruheplatz des Seeufers ist auf 8,5 vergrößert, damit der Finger ihn gut trifft und der Teich nicht überlappt).
  */
+/** Das Wasser der Wiese (Prozent der Breite; y in Prozent der Höhe; r in Breiteneinheiten): der Teich in der Mitte und der See oben links (zwei Kreise). Die Tiere gehen nie hinein, man muss herumgehen. */
+const WASSER_TEICH = { x: 47, y: 46.5, r: 17 }
+const WASSER_SEE = [
+  { x: 9, y: 27, r: 12 },
+  { x: 20, y: 27.5, r: 6.5 }
+]
 const HUETEN: HerdGame = {
   scene: `${G}hueten/wiese.webp`,
   rounds: [
     {
-      hint: 'Runde 1: Ziehe das Leittier zum Ruheplatz. Die anderen folgen ihm.',
+      hint: 'Runde 1: Ziehe das Leittier zum Ruheplatz. Die anderen folgen ihm. Geh um das Wasser herum, sonst fallen die Tiere hinein.',
       leader: { id: 'schaf', image: `${G}hueten/schaf.webp`, label: 'Schaf', w: 13 },
       followers: [
         { id: 'schaf-2', image: `${G}hueten/schaf.webp`, label: 'Schaf', w: 12 },
@@ -81,10 +87,12 @@ const HUETEN: HerdGame = {
         { id: 'schaf-4', image: `${G}hueten/schaf.webp`, label: 'Schaf', w: 12 }
       ],
       start: { x: 73, y: 81 },
-      rest: { x: 71, y: 28.5, r: 9 }
+      rest: { x: 71, y: 28.5, r: 9 },
+      obstacle: WASSER_TEICH,
+      water: WASSER_SEE
     },
     {
-      hint: 'Runde 2: Jetzt liegt ein Teich im Weg. Ziehe das Leittier um den Teich herum zur Wasserstelle.',
+      hint: 'Runde 2: Jetzt liegt Wasser im Weg. Ziehe das Leittier um den Teich herum zur Wasserstelle am Ufer.',
       leader: { id: 'hirsch', image: `${G}hueten/hirsch.webp`, label: 'Hirsch', w: 15 },
       followers: [
         { id: 'hirschkuh', image: `${G}hueten/hirschkuh.webp`, label: 'Hirschkuh', w: 14 },
@@ -94,7 +102,8 @@ const HUETEN: HerdGame = {
       ],
       start: { x: 30, y: 82 },
       rest: { x: 35, y: 29, r: 8.5 },
-      obstacle: { x: 47, y: 46.5, r: 17 }
+      obstacle: WASSER_TEICH,
+      water: WASSER_SEE
     }
   ]
 }

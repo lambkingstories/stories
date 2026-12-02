@@ -157,6 +157,7 @@ export default {
         herdAnimalRest: 'Animal: {name}, descansando',
         herdLeader: 'Líder: {name}',
         herdArrived: 'El líder ya llegó. Los demás vienen.',
+        herdWater: '¡Plash! El agua es profunda. Rodéala.',
         herdRest: 'Todos se echan a descansar.',
         herdCount: 'Rebaños que llegaron: {n} de {total}',
         herdHelp: 'Ayuda',

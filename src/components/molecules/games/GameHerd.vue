@@ -2,7 +2,7 @@
 /**
  * Herd the animals: on the wide meadow, in the light of the day of rest, an animal stands with its small herd behind it. The child leads it with a
  * finger to the resting place; the herd follows in a row on the way the leader walked (no swarm and no physics: the followers stand on points of
- * the trail at a fixed distance). In the second round a little pond lies in the way; the leader stops at its edge and the finger leads it round.
+ * the trail at a fixed distance). The water of the meadow (a pond and a lake, in both rounds) cannot be entered: the leader stops at its edge, a short word says why, and the finger leads it round.
  * When the leader has come to the resting place the others gather round it and all lie down. There are no mistakes: the stars are all three when
  * both herds are at rest. A "Help" button shows a soft path to the resting place. The arithmetic is `utils/herd.ts`.
  */
@@ -42,7 +42,8 @@ const lastRound = computed(() => round.value >= rounds.value.length - 1)
 
 const units = (p: { x: number; y: number }): Pt => ({ x: p.x, y: (p.y * H) / 100 })
 const rest = computed<Circle>(() => ({ ...units(current.value.rest), r: current.value.rest.r }))
-const pond = computed<Circle | undefined>(() => (current.value.obstacle ? { ...units(current.value.obstacle), r: current.value.obstacle.r + MARGIN } : undefined))
+/** All the water of the round (the pond and the lake), each already widened by the size of an animal: the leader never steps into it. */
+const waters = computed<Circle[]>(() => [...(current.value.obstacle ? [current.value.obstacle] : []), ...(current.value.water ?? [])].map((o) => ({ ...units(o), r: o.r + MARGIN })))
 
 const leader = ref<Pt>({ x: 0, y: 0 })
 const followers = ref<Pt[]>([])
@@ -118,7 +119,10 @@ function tick() {
   const dt = 1 / FPS
   if (!arrived.value) {
     if (finger.value) {
-      leader.value = walk(leader.value, finger.value, dt, pond.value)
+      const free = walk(leader.value, finger.value, dt)
+      leader.value = walk(leader.value, finger.value, dt, waters.value)
+      // the finger points into the water: the leader stops at the edge, and a short word says why (once, not at every step)
+      if (Math.hypot(free.x - leader.value.x, free.y - leader.value.y) > 0.05) waterNote()
       extendTrail(trail.value, leader.value)
       followers.value = followPositions(trail.value, SPACING, current.value.followers.length)
     }
@@ -165,6 +169,18 @@ function roundOver() {
   }, 1800)
 }
 
+let noteOn = false
+function waterNote() {
+  if (noteOn) return
+  noteOn = true
+  const text = t('app.adventure.herdWater')
+  message.value = text
+  later(() => {
+    if (message.value === text) message.value = ''
+    noteOn = false
+  }, 2400)
+}
+
 /** "Help": a soft dotted path from the leader to the resting place (round the pond), for a few seconds. */
 function help() {
   if (between.value || finished.value || arrived.value) return
@@ -172,7 +188,7 @@ function help() {
   later(() => (helping.value = false), 4000)
 }
 const helpLine = computed(() =>
-  helpPath(leader.value, rest.value, pond.value)
+  helpPath(leader.value, rest.value, waters.value)
     .map((p) => `${p.x},${p.y}`)
     .join(' ')
 )

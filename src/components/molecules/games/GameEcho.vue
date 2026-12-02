@@ -239,7 +239,19 @@ const heard = computed(() => step.value)
   -webkit-tap-highlight-color: transparent
   transition: transform 200ms ease-out
 
+  // a soft light bed behind every blossom: the four blossoms of the game stand out from the many painted ones of the garden
+  // (and the picture never sits on the painted flowers alone)
+  &::before
+    content: ''
+    position: absolute
+    inset: -6%
+    border-radius: 50%
+    background: radial-gradient(circle, rgba(255, 246, 220, 0.78) 0%, rgba(255, 246, 220, 0.5) 55%, rgba(255, 246, 220, 0) 72%)
+    pointer-events: none
+
+  // only the picture carries a filter (a filter on the button too, with a transform, makes some phones draw half of it)
   img
+    position: relative
     display: block
     width: 100%
     height: auto
@@ -249,12 +261,14 @@ const heard = computed(() => step.value)
   // the shining is made here (brighter, a little bigger, a soft glow); there is no second picture
   &.lit
     transform: scale(1.18)
-    filter: brightness(1.35) saturate(1.15) drop-shadow(0 0 16px rgba(255, 230, 120, 0.98))
 
-  &.flash-good
+    img
+      filter: brightness(1.35) saturate(1.15) drop-shadow(0 0 16px rgba(255, 230, 120, 0.98))
+
+  &.flash-good img
     filter: drop-shadow(0 0 10px rgba(47, 174, 84, 0.95))
 
-  &.flash-bad
+  &.flash-bad img
     filter: drop-shadow(0 0 10px rgba(214, 48, 49, 0.95))
 
   &:disabled
