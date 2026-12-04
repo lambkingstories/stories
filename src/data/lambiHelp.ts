@@ -152,7 +152,8 @@ export const HELP: Area[] = [
         l('Ja. Deine Familie kann eine Geschichte einsprechen, und du hörst sie bei der Gute-Nacht-Geschichte. Das richten die Eltern ein.', 'Yes. Your family can record a story, and you hear it with the good-night story. Your parents set it up.', 'Sí. Tu familia puede grabar un cuento y lo escuchas por la noche. Lo preparan los padres.')),
       q('parents', l('Was ist der Knopf „Eltern“?', 'What is the “Parents” button?', '¿Qué es el botón «Padres»?'),
         l('Der ist für Mama und Papa. Davor gibt es eine kleine Aufgabe, die nur Erwachsene lösen.', 'That one is for mum and dad. Before it comes a little task that only grown-ups solve.', 'Es para mamá y papá. Antes hay una pequeña tarea que solo resuelven los adultos.')),
-      q('plus', l('Was ist LambKing Plus?', 'What is LambKing Plus?', '¿Qué es LambKing Plus?'), known('parents'))
+      q('plus', l('Was ist LambKing Plus?', 'What is LambKing Plus?', '¿Qué es LambKing Plus?'),
+        l('Mit Plus gibt es noch mehr in der App. Das ist etwas für Erwachsene: Frag Mama oder Papa.', 'There is even more in the app with Plus. That is something for grown-ups: ask mum or dad.', 'Con Plus hay aún más en la app. Es cosa de adultos: pregunta a mamá o papá.'))
     ]
   },
   {
@@ -166,6 +167,8 @@ export const HELP: Area[] = [
       q('food', l('Was isst du gern?', 'What do you like to eat?', '¿Qué te gusta comer?'), known('feed'), { feed: true }),
       q('hold', l('Kann ich dich streicheln?', 'Can I stroke you?', '¿Puedo acariciarte?'),
         l('Oh ja! Halte mich gedrückt, dann streichelst du mich. Ziehst du dabei, trägst du mich woandershin.', 'Oh yes! Press and hold me to stroke me. If you drag, you carry me somewhere else.', '¡Oh, sí! Mantén el dedo sobre mí para acariciarme. Si arrastras, me llevas a otro sitio.')),
+      q('wait', l('Kannst du hier warten?', 'Can you wait here?', '¿Puedes esperar aquí?'),
+        l('Ja! Tipp mich an und dann auf „Warte hier“. Ich bleibe genau dort sitzen und bin still.', 'Yes! Tap me and then “Wait here”. I sit right there and keep quiet.', '¡Sí! Tócame y luego «Espera aquí». Me quedo justo ahí, calladito.')),
       q('stall', l('Wie schicke ich dich weg?', 'How do I send you away?', '¿Cómo te mando a descansar?'),
         l('Tipp mich an und dann auf „Geh zum Stall“. Zurückholen kannst du mich in den Einstellungen, in meinem Stall.', 'Tap me and then “Go to your stall”. You can call me back in the settings, in my stall.', 'Tócame y luego «Vete al establo». Puedes volver a llamarme en los ajustes, en mi establo.'), { tour: 'ich' })
     ]
