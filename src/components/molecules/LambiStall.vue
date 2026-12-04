@@ -6,12 +6,12 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import useLambi from '@/use/useLambi'
-import { hushLambi, lambiVolume, speakLambi } from '@/use/useLambiVoice'
+import { hushLambi, lambiMouth, lambiTalkedMs, lambiTalking, lambiVolume, speakLambi } from '@/use/useLambiVoice'
 import { CORNER_UI } from '@/data/lambiControls'
 import { STALL_UI } from '@/data/lambiStall'
 import { toLang } from '@/utils/lambiBrain'
 import { prependBaseUrl } from '@/utils/function'
-import { newPoseUrl } from '@/utils/lambyPoses'
+import { newPoseUrl, speakingPose } from '@/utils/lambyPoses'
 
 const { locale } = useI18n({ useScope: 'global' })
 const lambi = useLambi()
@@ -63,7 +63,7 @@ function onSlide(e: Event) {
     div(v-if="level !== 'off'" class="stall-block" data-test="stall-house")
       div(v-if="house || home" :class="['stall-scene', { 'has-house': house }]" aria-hidden="true")
         img(v-if="house" class="stall-house-img" :src="prependBaseUrl('images/maskottchen/stall.webp')" alt="" draggable="false" @error="house = false")
-        img(v-if="home" class="stall-lamb" :src="newPoseUrl('sitzen')" alt="" draggable="false" data-test="stall-lamb")
+        img(v-if="home" class="stall-lamb" :src="newPoseUrl(lambiTalking ? speakingPose('sitzen', lambiMouth, lambiTalkedMs) ?? 'sitzen' : 'sitzen')" alt="" draggable="false" data-test="stall-lamb")
       div(class="stall-where")
         span(class="stall-hint") {{ home ? ui.inside : ui.outside }}
         button(type="button" :class="['stall-mute', { 'is-on': home }]" data-test="stall-go" @click="goOrCome") {{ home ? ui.comeOut : ui.goIn }}

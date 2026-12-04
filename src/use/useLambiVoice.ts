@@ -2,7 +2,10 @@
  * Lambi's voice (Anton 3.12.2026: what stands in his speech bubble is heard too). Only real recordings are played, never the voice of the device:
  * a line without a recording stays silent. The recordings are made without the name of the child (it is in the bubble only). `lambiVoice.json`
  * says which file belongs to which line; his loudness is set in "Lambi's stall" (until then it is the one of the reading voice; 0 = off).
+ * While a recording is heard his mouth moves: `lambiMouth.json` holds for every file how far the mouth is open, one sign per 80 ms.
  */
+import { ref } from 'vue'
+import beats from '@/data/lambiMouth.json'
 import voice from '@/data/lambiVoice.json'
 import lengths from '@/data/lambiVoiceMs.json'
 import useLambi from '@/use/useLambi'
@@ -29,17 +32,54 @@ export function clipsFor(parts: readonly string[], lang: string, files: VoiceMan
 let player: HTMLAudioElement | null = null
 let queue: string[] = []
 
+/** One sign of the mouth timing lasts this long (ms). */
+export const MOUTH_STEP_MS = 80
+/** He is heard right now; how far his mouth is open (0, 1, 2); and how long this line has been going (ms). */
+export const lambiTalking = ref(false)
+export const lambiMouth = ref(0)
+export const lambiTalkedMs = ref(0)
+let clip = ''
+let since = 0
+let mouthTimer: ReturnType<typeof setInterval> | undefined
+
+/** How far the mouth is open at this place of a recording (`audio/lambi/de/<file>`). */
+export function mouthAt(url: string, ms: number): number {
+  const beat = (beats as Record<string, string>)[url.split('/').slice(-2).join('/')]
+  return Number(beat?.[Math.floor(ms / MOUTH_STEP_MS)] ?? 0)
+}
+
+function quietMouth() {
+  clearInterval(mouthTimer)
+  mouthTimer = undefined
+  lambiTalking.value = false
+  lambiMouth.value = 0
+}
+function moveMouth() {
+  if (mouthTimer !== undefined) return
+  mouthTimer = setInterval(() => {
+    if (!player || player.ended || (player.paused && !queue.length)) return quietMouth()
+    lambiTalking.value = true
+    lambiTalkedMs.value = Date.now() - since
+    lambiMouth.value = player.paused ? 0 : mouthAt(clip, player.currentTime * 1000)
+  }, 40)
+}
+
 function next() {
   const url = queue.shift()
-  if (!url || !player) return
+  if (!url || !player) return quietMouth()
+  clip = url
   player.src = prependBaseUrl(url)
   // (a phone that does not allow sound yet, before the first tap: he stays silent)
-  void player.play()?.catch(() => (queue = []))
+  void player.play()?.then(moveMouth).catch(() => {
+    queue = []
+    quietMouth()
+  })
 }
 
 export function hushLambi() {
   queue = []
   player?.pause()
+  quietMouth()
 }
 
 /** How long it takes to say these clips (ms), so that a bubble does not go away while he is still speaking. */
@@ -88,6 +128,8 @@ export function speakLambi(parts: readonly string[], lang: string): number {
   }
   setLoudness(player, volume)
   queue = [...clips]
+  since = Date.now()
+  lambiTalkedMs.value = 0
   next()
   return clipsMs(clips)
 }

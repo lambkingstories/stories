@@ -17,7 +17,7 @@ import useLambi from '@/use/useLambi'
 import { ALONG_SAYS, ALONG_UI } from '@/data/lambiAlong'
 import { ASK_TOPICS, FOODS, INVITES, MOODS, MOOD_ASK, PAGE_NAMES, REACT, SUGGESTIONS, TOURS, UI, INTRO, type FoodId, type Invite, type TopicId, type TourId } from '@/data/lambiTalk'
 import { answerOf, lambiMayWalkOn, matchFaq, nextTip, pickLine, toLang, withName } from '@/utils/lambiBrain'
-import { hushLambi, speakLambi } from '@/use/useLambiVoice'
+import { hushLambi, speakLambi, lambiMouth, lambiTalkedMs, lambiTalking } from '@/use/useLambiVoice'
 import { isEvening, nextVerse } from '@/utils/lambiVerse'
 import { HUNT_SIZE, pickScreen, pickTreasures, treasureImage, warmthOf, type TreasureId, type Warmth } from '@/utils/lambiTreasure'
 import LambiVerse from '@/components/molecules/LambiVerse.vue'
@@ -28,7 +28,7 @@ import { nextStageIndex } from '@/utils/adventureScore'
 import { inBibleOrder } from '@/utils/continueJourney'
 import { isJourneyPlusLocked } from '@/utils/adventureAccess'
 import { prependBaseUrl } from '@/utils/function'
-import { NEW_POSES, hasNewPose, newPoseUrl, oldPoseOf, oldPoseUrl, probeNewPose, type NewPose } from '@/utils/lambyPoses'
+import { NEW_POSES, hasNewPose, newPoseUrl, oldPoseOf, oldPoseUrl, probeNewPose, speakingPose, type NewPose } from '@/utils/lambyPoses'
 
 type Act = 'idle' | 'walk' | 'hop' | 'eat' | 'bounce' | 'pet'
 type Panel = '' | 'ask' | 'topic' | 'feed' | 'play' | 'paint' | 'pick' | 'verse'
@@ -135,8 +135,10 @@ const shownPose = computed<NewPose>(() => {
   if (act.value === 'pet' && have('streicheln')) return 'streicheln'
   if (act.value === 'bounce' && have('freuen')) return 'freuen'
   if (hiding.value && have('blick')) return 'blick'
-  if (blinking.value && have('augen-zu')) return 'augen-zu'
-  return pose.value
+  // while he is heard and sits still, the mouth goes with the sound
+  const talks = lambiTalking.value && act.value === 'idle' && have('mund-halb') && have('mund-offen') ? speakingPose(pose.value, lambiMouth.value, lambiTalkedMs.value) : null
+  if (blinking.value && have('augen-zu') && (!talks || talks === 'sitzen')) return 'augen-zu'
+  return talks ?? pose.value
 })
 const imgSrc = computed(() => (have(shownPose.value) ? newPoseUrl(shownPose.value) : oldPoseUrl(oldPoseOf(shownPose.value))))
 /** The new `blick` picture already looks over an edge; the old way (cutting the sitting one in half) is only for when it is not there. */

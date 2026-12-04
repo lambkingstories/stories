@@ -11,12 +11,12 @@ import { useRoute } from 'vue-router'
 import { CONTROLS, CORNER_UI, FALLBACK, SAID, TASKS, type Control, type LambiScene } from '@/data/lambiControls'
 import { paintLines, PAINT_HELLO_SAID, PAINT_UI } from '@/data/lambiPaint'
 import { ALONG_SAYS, ALONG_UI } from '@/data/lambiAlong'
-import { hushLambi, speakLambi } from '@/use/useLambiVoice'
+import { hushLambi, lambiMouth, lambiTalkedMs, lambiTalking, speakLambi } from '@/use/useLambiVoice'
 import useChrome from '@/use/useChrome'
 import useLambi from '@/use/useLambi'
 import useUserName from '@/use/useUserName'
 import { toLang, withName } from '@/utils/lambiBrain'
-import { newPoseUrl, oldPoseOf, oldPoseUrl, type NewPose } from '@/utils/lambyPoses'
+import { newPoseUrl, oldPoseOf, oldPoseUrl, speakingPose, type NewPose } from '@/utils/lambyPoses'
 
 const { locale } = useI18n({ useScope: 'global' })
 const route = useRoute()
@@ -530,7 +530,9 @@ function away(e: Event) {
 // the pictures: the new set where it is there, else the old one
 const broken = ref<Record<string, boolean>>({})
 const picture = (p: NewPose) => (broken.value[p] ? oldPoseUrl(oldPoseOf(p)) : newPoseUrl(p))
-const talkPose = computed<NewPose>(() => (frame.value ? 'zeigen' : 'winken'))
+// while he is heard the mouth goes with the sound; when he is through, the one who explains points again
+const cornerPose = computed<NewPose>(() => (lambiTalking.value ? speakingPose(pose.value, lambiMouth.value, lambiTalkedMs.value) : null) ?? pose.value)
+const talkPose = computed<NewPose>(() => (lambiTalking.value ? speakingPose('sitzen', lambiMouth.value, 0)! : frame.value ? 'zeigen' : 'winken'))
 
 onMounted(() => {
   document.addEventListener('pointerdown', away, true)
@@ -568,7 +570,7 @@ onBeforeUnmount(() => {
         @pointercancel="onUp"
         @contextmenu.prevent
       )
-        img(:src="picture(pose)" :class="{ 'is-left': place.side === 'right' }" alt="" draggable="false" @error="broken[pose] = true")
+        img(:src="picture(cornerPose)" :class="{ 'is-left': place.side === 'right' }" alt="" draggable="false" @error="broken[cornerPose] = true")
       div(v-if="(mode === 'menu' || mode === 'say') && !dragPos" class="lc-bubble" :class="{ 'is-passing': passing }" role="status")
         p(v-if="mode === 'say'" class="lc-text") {{ text }}
         div(v-if="buttons.length" class="lc-row" :class="{ 'is-stack': mode === 'menu' }")
