@@ -19,6 +19,7 @@ import { FOODS, INVITES, MOODS, MOOD_ASK, PAGE_NAMES, REACT, TOURS, UI, INTRO, t
 import { lambiMayWalkOn, nextTip, pickLine, toLang, withName } from '@/utils/lambiBrain'
 import { HELP_UI, PAINT_GO, TOGETHER, areaForPage, type AreaId, type Question, type TogetherId } from '@/data/lambiHelp'
 import LambiQuestions from '@/components/molecules/LambiQuestions.vue'
+import { newTrip, pageIndex, seenAt, tripDone, tripPosition, type Trip } from '@/utils/lambiTrip'
 import { hushLambi, speakLambi, lambiMouth, lambiTalking } from '@/use/useLambiVoice'
 import { isEvening, nextVerse } from '@/utils/lambiVerse'
 import { HUNT_SIZE, pickScreen, pickTreasures, treasureImage, warmthOf, type TreasureId, type Warmth } from '@/utils/lambiTreasure'
@@ -215,7 +216,7 @@ function tiles(): Tile[] {
   const o = layerOrigin()
   const out: Tile[] = []
   for (const el of Array.from(document.querySelectorAll<HTMLElement>(TILE_SELECTOR)).slice(0, 160)) {
-    if (el.closest('nav, header, .lg, [role="dialog"]')) continue
+    if (el.closest('.z-bottom-nav, header, .lg, [role="dialog"]')) continue
     const r = el.getBoundingClientRect()
     if (r.width < 110 || r.height < 56 || r.left < -4 || r.right > window.innerWidth + 4) continue
     out.push({ el, left: r.left - o.left, top: r.top - o.top, width: r.width, sitY: r.top - o.top + 3, spot: false })
@@ -358,11 +359,10 @@ async function jumpAway() {
   const stays = say(pickLine(REACT.jumpAway![lang.value]).replace('{page}', PAGE_NAMES[target]![lang.value]), 2200)
   if (!(await wait(stays - 300)) || mine !== plan) return
   hush()
-  if (!(await leapOntoTab(target)) || mine !== plan) return
-  homeRoute.value = target
-  walkedOff.value = true
-  clearTimeout(comeTimer)
-  comeTimer = setTimeout(() => void comeOver(), 12000 + Math.random() * 8000)
+  sendTo(target, () => {
+    clearTimeout(comeTimer)
+    comeTimer = setTimeout(() => void comeOver(), 12000 + Math.random() * 8000)
+  })
 }
 
 /** He hops back to where the child can see him (Anton 3.12.2026: "after explaining he was just gone, he should be there"). */
@@ -467,7 +467,7 @@ let nextAction = Date.now() + 6000
 let moodAsked = false
 let lastHungry = 0
 const toldTips = new Set<string>()
-const busy = () => act.value === 'walk' || act.value === 'hop' || act.value === 'eat' || act.value === 'pet' || !!bubble.value || !!panel.value || !!game.value || !!guide.value || holding.value || dropped.value
+const busy = () => !!trip.value || act.value === 'walk' || act.value === 'hop' || act.value === 'eat' || act.value === 'pet' || !!bubble.value || !!panel.value || !!game.value || !!guide.value || holding.value || dropped.value
 
 async function randomAction() {
   // "Lambi quieter" (the parents' switch): much longer rests, no jumping off to another page
@@ -921,6 +921,10 @@ function pet() {
 }
 
 function onTap() {
+  // on the way into her stall she is not held up
+  if (goingHome) return
+  // tapped on her way: she stops here
+  stopTrip()
   if (petted) {
     petted = false
     return
@@ -1045,6 +1049,7 @@ function ask(question: Question) {
 
 /** "Wait here": he sits down where he is, and stays there without a word until "walk again". */
 function waitHere() {
+  stopTrip()
   if (game.value) endGame(true)
   if (guide.value) endGuide()
   cancelPlan()
@@ -1088,6 +1093,7 @@ async function sitWaiting() {
 
 /** He says that he is glad to, and only when he has said it, it begins (he does not just run off). */
 async function announce(line: string, then: () => void, calm = false) {
+  stopTrip()
   // something to do together: the waiting is over
   lambi.goOn()
   if (game.value) endGame(true)
@@ -1142,9 +1148,7 @@ function choose(id: TogetherId) {
 
 // ── "Go to your stall" (Anton 3.12.2026): he says so, leaps onto "Me" (his stall is there, in the settings) and is gone until "Come out" is tapped in the stall
 let goingHome = false
-let homeTimer: ReturnType<typeof setTimeout> | undefined
 function arrived() {
-  clearTimeout(homeTimer)
   if (!goingHome) return
   goingHome = false
   hush()
@@ -1163,12 +1167,17 @@ async function goToStall() {
   goingHome = true
   const mine = plan
   const stays = say(pickLine(REACT.stay![lang.value]), 2200)
-  // (also when something cuts his way short, such as a change of page, he ends up in his stall)
-  homeTimer = setTimeout(arrived, stays + 1500)
-  if (!(await wait(stays - 200)) || mine !== plan) return
+  if (!(await wait(stays - 200)) || mine !== plan) {
+    arrived()
+    return
+  }
   hush()
-  await leapOntoTab('app-profile')
-  arrived()
+  if (pageIndex(String(route.name ?? '')) === pageIndex('app-profile')) {
+    await leapOntoTab('app-profile')
+    arrived()
+    return
+  }
+  sendTo('app-profile', arrived)
 }
 watch(pinned, (now, before) => {
   if (!before || now || !active.value) return
@@ -1218,6 +1227,7 @@ function unring() {
   guideEl = null
 }
 function startGuide(id: TourId) {
+  stopTrip()
   if (game.value) endGame(true)
   asleep.value = false
   sleepAt = 0
@@ -1447,17 +1457,15 @@ function scheduleCome() {
   clearTimeout(comeTimer)
   // told to stay, or asleep: he never comes over
   if (pinned.value || asleep.value || waiting.value) return
-  // always (Anton 3.12.2026: he should be there), after he has been seen leaving the old screen
-  comeTimer = setTimeout(() => void comeOver(), 2200 + Math.random() * 900)
+  // always (Anton 3.12.2026: he should be there); a moment, then she sets off
+  comeTimer = setTimeout(() => void comeOver(), 1200 + Math.random() * 600)
 }
 async function comeOver() {
   const here = String(route.name ?? '')
-  if (!active.value || pinned.value || waiting.value || here === homeRoute.value || game.value) return
+  if (!active.value || pinned.value || waiting.value || here === homeRoute.value || game.value || goingHome || trip.value?.route === here) return
   // outside the screen first, then shown: else he flashed at his old place for a moment
   cancelPlan()
-  place(-SIZE * 2, pos.value.y)
-  homeRoute.value = here
-  await walkIn(true)
+  sendTo(here)
 }
 
 /** He steps in from the side of the screen to a place that can be seen. `false` when something else has taken over meanwhile. */
@@ -1529,15 +1537,115 @@ async function returnHome() {
     scheduleReturn()
     return
   }
-  if (here === homeRoute.value && visible.value) {
-    cancelPlan()
-    perch = null
-    const toRight = pos.value.x > window.innerWidth / 2
-    await travel(toRight ? window.innerWidth + SIZE : -SIZE, pos.value.y)
-  }
-  homeRoute.value = HOME_ROUTE
-  walkedOff.value = true
+  sendTo(HOME_ROUTE)
+}
+
+// ── her way to another page (Anton 5.12.2026): it takes some seconds, the longer the farther. On a page on the way she is seen walking across; when she has
+// arrived she sits there (and hops about) and is found there.
+/** The way she is on (null: she is somewhere). */
+const trip = ref<Trip | null>(null)
+/** The child can see her on her way at the moment. */
+const onTheWay = ref(false)
+/** She has arrived while the child was elsewhere: she takes a seat when the page is shown. */
+let seatNeeded = false
+let tripThen: (() => void) | undefined
+let tripTimer: ReturnType<typeof setInterval> | undefined
+const TRIP_TICK = 100
+function sendTo(target: string, then?: () => void) {
+  const now = Date.now()
+  const from = trip.value ? tripPosition(trip.value, now) : pageIndex(homeRoute.value || String(route.name ?? ''))
+  cancelPlan()
   clearTimeout(comeTimer)
+  perch = null
+  seatNeeded = false
+  lingering.value = false
+  walkedOff.value = false
+  tripThen = then
+  trip.value = newTrip(from, target, now)
+  homeRoute.value = ''
+  onTheWay.value = false
+  clearInterval(tripTimer)
+  tripTimer = setInterval(tripStep, TRIP_TICK)
+  tripStep()
+}
+/** The way ends where she is (she is tapped, or something else begins). */
+function stopTrip() {
+  if (!trip.value) return
+  clearInterval(tripTimer)
+  const seen = onTheWay.value
+  trip.value = null
+  tripThen = undefined
+  // whatever began now, she is not on her way into the stall any more
+  goingHome = false
+  onTheWay.value = false
+  homeRoute.value = String(route.name ?? '')
+  act.value = 'idle'
+  moveStyle.value = 'none'
+  if (!seen) seatNeeded = true
+}
+function tripStep() {
+  const way = trip.value
+  if (!way) return
+  const now = Date.now()
+  const here = String(route.name ?? '')
+  if (tripDone(way, now)) {
+    arriveFromTrip(way, here)
+    return
+  }
+  const share = active.value ? seenAt(way, pageIndex(here), now) : null
+  if (share === null) {
+    onTheWay.value = false
+    return
+  }
+  layerTop.value = layerOrigin().top
+  // along the foot of the screen, above the tab bar, from one edge to the other
+  const next = { x: share * (window.innerWidth + SIZE) - SIZE / 2, y: window.innerHeight - 112 - layerTop.value }
+  moveStyle.value = onTheWay.value ? `transform ${TRIP_TICK + 20}ms linear` : 'none'
+  pos.value = next
+  facing.value = way.to >= way.from ? 1 : -1
+  act.value = 'walk'
+  pose.value = 'sitzen'
+  placed.value = true
+  onTheWay.value = true
+}
+function arriveFromTrip(way: Trip, here: string) {
+  clearInterval(tripTimer)
+  const then = tripThen
+  tripThen = undefined
+  trip.value = null
+  homeRoute.value = way.route
+  act.value = 'idle'
+  moveStyle.value = 'none'
+  const watched = onTheWay.value && here === way.route
+  onTheWay.value = false
+  nextAction = Date.now() + 6000
+  lastTip = Date.now()
+  if (here !== way.route) {
+    seatNeeded = true
+  } else if (watched) {
+    // the child saw her come: she hops up to a tile and sits down
+    const pick = homeTile()
+    if (pick) void hopTo(pick)
+    else void travel(clampLeft(window.innerWidth * 0.72), HEAD + 90 - layerTop.value)
+  } else {
+    void takeSeat()
+  }
+  then?.()
+}
+/** She is simply there: sitting on a tile of the page. */
+async function takeSeat() {
+  seatNeeded = false
+  await nextTick()
+  layerTop.value = layerOrigin().top
+  const pick = homeTile()
+  const fx = pick?.spot ? 0.5 : randomFx()
+  if (pick) {
+    place(sitX(pick, fx), pick.sitY)
+    perch = { el: pick.el, fx, spot: pick.spot }
+  } else place(clampLeft(window.innerWidth * 0.72), HEAD + 90 - layerTop.value)
+  placed.value = true
+  act.value = 'idle'
+  pose.value = 'sitzen'
 }
 
 // ── games: tag (he hops from tile to tile and the child catches him five times) and hide and seek (he hides on a tile, on any screen of the app, only his head
@@ -1581,6 +1689,7 @@ function beginGame(kind: 'tag' | 'hide' | 'treasure') {
   hiding.value = false
   hideHint.value = ''
   hideRoute.value = ''
+  stopTrip()
   act.value = 'idle'
   snack.value = null
   pose.value = 'winken'
@@ -2041,6 +2150,16 @@ watch(
       endGame(true)
       endGuide()
     }
+    // on her way: it goes on, and on the new page she may be seen walking
+    if (trip.value && !guide.value && !game.value && !waiting.value) {
+      onTheWay.value = false
+      if (active.value) {
+        void wait(reduced() ? 100 : 500).then((ok) => ok && tripStep())
+        // the child went somewhere else: a moment later she turns that way
+        if (trip.value.route !== String(route.name ?? '') && !goingHome && !pinned.value && lambiMayWalkOn(route.name, coloringMenuShown.value)) scheduleCome()
+      }
+      return
+    }
     if (!active.value) return
     const here = String(route.name ?? '')
     // just arrived on a screen: no talk at once
@@ -2074,13 +2193,14 @@ watch(
     if (returnPending) {
       clearTimeout(returnTimer)
       returnPending = false
-      if (wasHere && !pinned.value && here !== homeRoute.value) void leave()
-      homeRoute.value = HOME_ROUTE
-      walkedOff.value = true
-      if (here === HOME_ROUTE) void walkIn(false)
+      if (!pinned.value) sendTo(HOME_ROUTE)
       return
     }
     if (here === homeRoute.value) {
+      if (seatNeeded) {
+        void wait(reduced() ? 100 : 600).then((ok) => ok && void takeSeat())
+        return
+      }
       // he is on this screen: where he was (a guided arrival: he goes to his place and says what is here)
       if (walkedOff.value && !pinned.value) void wait(reduced() ? 100 : 700).then((ok) => {
           if (ok) void walkIn(false)
@@ -2095,7 +2215,6 @@ watch(
       return
     }
     // he is on another screen: the child sees him walk off at the side, and sometimes he comes over by himself
-    if (wasHere && !pinned.value && !asleep.value) void leave()
     scheduleCome()
   }
 )
@@ -2112,11 +2231,11 @@ onMounted(() => {
   void (waiting.value ? sitWaiting() : firstAppear())
 })
 onBeforeUnmount(() => {
-  clearTimeout(homeTimer)
   cancelPlan()
   clearInterval(frameTimer)
   clearTimeout(comeTimer)
   clearTimeout(returnTimer)
+  clearInterval(tripTimer)
   clearTimeout(bubbleTimer)
   clearTimeout(pressTimer)
   clearInterval(tickTimer)
@@ -2145,7 +2264,7 @@ watch(
 )
 
 // the layer
-const visible = computed(() => placed.value && active.value && !lambi.explaining.value && (String(route.name ?? '') === homeRoute.value || lingering.value) && !modalOpen.value && !pinned.value)
+const visible = computed(() => placed.value && active.value && !lambi.explaining.value && (String(route.name ?? '') === homeRoute.value || lingering.value || onTheWay.value) && !modalOpen.value && !pinned.value)
 const moverStyle = computed(() => ({ transform: `translate3d(${pos.value.x}px, ${pos.value.y}px, 0)`, transition: moveStyle.value, '--hop-ms': `${hopMs.value}ms` }))
 const sparkle = prependBaseUrl('images/abenteuer/ui/sternglanz.webp')
 /** The words in the game pill: how many catches, or what to do while he hides (also on a screen where he is not). */

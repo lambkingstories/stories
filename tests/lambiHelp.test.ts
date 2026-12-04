@@ -11,7 +11,7 @@ const guide = readFileSync('src/components/molecules/LambiGuide.vue', 'utf-8')
 
 describe('what can be asked', () => {
   it('has a part for every part of the app, each with questions of its own', () => {
-    expect(HELP.length).toBe(7)
+    expect(HELP.length).toBe(8)
     for (const a of HELP) expect(a.questions.length, a.id).toBeGreaterThanOrEqual(4)
     const ids = HELP.flatMap((a) => a.questions.map((q) => q.id))
     expect(new Set(ids).size).toBe(ids.length)

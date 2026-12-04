@@ -51,7 +51,7 @@ describe('Lambi explains every screen (Anton 3.12.2026)', () => {
   it('has one window for asking: every place stands in exactly one topic, and no menu button says "show me" any more', () => {
     expect(new Set(SHOW_LIST).size).toBe(SHOW_LIST.length)
     for (const id of SHOW_LIST) expect(TOURS[id]).toBeTruthy()
-    expect(HELP.map((a) => a.id)).toEqual(['start', 'lesen', 'abenteuer', 'malen', 'spiele', 'ich', 'lambi'])
+    expect(HELP.map((a) => a.id)).toEqual(['start', 'lesen', 'abenteuer', 'malen', 'spiele', 'ich', 'plus', 'lambi'])
     for (const l of LANGS) expect(UI[l].show).toBeUndefined()
     expect(readFileSync('src/components/molecules/LambiGuide.vue', 'utf8')).not.toContain("openPanel('show')")
   })

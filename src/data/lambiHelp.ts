@@ -18,7 +18,7 @@ export interface Question {
   /** "Feed me" is offered. */
   feed?: boolean
 }
-export type AreaId = 'start' | 'lesen' | 'abenteuer' | 'malen' | 'spiele' | 'ich' | 'lambi'
+export type AreaId = 'start' | 'lesen' | 'abenteuer' | 'malen' | 'spiele' | 'ich' | 'plus' | 'lambi'
 export interface Area {
   id: AreaId
   label: L3<string>
@@ -151,9 +151,24 @@ export const HELP: Area[] = [
       q('voices', l('Kann Oma mir vorlesen?', 'Can grandma read to me?', '¿Puede leerme la abuela?'),
         l('Ja. Deine Familie kann eine Geschichte einsprechen, und du hörst sie bei der Gute-Nacht-Geschichte. Das richten die Eltern ein.', 'Yes. Your family can record a story, and you hear it with the good-night story. Your parents set it up.', 'Sí. Tu familia puede grabar un cuento y lo escuchas por la noche. Lo preparan los padres.')),
       q('parents', l('Was ist der Knopf „Eltern“?', 'What is the “Parents” button?', '¿Qué es el botón «Padres»?'),
-        l('Der ist für Mama und Papa. Davor gibt es eine kleine Aufgabe, die nur Erwachsene lösen.', 'That one is for mum and dad. Before it comes a little task that only grown-ups solve.', 'Es para mamá y papá. Antes hay una pequeña tarea que solo resuelven los adultos.')),
+        l('Der ist für Mama und Papa. Davor gibt es eine kleine Aufgabe, die nur Erwachsene lösen.', 'That one is for mum and dad. Before it comes a little task that only grown-ups solve.', 'Es para mamá y papá. Antes hay una pequeña tarea que solo resuelven los adultos.'))
+    ]
+  },
+  {
+    id: 'plus',
+    label: l('LambKing Plus', 'LambKing Plus', 'LambKing Plus'),
+    icon: 'icons/navi/plus',
+    questions: [
       q('plus', l('Was ist LambKing Plus?', 'What is LambKing Plus?', '¿Qué es LambKing Plus?'),
-        l('Mit Plus gibt es noch mehr in der App. Das ist etwas für Erwachsene: Frag Mama oder Papa.', 'There is even more in the app with Plus. That is something for grown-ups: ask mum or dad.', 'Con Plus hay aún más en la app. Es cosa de adultos: pregunta a mamá o papá.'))
+        l('Mit Plus gibt es noch mehr in der App: alle Abenteuer, Bücher zum Anhören und alle Malbücher. Plus kaufen Erwachsene.', 'Plus adds more to the app: all adventures, books to listen to and all coloring books. Grown-ups buy Plus.', 'Con Plus hay más en la app: todas las aventuras, libros para escuchar y todos los libros para colorear. Lo compran los adultos.')),
+      q('plusgets', l('Was bekomme ich mit Plus?', 'What do I get with Plus?', '¿Qué hay con Plus?'),
+        l('Alle Abenteuer mit ihren Karten, die Bücher zum Anhören, alle Bilder der Malbücher, mehr Farben, Glitzerstifte und die Familienspiele.', 'All adventures with their cards, the books to listen to, every picture of the coloring books, more colors, glitter pens and the family games.', 'Todas las aventuras con sus cartas, los libros para escuchar, todos los dibujos, más colores, lápices con brillo y los juegos en familia.')),
+      q('plusfree', l('Was ist ohne Plus gratis?', 'What is free without Plus?', '¿Qué es gratis sin Plus?'),
+        l('Alle Geschichten zum Selberlesen, vier Abenteuer, die Mal-App mit zwölf Farben, das Familien-Quiz mit deinem Stand und deine Sterne.', 'All stories to read yourself, four adventures, the painting app with twelve colors, the family quiz with your progress, and your stars.', 'Todas las historias para leer, cuatro aventuras, la app de pintar con doce colores, el quiz con tu avance y tus estrellas.')),
+      q('plushow', l('Wie bekommt man Plus?', 'How do you get Plus?', '¿Cómo se consigue Plus?'),
+        l('Das machen Mama oder Papa unter „Ich“ bei LambKing Plus. Es kostet Geld, vorher kommt eine Aufgabe für Erwachsene, und man kann es wieder beenden.', 'Mum or dad do that under “Me”, at LambKing Plus. It costs money, first there is a task for grown-ups, and it can be ended again.', 'Lo hacen mamá o papá en «Yo», en LambKing Plus. Cuesta dinero, antes hay una tarea para adultos y se puede terminar.')),
+      q('single', l('Kann man Bücher einzeln kaufen?', 'Can you buy single books?', '¿Se pueden comprar libros sueltos?'),
+        l('Ja, manche Bücher können Erwachsene einzeln kaufen. Du findest sie unter „Lesen“ bei „Bücher“.', 'Yes, grown-ups can buy some books one by one. You find them under “Read” in “Books”.', 'Sí, algunos libros los pueden comprar los adultos sueltos. Están en «Leer», en «Libros».'), { tour: 'buch' })
     ]
   },
   {
@@ -182,6 +197,7 @@ export function areaForPage(route: string): AreaId | null {
   if (route === 'app-main') return 'start'
   if (route === 'app-coloring') return 'malen'
   if (route === 'app-profile') return 'ich'
+  if (route === 'app-plus') return 'plus'
   if (route.startsWith('app-adventure')) return 'abenteuer'
   if (route.startsWith('app-family') || route.startsWith('app-game') || route === 'app-big-game' || route === 'app-collection') return 'spiele'
   if (['app-read', 'app-books', 'app-coloring-books', 'app-all-books', 'app-series', 'app-book', 'app-reader', 'app-book-read', 'app-book-preview', 'app-goodnight'].includes(route)) return 'lesen'
