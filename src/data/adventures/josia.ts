@@ -353,7 +353,7 @@ export const josia: Journey = {
     },
     {
       id: 8,
-      image: `${PICS}etappe-bild-08.webp`,
+      image: `${PICS}etappe-bild-08-v2.webp`,
       music: 'audio/abenteuer/josia/musik-zuhoeren-v1.mp3',
       title: 'Das große Passahfest',
       ref: '2. Könige 23,21–23.25; 2. Chronik 35,2.15.17',
