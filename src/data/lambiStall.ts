@@ -39,12 +39,12 @@ export const STALL_UI: Record<LambiLang, StallWords> = {
     goIn: 'Geh zum Stall',
     howTitle: 'So bedienst du Lambi',
     how: [
-      ['Antippen', 'Frag mich, Füttern, Spielen oder „Geh zum Stall“.'],
+      ['Antippen', '„Ich habe eine Frage“ oder „Zusammen etwas machen“.'],
       ['Gedrückt halten und ziehen', 'Du trägst ihn an eine andere Stelle.'],
       ['Gedrückt halten, ohne zu ziehen', 'Du streichelst ihn.'],
       ['„Geh zum Stall“', 'Er ist dann weg. Hier oben holst du ihn mit „Komm raus“ wieder.'],
       ['Beim Malen, Lesen und im Abenteuer', 'Er sitzt in der Ecke und erklärt dir die Knöpfe. Mit dem Finger kannst du ihn verschieben.'],
-      ['Gemeinsam ins Abenteuer', 'Antippen, dann „Spielen“ und „Abenteuer mit Lambi“.']
+      ['Gemeinsam ins Abenteuer', 'Antippen, dann „Zusammen etwas machen“ und „Abenteuer“.']
     ]
   },
   en: {
@@ -66,12 +66,12 @@ export const STALL_UI: Record<LambiLang, StallWords> = {
     goIn: 'Go to your stall',
     howTitle: 'How to use Lambi',
     how: [
-      ['Tap him', 'Ask me, Feed me, Play or “Go to your stall”.'],
+      ['Tap him', '“I have a question” or “Do something together”.'],
       ['Hold and drag', 'You carry him to another place.'],
       ['Hold without moving', 'You pet him.'],
       ['“Go to your stall”', 'He is gone then. Up here “Come out” brings him back.'],
       ['Painting, reading and adventures', 'He sits in the corner and explains the buttons. You can push him with your finger.'],
-      ['Adventure together', 'Tap him, then “Play” and “Adventure with Lambi”.']
+      ['Adventure together', 'Tap him, then “Do something together” and “Adventure”.']
     ]
   },
   es: {
@@ -93,12 +93,12 @@ export const STALL_UI: Record<LambiLang, StallWords> = {
     goIn: 'Vete al establo',
     howTitle: 'Cómo se usa Lambi',
     how: [
-      ['Tócalo', 'Pregúntame, Dame de comer, Jugar o «Vete al establo».'],
+      ['Tócalo', '«Tengo una pregunta» o «Hacer algo juntos».'],
       ['Mantén pulsado y arrastra', 'Lo llevas a otro sitio.'],
       ['Mantén pulsado sin mover', 'Lo acaricias.'],
       ['«Vete al establo»', 'Entonces no está. Arriba lo llamas con «Sal».'],
       ['Al pintar, leer y en las aventuras', 'Se sienta en la esquina y explica los botones. Puedes moverlo con el dedo.'],
-      ['Aventura juntos', 'Tócalo, luego «Jugar» y «Aventura con Lambi».']
+      ['Aventura juntos', 'Tócalo, luego «Hacer algo juntos» y «Aventura».']
     ]
   }
 }

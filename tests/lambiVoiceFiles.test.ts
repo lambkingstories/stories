@@ -9,6 +9,7 @@ import { journeys } from '@/data/adventures'
 import { adventureLanguage } from '@/use/adventureLanguage'
 import { clipsFor } from '@/use/useLambiVoice'
 import * as A from '@/data/lambiAlong'
+import * as H from '@/data/lambiHelp'
 
 // Anton, 3.12.2026: what stands in Lambi's speech bubble is heard too. A changed or new line needs a new recording
 // (D:\Claude\Lektorat\Lambi-Stimme\vertonen_lambi.py), else this test names it.
@@ -37,6 +38,8 @@ function lines(l: 'de' | 'en'): string[] {
   out.push(P.PAINT_HELLO_SAID[l], ...P.FREE_IDEAS[l], ...P.PICTURE_IDEAS.map((p) => p.idea[l]), ...P.PAGE_IDEAS[l])
   Object.values(MEMORY_VERSES).forEach((v) => out.push(v[l].text))
   out.push(...Object.values(A.MAP_SAYS).map((x) => x[l]), ...Object.values(A.ALONG_SAYS).map((x) => x[l]))
+  // what he answers about the app, and what he says before something is done together
+  out.push(...H.HELP.flatMap((area) => area.questions.map((q) => q.a[l])), ...H.TOGETHER.map((t) => t.say[l]), H.PAINT_GO.free[l], H.PAINT_GO.book[l])
   return out
 }
 

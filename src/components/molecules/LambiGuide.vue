@@ -14,9 +14,10 @@ import { useRoute, useRouter } from 'vue-router'
 import useChrome from '@/use/useChrome'
 import useUserName from '@/use/useUserName'
 import useLambi from '@/use/useLambi'
-import { ALONG_SAYS, ALONG_UI } from '@/data/lambiAlong'
-import { ASK_TOPICS, FOODS, INVITES, MOODS, MOOD_ASK, PAGE_NAMES, REACT, SUGGESTIONS, TOURS, UI, INTRO, type FoodId, type Invite, type TopicId, type TourId } from '@/data/lambiTalk'
-import { answerOf, lambiMayWalkOn, matchFaq, nextTip, pickLine, toLang, withName } from '@/utils/lambiBrain'
+import { ALONG_SAYS } from '@/data/lambiAlong'
+import { FOODS, INVITES, MOODS, MOOD_ASK, PAGE_NAMES, REACT, TOURS, UI, INTRO, type FoodId, type Invite, type TourId } from '@/data/lambiTalk'
+import { lambiMayWalkOn, nextTip, pickLine, toLang, withName } from '@/utils/lambiBrain'
+import { HELP, HELP_UI, PAINT_GO, TOGETHER, areaOf, type AreaId, type Question, type TogetherId } from '@/data/lambiHelp'
 import { hushLambi, speakLambi, lambiMouth, lambiTalking } from '@/use/useLambiVoice'
 import { isEvening, nextVerse } from '@/utils/lambiVerse'
 import { HUNT_SIZE, pickScreen, pickTreasures, treasureImage, warmthOf, type TreasureId, type Warmth } from '@/utils/lambiTreasure'
@@ -31,10 +32,12 @@ import { prependBaseUrl } from '@/utils/function'
 import { NEW_POSES, hasNewPose, newPoseUrl, oldPoseOf, oldPoseUrl, probeNewPose, speakingPose, type NewPose } from '@/utils/lambyPoses'
 
 type Act = 'idle' | 'walk' | 'hop' | 'eat' | 'bounce' | 'pet'
-type Panel = '' | 'ask' | 'topic' | 'feed' | 'play' | 'paint' | 'pick' | 'verse'
+type Panel = '' | 'ask' | 'topic' | 'feed' | 'together' | 'pick' | 'verse'
 interface Chip {
   key: string
   label: string
+  /** How the button looks: the two ways of the menu are told apart by color. */
+  kind?: 'ask' | 'together' | 'quiet'
   run: () => void
 }
 /** A tile of the page: its upper edge in the coordinates of the page (not of the screen). */
@@ -576,15 +579,12 @@ function invite(): boolean {
 }
 function acceptInvite(inv: Invite) {
   hush()
-  if ('tour' in inv.act) void startGuide(inv.act.tour)
-  else if ('paint' in inv.act) openPanel('paint')
-  else if (inv.act.game === 'tag') void startTag()
-  else if (inv.act.game === 'treasure') void startTreasure()
-  else void startHide()
+  if ('tour' in inv.act) showWay(inv.act.tour)
+  else if ('paint' in inv.act) choose('paint')
+  else choose(inv.act.game)
 }
 
 // ── "Adventure with Lambi": he comes along (on the map and in the games, see `data/lambiAlong.ts`)
-const alongLabel = computed(() => ALONG_UI[lang.value].menu)
 function startAlong() {
   lambi.setAlong(true)
   lambi.unpin()
@@ -721,7 +721,7 @@ const finishedIds = () =>
     .map((j) => j.id)
 /** Is there a verse that has not been practised yet? (Then he brings it up by himself now and then.) */
 const verseWaiting = () => finishedIds().some((id) => !lambi.verses.value.includes(id))
-const hasVerse = computed(() => panel.value === 'play' && finishedIds().length > 0)
+const hasVerse = computed(() => panel.value === 'together' && finishedIds().length > 0)
 function openVerse() {
   const id = nextVerse(finishedIds(), lambi.verses.value)
   if (!id) return
@@ -960,12 +960,12 @@ function onTap() {
   const hungry = lambi.hunger() > 0.85
   say(pickLine(hungry ? REACT.hungry![lang.value] : REACT.found![lang.value], lastLine), 9000, menuChips())
 }
+/** The menu of a tap: asking and doing something together stand apart (Anton 4.12.2026). */
 function menuChips(): Chip[] {
   return [
-    { key: 'ask', label: ui.value.ask!, run: () => openPanel('ask') },
-    { key: 'feed', label: ui.value.feed!, run: () => openPanel('feed') },
-    { key: 'play', label: ui.value.play!, run: () => openPanel('play') },
-    { key: 'stay', label: ui.value.stay!, run: () => void goToStall() }
+    { key: 'ask', kind: 'ask', label: helpUi.value.ask, run: () => openPanel('ask') },
+    { key: 'together', kind: 'together', label: helpUi.value.together, run: () => openPanel('together') },
+    { key: 'stay', kind: 'quiet', label: ui.value.stay!, run: () => void goToStall() }
   ]
 }
 
@@ -980,13 +980,20 @@ function closePanel() {
   nextAction = Date.now() + 6000
 }
 
-/** "Ask me": what it is about was chosen. */
-const topic = ref<TopicId>('know')
-const topicNow = computed(() => ASK_TOPICS.find((t) => t.id === topic.value)!)
-function openTopic(id: TopicId) {
+/** "I have a question": which part of the app it is about. */
+const helpUi = computed(() => HELP_UI[lang.value])
+const topic = ref<AreaId>('start')
+const topicNow = computed(() => areaOf(topic.value))
+function openTopic(id: AreaId) {
   topic.value = id
   panel.value = 'topic'
 }
+const picture = (icon: string) => prependBaseUrl(`images/${icon}.webp`)
+const together = computed(() => TOGETHER.filter((t) => t.id !== 'verse' || hasVerse.value))
+const togetherGroups = computed(() => [
+  { id: 'app', title: helpUi.value.inApp, items: together.value.filter((t) => t.group === 'app') },
+  { id: 'lambi', title: helpUi.value.withLambi, items: together.value.filter((t) => t.group === 'lambi') }
+])
 /** "Explain this page": he steps aside and the corner Lambi points at the things of the screen (see `LambiCorner`). */
 function explainPage() {
   closePanel()
@@ -996,18 +1003,72 @@ function explainPage() {
 }
 
 /** A question was tapped: the questions disappear and he answers in his speech bubble (with a way to go there, or to ask one more). */
-function ask(text: string) {
-  const faq = matchFaq(text, lang.value)
+function ask(question: Question) {
+  const area = topic.value
   closePanel()
+  cancelPlan()
   const next: Chip[] = []
-  if (faq?.tour) {
-    const id = faq.tour
-    next.push({ key: 'go', label: ui.value.go!, run: () => void startGuide(id) })
+  if (question.tour) {
+    const id = question.tour
+    next.push({ key: 'go', kind: 'together', label: ui.value.go!, run: () => showWay(id) })
   }
-  if (faq?.feed) next.push({ key: 'feed', label: ui.value.feed!, run: () => openPanel('feed') })
-  next.push({ key: 'more', label: ui.value.another!, run: () => openPanel('ask') })
-  pose.value = faq ? 'winken' : 'denken'
-  say(answerOf(faq, lang.value), 14000, next)
+  if (question.feed) next.push({ key: 'feed', kind: 'together', label: ui.value.feed!, run: () => openPanel('feed') })
+  next.push({ key: 'more', kind: 'ask', label: ui.value.another!, run: () => openTopic(area) })
+  act.value = 'idle'
+  pose.value = 'winken'
+  say(question.a[lang.value], 14000, next)
+}
+
+/** He says that he is glad to, and only when he has said it, it begins (he does not just run off). */
+async function announce(line: string, then: () => void, calm = false) {
+  if (game.value) endGame(true)
+  if (guide.value) endGuide()
+  asleep.value = false
+  sleepAt = 0
+  closePanel()
+  cancelPlan()
+  hush()
+  clearTimeout(comeTimer)
+  clearTimeout(returnTimer)
+  snack.value = null
+  act.value = 'idle'
+  pose.value = calm ? 'sitzen' : 'freuen'
+  const mine = plan
+  const stays = say(line, 2400)
+  if (!(await wait(stays - 300)) || mine !== plan) return
+  hush()
+  then()
+}
+/** "Show me the way": "Come with me", then he leads. */
+function showWay(id: TourId) {
+  void announce(pickLine(REACT.come![lang.value]), () => startGuide(id))
+}
+/** Something to do together was chosen. */
+function choose(id: TogetherId) {
+  const line = TOGETHER.find((t) => t.id === id)!.say[lang.value]
+  if (id === 'paint') {
+    // first he asks what to paint on; he goes when that is chosen
+    closePanel()
+    cancelPlan()
+    act.value = 'idle'
+    pose.value = 'stift'
+    say(line, 14000, [
+      { key: 'paint-free', kind: 'together', label: ui.value.paintFree!, run: () => void announce(PAINT_GO.free[lang.value], () => startGuide('freimalen')) },
+      { key: 'paint-book', kind: 'together', label: ui.value.paintBook!, run: () => void announce(PAINT_GO.book[lang.value], () => startGuide('buchmalen')) }
+    ])
+    return
+  }
+  const begin: Record<Exclude<TogetherId, 'paint'>, () => void> = {
+    adventure: startAlong,
+    story: () => startGuide('lesen'),
+    night: () => startGuide('gutenacht'),
+    tag: () => void startTag(),
+    hide: () => void startHide(),
+    treasure: () => void startTreasure(),
+    verse: openVerse,
+    feed: () => openPanel('feed')
+  }
+  void announce(line, begin[id], id === 'night' || id === 'verse')
 }
 
 // ── "Go to your stall" (Anton 3.12.2026): he says so, leaps onto "Me" (his stall is there, in the settings) and is gone until "Come out" is tapped in the stall
@@ -2068,7 +2129,7 @@ const snackFood = computed(() => FOODS.find((f) => f.id === snack.value) ?? null
             div(v-if="bubble" ref="bubbleEl" class="lg-bubble" :class="{ below: bubbleBelow, 'no-tail': bubbleNoTail }" :style="bubbleStyle" role="status")
               p(class="lg-text") {{ bubble }}
               div(v-if="chips.length" class="lg-chips")
-                button(v-for="c in chips" :key="c.key" type="button" class="lg-chip" @click.stop="c.run()") {{ c.label }}
+                button(v-for="c in chips" :key="c.key" type="button" class="lg-chip" :class="c.kind ? `is-${c.kind}` : ''" :data-test="`chip-${c.key}`" @click.stop="c.run()") {{ c.label }}
   //- while a game is on: how it stands, and a way to stop it (on the screen, not in the page)
   div(v-if="active && (game || (guide && !panel)) && !modalOpen" class="lg-pill" role="status" data-test="lambi-game")
     span(class="lg-pill-text") {{ pillText }}
@@ -2080,18 +2141,30 @@ const snackFood = computed(() => FOODS.find((f) => f.id === snack.value) ?? null
   //- the windows (they stay on the screen): the questions (buttons only), feeding, the way
   div(v-if="visible && panel" class="lg-sheet" :class="`is-${panel}`" role="dialog" :aria-label="ui.title" data-test="lambi-panel")
     button(type="button" class="lg-close" :aria-label="ui.close" @click="panel === 'pick' ? endGuide(false) : closePanel()") ✕
+    //- asking and doing something together: two clearly different sides of the same window
+    div(v-if="panel === 'ask' || panel === 'topic' || panel === 'together'" class="lg-switch" role="tablist")
+      button(type="button" role="tab" class="lg-mode is-ask" :aria-selected="panel !== 'together'" data-test="mode-ask" @click="openPanel('ask')") {{ helpUi.ask }}
+      button(type="button" role="tab" class="lg-mode is-together" :aria-selected="panel === 'together'" data-test="mode-together" @click="openPanel('together')") {{ helpUi.together }}
     template(v-if="panel === 'ask'")
-      h2(class="lg-h") {{ ui.title }}
+      h2(class="lg-h") {{ helpUi.askTitle }}
       div(class="lg-tours")
-        button(v-for="t in ASK_TOPICS" :key="t.id" type="button" class="lg-tour" :data-test="`topic-${t.id}`" @click="openTopic(t.id)") {{ t.label[lang] }}
+        button(v-for="a in HELP" :key="a.id" type="button" class="lg-tile" :data-test="`topic-${a.id}`" @click="openTopic(a.id)")
+          img(class="lg-tile-img" :src="picture(a.icon)" alt="" draggable="false")
+          span {{ a.label[lang] }}
         button(type="button" class="lg-tour is-page" data-test="explain-page" @click="explainPage") {{ ui.explainPage }}
     template(v-else-if="panel === 'topic'")
       h2(class="lg-h") {{ topicNow.label[lang] }}
-      div(v-if="topicNow.tours.length" class="lg-tours")
-        button(v-for="id in topicNow.tours" :key="id" type="button" class="lg-tour" :data-test="`tour-${id}`" @click="startGuide(id)") {{ TOURS[id].label[lang] }}
-      div(v-else class="lg-suggest")
-        button(v-for="s in SUGGESTIONS[lang]" :key="s" type="button" class="lg-sug" @click="ask(s)") {{ s }}
-      button(type="button" class="lg-back" data-test="topic-back" @click="panel = 'ask'") ‹ {{ ui.toTopics }}
+      div(class="lg-questions")
+        button(v-for="item in topicNow.questions" :key="item.id" type="button" class="lg-q" :data-test="`q-${item.id}`" @click="ask(item)") {{ item.q[lang] }}
+      button(type="button" class="lg-back" data-test="topic-back" @click="panel = 'ask'") ‹ {{ helpUi.back }}
+    template(v-else-if="panel === 'together'")
+      h2(class="lg-h") {{ helpUi.togetherTitle }}
+      template(v-for="g in togetherGroups" :key="g.id")
+        h3(class="lg-sub") {{ g.title }}
+        div(class="lg-acts")
+          button(v-for="item in g.items" :key="item.id" type="button" class="lg-tile is-act" :data-test="`play-${item.id}`" @click="choose(item.id)")
+            img(class="lg-tile-img" :src="picture(item.icon)" alt="" draggable="false")
+            span {{ item.label[lang] }}
     template(v-else-if="panel === 'feed'")
       h2(class="lg-h") {{ ui.feedTitle }}
       div(class="lg-foods")
@@ -2099,22 +2172,8 @@ const snackFood = computed(() => FOODS.find((f) => f.id === snack.value) ?? null
           img(v-if="!foodMissing[f.id]" class="lg-food-img" :src="prependBaseUrl(f.image)" alt="" draggable="false" @error="foodMissing[f.id] = true")
           span(v-else class="lg-food-emoji" aria-hidden="true") {{ f.emoji }}
           span(class="lg-food-name") {{ ui[f.id] }}
-    template(v-else-if="panel === 'play'")
-      h2(class="lg-h") {{ ui.playTitle }}
-      div(class="lg-tours")
-        button(type="button" class="lg-tour" data-test="play-adventure" @click="startAlong") {{ alongLabel }}
-        button(type="button" class="lg-tour" data-test="play-tag" @click="startTag") {{ ui.tag }}
-        button(type="button" class="lg-tour" data-test="play-hide" @click="startHide") {{ ui.hide }}
-        button(type="button" class="lg-tour" data-test="play-treasure" @click="startTreasure") {{ ui.treasure }}
-        button(type="button" class="lg-tour" data-test="play-paint" @click="openPanel('paint')") {{ ui.paint }}
-        button(v-if="hasVerse" type="button" class="lg-tour" data-test="play-verse" @click="openVerse") {{ ui.verse }}
     template(v-else-if="panel === 'verse'")
       LambiVerse(:key="verseId" :journeyId="verseId" @done="verseDone" @close="closeVerse")
-    template(v-else-if="panel === 'paint'")
-      h2(class="lg-h") {{ ui.paintTitle }}
-      div(class="lg-tours")
-        button(type="button" class="lg-tour" data-test="paint-free" @click="startGuide('freimalen')") {{ ui.paintFree }}
-        button(type="button" class="lg-tour" data-test="paint-book" @click="startGuide('buchmalen')") {{ ui.paintBook }}
     template(v-else-if="panel === 'pick'")
       h2(class="lg-h") {{ pickAsk }}
       div(class="lg-suggest")
@@ -2382,6 +2441,28 @@ const snackFood = computed(() => FOODS.find((f) => f.id === snack.value) ?? null
     background: var(--lk-accent, #1d6a6a)
     color: #fff
 
+// the two ways of the menu: asking (blue) and doing something together (gold)
+.lg-chip.is-ask, .lg-chip.is-together
+  width: 100%
+  min-height: 46px
+
+.lg-chip.is-ask
+  border-color: #1f3a5f
+  background: #1f3a5f
+  color: #fff
+
+.lg-chip.is-together
+  border-color: #b8860b
+  background: #ffd76a
+  color: #3a2a00
+
+.lg-chip.is-quiet
+  min-height: 36px
+  border-color: transparent
+  background: transparent
+  color: #5f6a7a
+  font-size: 0.85rem
+
 // hide and seek: only his head and the upper body look over the edge of the tile (the part that is clipped cannot be tapped)
 .lg-body.is-peek
   clip-path: inset(0 0 50% 0)
@@ -2554,6 +2635,101 @@ const snackFood = computed(() => FOODS.find((f) => f.id === snack.value) ?? null
   grid-column: 1 / -1
   background: var(--lk-accent, #1d6a6a)
   color: #fff
+
+.lg-switch
+  display: grid
+  grid-template-columns: 1fr 1fr
+  gap: 8px
+  margin: 36px 0 12px
+
+.lg-mode
+  min-height: 52px
+  padding: 4px 8px
+  border: 2.5px solid transparent
+  border-radius: 16px
+  font: inherit
+  font-weight: 800
+  font-size: 0.95rem
+  line-height: 1.15
+  cursor: pointer
+  touch-action: manipulation
+
+.lg-mode.is-ask
+  border-color: #1f3a5f
+  background: #fff
+  color: #1f3a5f
+
+  &[aria-selected='true']
+    background: #1f3a5f
+    color: #fff
+
+.lg-mode.is-together
+  border-color: #b8860b
+  background: #fff
+  color: #6b4e00
+
+  &[aria-selected='true']
+    background: #ffd76a
+    color: #3a2a00
+
+.lg-sub
+  margin: 10px 0 6px
+  font-size: 0.9rem
+  font-weight: 800
+  color: var(--lk-muted, #5f6a7a)
+
+.lg-acts
+  display: grid
+  grid-template-columns: repeat(3, 1fr)
+  gap: 8px
+
+.lg-tile
+  display: flex
+  flex-direction: column
+  align-items: center
+  justify-content: center
+  gap: 4px
+  min-height: 92px
+  padding: 8px 4px
+  border: 2px solid #1f3a5f
+  border-radius: 16px
+  background: #fff
+  color: #1f2a3a
+  font: inherit
+  font-weight: 800
+  font-size: 0.88rem
+  line-height: 1.15
+  text-align: center
+  cursor: pointer
+  touch-action: manipulation
+
+  &.is-act
+    border-color: #b8860b
+    background: #fff8e4
+
+.lg-tile-img
+  width: 48px
+  height: 48px
+  max-width: none
+  object-fit: contain
+
+.lg-questions
+  display: flex
+  flex-direction: column
+  gap: 8px
+
+.lg-q
+  min-height: 48px
+  padding: 8px 14px
+  border: 2px solid #1f3a5f
+  border-radius: 14px
+  background: #fff
+  color: #1f2a3a
+  font: inherit
+  font-weight: 700
+  text-align: left
+  cursor: pointer
+  touch-action: manipulation
 
 .lg-back
   display: block

@@ -5,7 +5,8 @@ import { createI18n } from 'vue-i18n'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import LambiCorner from '@/components/molecules/LambiCorner.vue'
 import { CONTROLS, CORNER_UI, TASKS } from '@/data/lambiControls'
-import { ASK_TOPICS, SHOW_LIST, TOURS, UI } from '@/data/lambiTalk'
+import { SHOW_LIST, TOURS, UI } from '@/data/lambiTalk'
+import { HELP } from '@/data/lambiHelp'
 import useLambi from '@/use/useLambi'
 
 const LANGS = ['de', 'en', 'es'] as const
@@ -50,7 +51,7 @@ describe('Lambi explains every screen (Anton 3.12.2026)', () => {
   it('has one window for asking: every place stands in exactly one topic, and no menu button says "show me" any more', () => {
     expect(new Set(SHOW_LIST).size).toBe(SHOW_LIST.length)
     for (const id of SHOW_LIST) expect(TOURS[id]).toBeTruthy()
-    expect(ASK_TOPICS.map((t) => t.id)).toEqual(['paint', 'read', 'play', 'mine', 'know'])
+    expect(HELP.map((a) => a.id)).toEqual(['start', 'lesen', 'abenteuer', 'malen', 'spiele', 'ich', 'lambi'])
     for (const l of LANGS) expect(UI[l].show).toBeUndefined()
     expect(readFileSync('src/components/molecules/LambiGuide.vue', 'utf8')).not.toContain("openPanel('show')")
   })

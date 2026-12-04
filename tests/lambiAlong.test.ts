@@ -61,7 +61,7 @@ describe('Lambi on the map (Anton 3.12.2026: he comes along on the adventure)', 
 
   it('is on the map only while he comes along, and the game room of Lambi offers it', () => {
     expect(readFileSync('src/views/app/AppAdventureView.vue', 'utf-8')).toContain('v-if="lambiAlong"')
-    expect(readFileSync('src/components/molecules/LambiGuide.vue', 'utf-8')).toContain('data-test="play-adventure"')
+    expect(readFileSync('src/components/molecules/LambiGuide.vue', 'utf-8')).toContain('adventure: startAlong')
     expect(readFileSync('src/views/app/AppAdventureStageView.vue', 'utf-8')).toContain("useLambi().cheer('part')")
   })
 })

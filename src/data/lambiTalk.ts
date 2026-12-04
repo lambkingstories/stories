@@ -162,20 +162,10 @@ export const TOURS: Record<TourId, Tour> = {
   }
 }
 
-/**
- * "Ask me" is one window (Anton 3.12.2026: "Ask me" and "Show me" were much the same): first what it is about, then the places there (the tabs of the bar are
- * left out, they can be seen) or the few questions that are not a place.
- */
-export type TopicId = 'paint' | 'read' | 'play' | 'mine' | 'know'
-export const ASK_TOPICS: { id: TopicId; label: L3<string>; tours: TourId[] }[] = [
-  { id: 'paint', label: { de: 'Malen', en: 'Painting', es: 'Pintar' }, tours: ['freimalen', 'malbuch', 'foto', 'meinebilder', 'ausstellung'] },
-  { id: 'read', label: { de: 'Geschichten und Bücher', en: 'Stories and books', es: 'Historias y libros' }, tours: ['buch', 'gutenacht', 'jesus'] },
-  { id: 'play', label: { de: 'Spiele und Belohnungen', en: 'Games and rewards', es: 'Juegos y premios' }, tours: ['spiele', 'familie', 'sammlung', 'auszeichnungen'] },
-  { id: 'mine', label: { de: 'Meine Sachen', en: 'My things', es: 'Mis cosas' }, tours: ['dankbuch', 'sprache'] },
-  { id: 'know', label: { de: 'Fragen an Lambi', en: 'Questions for Lambi', es: 'Preguntas para Lambi' }, tours: [] }
+/** All the places he leads to (every one is offered by a question or by something to do together, see `lambiHelp.ts`). */
+export const SHOW_LIST: TourId[] = [
+  'freimalen', 'malbuch', 'foto', 'meinebilder', 'ausstellung', 'buch', 'gutenacht', 'jesus', 'spiele', 'familie', 'sammlung', 'auszeichnungen', 'dankbuch', 'sprache'
 ]
-/** All the places he leads to. */
-export const SHOW_LIST: TourId[] = ASK_TOPICS.flatMap((t) => t.tours)
 
 export interface Faq {
   id: string
