@@ -11,6 +11,9 @@ import { useRoute } from 'vue-router'
 import { CONTROLS, CORNER_UI, FALLBACK, SAID, TASKS, type Control, type LambiScene } from '@/data/lambiControls'
 import { paintLines, PAINT_HELLO_SAID, PAINT_UI } from '@/data/lambiPaint'
 import { ALONG_SAYS, ALONG_UI } from '@/data/lambiAlong'
+import LambiQuestions from '@/components/molecules/LambiQuestions.vue'
+import { HELP_UI, areaForPage, type AreaId, type Question } from '@/data/lambiHelp'
+import { UI } from '@/data/lambiTalk'
 import { hushLambi, lambiMouth, lambiTalking, speakLambi } from '@/use/useLambiVoice'
 import useChrome from '@/use/useChrome'
 import useLambi from '@/use/useLambi'
@@ -53,10 +56,12 @@ const walkScene = computed<LambiScene>(() => {
 const scene = computed<LambiScene>(() => cornerScene.value ?? walkScene.value)
 const on = computed(() => lambi.enabled.value && !lambi.pinned.value)
 
-type Mode = 'idle' | 'menu' | 'say' | 'explain'
+type Mode = 'idle' | 'menu' | 'say' | 'explain' | 'ask'
 const mode = ref<Mode>('idle')
 const text = ref('')
-const buttons = ref<{ key: string; label: string; run: () => void }[]>([])
+const buttons = ref<{ key: string; label: string; run: () => void; kind?: 'ask' | 'together' }[]>([])
+/** The part of the app whose questions are shown (null: the parts). */
+const area = ref<AreaId | null>(null)
 /** A quiet word that goes away by itself and takes no touches (a cheer). */
 const passing = ref(false)
 const pose = ref<NewPose>('sitzen')
@@ -71,7 +76,7 @@ let greeter: ReturnType<typeof setTimeout> | undefined
 let tick: ReturnType<typeof setInterval> | undefined
 let hopper: ReturnType<typeof setTimeout> | undefined
 
-const shown = computed(() => on.value && !!cornerScene.value && free.value && !covered.value && mode.value !== 'explain')
+const shown = computed(() => on.value && !!cornerScene.value && free.value && !covered.value && mode.value !== 'explain' && mode.value !== 'ask')
 
 // ── where he sits
 interface Place {
@@ -180,15 +185,16 @@ function say(line: string, ms: number, withButtons: typeof buttons.value = [], i
 }
 function menu() {
   const s = scene.value
-  const list: typeof buttons.value = []
-  if (TASKS[s]) list.push({ key: 'task', label: ui.value.task, run: () => void task() })
-  list.push({ key: 'explain', label: ui.value.explain, run: startExplain })
-  if (s === 'sheet') list.push({ key: 'idea', label: ui.value.idea, run: idea })
+  // first what can be asked (blue), then what is done together (gold), as in the window of the roaming Lambi
+  const list: typeof buttons.value = [{ key: 'ask', kind: 'ask', label: HELP_UI[lang.value].ask, run: () => openAsk(areaForPage(String(route.name ?? ''))) }]
+  if (TASKS[s]) list.push({ key: 'task', kind: 'ask', label: ui.value.task, run: () => void task() })
+  list.push({ key: 'explain', kind: 'ask', label: ui.value.explain, run: startExplain })
+  if (s === 'sheet') list.push({ key: 'idea', kind: 'together', label: ui.value.idea, run: idea })
   if (s === 'stage')
     list.push(
       lambi.along.value
-        ? { key: 'alone', label: ALONG_UI[lang.value].alone, run: () => (quiet(), lambi.setAlong(false)) }
-        : { key: 'join', label: ALONG_UI[lang.value].join, run: join }
+        ? { key: 'alone', kind: 'together', label: ALONG_UI[lang.value].alone, run: () => (quiet(), lambi.setAlong(false)) }
+        : { key: 'join', kind: 'together', label: ALONG_UI[lang.value].join, run: join }
     )
   clearTimeout(closer)
   buttons.value = list
@@ -251,7 +257,7 @@ function watchGame() {
 }
 /** A step forward in the game: the waiting starts again, and now and then he says so. */
 function glad() {
-  if (!lambi.along.value) return
+  if (!lambi.along.value || lambi.waiting.value) return
   const now = Date.now()
   waitingSince = now
   if (!shown.value || mode.value === 'menu' || now - gladAt < GLAD_EVERY) return
@@ -437,8 +443,26 @@ function pick(e: MouseEvent) {
 }
 
 // ── coming along
+/** The window with the questions about the app. */
+function openAsk(id: AreaId | null) {
+  hushLambi()
+  clearTimeout(closer)
+  buttons.value = []
+  area.value = id
+  mode.value = 'ask'
+}
+function answer(question: Question) {
+  const from = area.value
+  pose.value = 'winken'
+  say(question.a[lang.value], 14000, [{ key: 'more', kind: 'ask', label: UI[lang.value].another!, run: () => openAsk(from) }])
+}
+function explainFromAsk() {
+  quiet()
+  startExplain()
+}
+
 function offer() {
-  if (!on.value || !cornerScene.value || !free.value || mode.value !== 'idle') return
+  if (!on.value || !cornerScene.value || !free.value || mode.value !== 'idle' || lambi.waiting.value) return
   let offered: string[] = []
   try {
     offered = JSON.parse(localStorage.getItem(OFFERED) ?? '[]') as string[]
@@ -464,11 +488,11 @@ function offer() {
     return
   }
   // led here by him, or a picture of a coloring book is open: he says which one it is and has an idea
-  if (s === 'sheet' && (taken || lambi.sheet.value?.page)) {
+  if (s === 'sheet' && taken) {
     ideaAt = 0
     idea()
     clearTimeout(closer)
-    closer = setTimeout(quiet, taken ? 16000 : 7000)
+    closer = setTimeout(quiet, 16000)
     lambi.setPaintWithMe(false)
   }
 }
@@ -512,7 +536,7 @@ watch(
       glad()
       return
     }
-    if (!shown.value || mode.value === 'menu') return
+    if (!shown.value || mode.value === 'menu' || lambi.waiting.value) return
     pose.value = kind === 'wrong' ? 'sitzen' : 'freuen'
     hop.value = kind !== 'wrong'
     clearTimeout(hopper)
@@ -575,7 +599,11 @@ onBeforeUnmount(() => {
       div(v-if="(mode === 'menu' || mode === 'say') && !dragPos" class="lc-bubble" :class="{ 'is-passing': passing }" role="status")
         p(v-if="mode === 'say'" class="lc-text") {{ text }}
         div(v-if="buttons.length" class="lc-row" :class="{ 'is-stack': mode === 'menu' }")
-          button(v-for="b in buttons" :key="b.key" type="button" class="lc-btn" :data-test="`corner-${b.key}`" @click="b.run()") {{ b.label }}
+          button(v-for="b in buttons" :key="b.key" type="button" class="lc-btn" :class="b.kind ? `is-${b.kind}` : ''" :data-test="`corner-${b.key}`" @click="b.run()") {{ b.label }}
+    //- the questions about the app (the same list as in the window of the roaming Lambi)
+    div(v-if="mode === 'ask'" class="lc-sheet" role="dialog" :aria-label="HELP_UI[lang].ask" data-test="lambi-corner-ask")
+      button(type="button" class="lc-sheet-close" :aria-label="ui.close" data-test="corner-ask-close" @click="quiet") ✕
+      LambiQuestions(:lang="lang" :area="area" @update:area="area = $event" @ask="answer" @explain="explainFromAsk")
     //- explaining: a clear pane over the screen (nothing is pressed or painted by accident), the frame, and Lambi with his words
     div(v-if="mode === 'explain'" class="lc-explain" data-test="lambi-explain")
       div(class="lc-pane" :class="{ 'is-dim': !frame }" data-test="lambi-pane" @click="pick")
@@ -761,6 +789,49 @@ onBeforeUnmount(() => {
   background: #fffdf6
   color: #1f2a3a
   box-shadow: 0 10px 28px rgba(0, 0, 0, 0.3)
+
+// asking (blue) and doing something together (gold)
+.lc-btn.is-ask
+  border-color: #1f3a5f
+  background: #1f3a5f
+  color: #fff
+
+.lc-btn.is-together
+  border-color: #b8860b
+  background: #ffd76a
+  color: #3a2a00
+
+.lc-sheet
+  position: fixed
+  z-index: 60
+  left: 10px
+  right: 10px
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 12px)
+  max-width: 460px
+  max-height: min(80vh, calc(100vh - 90px))
+  overflow-y: auto
+  margin: 0 auto
+  box-sizing: border-box
+  padding: 16px 14px 14px
+  border-radius: 28px
+  border: 1px solid rgba(31, 58, 95, 0.12)
+  background: var(--lk-surface, #fffdf6)
+  color: var(--lk-text, #1f2a3a)
+  box-shadow: 0 18px 44px -10px rgba(20, 24, 32, 0.45)
+  pointer-events: auto
+
+.lc-sheet-close
+  position: absolute
+  top: 4px
+  right: 8px
+  width: 44px
+  height: 44px
+  border: 0
+  background: transparent
+  color: var(--lk-muted, #5f6a7a)
+  font-size: 1.1rem
+  font-weight: 800
+  cursor: pointer
 
 @keyframes lc-breathe
   0%, 100%

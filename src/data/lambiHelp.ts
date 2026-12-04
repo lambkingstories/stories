@@ -174,6 +174,17 @@ export const HELP: Area[] = [
 
 export const areaOf = (id: AreaId): Area => HELP.find((a) => a.id === id)!
 
+/** The part of the app a screen belongs to: its questions are shown first. */
+export function areaForPage(route: string): AreaId | null {
+  if (route === 'app-main') return 'start'
+  if (route === 'app-coloring') return 'malen'
+  if (route === 'app-profile') return 'ich'
+  if (route.startsWith('app-adventure')) return 'abenteuer'
+  if (route.startsWith('app-family') || route.startsWith('app-game') || route === 'app-big-game' || route === 'app-collection') return 'spiele'
+  if (['app-read', 'app-books', 'app-coloring-books', 'app-all-books', 'app-series', 'app-book', 'app-reader', 'app-book-read', 'app-book-preview', 'app-goodnight'].includes(route)) return 'lesen'
+  return null
+}
+
 /** What can be done together. Before it begins he says that he is glad to (`say`), and only then he goes. */
 export type TogetherId = 'paint' | 'adventure' | 'story' | 'night' | 'tag' | 'hide' | 'treasure' | 'verse' | 'feed'
 export interface Together {
@@ -213,8 +224,8 @@ export const PAINT_GO: Record<'free' | 'book', L3<string>> = {
   book: l('Super, ein Buch! Komm, wir gehen zusammen hin.', 'Super, a book! Come, we will go there together.', '¡Genial, un libro! Ven, vamos juntos.')
 }
 
-export const HELP_UI: L3<{ greet: string; ask: string; together: string; askTitle: string; togetherTitle: string; withLambi: string; inApp: string; back: string }> = {
-  de: { greet: 'Was möchtest du?', ask: 'Ich habe eine Frage', together: 'Zusammen etwas machen', askTitle: 'Was möchtest du wissen?', togetherTitle: 'Was machen wir zusammen?', withLambi: 'Mit Lambi spielen', inApp: 'Zusammen in der App', back: 'Zurück' },
-  en: { greet: 'What would you like?', ask: 'I have a question', together: 'Do something together', askTitle: 'What would you like to know?', togetherTitle: 'What shall we do together?', withLambi: 'Play with Lambi', inApp: 'Together in the app', back: 'Back' },
-  es: { greet: '¿Qué te gustaría?', ask: 'Tengo una pregunta', together: 'Hacer algo juntos', askTitle: '¿Qué quieres saber?', togetherTitle: '¿Qué hacemos juntos?', withLambi: 'Jugar con Lambi', inApp: 'Juntos en la app', back: 'Atrás' }
+export const HELP_UI: L3<{ greet: string; ask: string; together: string; askTitle: string; togetherTitle: string; withLambi: string; inApp: string; pick: string; more: string; waitHere: string; goOn: string; waiting: string }> = {
+  de: { greet: 'Was möchtest du?', ask: 'Ich habe eine Frage', together: 'Zusammen etwas machen', askTitle: 'Was möchtest du wissen?', togetherTitle: 'Was machen wir zusammen?', withLambi: 'Mit Lambi spielen', inApp: 'Zusammen in der App', pick: 'Tipp auf ein Bild, dann siehst du die Fragen dazu.', more: 'Andere Fragen', waitHere: 'Warte hier', goOn: 'Lauf wieder', waiting: 'Ich warte hier.' },
+  en: { greet: 'What would you like?', ask: 'I have a question', together: 'Do something together', askTitle: 'What would you like to know?', togetherTitle: 'What shall we do together?', withLambi: 'Play with Lambi', inApp: 'Together in the app', pick: 'Tap a picture to see its questions.', more: 'Other questions', waitHere: 'Wait here', goOn: 'Walk again', waiting: 'I am waiting here.' },
+  es: { greet: '¿Qué te gustaría?', ask: 'Tengo una pregunta', together: 'Hacer algo juntos', askTitle: '¿Qué quieres saber?', togetherTitle: '¿Qué hacemos juntos?', withLambi: 'Jugar con Lambi', inApp: 'Juntos en la app', pick: 'Toca un dibujo para ver sus preguntas.', more: 'Otras preguntas', waitHere: 'Espera aquí', goOn: 'Vuelve a pasear', waiting: 'Te espero aquí.' }
 }

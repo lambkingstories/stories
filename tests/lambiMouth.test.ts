@@ -30,10 +30,8 @@ describe("Lambi's mouth", () => {
 
   // Anton, 4.12.2026: he moves his mouth whenever he talks, in every pose
   it('moves in every pose he talks in', () => {
-    for (const p of ['sitzen', 'winken', 'freuen', 'zeigen', 'stift', 'denken', 'traurig', 'staunen', 'gaehnen', 'streicheln', 'schlafen', 'blick'] as const) {
+    for (const p of ['sitzen', 'winken', 'freuen', 'zeigen', 'stift', 'denken', 'traurig', 'staunen', 'gaehnen', 'streicheln', 'schlafen', 'blick', 'lauf-1', 'lauf-2', 'lauf-3', 'lauf-4', 'huepf-1', 'huepf-2', 'huepf-3', 'essen-1', 'essen-2'] as const) {
       expect([0, 1, 2].map((m) => speakingPose(p, m)), p).toEqual([p, `${p}-halb`, `${p}-offen`])
     }
-    for (const p of ['lauf-1', 'huepf-2'] as const) expect(speakingPose(p, 2), p).toBeNull()
-    expect(speakingPose('essen-1', 2)).toBeNull()
   })
 })

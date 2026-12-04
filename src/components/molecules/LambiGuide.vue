@@ -17,7 +17,8 @@ import useLambi from '@/use/useLambi'
 import { ALONG_SAYS } from '@/data/lambiAlong'
 import { FOODS, INVITES, MOODS, MOOD_ASK, PAGE_NAMES, REACT, TOURS, UI, INTRO, type FoodId, type Invite, type TourId } from '@/data/lambiTalk'
 import { lambiMayWalkOn, nextTip, pickLine, toLang, withName } from '@/utils/lambiBrain'
-import { HELP, HELP_UI, PAINT_GO, TOGETHER, areaOf, type AreaId, type Question, type TogetherId } from '@/data/lambiHelp'
+import { HELP_UI, PAINT_GO, TOGETHER, areaForPage, type AreaId, type Question, type TogetherId } from '@/data/lambiHelp'
+import LambiQuestions from '@/components/molecules/LambiQuestions.vue'
 import { hushLambi, speakLambi, lambiMouth, lambiTalking } from '@/use/useLambiVoice'
 import { isEvening, nextVerse } from '@/utils/lambiVerse'
 import { HUNT_SIZE, pickScreen, pickTreasures, treasureImage, warmthOf, type TreasureId, type Warmth } from '@/utils/lambiTreasure'
@@ -32,7 +33,7 @@ import { prependBaseUrl } from '@/utils/function'
 import { NEW_POSES, hasNewPose, newPoseUrl, oldPoseOf, oldPoseUrl, probeNewPose, speakingPose, type NewPose } from '@/utils/lambyPoses'
 
 type Act = 'idle' | 'walk' | 'hop' | 'eat' | 'bounce' | 'pet'
-type Panel = '' | 'ask' | 'topic' | 'feed' | 'together' | 'pick' | 'verse'
+type Panel = '' | 'ask' | 'feed' | 'together' | 'pick' | 'verse'
 interface Chip {
   key: string
   label: string
@@ -161,6 +162,8 @@ const reduced = () => typeof window !== 'undefined' && !!window.matchMedia?.('(p
 const walkScreen = computed(() => lambiMayWalkOn(route.name, coloringMenuShown.value) && !(lambi.along.value && route.name === 'app-adventure-map'))
 const active = computed(() => lambi.enabled.value && walkScreen.value)
 const pinned = computed(() => lambi.pinned.value)
+/** "Wait here": he sits on his spot and says nothing by himself (Anton 5.12.2026). */
+const waiting = computed(() => lambi.waiting.value)
 
 // ── timers (everything he does can be cut short by a tap)
 let plan = 0
@@ -529,7 +532,7 @@ async function snackTime() {
 
 function tip() {
   const now = Date.now()
-  if (now - lastTip < (lambi.calm.value ? 5 * 60 * 1000 : 40000)) return
+  if (now - lastTip < (lambi.calm.value ? 8 : 2.5) * 60 * 1000) return
   lastTip = now
   if (lambi.hunger(now) > 0.85 && now - lastHungry > 20 * 60 * 1000) {
     lastHungry = now
@@ -878,6 +881,12 @@ function drop() {
   dropped.value = true
   const mine = plan
   pose.value = 'sitzen'
+  if (waiting.value) {
+    lambi.waitAt({ route: String(route.name ?? ''), x: pos.value.x, y: pos.value.y })
+    homeRoute.value = String(route.name ?? '')
+    dropped.value = false
+    return
+  }
   say(pickLine(REACT.drop![lang.value]), 3400)
   if (!reduced()) {
     act.value = 'bounce'
@@ -907,7 +916,7 @@ function pet() {
   pose.value = 'sitzen'
   act.value = 'pet'
   sparkles.value++
-  say(pickLine(REACT.pet![lang.value], lastLine), 3200)
+  if (!waiting.value) say(pickLine(REACT.pet![lang.value], lastLine), 3200)
   void wait(1300).then((ok) => ok && act.value === 'pet' && (act.value = 'idle'))
 }
 
@@ -957,14 +966,25 @@ function onTap() {
       if (act.value === 'bounce') act.value = 'idle'
     })
   }
+  if (waiting.value) {
+    say(helpUi.value.waiting, 9000, menuChips(), [])
+    return
+  }
   const hungry = lambi.hunger() > 0.85
-  say(pickLine(hungry ? REACT.hungry![lang.value] : REACT.found![lang.value], lastLine), 9000, menuChips())
+  // now and then he just bleats
+  const line = hungry ? REACT.hungry![lang.value] : Math.random() < BAA_SHARE ? REACT.baa![lang.value] : REACT.found![lang.value]
+  say(pickLine(line, lastLine), 9000, menuChips())
 }
 /** The menu of a tap: asking and doing something together stand apart (Anton 4.12.2026). */
+/** How often a tap is answered with a bleat. */
+const BAA_SHARE = 0.45
 function menuChips(): Chip[] {
   return [
-    { key: 'ask', kind: 'ask', label: helpUi.value.ask, run: () => openPanel('ask') },
+    { key: 'ask', kind: 'ask', label: helpUi.value.ask, run: openQuestions },
     { key: 'together', kind: 'together', label: helpUi.value.together, run: () => openPanel('together') },
+    waiting.value
+      ? { key: 'walk', kind: 'quiet', label: helpUi.value.goOn, run: walkAgain }
+      : { key: 'wait', kind: 'quiet', label: helpUi.value.waitHere, run: waitHere },
     { key: 'stay', kind: 'quiet', label: ui.value.stay!, run: () => void goToStall() }
   ]
 }
@@ -982,11 +1002,15 @@ function closePanel() {
 
 /** "I have a question": which part of the app it is about. */
 const helpUi = computed(() => HELP_UI[lang.value])
-const topic = ref<AreaId>('start')
-const topicNow = computed(() => areaOf(topic.value))
-function openTopic(id: AreaId) {
+const topic = ref<AreaId | null>(null)
+function openTopic(id: AreaId | null) {
   topic.value = id
-  panel.value = 'topic'
+  panel.value = 'ask'
+}
+/** The questions open with the part of the app the child is on. */
+function openQuestions() {
+  openPanel('ask')
+  topic.value = areaForPage(String(route.name ?? ''))
 }
 const picture = (icon: string) => prependBaseUrl(`images/${icon}.webp`)
 const together = computed(() => TOGETHER.filter((t) => t.id !== 'verse' || hasVerse.value))
@@ -1019,8 +1043,53 @@ function ask(question: Question) {
   say(question.a[lang.value], 14000, next)
 }
 
+/** "Wait here": he sits down where he is, and stays there without a word until "walk again". */
+function waitHere() {
+  if (game.value) endGame(true)
+  if (guide.value) endGuide()
+  cancelPlan()
+  hush()
+  panel.value = ''
+  clearTimeout(comeTimer)
+  clearTimeout(returnTimer)
+  returnPending = false
+  asleep.value = false
+  sleepAt = 0
+  snack.value = null
+  act.value = 'idle'
+  pose.value = 'sitzen'
+  lambi.setAlong(false)
+  homeRoute.value = String(route.name ?? '')
+  lambi.waitAt({ route: homeRoute.value, x: pos.value.x, y: pos.value.y })
+}
+function walkAgain() {
+  hush()
+  lambi.goOn()
+  nextAction = Date.now() + 5000
+}
+/** He is on the screen where he was told to wait: he sits on his spot again, without a word. */
+async function sitWaiting() {
+  const spot = waiting.value
+  if (!spot) return
+  homeRoute.value = spot.route
+  walkedOff.value = false
+  if (String(route.name ?? '') !== spot.route) {
+    placed.value = true
+    return
+  }
+  await nextTick()
+  layerTop.value = layerOrigin().top
+  perch = null
+  act.value = 'idle'
+  pose.value = 'sitzen'
+  place(clampLeft(spot.x), spot.y)
+  placed.value = true
+}
+
 /** He says that he is glad to, and only when he has said it, it begins (he does not just run off). */
 async function announce(line: string, then: () => void, calm = false) {
+  // something to do together: the waiting is over
+  lambi.goOn()
   if (game.value) endGame(true)
   if (guide.value) endGuide()
   asleep.value = false
@@ -1090,6 +1159,7 @@ async function goToStall() {
   act.value = 'idle'
   pose.value = 'winken'
   lambi.setAlong(false)
+  lambi.goOn()
   goingHome = true
   const mine = plan
   const stays = say(pickLine(REACT.stay![lang.value]), 2200)
@@ -1363,9 +1433,7 @@ async function settle() {
   else await moveTo(clampLeft(window.innerWidth * 0.72), HEAD + 90 - layerTop.value, QUICK)
   if (mine !== plan) return
   pose.value = 'winken'
-  const text = pickLine(REACT.arrive![lang.value])
-  say(text, 5200)
-  // after what he has said on arrival he is quiet for a while
+  // he arrives without a word
   lastTip = Date.now()
   nextAction = Date.now() + 12000
   // and later he walks back to the start screen
@@ -1378,13 +1446,13 @@ let comeTimer: ReturnType<typeof setTimeout> | undefined
 function scheduleCome() {
   clearTimeout(comeTimer)
   // told to stay, or asleep: he never comes over
-  if (pinned.value || asleep.value) return
+  if (pinned.value || asleep.value || waiting.value) return
   // always (Anton 3.12.2026: he should be there), after he has been seen leaving the old screen
   comeTimer = setTimeout(() => void comeOver(), 2200 + Math.random() * 900)
 }
 async function comeOver() {
   const here = String(route.name ?? '')
-  if (!active.value || pinned.value || here === homeRoute.value || game.value) return
+  if (!active.value || pinned.value || waiting.value || here === homeRoute.value || game.value) return
   // outside the screen first, then shown: else he flashed at his old place for a moment
   cancelPlan()
   place(-SIZE * 2, pos.value.y)
@@ -1423,8 +1491,6 @@ async function walkIn(greet: boolean) {
   pose.value = 'winken'
   if (!lambi.introduced.value) {
     await maybeIntro()
-  } else if (greet) {
-    say(pickLine(REACT.arrive![lang.value]), 4200)
   }
   lastTip = Date.now()
   nextAction = Date.now() + 12000
@@ -1920,7 +1986,7 @@ function tick() {
   if (modalOpen.value || document.visibilityState !== 'visible') return
   const now = Date.now()
   // scrolled away (or under the tab bar) and nobody is scrolling: after a while he comes after the child
-  const lost = !busy() && !pinned.value && !asleep.value && !lambi.explaining.value && String(route.name ?? '') === homeRoute.value && !onScreen() && now - lastScroll > 2000
+  const lost = !busy() && !pinned.value && !waiting.value && !asleep.value && !lambi.explaining.value && String(route.name ?? '') === homeRoute.value && !onScreen() && now - lastScroll > 2000
   outOfSight = lost ? outOfSight || now : 0
   if (outOfSight && now - outOfSight > 12000) {
     outOfSight = 0
@@ -1928,7 +1994,7 @@ function tick() {
     return
   }
   // asleep or told to stay: he does nothing but breathe
-  if (pinned.value || asleep.value) return
+  if (pinned.value || asleep.value || waiting.value) return
   if (sleepAt && now >= sleepAt && !panel.value && !game.value && !guide.value && !holding.value && act.value === 'idle') {
     fallAsleep()
     return
@@ -1977,6 +2043,13 @@ watch(
     }
     if (!active.value) return
     const here = String(route.name ?? '')
+    // just arrived on a screen: no talk at once
+    lastTip = Date.now()
+    nextAction = Math.max(nextAction, Date.now() + 15000)
+    if (waiting.value) {
+      void wait(reduced() ? 100 : 700).then((ok) => ok && void sitWaiting())
+      return
+    }
     if (!placed.value) {
       void firstAppear()
       return
@@ -2036,7 +2109,7 @@ onMounted(() => {
   window.addEventListener('scroll', onScroll, { passive: true, capture: true })
   window.addEventListener('resize', onResize)
   document.addEventListener('click', onGuideTap, true)
-  void firstAppear()
+  void (waiting.value ? sitWaiting() : firstAppear())
 })
 onBeforeUnmount(() => {
   clearTimeout(homeTimer)
@@ -2067,7 +2140,7 @@ watch(
       return
     }
     // (a moment, so that the screen has settled after the explaining)
-    void wait(reduced() ? 60 : 350).then((ok) => ok && void comeBack(pickLine(REACT.back![lang.value])))
+    void wait(reduced() ? 60 : 350).then((ok) => ok && !waiting.value && void comeBack())
   }
 )
 
@@ -2142,29 +2215,19 @@ const snackFood = computed(() => FOODS.find((f) => f.id === snack.value) ?? null
   div(v-if="visible && panel" class="lg-sheet" :class="`is-${panel}`" role="dialog" :aria-label="ui.title" data-test="lambi-panel")
     button(type="button" class="lg-close" :aria-label="ui.close" @click="panel === 'pick' ? endGuide(false) : closePanel()") ✕
     //- asking and doing something together: two clearly different sides of the same window
-    div(v-if="panel === 'ask' || panel === 'topic' || panel === 'together'" class="lg-switch" role="tablist")
-      button(type="button" role="tab" class="lg-mode is-ask" :aria-selected="panel !== 'together'" data-test="mode-ask" @click="openPanel('ask')") {{ helpUi.ask }}
+    div(v-if="panel === 'ask' || panel === 'together'" class="lg-switch" role="tablist")
+      button(type="button" role="tab" class="lg-mode is-ask" :aria-selected="panel !== 'together'" data-test="mode-ask" @click="openQuestions") {{ helpUi.ask }}
       button(type="button" role="tab" class="lg-mode is-together" :aria-selected="panel === 'together'" data-test="mode-together" @click="openPanel('together')") {{ helpUi.together }}
-    template(v-if="panel === 'ask'")
-      h2(class="lg-h") {{ helpUi.askTitle }}
-      div(class="lg-tours")
-        button(v-for="a in HELP" :key="a.id" type="button" class="lg-tile" :data-test="`topic-${a.id}`" @click="openTopic(a.id)")
-          img(class="lg-tile-img" :src="picture(a.icon)" alt="" draggable="false")
-          span {{ a.label[lang] }}
-        button(type="button" class="lg-tour is-page" data-test="explain-page" @click="explainPage") {{ ui.explainPage }}
-    template(v-else-if="panel === 'topic'")
-      h2(class="lg-h") {{ topicNow.label[lang] }}
-      div(class="lg-questions")
-        button(v-for="item in topicNow.questions" :key="item.id" type="button" class="lg-q" :data-test="`q-${item.id}`" @click="ask(item)") {{ item.q[lang] }}
-      button(type="button" class="lg-back" data-test="topic-back" @click="panel = 'ask'") ‹ {{ helpUi.back }}
-    template(v-else-if="panel === 'together'")
+    LambiQuestions(v-if="panel === 'ask'" :lang="lang" :area="topic" @update:area="openTopic" @ask="ask" @explain="explainPage")
+    template(v-if="panel === 'together'")
       h2(class="lg-h") {{ helpUi.togetherTitle }}
       template(v-for="g in togetherGroups" :key="g.id")
         h3(class="lg-sub") {{ g.title }}
         div(class="lg-acts")
-          button(v-for="item in g.items" :key="item.id" type="button" class="lg-tile is-act" :data-test="`play-${item.id}`" @click="choose(item.id)")
-            img(class="lg-tile-img" :src="picture(item.icon)" alt="" draggable="false")
-            span {{ item.label[lang] }}
+          button(v-for="item in g.items" :key="item.id" type="button" class="lg-act" :data-test="`play-${item.id}`" @click="choose(item.id)")
+            span(class="lg-act-round")
+              img(class="lg-act-img" :src="picture(item.icon)" alt="" draggable="false")
+            span(class="lg-act-name") {{ item.label[lang] }}
     template(v-else-if="panel === 'feed'")
       h2(class="lg-h") {{ ui.feedTitle }}
       div(class="lg-foods")
@@ -2503,36 +2566,37 @@ const snackFood = computed(() => FOODS.find((f) => f.id === snack.value) ?? null
   touch-action: manipulation
 
 // the windows
+// a calm card above the tab bar, only as high as it needs to be
 .lg-sheet
   position: fixed
   z-index: 48
-  left: 12px
-  right: 12px
-  max-width: 520px
-  max-height: calc(100vh - 140px)
+  left: 10px
+  right: 10px
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 96px)
+  max-width: 460px
+  max-height: min(74vh, calc(100vh - 150px))
   overflow-y: auto
   margin: 0 auto
   box-sizing: border-box
-  padding: 16px 14px 14px
-  border-radius: 22px
-  border: 2px solid #1f3a5f
+  padding: 14px 14px 14px
+  border-radius: 28px
+  border: 1px solid rgba(31, 58, 95, 0.12)
   background: var(--lk-surface, #fffdf6)
   color: var(--lk-text, #1f2a3a)
-  box-shadow: 0 14px 40px rgba(20, 24, 32, 0.35)
+  box-shadow: 0 18px 44px -10px rgba(20, 24, 32, 0.45)
   pointer-events: auto
   animation: lg-fade 0.25s ease-out
-  top: calc(env(safe-area-inset-top, 0px) + 12px)
 
 .lg-close
   position: absolute
-  top: 6px
+  top: 10px
   right: 8px
-  width: 44px
-  height: 44px
+  width: 40px
+  height: 40px
   border: 0
   background: transparent
   color: var(--lk-muted, #5f6a7a)
-  font-size: 1.1rem
+  font-size: 1.05rem
   font-weight: 800
   cursor: pointer
 
@@ -2636,100 +2700,84 @@ const snackFood = computed(() => FOODS.find((f) => f.id === snack.value) ?? null
   background: var(--lk-accent, #1d6a6a)
   color: #fff
 
-.lg-switch
-  display: grid
-  grid-template-columns: 1fr 1fr
-  gap: 8px
-  margin: 36px 0 12px
-
-.lg-mode
-  min-height: 52px
-  padding: 4px 8px
-  border: 2.5px solid transparent
-  border-radius: 16px
-  font: inherit
-  font-weight: 800
-  font-size: 0.95rem
-  line-height: 1.15
-  cursor: pointer
-  touch-action: manipulation
-
-.lg-mode.is-ask
-  border-color: #1f3a5f
-  background: #fff
-  color: #1f3a5f
-
-  &[aria-selected='true']
-    background: #1f3a5f
-    color: #fff
-
-.lg-mode.is-together
-  border-color: #b8860b
-  background: #fff
-  color: #6b4e00
-
-  &[aria-selected='true']
-    background: #ffd76a
-    color: #3a2a00
-
 .lg-sub
   margin: 10px 0 6px
   font-size: 0.9rem
   font-weight: 800
   color: var(--lk-muted, #5f6a7a)
 
+.lg-switch
+  display: grid
+  grid-template-columns: 1fr 1fr
+  gap: 4px
+  margin: 0 44px 12px 0
+  padding: 4px
+  border-radius: 999px
+  background: #efe9da
+
+.lg-mode
+  min-height: 40px
+  padding: 2px 6px
+  border: 0
+  border-radius: 999px
+  background: transparent
+  color: #4b5568
+  font: inherit
+  font-weight: 800
+  font-size: 0.78rem
+  line-height: 1.1
+  cursor: pointer
+  touch-action: manipulation
+
+.lg-mode.is-ask[aria-selected='true']
+  background: #1f3a5f
+  color: #fff
+
+.lg-mode.is-together[aria-selected='true']
+  background: #ffd76a
+  color: #3a2a00
+
 .lg-acts
   display: grid
-  grid-template-columns: repeat(3, 1fr)
-  gap: 8px
+  grid-template-columns: repeat(4, 1fr)
+  gap: 10px 4px
 
-.lg-tile
+.lg-act
   display: flex
   flex-direction: column
   align-items: center
-  justify-content: center
   gap: 4px
-  min-height: 92px
-  padding: 8px 4px
-  border: 2px solid #1f3a5f
-  border-radius: 16px
-  background: #fff
-  color: #1f2a3a
+  padding: 0
+  border: 0
+  background: transparent
+  color: var(--lk-text, #1f2a3a)
   font: inherit
-  font-weight: 800
-  font-size: 0.88rem
-  line-height: 1.15
-  text-align: center
   cursor: pointer
   touch-action: manipulation
 
-  &.is-act
-    border-color: #b8860b
-    background: #fff8e4
+.lg-act-round
+  display: grid
+  place-items: center
+  width: 62px
+  height: 62px
+  border-radius: 50%
+  background: #fff1c9
+  box-shadow: 0 6px 14px -8px rgba(122, 90, 0, 0.6)
 
-.lg-tile-img
-  width: 48px
-  height: 48px
+.lg-act:active .lg-act-round
+  background: #ffd76a
+
+.lg-act-img
+  width: 46px
+  height: 46px
   max-width: none
   object-fit: contain
 
-.lg-questions
-  display: flex
-  flex-direction: column
-  gap: 8px
-
-.lg-q
-  min-height: 48px
-  padding: 8px 14px
-  border: 2px solid #1f3a5f
-  border-radius: 14px
-  background: #fff
-  color: #1f2a3a
-  font: inherit
+.lg-act-name
+  font-size: 0.74rem
   font-weight: 700
-  text-align: left
-  cursor: pointer
-  touch-action: manipulation
+  line-height: 1.1
+  text-align: center
 
 .lg-back
   display: block

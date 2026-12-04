@@ -42,6 +42,7 @@ export const STALL_UI: Record<LambiLang, StallWords> = {
       ['Antippen', '„Ich habe eine Frage“ oder „Zusammen etwas machen“.'],
       ['Gedrückt halten und ziehen', 'Du trägst ihn an eine andere Stelle.'],
       ['Gedrückt halten, ohne zu ziehen', 'Du streichelst ihn.'],
+      ['„Warte hier“', 'Er bleibt genau dort sitzen und ist still, bis du „Lauf wieder“ antippst.'],
       ['„Geh zum Stall“', 'Er ist dann weg. Hier oben holst du ihn mit „Komm raus“ wieder.'],
       ['Beim Malen, Lesen und im Abenteuer', 'Er sitzt in der Ecke und erklärt dir die Knöpfe. Mit dem Finger kannst du ihn verschieben.'],
       ['Gemeinsam ins Abenteuer', 'Antippen, dann „Zusammen etwas machen“ und „Abenteuer“.']
@@ -69,6 +70,7 @@ export const STALL_UI: Record<LambiLang, StallWords> = {
       ['Tap him', '“I have a question” or “Do something together”.'],
       ['Hold and drag', 'You carry him to another place.'],
       ['Hold without moving', 'You pet him.'],
+      ['“Wait here”', 'He sits right there and keeps quiet until you tap “Walk again”.'],
       ['“Go to your stall”', 'He is gone then. Up here “Come out” brings him back.'],
       ['Painting, reading and adventures', 'He sits in the corner and explains the buttons. You can push him with your finger.'],
       ['Adventure together', 'Tap him, then “Do something together” and “Adventure”.']
@@ -96,6 +98,7 @@ export const STALL_UI: Record<LambiLang, StallWords> = {
       ['Tócalo', '«Tengo una pregunta» o «Hacer algo juntos».'],
       ['Mantén pulsado y arrastra', 'Lo llevas a otro sitio.'],
       ['Mantén pulsado sin mover', 'Lo acaricias.'],
+      ['«Espera aquí»', 'Se queda sentado justo ahí y callado hasta que tocas «Vuelve a pasear».'],
       ['«Vete al establo»', 'Entonces no está. Arriba lo llamas con «Sal».'],
       ['Al pintar, leer y en las aventuras', 'Se sienta en la esquina y explica los botones. Puedes moverlo con el dedo.'],
       ['Aventura juntos', 'Tócalo, luego «Hacer algo juntos» y «Aventura».']

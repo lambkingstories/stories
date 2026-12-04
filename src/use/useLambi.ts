@@ -17,6 +17,8 @@ interface Saved {
   meals: number[]
   /** Set while he is in his stall ("Go to your stall"), null while he is out. (The two numbers are left over from the time he stayed on a spot.) */
   pinned: { fx: number; fy: number } | null
+  /** "Wait here": the screen and the spot (of the page) where he sits and keeps quiet until "walk again". */
+  waiting: LambiSpot | null
   /** The parents' switch "Lambi quieter": he hops and speaks by himself much less often. */
   calm: boolean
   /** Where the child was last (so that he can ask on the next opening: "shall we go on?"). */
@@ -33,13 +35,19 @@ interface Saved {
   muted: boolean
 }
 
+export interface LambiSpot {
+  route: string
+  x: number
+  y: number
+}
+
 export interface LambiLast {
   kind: 'adventure' | 'book' | 'picture'
   /** The id of the adventure or of the book (empty for a picture). */
   id: string
 }
 
-const fresh = (): Saved => ({ enabled: true, introduced: false, fedAt: 0, meals: [], pinned: null, calm: false, last: null, tiredDay: '', verses: [], along: false, volume: null, muted: false })
+const fresh = (): Saved => ({ enabled: true, introduced: false, fedAt: 0, meals: [], pinned: null, waiting: null, calm: false, last: null, tiredDay: '', verses: [], along: false, volume: null, muted: false })
 
 const lastOf = (v: unknown): LambiLast | null => {
   const l = v as Partial<LambiLast> | null | undefined
@@ -57,6 +65,7 @@ function load(): Saved {
       fedAt: typeof v.fedAt === 'number' ? v.fedAt : 0,
       meals: Array.isArray(v.meals) ? v.meals.filter((m) => typeof m === 'number') : [],
       pinned: v.pinned && typeof v.pinned.fx === 'number' && typeof v.pinned.fy === 'number' ? { fx: v.pinned.fx, fy: v.pinned.fy } : null,
+      waiting: v.waiting && typeof v.waiting.route === 'string' && typeof v.waiting.x === 'number' && typeof v.waiting.y === 'number' ? { route: v.waiting.route, x: v.waiting.x, y: v.waiting.y } : null,
       calm: v.calm === true,
       last: lastOf(v.last),
       tiredDay: typeof v.tiredDay === 'string' ? v.tiredDay : '',
@@ -203,6 +212,16 @@ export default function useLambi() {
     verses: computed(() => state.verses),
     practised(journeyId: string) {
       state.verses = [...state.verses.filter((v) => v !== journeyId), journeyId]
+      save()
+    },
+    waiting: computed(() => state.waiting),
+    waitAt(spot: LambiSpot) {
+      state.waiting = { ...spot }
+      save()
+    },
+    goOn() {
+      if (!state.waiting) return
+      state.waiting = null
       save()
     },
     pinned: computed(() => state.pinned),

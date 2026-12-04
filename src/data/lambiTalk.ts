@@ -343,6 +343,8 @@ export const REACT: Record<string, L3<string[]>> = {
   snack: { de: ['Ein kleiner Snack zwischendurch.', 'Mmh, ich hatte Appetit.'], en: ['A little snack in between.', 'Mmm, I fancied that.'], es: ['Un snack de vez en cuando.', 'Mmm, me apetecía.'] },
   found: { de: ['Du hast mich gefunden!', 'Hier bin ich!', 'Hallo, {name}!'], en: ['You found me!', 'Here I am!', 'Hello, {name}!'], es: ['¡Me has encontrado!', '¡Aquí estoy!', '¡Hola, {name}!'] },
   come: { de: ['Komm mit, ich zeige es dir!', 'Folge mir!'], en: ['Come with me, I will show you!', 'Follow me!'], es: ['¡Ven conmigo, te lo enseño!', '¡Sígueme!'] },
+  // the bleat when he is tapped (cut out of the recording "Mäh! Weiter so.", Anton 5.12.2026)
+  baa: { de: ['Määh!'], en: ['Baaa!'], es: ['¡Beee!'] },
   arrive: { de: ['Da bin ich!', 'Hallo! Ich bin jetzt auch hier.'], en: ['Here I am!', 'Hello! I am here now, too.'], es: ['¡Aquí estoy!', '¡Hola! Ahora estoy aquí también.'] },
   tagStart: { de: ['Fang mich, wenn du kannst! Fünfmal musst du mich fangen.'], en: ['Catch me if you can! You have to catch me five times.'], es: ['¡Atrápame si puedes! Tienes que atraparme cinco veces.'] },
   tagLeft: { de: ['Noch {n}x!', 'Noch {n}x fangen!'], en: ['{n} more to go!', 'Catch me {n} more times!'], es: ['¡Faltan {n}!', '¡{n} veces más!'] },

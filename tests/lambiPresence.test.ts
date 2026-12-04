@@ -27,7 +27,7 @@ describe('Lambi stays present and moves like a lamb', () => {
       const body = guide.slice(guide.indexOf(fn), guide.indexOf(fn) + 1200)
       expect(body, fn).toContain('travel(')
     }
-    expect(guide).toContain('void comeBack(pickLine(REACT.back')
+    expect(guide).toContain('!waiting.value && void comeBack()')
     // he always follows to a new screen
     expect(guide).not.toContain('if (Math.random() < 0.3) return')
   })

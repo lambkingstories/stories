@@ -57,3 +57,20 @@ describe('doing something together', () => {
     expect(guide).toContain("if ('tour' in inv.act) showWay(inv.act.tour)")
   })
 })
+
+describe('he can be asked everywhere', () => {
+  const corner = readFileSync('src/components/molecules/LambiCorner.vue', 'utf-8')
+
+  it('the Lambi in the corner offers the same questions as the roaming one', () => {
+    expect(guide).toContain('LambiQuestions(')
+    expect(corner).toContain('LambiQuestions(')
+    expect(corner).toContain("key: 'ask', kind: 'ask'")
+    expect(corner).toContain('data-test="lambi-corner-ask"')
+  })
+
+  it('the page about the app names the same free adventures as the app really opens', () => {
+    const texts = readFileSync('src/i18n/app.ts', 'utf-8')
+    expect(texts).not.toContain('der Turm zu Babel, ganz')
+    expect(texts).not.toContain('Tower of Babel, complete')
+  })
+})

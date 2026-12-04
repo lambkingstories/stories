@@ -11,14 +11,16 @@ const BASE_POSES = [
   'schlafen', 'gaehnen', 'augen-zu', 'streicheln', 'lauf-1', 'lauf-2', 'lauf-3', 'lauf-4', 'huepf-1', 'huepf-2', 'huepf-3', 'essen-1', 'essen-2'
 ] as const
 
-// While he talks his mouth moves in every pose he stands, sits or lies in (Anton 4.12.2026): each of them has a half-open and an open mouth. (Walking and hopping
-// take a moment only and have none; eating moves the mouth by itself.)
-const STILL_TALKERS = ['sitzen', 'winken', 'freuen', 'zeigen', 'stift', 'denken', 'traurig', 'staunen', 'gaehnen', 'streicheln', 'schlafen', 'blick'] as const
-type StillTalker = (typeof STILL_TALKERS)[number]
-export type NewPose = (typeof BASE_POSES)[number] | `${StillTalker}-halb` | `${StillTalker}-offen`
+// While he talks his mouth moves in every pose (Anton 4.12.2026), also while he walks, hops and eats: each of them has a half-open and an open mouth.
+const TALKERS = [
+  'sitzen', 'winken', 'freuen', 'zeigen', 'stift', 'denken', 'traurig', 'staunen', 'gaehnen', 'streicheln', 'schlafen', 'blick',
+  'lauf-1', 'lauf-2', 'lauf-3', 'lauf-4', 'huepf-1', 'huepf-2', 'huepf-3', 'essen-1', 'essen-2'
+] as const
+type Talker = (typeof TALKERS)[number]
+export type NewPose = (typeof BASE_POSES)[number] | `${Talker}-halb` | `${Talker}-offen`
 export const NEW_POSES: readonly NewPose[] = [
   ...BASE_POSES,
-  ...STILL_TALKERS.flatMap((p) => [`${p}-halb`, `${p}-offen`] as const)
+  ...TALKERS.flatMap((p) => [`${p}-halb`, `${p}-offen`] as const)
 ]
 
 /** The old poses (with the Bible) and the new pose that replaces each one. */
@@ -49,7 +51,7 @@ export const oldPoseOf = (p: NewPose): OldPose => NEW_TO_OLD[p] ?? 'sitzen'
  * The picture that fits the sound while he is heard (0 mouth closed, 1 half, 2 open), in the pose he is in; `null` for a pose without mouth pictures.
  */
 export function speakingPose(pose: NewPose, mouth: number): NewPose | null {
-  if ((STILL_TALKERS as readonly string[]).includes(pose)) return mouth >= 2 ? (`${pose}-offen` as NewPose) : mouth === 1 ? (`${pose}-halb` as NewPose) : pose
+  if ((TALKERS as readonly string[]).includes(pose)) return mouth >= 2 ? (`${pose}-offen` as NewPose) : mouth === 1 ? (`${pose}-halb` as NewPose) : pose
   return null
 }
 
