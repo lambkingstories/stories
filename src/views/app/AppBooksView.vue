@@ -76,6 +76,7 @@ const cards = computed<BookCardData[]>(() => {
     ratio: (lang.value === 'en' ? b.coverRatioEn : b.coverRatio) ?? 1,
     url: b.url,
     comingSoon: !!b.comingSoon,
+    printed: b.printed !== false,
     // the preview and the digital book are the pictures of the book itself: in English only when the English edition has them
     preview: !!(lang.value === 'en' ? b.previewEn : b.preview)?.pages.length,
     digital: !!(lang.value === 'en' ? b.digitalEn : b.digital)
@@ -162,7 +163,7 @@ function toRead(id: string) {
                 ZIconography(name="chevron-right" :size="22")
               button(v-else-if="c.digital" type="button" class="lk-btn book-digital" :disabled="purchases.status.value === 'purchasing'" @click="buyDigital(c.id)")
                 span {{ t('app.read.digitalBuy', { price: priceOf(c.id) }) }}
-              button(v-if="!c.comingSoon" type="button" :class="['lk-btn book-store', { 'lk-btn--outline': c.digital }]" @click="toStore(c.url)")
+              button(v-if="!c.comingSoon && c.printed !== false" type="button" :class="['lk-btn book-store', { 'lk-btn--outline': c.digital }]" @click="toStore(c.url)")
                 ZIconography(name="shop" :size="24")
                 span {{ c.digital ? t('app.read.printedBook') : t('app.read.storeButton') }}
                 ZIconography(name="chevron-right" :size="22")

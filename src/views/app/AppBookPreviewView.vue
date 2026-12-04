@@ -135,11 +135,11 @@ const endPage = computed<BookFlipEnd>(() => {
     return {
       cover,
       title: t('app.read.previewBuyTitle'),
-      text: t('app.read.digitalBuyText'),
+      text: t(b.printed === false ? 'app.read.digitalOnlyText' : 'app.read.digitalBuyText'),
       note: buyMessage.value || t('app.read.digitalNote'),
       buttons: [
         { label: t('app.read.digitalBuy', { price: price.value }), kind: 'primary', testid: 'bp-digital', disabled: purchases.status.value === 'purchasing', action: buyDigital },
-        store(t('app.read.printedBook'), 'outline')
+        ...(b.printed === false ? [] : [store(t('app.read.printedBook'), 'outline')])
       ]
     }
   }

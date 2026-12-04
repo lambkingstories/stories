@@ -36,6 +36,8 @@ export interface StoreBook {
   previewEn?: { pages: PreviewPage[] }
   digitalEn?: { price: string; pages: PreviewPage[]; pdf: string }
   url: string
+  /** `false`: there is no printed book to be had in the store (yet), the book is sold in the app only. */
+  printed?: boolean
   /** The book is announced but not for sale yet: "coming soon" instead of the store button. */
   comingSoon?: boolean
   /** A look inside: the cover, then these pictures; the last page says that the book can be bought (or that it comes soon). */
@@ -75,7 +77,7 @@ export const storeBooks: StoreBook[] = [
     // the page about buying the preview has seven pages
     preview: { pages: [1, 2, 3, 4, 5].map((n) => ({ src: `images/buecher/zachaeus-vorschau/seite-${n}.webp`, ratio: 1 })) },
     // the whole book: 29 pages (the cover first); the price of the store replaces this one on the phone
-    digital: { price: '2,99 €', pages: digitalPages('images/buecher/zachaeus-voll-k7q2', 29), pdf: 'downloads/Der-Mann-im-Baum-Zachaeus-begegnet-Jesus-k7q2.pdf' }
+    digital: { price: '3,50 €', pages: digitalPages('images/buecher/zachaeus-voll-k7q2', 29), pdf: 'downloads/Der-Mann-im-Baum-Zachaeus-begegnet-Jesus-k7q2.pdf' }
   },
   {
     id: 'eine-nacht-voller-freude',
@@ -89,6 +91,22 @@ export const storeBooks: StoreBook[] = [
     url: printedBookUrl('eine-nacht-voller-freude', STORE_URL),
     preview: { pages: [1, 2, 3, 4, 5].map((n) => ({ src: `images/buecher/nacht-vorschau/seite-${n}.webp`, ratio: 1 })) },
     // the whole book: the cover and the 38 pages; the price of the store replaces this one on the phone
-    digital: { price: '3,99 €', pages: digitalPages('images/buecher/nacht-voll-r8m4', 39), pdf: 'downloads/Eine-Nacht-voller-Freude-r8m4.pdf' }
+    digital: { price: '3,50 €', pages: digitalPages('images/buecher/nacht-voll-r8m4', 39), pdf: 'downloads/Eine-Nacht-voller-Freude-r8m4.pdf' }
+  },
+  {
+    // Band 2 (Anton 5.12.2026: sold in the app; the printed book is not in the store yet, so there is no button to it)
+    id: 'der-gast-in-simons-boot',
+    series: 'LambKing Bilderbücher',
+    title: { de: 'Der Gast in Simons Boot', en: '' },
+    text: {
+      de: 'Die ganze Nacht hat Simon keinen einzigen Fisch gefangen. Dann steigt Jesus in sein Boot. Eine Geschichte nach Lukas 5: Petrus begegnet Jesus.',
+      en: ''
+    },
+    cover: 'images/buecher/boot-cover.webp',
+    url: STORE_URL,
+    printed: false,
+    preview: { pages: [1, 2, 3, 4, 5].map((n) => ({ src: `images/buecher/boot-vorschau/seite-${n}.webp`, ratio: 1 })) },
+    // the whole book: the 36 pages (the title first) and the back with the imprint
+    digital: { price: '3,50 €', pages: digitalPages('images/buecher/boot-voll-x7q9', 37), pdf: 'downloads/Der-Gast-in-Simons-Boot-x7q9.pdf' }
   }
 ]
