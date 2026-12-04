@@ -17,7 +17,7 @@ import useLambi from '@/use/useLambi'
 import { ALONG_SAYS, ALONG_UI } from '@/data/lambiAlong'
 import { ASK_TOPICS, FOODS, INVITES, MOODS, MOOD_ASK, PAGE_NAMES, REACT, SUGGESTIONS, TOURS, UI, INTRO, type FoodId, type Invite, type TopicId, type TourId } from '@/data/lambiTalk'
 import { answerOf, lambiMayWalkOn, matchFaq, nextTip, pickLine, toLang, withName } from '@/utils/lambiBrain'
-import { hushLambi, speakLambi, lambiMouth, lambiTalkedMs, lambiTalking } from '@/use/useLambiVoice'
+import { hushLambi, speakLambi, lambiMouth, lambiTalking } from '@/use/useLambiVoice'
 import { isEvening, nextVerse } from '@/utils/lambiVerse'
 import { HUNT_SIZE, pickScreen, pickTreasures, treasureImage, warmthOf, type TreasureId, type Warmth } from '@/utils/lambiTreasure'
 import LambiVerse from '@/components/molecules/LambiVerse.vue'
@@ -127,18 +127,21 @@ const seqOk = (prefix: string, n: number) => Array.from({ length: n }, (_, i) =>
 const walkFrames = computed(() => seqOk('lauf', 4))
 const hopFrames = computed(() => seqOk('huepf', 3))
 const eatFrames = computed(() => seqOk('essen', 2))
-/** The picture that is on now. */
-const shownPose = computed<NewPose>(() => {
+/** What he is doing, as a picture (without the mouth). */
+const stancePose = computed<NewPose>(() => {
   if (act.value === 'walk' && walkFrames.value) return `lauf-${frame.value + 1}` as NewPose
   if (act.value === 'hop' && hopFrames.value) return `huepf-${hopPhase.value + 1}` as NewPose
   if (act.value === 'eat' && eatFrames.value) return `essen-${frame.value + 1}` as NewPose
   if (act.value === 'pet' && have('streicheln')) return 'streicheln'
   if (act.value === 'bounce' && have('freuen')) return 'freuen'
   if (hiding.value && have('blick')) return 'blick'
-  // while he is heard and sits still, the mouth goes with the sound
-  const talks = lambiTalking.value && act.value === 'idle' && have('mund-halb') && have('mund-offen') ? speakingPose(pose.value, lambiMouth.value, lambiTalkedMs.value) : null
-  if (blinking.value && have('augen-zu') && (!talks || talks === 'sitzen')) return 'augen-zu'
-  return talks ?? pose.value
+  return pose.value
+})
+/** The picture that is on now: while he is heard, the mouth of that picture goes with the sound. */
+const shownPose = computed<NewPose>(() => {
+  const talks = lambiTalking.value ? speakingPose(stancePose.value, lambiMouth.value) : null
+  const now = talks && have(talks) ? talks : stancePose.value
+  return blinking.value && now === 'sitzen' && have('augen-zu') ? 'augen-zu' : now
 })
 const imgSrc = computed(() => (have(shownPose.value) ? newPoseUrl(shownPose.value) : oldPoseUrl(oldPoseOf(shownPose.value))))
 /** The new `blick` picture already looks over an edge; the old way (cutting the sitting one in half) is only for when it is not there. */

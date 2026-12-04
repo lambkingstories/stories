@@ -5,7 +5,7 @@ import { readdirSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import beats from '@/data/lambiMouth.json'
 import { mouthAt } from '@/use/useLambiVoice'
-import { speakingPose, WAVE_MS } from '@/utils/lambyPoses'
+import { speakingPose } from '@/utils/lambyPoses'
 
 describe("Lambi's mouth", () => {
   // after a new or changed recording: python D:\Claude\Lektorat\Lambi-Stimme\mund.py
@@ -28,12 +28,12 @@ describe("Lambi's mouth", () => {
     expect(mouthAt('audio/lambi/de/none.mp3', 0)).toBe(0)
   })
 
-  it('moves where he sits, or after his little gesture', () => {
-    expect(speakingPose('sitzen', 0, 0)).toBe('sitzen')
-    expect(speakingPose('sitzen', 1, 0)).toBe('mund-halb')
-    expect(speakingPose('sitzen', 2, 0)).toBe('mund-offen')
-    expect(speakingPose('winken', 2, 100)).toBeNull()
-    for (const p of ['winken', 'denken', 'stift'] as const) expect(speakingPose(p, 2, WAVE_MS), p).toBe('mund-offen')
-    for (const p of ['traurig', 'zeigen', 'schlafen', 'lauf-1', 'freuen'] as const) expect(speakingPose(p, 2, 5000), p).toBeNull()
+  // Anton, 4.12.2026: he moves his mouth whenever he talks, in every pose
+  it('moves in every pose he talks in', () => {
+    for (const p of ['sitzen', 'winken', 'freuen', 'zeigen', 'stift', 'denken', 'traurig', 'staunen', 'gaehnen', 'streicheln', 'schlafen', 'blick'] as const) {
+      expect([0, 1, 2].map((m) => speakingPose(p, m)), p).toEqual([p, `${p}-halb`, `${p}-offen`])
+    }
+    for (const p of ['lauf-1', 'huepf-2'] as const) expect(speakingPose(p, 2), p).toBeNull()
+    expect(speakingPose('essen-1', 2)).toBeNull()
   })
 })

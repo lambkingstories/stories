@@ -11,7 +11,7 @@ import { useRoute } from 'vue-router'
 import { CONTROLS, CORNER_UI, FALLBACK, SAID, TASKS, type Control, type LambiScene } from '@/data/lambiControls'
 import { paintLines, PAINT_HELLO_SAID, PAINT_UI } from '@/data/lambiPaint'
 import { ALONG_SAYS, ALONG_UI } from '@/data/lambiAlong'
-import { hushLambi, lambiMouth, lambiTalkedMs, lambiTalking, speakLambi } from '@/use/useLambiVoice'
+import { hushLambi, lambiMouth, lambiTalking, speakLambi } from '@/use/useLambiVoice'
 import useChrome from '@/use/useChrome'
 import useLambi from '@/use/useLambi'
 import useUserName from '@/use/useUserName'
@@ -530,9 +530,10 @@ function away(e: Event) {
 // the pictures: the new set where it is there, else the old one
 const broken = ref<Record<string, boolean>>({})
 const picture = (p: NewPose) => (broken.value[p] ? oldPoseUrl(oldPoseOf(p)) : newPoseUrl(p))
-// while he is heard the mouth goes with the sound; when he is through, the one who explains points again
-const cornerPose = computed<NewPose>(() => (lambiTalking.value ? speakingPose(pose.value, lambiMouth.value, lambiTalkedMs.value) : null) ?? pose.value)
-const talkPose = computed<NewPose>(() => (lambiTalking.value ? speakingPose('sitzen', lambiMouth.value, 0)! : frame.value ? 'zeigen' : 'winken'))
+// while he is heard the mouth of the pose goes with the sound
+const talking = (p: NewPose): NewPose => (lambiTalking.value ? (speakingPose(p, lambiMouth.value) ?? p) : p)
+const cornerPose = computed<NewPose>(() => talking(pose.value))
+const talkPose = computed<NewPose>(() => talking(frame.value ? 'zeigen' : 'winken'))
 
 onMounted(() => {
   document.addEventListener('pointerdown', away, true)

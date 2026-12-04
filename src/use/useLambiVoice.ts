@@ -34,12 +34,10 @@ let queue: string[] = []
 
 /** One sign of the mouth timing lasts this long (ms). */
 export const MOUTH_STEP_MS = 80
-/** He is heard right now; how far his mouth is open (0, 1, 2); and how long this line has been going (ms). */
+/** He is heard right now, and how far his mouth is open (0, 1, 2). */
 export const lambiTalking = ref(false)
 export const lambiMouth = ref(0)
-export const lambiTalkedMs = ref(0)
 let clip = ''
-let since = 0
 let mouthTimer: ReturnType<typeof setInterval> | undefined
 
 /** How far the mouth is open at this place of a recording (`audio/lambi/de/<file>`). */
@@ -59,7 +57,6 @@ function moveMouth() {
   mouthTimer = setInterval(() => {
     if (!player || player.ended || (player.paused && !queue.length)) return quietMouth()
     lambiTalking.value = true
-    lambiTalkedMs.value = Date.now() - since
     lambiMouth.value = player.paused ? 0 : mouthAt(clip, player.currentTime * 1000)
   }, 40)
 }
@@ -128,8 +125,6 @@ export function speakLambi(parts: readonly string[], lang: string): number {
   }
   setLoudness(player, volume)
   queue = [...clips]
-  since = Date.now()
-  lambiTalkedMs.value = 0
   next()
   return clipsMs(clips)
 }

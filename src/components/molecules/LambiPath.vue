@@ -8,7 +8,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ALONG_UI, MAP_SAYS, type MapMoment } from '@/data/lambiAlong'
 import useLambi from '@/use/useLambi'
-import { hushLambi, lambiMouth, lambiTalkedMs, lambiTalking, speakLambi } from '@/use/useLambiVoice'
+import { hushLambi, lambiMouth, lambiTalking, speakLambi } from '@/use/useLambiVoice'
 import { toLang } from '@/utils/lambiBrain'
 import { newPoseUrl, oldPoseOf, oldPoseUrl, speakingPose, type NewPose } from '@/utils/lambyPoses'
 import type { MapSpot } from '@/types/adventure'
@@ -125,7 +125,10 @@ onBeforeUnmount(() => {
 
 const broken = ref<Record<string, boolean>>({})
 const picture = (p: NewPose) => (broken.value[p] ? oldPoseUrl(oldPoseOf(p)) : newPoseUrl(p))
-const shownPose = computed<NewPose>(() => (hopping.value ? 'freuen' : ((lambiTalking.value ? speakingPose(pose.value, lambiMouth.value, lambiTalkedMs.value) : null) ?? pose.value)))
+const shownPose = computed<NewPose>(() => {
+  const now: NewPose = hopping.value ? 'freuen' : pose.value
+  return lambiTalking.value ? (speakingPose(now, lambiMouth.value) ?? now) : now
+})
 /** Near the top of the map the bubble hangs below him. */
 const below = computed(() => at.value[1] < 0.42)
 const style = computed(() => ({ '--fx': String(at.value[0]), '--fy': String(at.value[1]) }))
