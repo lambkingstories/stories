@@ -1,0 +1,192 @@
+/**
+ * What Lambi can explain (Anton 3.12.2026): the buttons of the screen the child is on. Each entry names the thing on the screen (a selector, or `tab:<name>`
+ * for a button of the tab bar) and what it does, in one or two short sentences. Lambi frames it and says the words. Only what the button really does.
+ */
+import type { LambiLang } from './lambiTalk'
+
+type L3<T> = Record<LambiLang, T>
+
+export interface Control {
+  find: string
+  /** `{text}` is replaced by the words that stand in the thing itself (the task of an adventure, the task of a big game). */
+  say: L3<string>
+  /** A button that has to be pressed first so that the thing can be seen (the folded tool bar, the rules of a family game). */
+  open?: string
+}
+
+const c = (find: string, de: string, en: string, es: string, open?: string): Control => ({ find, say: { de, en, es }, ...(open ? { open } : {}) })
+
+const tool = (find: string, de: string, en: string, es: string) => c(find, de, en, es, '.tb.collapsed .tb-tab')
+
+/** The painting sheet. The order is the order of "show me everything": the tools first, then the buttons at the top, then the paper. */
+const SHEET: Control[] = [
+  c('.tb.collapsed .tb-tab', 'Deine Stifte: Tipp hier, dann klappt die Leiste auf.', 'Your pens: tap here and the bar opens.', 'Tus lápices: toca aquí y se abre la barra.'),
+  tool('.tb-list', 'Hier suchst du dir einen Stift aus. Auch der Radiergummi ist dabei. Tippst du deinen Stift noch einmal an, stellst du ein, wie dick er malt.', 'Here you choose a pen. The eraser is there, too. Tap your pen again to set how thick it paints.', 'Aquí eliges un lápiz. La goma también está. Toca tu lápiz otra vez para elegir el grosor.'),
+  tool('[data-guide="tb-fill"]', 'Die Gießkanne: Sie füllt ein ganzes Feld mit Farbe, ein Tipp genügt.', 'The watering can: it fills a whole area with color, one tap is enough.', 'La regadera: llena de color una zona entera con un toque.'),
+  tool('[data-guide="tb-pipette"]', 'Die Pipette: Tipp auf eine Farbe in deinem Bild, dann malst du mit genau dieser Farbe weiter.', 'The dropper: tap a color in your picture and you paint on with exactly that color.', 'El cuentagotas: toca un color de tu dibujo y sigues pintando con ese mismo color.'),
+  c('.sh:not(.collapsed)', 'Der Farbkasten: Tipp eine Farbe an. Wisch zur Seite, dann siehst du noch mehr.', 'The color box: tap a color. Swipe sideways to see more.', 'La caja de colores: toca un color. Desliza a un lado para ver más.'),
+  tool('[data-guide="tb-colors"]', '„Farben“: Damit holst du den Farbkasten her oder schiebst ihn weg.', '“Colors”: this brings the color box here or puts it away.', '«Colores»: trae la caja de colores o la guarda.'),
+  tool('[data-guide="tb-stay"]', '„In Linien“: Ist der Knopf an, bleibt die Farbe in dem Feld, in dem du anfängst. So malst du nicht über den Rand.', '“Inside lines”: when it is on, the color stays in the area where you start. So you do not paint over the edge.', '«Dentro»: si está encendido, el color se queda en la zona donde empiezas. Así no te sales.'),
+  tool('[data-guide="tb-stamp"]', '„Stempel“: Sterne, Herzen, Tiere und mehr. Hältst du einen gesetzten Stempel fest, kannst du ihn noch schieben.', '“Stamps”: stars, hearts, animals and more. Hold a stamp you have set and you can still move it.', '«Sellos»: estrellas, corazones, animales y más. Si mantienes un sello puesto, aún puedes moverlo.'),
+  tool('[data-guide="tb-rotate"]', '„Drehen“: Du drehst dein Blatt, wie ein echtes Blatt auf dem Tisch.', '“Turn”: you turn your sheet like real paper on a table.', '«Girar»: giras tu hoja como un papel sobre la mesa.'),
+  tool('.tb-collapse', 'Damit klappst du die Leiste zu. Dann hast du mehr Platz zum Malen.', 'This folds the bar away. Then you have more room to paint.', 'Con esto se cierra la barra. Así tienes más sitio.'),
+  tool('.tb-grip', 'Hier hältst du fest und ziehst die Leiste auf die andere Seite.', 'Hold here and drag the bar to the other side.', 'Mantén aquí y arrastra la barra al otro lado.'),
+  c('.ac-quick button:nth-child(1)', 'Der Radiergummi: Damit machst du Farbe wieder weg. Die Linien bleiben.', 'The eraser: it takes color away again. The lines stay.', 'La goma: quita el color. Las líneas se quedan.'),
+  c('.ac-quick button:nth-child(2)', 'Rückgängig: Der letzte Strich verschwindet wieder.', 'Undo: your last stroke goes away.', 'Deshacer: tu último trazo desaparece.'),
+  c('.ac-quick button:nth-child(3)', 'Wiederholen: Der Strich kommt zurück.', 'Redo: the stroke comes back.', 'Rehacer: el trazo vuelve.'),
+  c('[data-test="finish-top"]', 'Fertig! Ist dein Bild fertig, tipp hier. Dann gibt es Sterne.', 'Done! When your picture is finished, tap here. Then you get stars.', '¡Listo! Cuando tu dibujo esté terminado, toca aquí y ganas estrellas.'),
+  c('.ac-adv-done', 'Ist dein Bild fertig, tipp hier. Dann geht es weiter.', 'When your picture is finished, tap here to go on.', 'Cuando termines tu dibujo, toca aquí para seguir.'),
+  c('.ac-textbtn', 'Hier liest du, was auf diesem Bild passiert.', 'Here you read what happens in this picture.', 'Aquí lees lo que pasa en este dibujo.'),
+  c('.ac-pages', 'Hier blätterst du zum nächsten oder zum vorigen Bild.', 'Here you turn to the next or the previous picture.', 'Aquí pasas al dibujo siguiente o al anterior.'),
+  c('.zb', 'Mit zwei Fingern machst du das Bild groß. Tipp auf die Zahl, dann siehst du wieder das ganze Blatt.', 'Use two fingers to make the picture bigger. Tap the number to see the whole sheet again.', 'Con dos dedos agrandas el dibujo. Toca el número para ver otra vez toda la hoja.'),
+  c('[data-guide="paint-more"]', 'Die drei Punkte: Hier stellst du den Radiergummi ein, suchst einen anderen Hintergrund aus, speicherst dein Bild oder machst das Blatt leer.', 'The three dots: set the eraser, choose another background, save your picture or clear the sheet.', 'Los tres puntos: ajusta la goma, elige otro fondo, guarda tu dibujo o vacía la hoja.'),
+  c('[data-test="paint-back"]', '„Zurück“: Hier gehst du raus. Dein Bild wird gespeichert.', '“Back”: this is the way out. Your picture is saved.', '«Atrás»: por aquí sales. Tu dibujo se guarda.'),
+  c('.ac-canvas-wrap', 'Das ist dein Blatt. Hier malst du mit dem Finger.', 'This is your sheet. You paint here with your finger.', 'Esta es tu hoja. Aquí pintas con el dedo.')
+]
+
+const STAGE: Control[] = [
+  c('.stage-steps', 'Hier siehst du, wie weit du bist.', 'Here you see how far you are.', 'Aquí ves cuánto has avanzado.'),
+  c('.ra button', '„Vorlesen“: Tipp hier, dann wird dir die Geschichte vorgelesen.', '“Read aloud”: tap here and the story is read to you.', '«Leer en voz alta»: toca y te leen la historia.'),
+  c('.stage-play-big', 'Tipp hier, dann beginnt das Spiel.', 'Tap here and the game begins.', 'Toca aquí y empieza el juego.'),
+  c('.quiz-options', 'Such die richtige Antwort aus. Du kennst sie aus der Geschichte.', 'Choose the right answer. You know it from the story.', 'Elige la respuesta correcta. La conoces de la historia.'),
+  c('[data-test="pinned-next"] button', 'Hier geht es weiter.', 'This takes you on.', 'Por aquí sigues.'),
+  c('.stage-restart', 'Damit beginnt das Spiel noch einmal von vorn.', 'This starts the game again from the beginning.', 'Con esto el juego empieza de nuevo.'),
+  c('.stage-skip', 'Damit gehst du ohne das Spiel weiter.', 'This takes you on without the game.', 'Con esto sigues sin el juego.'),
+  c('.sp-btn', 'Der Ton: Hier stellst du Musik, Geräusche und Stimme lauter oder leiser.', 'Sound: set music, effects and voice louder or softer.', 'El sonido: sube o baja la música, los efectos y la voz.'),
+  c('.stage-back', 'Hier gehst du zurück.', 'This takes you back.', 'Por aquí vuelves.')
+]
+
+const READER: Control[] = [
+  c('.ra button', '„Vorlesen“: Tipp hier, dann wird dir vorgelesen.', '“Read aloud”: tap here and it is read to you.', '«Leer en voz alta»: toca y te lo leen.'),
+  c('.size-bar', 'Hier machst du die Buchstaben größer oder kleiner.', 'Make the letters bigger or smaller here.', 'Aquí agrandas o achicas las letras.'),
+  c('.pager', 'Die Punkte zeigen, wo du bist. Zum Blättern wischst du zur Seite.', 'The dots show where you are. Swipe sideways to turn the page.', 'Los puntos muestran dónde estás. Desliza para pasar la página.'),
+  c('.back-btn', 'Hier gehst du zurück.', 'This takes you back.', 'Por aquí vuelves.')
+]
+
+const PLAY: Control[] = [
+  c('.fam-start-play', 'Tipp hier, dann geht das Spiel los.', 'Tap here and the game starts.', 'Toca aquí y empieza el juego.'),
+  c('.fam-start-resume', 'Hier spielt ihr euer Spiel weiter.', 'Here you go on with your game.', 'Aquí seguís vuestra partida.'),
+  c('.fam-start-how', 'Hier steht, wie das Spiel geht.', 'Here you find how the game works.', 'Aquí pone cómo se juega.'),
+  c('.dg-levels, .eg-worlds, .nm-levels', 'Such dir ein Level aus.', 'Choose a level.', 'Elige un nivel.')
+]
+
+const MAIN: Control[] = [
+  // the big pictures at the top: what is on the one that is shown now
+  c('.hero-slide[data-slide="welcome"]', 'Die großen Bilder oben: Hier wirst du begrüßt. Wisch zur Seite, dann findest du unseren Bücher-Shop und LambKing Plus.', 'The big pictures at the top: here you are welcomed. Swipe sideways to find our book shop and LambKing Plus.', 'Las imágenes grandes de arriba: aquí te damos la bienvenida. Desliza para ver nuestra tienda de libros y LambKing Plus.'),
+  c('.hero-slide[data-slide="shop"]', 'Hier geht es zu unserem Shop im Internet. Dort gibt es unsere Bücher zu kaufen. Frag dafür Mama oder Papa.', 'This leads to our shop on the internet. You can buy our books there. Ask mum or dad.', 'Por aquí se va a nuestra tienda en internet. Allí se compran nuestros libros. Pregunta a mamá o papá.'),
+  c('.hero-slide[data-slide="plus"]', 'LambKing Plus: Damit gibt es noch mehr, zum Beispiel alle Abenteuer, alle Malbücher und Glitzerstifte. Das ist etwas für Mama und Papa.', 'LambKing Plus: with it there is even more, for example all adventures, all coloring books and glitter pens. That is for mum and dad.', 'LambKing Plus: con él hay aún más, por ejemplo todas las aventuras, todos los libros para colorear y lápices de purpurina. Eso es para mamá y papá.'),
+  c('.hero-slide[data-slide="sponsors"]', 'Hier siehst du, wer LambKing unterstützt.', 'Here you see who supports LambKing.', 'Aquí ves quién apoya a LambKing.'),
+  c('[data-tile-id="adventure"]', 'Dein Abenteuer: Tipp hier und geh los.', 'Your adventure: tap here and go.', 'Tu aventura: toca aquí y empieza.'),
+  c('[data-tile-id="book"]', 'Lesen: Hier geht es zu deinem Buch.', 'Reading: this takes you to your book.', 'Leer: por aquí se va a tu libro.'),
+  c('[data-tile-id="picture"]', 'Malen: Hier malst du ein Bild.', 'Painting: paint a picture here.', 'Pintar: aquí pintas un dibujo.'),
+  c('[data-tile-id="games"]', 'Deine Spiele aus den Abenteuern.', 'Your games from the adventures.', 'Tus juegos de las aventuras.'),
+  c('[data-tile-id="family"]', 'Spiele für die ganze Familie.', 'Games for the whole family.', 'Juegos para toda la familia.'),
+  c('.app-head .brand', 'Das Zeichen von LambKing. Ein Tipp darauf bringt dich zum Start.', 'The sign of LambKing. Tap it to get to the start.', 'El signo de LambKing. Tócalo para ir al inicio.'),
+  c('.app-head .head-right', 'Das bist du! Tipp auf dein Bild, dann kommst du zu „Ich“.', 'That is you! Tap your picture to get to “Me”.', '¡Ese eres tú! Toca tu imagen para ir a «Yo».'),
+  c('.hg-grid', 'Hier suchst du aus, was du tun möchtest. Hältst du eine Kachel lange fest, kannst du sie verschieben.', 'Choose what you want to do here. Hold a tile and you can move it.', 'Aquí eliges qué hacer. Mantén una ficha y podrás moverla.'),
+  c('.journey-row', 'Deine Abenteuer: Tipp eins an und geh los.', 'Your adventures: tap one and go.', 'Tus aventuras: toca una y empieza.'),
+  c('.new-row', 'Hier sind neue Bücher.', 'Here are new books.', 'Aquí hay libros nuevos.')
+]
+const READ: Control[] = [
+  c('.door.is-books', 'Die Bücher zum Lesen und Anhören.', 'The books to read and to listen to.', 'Los libros para leer y escuchar.'),
+  c('.door.is-goodnight', 'Die Gute-Nacht-Geschichte zum Einschlafen.', 'The good-night story for falling asleep.', 'El cuento de buenas noches.'),
+  c('.doors', 'Jede große Kachel ist eine Tür. Tipp eine an.', 'Every big tile is a door. Tap one.', 'Cada ficha grande es una puerta. Toca una.')
+]
+const ADVENTURE: Control[] = [
+  c('.go-on', 'Hier machst du in deinem Abenteuer weiter.', 'Go on with your adventure here.', 'Aquí sigues tu aventura.'),
+  c('.vs-btn', 'Hier wählst du, wie die Abenteuer gezeigt werden.', 'Choose how the adventures are shown.', 'Elige cómo se ven las aventuras.'),
+  c('.jesus-row', 'Hier erfährst du, wer Jesus ist.', 'Here you find out who Jesus is.', 'Aquí descubres quién es Jesús.'),
+  c('.tile-grid', 'Jede Kachel ist ein Abenteuer. Tipp eine an.', 'Every tile is an adventure. Tap one.', 'Cada ficha es una aventura. Toca una.')
+]
+const COLORING: Control[] = [
+  c('[data-test="shelf-paint"]', 'Hier malst du in deinem Malbuch weiter.', 'Paint on in your coloring book here.', 'Aquí sigues pintando tu libro.'),
+  c('.ac-allbooks, .ac-door, .ac-onebook-go', 'Hier findest du die Malbücher.', 'You find the coloring books here.', 'Aquí están los libros para colorear.'),
+  c('[data-test="continue-go"]', 'Hier malst du dein letztes Bild weiter.', 'Go on with your last picture here.', 'Aquí sigues tu último dibujo.'),
+  c('[data-test="new-sheet"]', 'Ein neues leeres Blatt.', 'A new empty sheet.', 'Una hoja nueva en blanco.'),
+  c('[data-test="first-go"]', 'Hier beginnt dein erstes Bild.', 'Your first picture starts here.', 'Aquí empieza tu primer dibujo.'),
+  c('[data-test="own-image"]', 'Hier öffnest du ein Foto oder ein eigenes Bild.', 'Open a photo or a picture of your own here.', 'Aquí abres una foto o una imagen tuya.'),
+  c('[data-test="exhibition"]', 'Deine Ausstellung: Hier hängen deine drei schönsten Bilder.', 'Your exhibition: your three best pictures hang here.', 'Tu exposición: aquí cuelgan tus tres mejores dibujos.'),
+  c('[data-test="recent-gallery"]', 'Was du zuletzt gemalt hast. Wisch zur Seite, dann siehst du mehr.', 'What you painted lately. Swipe sideways to see more.', 'Lo último que pintaste. Desliza para ver más.')
+]
+const PROFILE: Control[] = [
+  c('.profile-card', 'Dein Bild und dein Name. Beides kannst du ändern.', 'Your picture and your name. You can change both.', 'Tu imagen y tu nombre. Puedes cambiar las dos cosas.'),
+  c('[data-guide="me-rewards"]', 'Deine Belohnungen: Sammelkarten, Pokale und Auszeichnungen.', 'Your rewards: collector cards, cups and awards.', 'Tus premios: cartas, copas y medallas.'),
+  c('[data-guide="me-games"]', 'Deine Spiele: Hier kannst du sie wieder spielen.', 'Your games: play them again here.', 'Tus juegos: aquí puedes jugarlos otra vez.'),
+  c('[data-guide="me-journal"]', 'Dein Dankbuch.', 'Your thank-you book.', 'Tu libro de gratitud.'),
+  c('[data-guide="me-language"]', 'Hier änderst du die Sprache.', 'Change the language here.', 'Aquí cambias el idioma.'),
+  c('.parent-open', 'Das ist für Mama und Papa.', 'That is for mum and dad.', 'Eso es para mamá y papá.')
+]
+const TABS: Control[] = [
+  c('tab:start', '„Start“: die erste Seite der App.', '“Start”: the first page of the app.', '«Inicio»: la primera página.'),
+  c('tab:lesen', '„Lesen“: Geschichten und Bücher.', '“Read”: stories and books.', '«Leer»: historias y libros.'),
+  c('tab:abenteuer', '„Abenteuer“: Reisen durch die Geschichten der Bibel.', '“Adventures”: journeys through the stories of the Bible.', '«Aventuras»: viajes por las historias de la Biblia.'),
+  c('tab:malen', '„Malen“: Bilder und Malbücher.', '“Paint”: pictures and coloring books.', '«Pintar»: dibujos y libros para colorear.'),
+  c('tab:ich', '„Ich“: deine Sachen und die Sprache.', '“Me”: your things and the language.', '«Yo»: tus cosas y el idioma.')
+]
+
+/** The kind of screen: where Lambi sits in a corner (`sheet`, `stage`, `reader`, `play`) or walks about (the others). */
+export type LambiScene = 'sheet' | 'stage' | 'reader' | 'play' | 'main' | 'read' | 'adventure' | 'coloring' | 'profile' | 'other'
+
+export const CONTROLS: Record<LambiScene, Control[]> = {
+  sheet: SHEET,
+  stage: STAGE,
+  reader: READER,
+  play: PLAY,
+  main: [...MAIN, ...TABS],
+  read: [...READ, ...TABS],
+  adventure: [...ADVENTURE, ...TABS],
+  coloring: [...COLORING, ...TABS],
+  profile: [...PROFILE, ...TABS],
+  other: TABS
+}
+
+/** "What do I have to do?": the first of these that is on the screen is framed and said. */
+export const TASKS: Partial<Record<LambiScene, Control[]>> = {
+  stage: [
+    c('.stage-hint', 'Das ist deine Aufgabe: {text}', 'This is your task: {text}', 'Esta es tu tarea: {text}'),
+    c('.quiz-q', 'Jetzt kommt eine Frage. Lies sie und tipp auf eine Antwort.', 'Now there is a question. Read it and tap an answer.', 'Ahora hay una pregunta. Léela y toca una respuesta.'),
+    c('.stage-text', 'Hör zu oder lies die Geschichte. Danach tippst du unten weiter.', 'Listen to the story or read it. Then go on below.', 'Escucha o lee la historia. Después sigue abajo.'),
+    c('[data-test="pinned-next"] button', 'Tipp hier, dann geht es weiter.', 'Tap here to go on.', 'Toca aquí para seguir.')
+  ],
+  play: [
+    // (the box of the big games begins with "your task" itself)
+    c('.gib-task', '{text}', '{text}', '{text}'),
+    c('.fam-start-rules', 'So geht das Spiel. Lest es euch zusammen durch.', 'This is how the game works. Read it together.', 'Así se juega. Leedlo juntos.', '.fam-start-how[aria-expanded="false"]'),
+    c('.fam-start-play', 'Tipp hier, dann geht das Spiel los.', 'Tap here and the game starts.', 'Toca aquí y empieza el juego.')
+  ]
+}
+
+export const CORNER_UI: L3<Record<'name' | 'explain' | 'task' | 'idea' | 'more' | 'close' | 'point' | 'all' | 'next' | 'done' | 'offer' | 'yes' | 'later' | 'along' | 'right' | 'wrong' | 'finished', string>> = {
+  de: {
+    name: 'Lambi fragen', explain: 'Erklär mir die Knöpfe', task: 'Was muss ich tun?', idea: 'Was soll ich malen?', more: 'Noch eine Idee', close: 'Schließen',
+    point: 'Tipp auf etwas, dann erkläre ich es dir.', all: 'Zeig mir alles', next: 'Weiter', done: 'Fertig',
+    offer: 'Soll ich dir die Knöpfe erklären?', yes: 'Ja, gern!', later: 'Später', along: 'Ich bin dabei. Tipp mich an, wenn du Hilfe brauchst.',
+    right: 'Ja! Richtig!', wrong: 'Nicht schlimm. Weiter geht’s!', finished: 'Geschafft! Toll gemacht!'
+  },
+  en: {
+    name: 'Ask Lambi', explain: 'Explain the buttons', task: 'What do I have to do?', idea: 'What shall I paint?', more: 'Another idea', close: 'Close',
+    point: 'Tap something and I will explain it.', all: 'Show me everything', next: 'Next', done: 'Done',
+    offer: 'Shall I explain the buttons to you?', yes: 'Yes, please!', later: 'Later', along: 'I am with you. Tap me when you need help.',
+    right: 'Yes! Correct!', wrong: 'Never mind. On we go!', finished: 'You did it! Well done!'
+  },
+  es: {
+    name: 'Preguntar a Lambi', explain: 'Explícame los botones', task: '¿Qué tengo que hacer?', idea: '¿Qué pinto?', more: 'Otra idea', close: 'Cerrar',
+    point: 'Toca algo y te lo explico.', all: 'Enséñamelo todo', next: 'Siguiente', done: 'Listo',
+    offer: '¿Te explico los botones?', yes: '¡Sí, vale!', later: 'Luego', along: 'Estoy contigo. Tócame si necesitas ayuda.',
+    right: '¡Sí! ¡Correcto!', wrong: 'No pasa nada. ¡Seguimos!', finished: '¡Lo lograste! ¡Muy bien!'
+  }
+}
+
+/** Something that has no sentence of its own is still named by the words that stand on it (Anton 3.12.2026: "he knew nothing about it, that must not be"). */
+export const FALLBACK: L3<{ tap: string; read: string; empty: string }> = {
+  de: { tap: 'Das ist „{text}“. Wenn ich fertig bin, kannst du es antippen.', read: 'Hier steht: „{text}“.', empty: 'Hier ist nichts zum Antippen. Probier einen Knopf oder ein Bild.' },
+  en: { tap: 'This is “{text}”. You can tap it when I am done.', read: 'It says here: “{text}”.', empty: 'There is nothing to tap here. Try a button or a picture.' },
+  es: { tap: 'Esto es «{text}». Puedes tocarlo cuando termine.', read: 'Aquí pone: «{text}».', empty: 'Aquí no hay nada que tocar. Prueba un botón o una imagen.' }
+}
+
+/** What is heard where the words of the screen stand in the sentence (`{text}`): they cannot be recorded, so he says this instead. */
+export const SAID: L3<{ task: string; tap: string; read: string }> = {
+  de: { task: 'Das ist deine Aufgabe. Hier steht sie.', tap: 'Wenn ich fertig bin, kannst du das antippen.', read: 'Schau mal, was hier steht.' },
+  en: { task: 'This is your task. Here it is.', tap: 'You can tap this when I am done.', read: 'Look what it says here.' },
+  es: { task: 'Esta es tu tarea. Aquí está.', tap: 'Puedes tocarlo cuando termine.', read: 'Mira lo que pone aquí.' }
+}

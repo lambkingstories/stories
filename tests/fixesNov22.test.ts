@@ -62,6 +62,9 @@ describe('arranging the start page and the history (Anton 22.11.2026)', () => {
     expect(s).toContain('component(:is="Component" :key="pageKey(route)")')
     expect(s).toMatch(/router\.beforeEach\(\(to, from\) => \{\s*if \(from\.name && from\.path === to\.path && pageKey\(from\) === pageKey\(to\)\) return true/)
   })
+  it('the history step of a sheet opened in the painting menu (?e=1) does not make the screen new either (the sheet was lost: "canvas not ready")', () => {
+    expect(read('App.vue')).toContain("!(k === 'e' && name === 'app-coloring')")
+  })
   it('the hint beside the lone tile is a div with words (no pulsing plus, no button)', () => {
     const s = read('components/molecules/HomeTileGrid.vue')
     expect(s).not.toContain('hg-hint-ring')

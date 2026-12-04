@@ -32,18 +32,10 @@ import { pickLocalizedImage } from '@/types/apiBook'
 import { onImgFallback, withPlaceholder } from '@/utils/placeholder'
 import { prependBaseUrl } from '@/utils/function'
 import { contentLocale } from '@/utils/contentLocale'
-import useLambi from '@/use/useLambi'
-import { toLang as lambiLang } from '@/utils/lambiBrain'
+import LambiStall from '@/components/molecules/LambiStall.vue'
 
 const { t, locale } = useI18n({ useScope: 'global' })
 
-// Lambi, the lamb of the app: the parents can turn him off here (the pages then show their own little lamb again)
-const lambiState = useLambi()
-function onLambiSwitch(e: Event) {
-  lambiState.setEnabled((e.target as HTMLInputElement).checked)
-}
-const lambiTitle = computed(() => ({ de: 'Lambi, das Lamm in der App', en: 'Lambi, the lamb in the app', es: 'Lambi, el corderito de la app' })[lambiLang(String(locale.value))])
-const lambiHint = computed(() => ({ de: 'Er läuft herum, gibt Tipps und beantwortet Fragen. Ausgeschaltet bleibt er weg.', en: 'He walks around, gives tips and answers questions. Switched off, he stays away.', es: 'Pasea, da consejos y responde preguntas. Apagado, no aparece.' })[lambiLang(String(locale.value))])
 const router = useRouter()
 const { watchListIds, removeFromWatchList } = useModels()
 const apiBooks = useApiBooks()
@@ -312,16 +304,16 @@ const tileImg = (path: string) => prependBaseUrl(`images/${path}.webp`)
 
       //- the child's own places: "My rewards" and "My games" (everything the adventures give), and the thank-you book
       nav(class="my-tiles" :aria-label="t('app.profile.myPlaces')")
-        router-link(:to="{ name: 'app-collection' }" class="my-tile")
+        router-link(:to="{ name: 'app-collection' }" class="my-tile" data-guide="me-rewards")
           img(:src="tileImg('icons/kacheln/kachel-karten-c')" alt="" class="my-tile-img" draggable="false")
           span(class="my-tile-title") {{ t('app.profile.myRewards') }}
           span(class="my-tile-sub") {{ t('app.collection.quickSub') }}
-        router-link(:to="{ name: 'app-gameroom' }" :class="['my-tile', { 'is-wish': gameWishes.free > 0 }]")
+        router-link(:to="{ name: 'app-gameroom' }" :class="['my-tile', { 'is-wish': gameWishes.free > 0 }]" data-guide="me-games")
           img(:src="tileImg('icons/kacheln/kachel-mini-c')" alt="" class="my-tile-img is-small" draggable="false")
           span(v-if="gameWishes.free > 0" class="my-tile-badge" aria-hidden="true") {{ gameWishes.free }}
           span(class="my-tile-title") {{ t('app.profile.myGames') }}
           span(class="my-tile-sub") {{ gameWishes.free > 0 ? t('app.bigGames.wishes', { n: gameWishes.free }, gameWishes.free) : t('app.profile.tileGamesSub') }}
-        router-link(:to="{ name: 'app-journal' }" class="my-tile my-tile--wide")
+        router-link(:to="{ name: 'app-journal' }" class="my-tile my-tile--wide" data-guide="me-journal")
           img(:src="tileImg('icons/kacheln/kachel-ich-tagebuch')" alt="" class="my-tile-img" draggable="false")
           span(class="my-tile-text")
             span(class="my-tile-title") {{ t('app.journal.title') }}
@@ -344,75 +336,71 @@ const tileImg = (path: string) => prependBaseUrl(`images/${path}.webp`)
       //- only in the test build of "media outside the program file" (1.3 test): leads to the page that shows whether the media load
       router-link(v-if="MEDIA_TEST_LINK" :to="{ name: 'app-media-test' }" class="lk-btn lk-btn--full" data-test="media-test-link") Medien-Test (nur Test-Fassung)
 
-      //- ===== Settings (collapsible) =====
-      div(
-        v-if="settingsOpen"
-        class="settings-card"
-      )
-        h3(class="card-section-title") {{ t('app.profile.settings') }}
-        div(class="settings-row")
-          span(class="settings-label") {{ t('app.profile.language') }}
-          div(class="settings-actions")
-            ZLanguageSwitcher(:size="34")
+      //- the settings, and under them Lambi's stall (one column, also on a phone held sideways)
+      div(class="settings-col")
+        //- ===== Settings (collapsible) =====
+        div(
+          v-if="settingsOpen"
+          class="settings-card"
+        )
+          h3(class="card-section-title") {{ t('app.profile.settings') }}
+          div(class="settings-row" data-guide="me-language")
+            span(class="settings-label") {{ t('app.profile.language') }}
+            div(class="settings-actions")
+              ZLanguageSwitcher(:size="34")
 
-        //- day / night look of the whole app
-        div(class="settings-row settings-row--col theme-row")
-          span(class="settings-label") {{ t('app.theme.title') }}
-          div(class="theme-seg" role="radiogroup" :aria-label="t('app.theme.title')")
-            button(
-              v-for="opt in themeOptions"
-              :key="opt.id"
-              type="button"
-              role="radio"
-              :aria-checked="themeChoice === opt.id"
-              :class="['theme-opt', { 'is-on': themeChoice === opt.id }]"
-              @click="setThemeChoice(opt.id)"
-            )
-              ZIconography(:name="opt.icon" :size="20")
-              span {{ opt.label }}
-          span(class="theme-hint") {{ t('app.theme.hint') }}
+          //- day / night look of the whole app
+          div(class="settings-row settings-row--col theme-row")
+            span(class="settings-label") {{ t('app.theme.title') }}
+            div(class="theme-seg" role="radiogroup" :aria-label="t('app.theme.title')")
+              button(
+                v-for="opt in themeOptions"
+                :key="opt.id"
+                type="button"
+                role="radio"
+                :aria-checked="themeChoice === opt.id"
+                :class="['theme-opt', { 'is-on': themeChoice === opt.id }]"
+                @click="setThemeChoice(opt.id)"
+              )
+                ZIconography(:name="opt.icon" :size="20")
+                span {{ opt.label }}
+            span(class="theme-hint") {{ t('app.theme.hint') }}
 
-        //- the colour of the day look: three round colour pads
-        div(v-if="!isNight" class="settings-row settings-row--col palette-row")
-          span(class="settings-label") {{ t('app.theme.paletteTitle') }}
-          div(class="palette-seg" role="radiogroup" :aria-label="t('app.theme.paletteTitle')")
-            button(
-              v-for="opt in paletteOptions"
-              :key="opt.id"
-              type="button"
-              role="radio"
-              :aria-checked="palette === opt.id"
-              :class="['palette-opt', `is-${opt.id}`, { 'is-on': palette === opt.id }]"
-              @click="setPalette(opt.id)"
-            )
-              span(class="palette-dot" aria-hidden="true")
-              span {{ opt.label }}
+          //- the colour of the day look: three round colour pads
+          div(v-if="!isNight" class="settings-row settings-row--col palette-row")
+            span(class="settings-label") {{ t('app.theme.paletteTitle') }}
+            div(class="palette-seg" role="radiogroup" :aria-label="t('app.theme.paletteTitle')")
+              button(
+                v-for="opt in paletteOptions"
+                :key="opt.id"
+                type="button"
+                role="radio"
+                :aria-checked="palette === opt.id"
+                :class="['palette-opt', `is-${opt.id}`, { 'is-on': palette === opt.id }]"
+                @click="setPalette(opt.id)"
+              )
+                span(class="palette-dot" aria-hidden="true")
+                span {{ opt.label }}
 
-        //- Lambi on or off (parents)
-        div(class="settings-row lambi-row" data-test="lambi-switch-row")
-          span(class="lambi-row-text")
-            span(class="settings-label") {{ lambiTitle }}
-            span(class="lambi-row-hint") {{ lambiHint }}
-          input(type="checkbox" class="lambi-check" role="switch" :aria-label="lambiTitle" :checked="lambiState.enabled.value" @change="onLambiSwitch")
-
-        //- Backend feature flag — flip the API host between Render and
-        //- the local dev server. Reloads the page so the IndexedDB cache
-        //- repopulates from the new origin.
-        //div(class="settings-row settings-row--col")
-        //  div(class="settings-row-head")
-        //    span(class="settings-label") {{ t('app.profile.localBackend') }}
-        //    label(class="backend-switch")
-        //      input(
-        //        type="checkbox"
-        //        :checked="useLocalBackend"
-        //        @change="onBackendToggle"
-        //      )
-        //      span(class="backend-switch-track")
-        //        span(class="backend-switch-thumb")
-        //  span(class="backend-host-line")
-        //    template(v-if="useLocalBackend") {{ t('app.profile.localBackendOn', { url: localBase }) }}
-        //    template(v-else) {{ t('app.profile.localBackendOff', { url: remoteBase }) }}
-        //  span(class="backend-hint") {{ t('app.profile.localBackendHint') }}
+          //- Backend feature flag — flip the API host between Render and
+          //- the local dev server. Reloads the page so the IndexedDB cache
+          //- repopulates from the new origin.
+          //div(class="settings-row settings-row--col")
+          //  div(class="settings-row-head")
+          //    span(class="settings-label") {{ t('app.profile.localBackend') }}
+          //    label(class="backend-switch")
+          //      input(
+          //        type="checkbox"
+          //        :checked="useLocalBackend"
+          //        @change="onBackendToggle"
+          //      )
+          //      span(class="backend-switch-track")
+          //        span(class="backend-switch-thumb")
+          //  span(class="backend-host-line")
+          //    template(v-if="useLocalBackend") {{ t('app.profile.localBackendOn', { url: localBase }) }}
+          //    template(v-else) {{ t('app.profile.localBackendOff', { url: remoteBase }) }}
+          //  span(class="backend-hint") {{ t('app.profile.localBackendHint') }}
+        LambiStall
 
       //- ===== Favorites (Merkliste) =====
       section(
@@ -1017,6 +1005,11 @@ button
   line-height: 1.2
 
 // ===== Settings =====
+.settings-col
+  display: flex
+  flex-direction: column
+  gap: 16px
+
 .settings-card
   background: $cream-card
   border: 1px solid var(--lk-line)
@@ -1042,22 +1035,6 @@ button
   align-items: center
   justify-content: space-between
   gap: 12px
-
-.lambi-row-text
-  display: flex
-  flex-direction: column
-  gap: 2px
-
-.lambi-row-hint
-  font-size: 0.85rem
-  color: var(--lk-muted)
-
-.lambi-check
-  flex: none
-  width: 28px
-  height: 28px
-  accent-color: var(--lk-accent)
-  cursor: pointer
 
 .settings-row--col
   flex-direction: column
@@ -1246,7 +1223,7 @@ button
   .quick-grid
     grid-template-columns: repeat(4, 1fr)
 
-  .settings-card
+  .settings-col
     grid-column: 1
     align-self: start
 

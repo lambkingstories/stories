@@ -7,6 +7,7 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AdvButton from '@/components/atoms/AdvButton.vue'
 import ZIconography from '@/components/atoms/ZIconography.vue'
+import useLambi from '@/use/useLambi'
 import useSfx from '@/use/useSfx'
 import type { AdventureQuestion } from '@/types/adventure'
 
@@ -14,6 +15,7 @@ const props = defineProps<{ questions: AdventureQuestion[] }>()
 const emit = defineEmits<{ done: [correct: number] }>()
 const { t } = useI18n({ useScope: 'global' })
 const { play } = useSfx()
+const lambi = useLambi()
 
 /** The data lists the right answer first: every question gets its own random order. */
 function shuffled(n: number): number[] {
@@ -41,6 +43,7 @@ function pick(i: number) {
   const right = i === question.value.answer
   if (right) correct.value++
   play(right ? 'right' : 'wrong')
+  lambi.cheer(right ? 'right' : 'wrong')
 }
 
 function next() {

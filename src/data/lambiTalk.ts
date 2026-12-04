@@ -6,31 +6,176 @@
 export type LambiLang = 'de' | 'en' | 'es'
 type L3<T> = Record<LambiLang, T>
 
-/** The places Lambi can take a child to (the tab bar and a few rooms): the id is the name of the tour. */
-export type TourId = 'malen' | 'abenteuer' | 'lesen' | 'ich' | 'start' | 'spiele' | 'gutenacht' | 'sammlung' | 'familie' | 'jesus'
+/**
+ * The places Lambi can lead a child to (Anton 3.12.2026): he does not carry the child there. He sits down on the next button that has to be tapped,
+ * frames it, and the child taps it itself; at the end the thing that was looked for is framed for a moment.
+ */
+export type TourId =
+  | 'malen' | 'abenteuer' | 'lesen' | 'ich' | 'start' | 'spiele' | 'gutenacht' | 'sammlung' | 'familie' | 'jesus'
+  | 'ausstellung' | 'meinebilder' | 'freimalen' | 'foto' | 'malbuch' | 'buchmalen' | 'buch' | 'auszeichnungen' | 'dankbuch' | 'sprache'
 
+/** A button on the way: `find` are CSS selectors, tried in this order; `tab:<name>` is a button of the tab bar. */
+export interface TourStep {
+  find: string[]
+  say: L3<string>
+}
+/** What is framed at the end, on the screen of the place. */
+export interface TourMark {
+  find: string
+  say: L3<string>
+  /** A tap on it leads on to another way. */
+  then?: TourId
+  /** A tap on it opens the painting sheet: Lambi comes along and has ideas there. */
+  paints?: boolean
+}
 export interface Tour {
   /** The name of the screen in the router. */
   route: string
-  /** The tab of the tab bar that lights up on the way (the data-nav of its button), if the place is one of the tabs. */
-  tab?: string
   label: L3<string>
-  /** What he says when they have arrived. */
+  /** What he says when they have arrived (when nothing is framed). */
   arrived: L3<string>
+  steps: TourStep[]
+  mark?: TourMark[]
+  /** On arrival he asks which one: the titles of the cards of the screen are offered, and the chosen card is framed. */
+  pick?: { cards: string; title: string; ask: L3<string> }
 }
 
-export const TOURS: Record<TourId, Tour> = {
-  malen: { route: 'app-coloring', tab: 'malen', label: { de: 'Zum Malen', en: 'To painting', es: 'A pintar' }, arrived: { de: 'Hier wird gemalt! Such dir ein Bild aus.', en: 'This is where we paint! Pick a picture.', es: '¡Aquí se pinta! Elige un dibujo.' } },
-  abenteuer: { route: 'app-adventure', tab: 'abenteuer', label: { de: 'Zu den Abenteuern', en: 'To the adventures', es: 'A las aventuras' }, arrived: { de: 'Hier beginnen die Abenteuer. Such dir eins aus!', en: 'Here the adventures begin. Choose one!', es: 'Aquí empiezan las aventuras. ¡Elige una!' } },
-  lesen: { route: 'app-read', tab: 'lesen', label: { de: 'Zu den Geschichten', en: 'To the stories', es: 'A las historias' }, arrived: { de: 'Hier sind die Geschichten und Bücher.', en: 'Here are the stories and books.', es: 'Aquí están las historias y los libros.' } },
-  ich: { route: 'app-profile', tab: 'ich', label: { de: 'Zu „Ich“', en: 'To “Me”', es: 'A «Yo»' }, arrived: { de: 'Das ist deine Seite. Hier kannst du auch die Sprache ändern.', en: 'This is your page. You can change the language here, too.', es: 'Esta es tu página. Aquí también puedes cambiar el idioma.' } },
-  start: { route: 'app-main', tab: 'start', label: { de: 'Zum Start', en: 'To the start', es: 'Al inicio' }, arrived: { de: 'Zurück am Start!', en: 'Back at the start!', es: '¡De vuelta en el inicio!' } },
-  spiele: { route: 'app-gameroom', label: { de: 'Ins Spielzimmer', en: 'To the game room', es: 'A la sala de juegos' }, arrived: { de: 'Das ist das Spielzimmer. Hier warten deine Spiele.', en: 'This is the game room. Your games are waiting here.', es: 'Esta es la sala de juegos. Aquí te esperan tus juegos.' } },
-  gutenacht: { route: 'app-goodnight', label: { de: 'Zur Gute-Nacht-Geschichte', en: 'To the good-night story', es: 'Al cuento de buenas noches' }, arrived: { de: 'Mach es dir bequem. Gute Nacht!', en: 'Make yourself comfortable. Good night!', es: 'Ponte cómodo. ¡Buenas noches!' } },
-  sammlung: { route: 'app-collection', label: { de: 'Zu deinen Belohnungen', en: 'To your rewards', es: 'A tus premios' }, arrived: { de: 'Hier liegen deine Belohnungen.', en: 'Here are your rewards.', es: 'Aquí están tus premios.' } },
-  familie: { route: 'app-family', label: { de: 'Zu den Familienspielen', en: 'To the family games', es: 'A los juegos en familia' }, arrived: { de: 'Hier könnt ihr zusammen spielen.', en: 'Here you can play together.', es: 'Aquí podéis jugar juntos.' } },
-  jesus: { route: 'app-jesus', label: { de: 'Zu „Wer ist Jesus?“', en: 'To “Who is Jesus?”', es: 'A «¿Quién es Jesús?»' }, arrived: { de: 'Hier erfährst du, wer Jesus ist.', en: 'Here you find out who Jesus is.', es: 'Aquí descubres quién es Jesús.' } }
+const tabStep = (tab: string, name: L3<string>): TourStep => ({
+  find: [`tab:${tab}`],
+  say: { de: `Tipp unten auf „${name.de}“.`, en: `Tap “${name.en}” below.`, es: `Toca «${name.es}» abajo.` }
+})
+const TAB = {
+  start: tabStep('start', { de: 'Start', en: 'Start', es: 'Inicio' }),
+  lesen: tabStep('lesen', { de: 'Lesen', en: 'Read', es: 'Leer' }),
+  abenteuer: tabStep('abenteuer', { de: 'Abenteuer', en: 'Adventures', es: 'Aventuras' }),
+  malen: tabStep('malen', { de: 'Malen', en: 'Paint', es: 'Pintar' }),
+  ich: tabStep('ich', { de: 'Ich', en: 'Me', es: 'Yo' })
 }
+const press = (find: string[], de: string, en: string, es: string): TourStep => ({ find, say: { de, en, es } })
+const mark = (find: string, de: string, en: string, es: string, more: Partial<TourMark> = {}): TourMark => ({ find, say: { de, en, es }, ...more })
+
+const MY_GAMES = press(['[data-guide="me-games"]'], 'Jetzt auf „Meine Spiele“.', 'Now tap “My games”.', 'Ahora toca «Mis juegos».')
+const MY_REWARDS = press(['[data-guide="me-rewards"]'], 'Jetzt auf „Meine Belohnungen“.', 'Now tap “My rewards”.', 'Ahora toca «Mis premios».')
+const FIRST_PICTURE = mark('[data-test="first-go"]', 'Male zuerst ein Bild: Tipp hier.', 'Paint a picture first: tap here.', 'Primero pinta un dibujo: toca aquí.', { paints: true })
+
+export const TOURS: Record<TourId, Tour> = {
+  start: { route: 'app-main', label: { de: 'Zum Start', en: 'To the start', es: 'Al inicio' }, arrived: { de: 'Zurück am Start!', en: 'Back at the start!', es: '¡De vuelta en el inicio!' }, steps: [TAB.start] },
+  malen: { route: 'app-coloring', label: { de: 'Zum Malen', en: 'To painting', es: 'A pintar' }, arrived: { de: 'Hier wird gemalt! Such dir ein Bild aus.', en: 'This is where we paint! Pick a picture.', es: '¡Aquí se pinta! Elige un dibujo.' }, steps: [TAB.malen] },
+  abenteuer: { route: 'app-adventure', label: { de: 'Zu den Abenteuern', en: 'To the adventures', es: 'A las aventuras' }, arrived: { de: 'Hier beginnen die Abenteuer. Such dir eins aus!', en: 'Here the adventures begin. Choose one!', es: 'Aquí empiezan las aventuras. ¡Elige una!' }, steps: [TAB.abenteuer] },
+  lesen: { route: 'app-read', label: { de: 'Zu den Geschichten', en: 'To the stories', es: 'A las historias' }, arrived: { de: 'Hier sind die Geschichten und Bücher.', en: 'Here are the stories and books.', es: 'Aquí están las historias y los libros.' }, steps: [TAB.lesen] },
+  ich: { route: 'app-profile', label: { de: 'Zu „Ich“', en: 'To “Me”', es: 'A «Yo»' }, arrived: { de: 'Das ist deine Seite.', en: 'This is your page.', es: 'Esta es tu página.' }, steps: [TAB.ich] },
+  ausstellung: {
+    route: 'app-coloring',
+    label: { de: 'Ein Bild ausstellen', en: 'Hang up a picture', es: 'Exponer un dibujo' },
+    arrived: { de: 'Hier hängen deine Bilder.', en: 'Your pictures hang here.', es: 'Aquí cuelgan tus dibujos.' },
+    steps: [TAB.malen],
+    mark: [
+      mark('[data-test="exhibition-add"]', 'Hier! Tipp drauf und such dein Bild aus.', 'Here! Tap it and choose your picture.', '¡Aquí! Toca y elige tu dibujo.'),
+      mark('[data-test="exhibition"]', 'Das ist deine Ausstellung. Tipp ein Bild an, dann kannst du es abhängen.', 'This is your exhibition. Tap a picture to take it down.', 'Esta es tu exposición. Toca un dibujo para quitarlo.'),
+      FIRST_PICTURE
+    ]
+  },
+  meinebilder: {
+    route: 'app-coloring',
+    label: { de: 'Meine gemalten Bilder', en: 'My paintings', es: 'Mis dibujos' },
+    arrived: { de: 'Hier sind deine Bilder.', en: 'Here are your pictures.', es: 'Aquí están tus dibujos.' },
+    steps: [TAB.malen],
+    mark: [mark('[data-test="recent-gallery"]', 'Hier sind sie. Wisch zur Seite, dann siehst du mehr.', 'Here they are. Swipe sideways to see more.', 'Aquí están. Desliza a un lado para ver más.'), FIRST_PICTURE]
+  },
+  freimalen: {
+    route: 'app-coloring',
+    label: { de: 'Frei malen', en: 'Paint freely', es: 'Pintar libre' },
+    arrived: { de: 'Hier wird gemalt!', en: 'This is where we paint!', es: '¡Aquí se pinta!' },
+    steps: [TAB.malen],
+    mark: [mark('[data-test="new-sheet"]', 'Hier gibt es ein leeres Blatt. Tipp drauf!', 'Here is an empty sheet. Tap it!', 'Aquí hay una hoja en blanco. ¡Tócala!', { paints: true }), FIRST_PICTURE]
+  },
+  foto: {
+    route: 'app-coloring',
+    label: { de: 'Ein eigenes Bild laden', en: 'Open my own picture', es: 'Abrir mi propia imagen' },
+    arrived: { de: 'Hier wird gemalt!', en: 'This is where we paint!', es: '¡Aquí se pinta!' },
+    steps: [TAB.malen],
+    mark: [mark('[data-test="own-image"]', 'Hier öffnest du ein Foto oder ein eigenes Bild.', 'Here you open a photo or a picture of your own.', 'Aquí abres una foto o una imagen tuya.', { paints: true })]
+  },
+  malbuch: {
+    route: 'app-coloring-books',
+    label: { de: 'Ein Malbuch aussuchen', en: 'Choose a coloring book', es: 'Elegir un libro para colorear' },
+    arrived: { de: 'Hier sind die Malbücher.', en: 'Here are the coloring books.', es: 'Aquí están los libros para colorear.' },
+    steps: [TAB.malen, press(['.ac-door', '.ac-allbooks', '.ac-onebook-go'], 'Jetzt hier zu den Malbüchern.', 'Now tap here for the coloring books.', 'Ahora toca aquí para ver los libros.')],
+    pick: { cards: '.cb-page li[data-book-id]', title: '.cb-title', ask: { de: 'Welches Malbuch suchst du?', en: 'Which coloring book are you looking for?', es: '¿Qué libro buscas?' } }
+  },
+  buchmalen: {
+    route: 'app-coloring',
+    label: { de: 'Ein Buch ausmalen', en: 'Color in a book', es: 'Colorear un libro' },
+    arrived: { de: 'Hier wird gemalt!', en: 'This is where we paint!', es: '¡Aquí se pinta!' },
+    steps: [TAB.malen],
+    mark: [
+      mark('[data-test="shelf-paint"]', 'Tipp hier, dann malen wir in diesem Buch.', 'Tap here and we paint in this book.', 'Toca aquí y pintamos en este libro.', { paints: true }),
+      mark('.ac-door', 'Hier suchen wir uns zuerst ein Buch aus.', 'Let us choose a book first.', 'Primero elegimos un libro.', { then: 'malbuch' })
+    ]
+  },
+  buch: {
+    route: 'app-books',
+    label: { de: 'Ein Buch finden', en: 'Find a book', es: 'Buscar un libro' },
+    arrived: { de: 'Hier sind die Bücher.', en: 'Here are the books.', es: 'Aquí están los libros.' },
+    steps: [TAB.lesen, press(['.read-hub .door.is-books'], 'Jetzt auf „Bücher“.', 'Now tap “Books”.', 'Ahora toca «Libros».')],
+    pick: { cards: '.books-page li[data-book-id]', title: '.book-title', ask: { de: 'Welches Buch suchst du?', en: 'Which book are you looking for?', es: '¿Qué libro buscas?' } }
+  },
+  gutenacht: {
+    route: 'app-goodnight',
+    label: { de: 'Gute-Nacht-Geschichte', en: 'Good-night story', es: 'Cuento de buenas noches' },
+    arrived: { de: 'Mach es dir bequem. Gute Nacht!', en: 'Make yourself comfortable. Good night!', es: 'Ponte cómodo. ¡Buenas noches!' },
+    steps: [TAB.lesen, press(['.read-hub .door.is-goodnight'], 'Jetzt hier zur Gute-Nacht-Geschichte.', 'Now tap here for the good-night story.', 'Ahora toca aquí para el cuento.')]
+  },
+  spiele: { route: 'app-gameroom', label: { de: 'Spielzimmer', en: 'Game room', es: 'Sala de juegos' }, arrived: { de: 'Das ist das Spielzimmer. Hier warten deine Spiele.', en: 'This is the game room. Your games are waiting here.', es: 'Esta es la sala de juegos. Aquí te esperan tus juegos.' }, steps: [TAB.ich, MY_GAMES] },
+  familie: {
+    route: 'app-family',
+    label: { de: 'Familienspiele', en: 'Family games', es: 'Juegos en familia' },
+    arrived: { de: 'Hier könnt ihr zusammen spielen.', en: 'Here you can play together.', es: 'Aquí podéis jugar juntos.' },
+    steps: [TAB.ich, MY_GAMES, press(['[data-room="family"]'], 'Jetzt auf die Familienspiele.', 'Now tap the family games.', 'Ahora toca los juegos en familia.')]
+  },
+  sammlung: { route: 'app-collection', label: { de: 'Meine Belohnungen', en: 'My rewards', es: 'Mis premios' }, arrived: { de: 'Hier liegen deine Belohnungen.', en: 'Here are your rewards.', es: 'Aquí están tus premios.' }, steps: [TAB.ich, MY_REWARDS] },
+  auszeichnungen: {
+    route: 'app-collection',
+    label: { de: 'Meine Auszeichnungen', en: 'My awards', es: 'Mis medallas' },
+    arrived: { de: 'Hier sind deine Auszeichnungen.', en: 'Here are your awards.', es: 'Aquí están tus medallas.' },
+    steps: [TAB.ich, MY_REWARDS],
+    mark: [mark('[data-guide="co-awards"]', 'Tipp hier auf die Auszeichnungen.', 'Tap the awards here.', 'Toca aquí las medallas.')]
+  },
+  dankbuch: {
+    route: 'app-journal',
+    label: { de: 'Mein Dankbuch', en: 'My thank-you book', es: 'Mi libro de gratitud' },
+    arrived: { de: 'Das ist dein Dankbuch.', en: 'This is your thank-you book.', es: 'Este es tu libro de gratitud.' },
+    steps: [TAB.ich, press(['[data-guide="me-journal"]'], 'Jetzt auf dein Dankbuch.', 'Now tap your thank-you book.', 'Ahora toca tu libro de gratitud.')]
+  },
+  jesus: {
+    route: 'app-jesus',
+    label: { de: 'Wer ist Jesus?', en: 'Who is Jesus?', es: '¿Quién es Jesús?' },
+    arrived: { de: 'Hier erfährst du, wer Jesus ist.', en: 'Here you find out who Jesus is.', es: 'Aquí descubres quién es Jesús.' },
+    steps: [TAB.abenteuer, press(['.jesus-row'], 'Jetzt hier auf „Wer ist Jesus?“.', 'Now tap “Who is Jesus?” here.', 'Ahora toca «¿Quién es Jesús?».')]
+  },
+  sprache: {
+    route: 'app-profile',
+    label: { de: 'Sprache ändern', en: 'Change the language', es: 'Cambiar el idioma' },
+    arrived: { de: 'Hier änderst du die Sprache.', en: 'You change the language here.', es: 'Aquí cambias el idioma.' },
+    steps: [TAB.ich],
+    mark: [mark('[data-guide="me-language"]', 'Hier änderst du die Sprache.', 'You change the language here.', 'Aquí cambias el idioma.')]
+  }
+}
+
+/**
+ * "Ask me" is one window (Anton 3.12.2026: "Ask me" and "Show me" were much the same): first what it is about, then the places there (the tabs of the bar are
+ * left out, they can be seen) or the few questions that are not a place.
+ */
+export type TopicId = 'paint' | 'read' | 'play' | 'mine' | 'know'
+export const ASK_TOPICS: { id: TopicId; label: L3<string>; tours: TourId[] }[] = [
+  { id: 'paint', label: { de: 'Malen', en: 'Painting', es: 'Pintar' }, tours: ['freimalen', 'malbuch', 'foto', 'meinebilder', 'ausstellung'] },
+  { id: 'read', label: { de: 'Geschichten und Bücher', en: 'Stories and books', es: 'Historias y libros' }, tours: ['buch', 'gutenacht', 'jesus'] },
+  { id: 'play', label: { de: 'Spiele und Belohnungen', en: 'Games and rewards', es: 'Juegos y premios' }, tours: ['spiele', 'familie', 'sammlung', 'auszeichnungen'] },
+  { id: 'mine', label: { de: 'Meine Sachen', en: 'My things', es: 'Mis cosas' }, tours: ['dankbuch', 'sprache'] },
+  { id: 'know', label: { de: 'Fragen an Lambi', en: 'Questions for Lambi', es: 'Preguntas para Lambi' }, tours: [] }
+]
+/** All the places he leads to. */
+export const SHOW_LIST: TourId[] = ASK_TOPICS.flatMap((t) => t.tours)
 
 export interface Faq {
   id: string
@@ -140,9 +285,9 @@ export const FAQ_FALLBACK: L3<string> = {
 
 /** Questions a child can tap instead of typing (the text is also what is "typed"). */
 export const SUGGESTIONS: L3<string[]> = {
-  de: ['Wo kann ich malen?', 'Wie bekomme ich Sterne?', 'Was ist ein Abenteuer?', 'Wo sind die Geschichten?', 'Wo sind die Spiele?', 'Was kann ich mit meiner Familie spielen?', 'Wer ist Jesus?', 'Wo ändere ich die Sprache?', 'Hast du Hunger?', 'Ich bin müde.', 'Wer bist du?'],
-  en: ['Where can I paint?', 'How do I get stars?', 'What is an adventure?', 'Where are the stories?', 'Where are the games?', 'What can I play with my family?', 'Who is Jesus?', 'Where do I change the language?', 'Are you hungry?', 'I am tired.', 'Who are you?'],
-  es: ['¿Dónde puedo pintar?', '¿Cómo gano estrellas?', '¿Qué es una aventura?', '¿Dónde están las historias?', '¿Dónde están los juegos?', '¿A qué puedo jugar en familia?', '¿Quién es Jesús?', '¿Dónde cambio el idioma?', '¿Tienes hambre?', 'Estoy cansado.', '¿Quién eres?']
+  de: ['Wie bekomme ich Sterne?', 'Was ist ein Abenteuer?', 'Wer bist du?'],
+  en: ['How do I get stars?', 'What is an adventure?', 'Who are you?'],
+  es: ['¿Cómo gano estrellas?', '¿Qué es una aventura?', '¿Quién eres?']
 }
 
 /** His introduction on the first day (three bubbles one after the other). */
@@ -198,10 +343,11 @@ export const MOODS: { id: MoodId; icon: string; label: L3<string>; reply: L3<str
 
 /** Reactions: when he has eaten, when he is full, hungry, wakes up, or is found. */
 export const REACT: Record<string, L3<string[]>> = {
+  back: { de: ['Da bin ich wieder!', 'Ich bin noch da, {name}.'], en: ['Here I am again!', 'I am still here, {name}.'], es: ['¡Aquí estoy otra vez!', 'Sigo aquí, {name}.'] },
   eat: { de: ['Mmh, lecker!', 'Danke, {name}! Das schmeckt.', 'Mampf, mampf.'], en: ['Mmm, yummy!', 'Thank you, {name}! That tastes good.', 'Munch, munch.'], es: ['¡Mmm, qué rico!', '¡Gracias, {name}! Está buenísimo.', 'Ñam, ñam.'] },
   full: { de: ['Ich bin satt. Danke dir!', 'Nichts mehr, mein Bauch ist rund.'], en: ['I am full. Thank you!', 'No more, my tummy is round.'], es: ['Estoy lleno. ¡Gracias!', 'Ya no más, mi barriguita está redonda.'] },
   hungry: { de: ['Mein Bauch knurrt. Hast du etwas für mich?'], en: ['My tummy is rumbling. Have you got something for me?'], es: ['Mi barriguita ruge. ¿Tienes algo para mí?'] },
-  stay: { de: ['Gut, ich bleibe hier.', 'Okay, hier ist mein Platz.'], en: ['All right, I will stay here.', 'Okay, this is my spot.'], es: ['Vale, me quedo aquí.', 'Bien, este es mi sitio.'] },
+  stay: { de: ['Gut, ich gehe in meinen Stall.'], en: ['All right, I will go to my stall.'], es: ['Vale, me voy a mi establo.'] },
   roam: { de: ['Juhu, ich darf wieder herumlaufen!'], en: ['Yippee, I can walk around again!'], es: ['¡Yupi, puedo pasear otra vez!'] },
   pet: { de: ['Hihi, das tut gut, {name}!', 'Mäh! Weiter so.', 'Das kitzelt ein bisschen.'], en: ['Hehe, that feels good, {name}!', 'Baa! Keep going.', 'That tickles a little.'], es: ['¡Jeje, qué gusto, {name}!', '¡Bee! Sigue así.', 'Me hace un poco de cosquillas.'] },
   snack: { de: ['Ein kleiner Snack zwischendurch.', 'Mmh, ich hatte Appetit.'], en: ['A little snack in between.', 'Mmm, I fancied that.'], es: ['Un snack de vez en cuando.', 'Mmm, me apetecía.'] },
@@ -214,6 +360,8 @@ export const REACT: Record<string, L3<string[]>> = {
   grab: { de: ['Huch, wohin geht’s?', 'Hoppla!'], en: ['Whoa, where are we going?', 'Whoops!'], es: ['¡Huy, a dónde vamos!', '¡Hop!'] },
   drop: { de: ['Hier ist es auch schön.', 'Danke, hier bleibe ich ein bisschen.', 'So, da bin ich.'], en: ['It is nice here, too.', 'Thanks, I will stay here a little while.', 'There I am.'], es: ['Aquí también se está bien.', 'Gracias, me quedo un ratito.', 'Ya estoy aquí.'] },
   hideOnPage: { de: ['Ich bin auf der Seite „{page}“.', 'Schau mal bei „{page}“ nach.'], en: ['I am on the “{page}” page.', 'Take a look at “{page}”.'], es: ['Estoy en la página «{page}».', 'Mira en «{page}».'] },
+  jumpAway: { de: ['Ich hüpf mal rüber zu „{page}“!', 'Hopp! Ich schau mal bei „{page}“ vorbei.'], en: ['I am hopping over to “{page}”!', 'Hop! I will have a look at “{page}”.'], es: ['¡Salto a «{page}»!', '¡Hop! Voy a ver «{page}».'] },
+  tagFled: { de: ['Fang mich bei „{page}“!'], en: ['Catch me at “{page}”!'], es: ['¡Atrápame en «{page}»!'] },
   tagCatch: { de: ['Erwischt!', 'Huch!', 'Du bist schnell!'], en: ['Caught!', 'Oops!', 'You are quick!'], es: ['¡Pillado!', '¡Huy!', '¡Qué rápido eres!'] },
   tagDone: { de: ['Du hast mich gefangen, {name}! Das war toll.'], en: ['You caught me, {name}! That was great.'], es: ['¡Me has atrapado, {name}! Qué divertido.'] },
   tagStop: { de: ['Okay, genug gerannt.'], en: ['Okay, enough running.'], es: ['Vale, ya corrí bastante.'] },
@@ -222,7 +370,37 @@ export const REACT: Record<string, L3<string[]>> = {
   hideStop: { de: ['Hier bin ich!'], en: ['Here I am!'], es: ['¡Aquí estoy!'] },
   hintBelow: { de: ['Ich bin weiter unten.'], en: ['I am further down.'], es: ['Estoy más abajo.'] },
   hintAbove: { de: ['Ich bin weiter oben.'], en: ['I am further up.'], es: ['Estoy más arriba.'] },
-  hintNear: { de: ['Ganz nah! Schau genau hin.'], en: ['Very near! Look closely.'], es: ['¡Muy cerca! Mira bien.'] }
+  hintNear: { de: ['Ganz nah! Schau genau hin.'], en: ['Very near! Look closely.'], es: ['¡Muy cerca! Mira bien.'] },
+  // on opening the app: where the child was last ({title} is the name of the adventure)
+  recallAdventure: { de: ['Unser Abenteuer wartet noch: „{title}“. Wollen wir weitermachen?'], en: ['Our adventure is still waiting: “{title}”. Shall we go on?'], es: ['Nuestra aventura aún espera: «{title}». ¿Seguimos?'] },
+  recallBook: { de: ['Du hast zuletzt in einem Buch gelesen. Wollen wir weiterlesen?'], en: ['Last time you were reading a book. Shall we read on?'], es: ['La última vez leías un libro. ¿Seguimos leyendo?'] },
+  recallPicture: { de: ['Du hast zuletzt gemalt. Wollen wir weitermalen?'], en: ['Last time you were painting. Shall we paint some more?'], es: ['La última vez estabas pintando. ¿Seguimos?'] },
+  // in the evening
+  tired: { de: ['Uaah, ich werde müde. Wollen wir die Gute-Nacht-Geschichte hören?'], en: ['Yawn, I am getting sleepy. Shall we listen to the good-night story?'], es: ['Aaah, me está entrando sueño. ¿Escuchamos el cuento de buenas noches?'] },
+  sleep: { de: ['Ich mache kurz die Augen zu. Gute Nacht, {name}.'], en: ['I will just close my eyes. Good night, {name}.'], es: ['Voy a cerrar los ojos. Buenas noches, {name}.'] },
+  wake: { de: ['Mmh? Hast du mich gerufen?'], en: ['Mmm? Did you call me?'], es: ['¿Mmm? ¿Me has llamado?'] },
+  // the treasure hunt
+  lost_gloeckchen: { de: ['Oh nein, mein Glöckchen ist weg! Such mit mir!'], en: ['Oh no, my little bell is gone! Help me look!'], es: ['¡Ay, mi campanita ha desaparecido! ¡Búscala conmigo!'] },
+  lost_ball: { de: ['Oh nein, mein Ball ist weg! Such mit mir!'], en: ['Oh no, my ball is gone! Help me look!'], es: ['¡Ay, mi pelota ha desaparecido! ¡Búscala conmigo!'] },
+  lost_laterne: { de: ['Oh nein, meine Laterne ist weg! Such mit mir!'], en: ['Oh no, my lantern is gone! Help me look!'], es: ['¡Ay, mi farol ha desaparecido! ¡Búscalo conmigo!'] },
+  lost_floete: { de: ['Oh nein, meine Flöte ist weg! Such mit mir!'], en: ['Oh no, my flute is gone! Help me look!'], es: ['¡Ay, mi flauta ha desaparecido! ¡Búscala conmigo!'] },
+  lost_schluessel: { de: ['Oh nein, mein Schlüssel ist weg! Such mit mir!'], en: ['Oh no, my key is gone! Help me look!'], es: ['¡Ay, mi llave ha desaparecido! ¡Búscala conmigo!'] },
+  lost_schleife: { de: ['Oh nein, meine Schleife ist weg! Such mit mir!'], en: ['Oh no, my ribbon is gone! Help me look!'], es: ['¡Ay, mi lazo ha desaparecido! ¡Búscalo conmigo!'] },
+  found_gloeckchen: { de: ['Mein Glöckchen! Danke, {name}!'], en: ['My little bell! Thank you, {name}!'], es: ['¡Mi campanita! ¡Gracias, {name}!'] },
+  found_ball: { de: ['Mein Ball! Danke, {name}!'], en: ['My ball! Thank you, {name}!'], es: ['¡Mi pelota! ¡Gracias, {name}!'] },
+  found_laterne: { de: ['Meine Laterne! Danke, {name}!'], en: ['My lantern! Thank you, {name}!'], es: ['¡Mi farol! ¡Gracias, {name}!'] },
+  found_floete: { de: ['Meine Flöte! Danke, {name}!'], en: ['My flute! Thank you, {name}!'], es: ['¡Mi flauta! ¡Gracias, {name}!'] },
+  found_schluessel: { de: ['Mein Schlüssel! Danke, {name}!'], en: ['My key! Thank you, {name}!'], es: ['¡Mi llave! ¡Gracias, {name}!'] },
+  found_schleife: { de: ['Meine Schleife! Danke, {name}!'], en: ['My ribbon! Thank you, {name}!'], es: ['¡Mi lazo! ¡Gracias, {name}!'] },
+  warm_cold: { de: ['Kalt! Auf dieser Seite ist es nicht.'], en: ['Cold! It is not on this page.'], es: ['¡Frío! No está en esta página.'] },
+  warm_up: { de: ['Warm! Schau weiter oben.'], en: ['Warm! Look further up.'], es: ['¡Templado! Mira más arriba.'] },
+  warm_down: { de: ['Warm! Schau weiter unten.'], en: ['Warm! Look further down.'], es: ['¡Templado! Mira más abajo.'] },
+  warm_hot: { de: ['Heiß! Ganz nah!'], en: ['Hot! Very near!'], es: ['¡Caliente! ¡Muy cerca!'] },
+  treasurePage: { de: ['Es liegt auf der Seite „{page}“.'], en: ['It is on the “{page}” page.'], es: ['Está en la página «{page}».'] },
+  treasureDone: { de: ['Alles wiedergefunden! Du suchst richtig gut, {name}.'], en: ['We found everything! You are really good at looking, {name}.'], es: ['¡Lo hemos encontrado todo! Buscas muy bien, {name}.'] },
+  // the memory verse
+  verseOffer: { de: ['Ich habe einen Merkvers für dich. Wollen wir ihn zusammen üben?'], en: ['I have a memory verse for you. Shall we practise it together?'], es: ['Tengo un versículo para ti. ¿Lo practicamos juntos?'] },
+  verseDone: { de: ['Super, {name}! Du hast den ganzen Vers geschafft.'], en: ['Great, {name}! You did the whole verse.'], es: ['¡Genial, {name}! Has completado el versículo.'] }
 }
 
 /** The words on his buttons and in his windows. */
@@ -236,9 +414,9 @@ export const PAGE_NAMES: Record<string, L3<string>> = {
 }
 
 export const UI: L3<Record<string, string>> = {
-  de: { ask: 'Frag mich', feed: 'Füttern', show: 'Zeig mir', stay: 'Bleib hier', roam: 'Lauf wieder', close: 'Schließen', title: 'Was möchtest du wissen?', go: 'Komm mit', play: 'Spielen', playTitle: 'Was machen wir?', tag: 'Fangen', hide: 'Verstecken', paint: 'Ein Bild malen', adventure: 'Ein Abenteuer', stories: 'Geschichten', stop: 'Stopp', hint: 'Tipp', giveUp: 'Zeig dich', yes: 'Ja, gern!', later: 'Nicht jetzt', another: 'Noch eine Frage', caught: 'Gefangen: {n} von {total}', seek: 'Such Lambi!', seekAway: 'Lambi hat sich in der App versteckt. Such ihn!', feedTitle: 'Was möchte Lambi?', apple: 'Apfel', carrot: 'Karotte', grass: 'Gras', water: 'Wasser', where: 'Wohin soll ich dich bringen?', name: 'Lambi' },
-  en: { ask: 'Ask me', feed: 'Feed me', show: 'Show me', stay: 'Stay here', roam: 'Walk again', close: 'Close', title: 'What would you like to know?', go: 'Come with me', play: 'Play', playTitle: 'What shall we do?', tag: 'Tag', hide: 'Hide and seek', paint: 'Paint a picture', adventure: 'An adventure', stories: 'Stories', stop: 'Stop', hint: 'Hint', giveUp: 'Show yourself', yes: 'Yes, please!', later: 'Not now', another: 'Another question', caught: 'Caught: {n} of {total}', seek: 'Find Lambi!', seekAway: 'Lambi is hiding somewhere in the app. Find him!', feedTitle: 'What would Lambi like?', apple: 'Apple', carrot: 'Carrot', grass: 'Grass', water: 'Water', where: 'Where shall I take you?', name: 'Lambi' },
-  es: { ask: 'Pregúntame', feed: 'Dame de comer', show: 'Enséñame', stay: 'Quédate aquí', roam: 'Pasea otra vez', close: 'Cerrar', title: '¿Qué quieres saber?', go: 'Ven conmigo', play: 'Jugar', playTitle: '¿Qué hacemos?', tag: 'Pillar', hide: 'Escondite', paint: 'Pintar un dibujo', adventure: 'Una aventura', stories: 'Historias', stop: 'Parar', hint: 'Pista', giveUp: 'Sal ya', yes: '¡Sí, vale!', later: 'Ahora no', another: 'Otra pregunta', caught: 'Pillado: {n} de {total}', seek: '¡Busca a Lambi!', seekAway: 'Lambi se esconde en la app. ¡Búscalo!', feedTitle: '¿Qué quiere Lambi?', apple: 'Manzana', carrot: 'Zanahoria', grass: 'Hierba', water: 'Agua', where: '¿Adónde te llevo?', name: 'Lambi' }
+  de: { ask: 'Frag mich', feed: 'Füttern', explainPage: 'Erklär mir diese Seite', toTopics: 'Zurück', stay: 'Geh zum Stall', close: 'Schließen', title: 'Was möchtest du wissen?', paintTitle: 'Was möchtest du malen?', paintFree: 'Frei malen', paintBook: 'Ein Buch ausmalen', guiding: 'Lambi zeigt dir den Weg', here: 'Hier ist es!', go: 'Zeig mir den Weg', play: 'Spielen', playTitle: 'Was machen wir?', tag: 'Fangen', hide: 'Verstecken', paint: 'Ein Bild malen', adventure: 'Ein Abenteuer', stories: 'Geschichten', stop: 'Stopp', tagAway: 'Lambi ist bei „{page}“!', hint: 'Tipp', giveUp: 'Zeig dich', yes: 'Ja, gern!', later: 'Nicht jetzt', another: 'Noch eine Frage', caught: 'Gefangen: {n} von {total}', treasure: 'Schatzsuche', pill_cold: 'Kalt!', pill_up: 'Warm ↑', pill_down: 'Warm ↓', pill_hot: 'Heiß!', verse: 'Merkvers', verseFrom: 'Aus dem Abenteuer', verseRead: 'Lies den Vers. Dann üben wir ihn.', verseStart: 'Jetzt üben', verseTap: 'Tipp die Wörter der Reihe nach an.', verseDone: 'Geschafft!', verseHear: 'Anhören', verseAgain: 'Noch einmal', seek: 'Such Lambi!', seekAway: 'Lambi hat sich in der App versteckt. Such ihn!', feedTitle: 'Was möchte Lambi?', apple: 'Apfel', carrot: 'Karotte', grass: 'Gras', water: 'Wasser', name: 'Lambi' },
+  en: { ask: 'Ask me', feed: 'Feed me', explainPage: 'Explain this page', toTopics: 'Back', stay: 'Go to your stall', close: 'Close', title: 'What would you like to know?', paintTitle: 'What would you like to paint?', paintFree: 'Paint freely', paintBook: 'Color in a book', guiding: 'Lambi shows you the way', here: 'Here it is!', go: 'Show me the way', play: 'Play', playTitle: 'What shall we do?', tag: 'Tag', hide: 'Hide and seek', paint: 'Paint a picture', adventure: 'An adventure', stories: 'Stories', stop: 'Stop', tagAway: 'Lambi is at “{page}”!', hint: 'Hint', giveUp: 'Show yourself', yes: 'Yes, please!', later: 'Not now', another: 'Another question', caught: 'Caught: {n} of {total}', treasure: 'Treasure hunt', pill_cold: 'Cold!', pill_up: 'Warm ↑', pill_down: 'Warm ↓', pill_hot: 'Hot!', verse: 'Memory verse', verseFrom: 'From the adventure', verseRead: 'Read the verse. Then we practise it.', verseStart: 'Practise now', verseTap: 'Tap the words in the right order.', verseDone: 'You did it!', verseHear: 'Listen', verseAgain: 'Once more', seek: 'Find Lambi!', seekAway: 'Lambi is hiding somewhere in the app. Find him!', feedTitle: 'What would Lambi like?', apple: 'Apple', carrot: 'Carrot', grass: 'Grass', water: 'Water', name: 'Lambi' },
+  es: { ask: 'Pregúntame', feed: 'Dame de comer', explainPage: 'Explícame esta página', toTopics: 'Atrás', stay: 'Vete al establo', close: 'Cerrar', title: '¿Qué quieres saber?', paintTitle: '¿Qué quieres pintar?', paintFree: 'Pintar libre', paintBook: 'Colorear un libro', guiding: 'Lambi te enseña el camino', here: '¡Aquí está!', go: 'Enséñame el camino', play: 'Jugar', playTitle: '¿Qué hacemos?', tag: 'Pillar', hide: 'Escondite', paint: 'Pintar un dibujo', adventure: 'Una aventura', stories: 'Historias', stop: 'Parar', tagAway: '¡Lambi está en «{page}»!', hint: 'Pista', giveUp: 'Sal ya', yes: '¡Sí, vale!', later: 'Ahora no', another: 'Otra pregunta', caught: 'Pillado: {n} de {total}', treasure: 'Búsqueda del tesoro', pill_cold: '¡Frío!', pill_up: 'Templado ↑', pill_down: 'Templado ↓', pill_hot: '¡Caliente!', verse: 'Versículo', verseFrom: 'De la aventura', verseRead: 'Lee el versículo. Luego lo practicamos.', verseStart: 'Practicar', verseTap: 'Toca las palabras en orden.', verseDone: '¡Conseguido!', verseHear: 'Escuchar', verseAgain: 'Otra vez', seek: '¡Busca a Lambi!', seekAway: 'Lambi se esconde en la app. ¡Búscalo!', feedTitle: '¿Qué quiere Lambi?', apple: 'Manzana', carrot: 'Zanahoria', grass: 'Hierba', water: 'Agua', name: 'Lambi' }
 }
 
 /** The new pictures of Lambi (made later, see the order for Codex): the folder is put together here, so that no test looks for files that are not there yet. */
@@ -252,16 +430,22 @@ export const FOODS = [
 export type FoodId = (typeof FOODS)[number]['id']
 
 /** What he suggests now and then (rarely, and a child can say "not now"): the id says what happens when the child says yes. */
-export type InviteAct = { tour: TourId } | { game: 'tag' | 'hide' }
+export type InviteAct = { tour: TourId } | { game: 'tag' | 'hide' | 'treasure' } | { paint: true }
 export interface Invite {
   id: string
   text: L3<string>
   act: InviteAct
 }
 export const INVITES: Invite[] = [
-  { id: 'paint', text: { de: 'Wollen wir ein Bild malen, {name}?', en: 'Shall we paint a picture, {name}?', es: '¿Pintamos un dibujo, {name}?' }, act: { tour: 'malen' } },
+  { id: 'paint', text: { de: 'Wollen wir zusammen malen, {name}?', en: 'Shall we paint together, {name}?', es: '¿Pintamos juntos, {name}?' }, act: { paint: true } },
   { id: 'adventure', text: { de: 'Lass uns in ein Abenteuer einsteigen!', en: 'Let us start an adventure!', es: '¡Vamos a empezar una aventura!' }, act: { tour: 'abenteuer' } },
-  { id: 'read', text: { de: 'Soll ich dir eine Geschichte zeigen?', en: 'Shall I show you a story?', es: '¿Te enseño una historia?' }, act: { tour: 'lesen' } },
+  { id: 'exhibition', text: { de: 'Soll eins deiner Bilder in die Ausstellung?', en: 'Shall one of your pictures go into the exhibition?', es: '¿Ponemos un dibujo tuyo en la exposición?' }, act: { tour: 'ausstellung' } },
+  { id: 'book', text: { de: 'Wollen wir ein Buch suchen?', en: 'Shall we look for a book?', es: '¿Buscamos un libro?' }, act: { tour: 'buch' } },
+  { id: 'games', text: { de: 'Soll ich dir dein Spielzimmer zeigen?', en: 'Shall I show you your game room?', es: '¿Te enseño tu sala de juegos?' }, act: { tour: 'spiele' } },
+  { id: 'family', text: { de: 'Spielt jemand mit dir? Ich zeige euch die Familienspiele.', en: 'Is somebody playing with you? I can show you the family games.', es: '¿Alguien juega contigo? Os enseño los juegos en familia.' }, act: { tour: 'familie' } },
+  { id: 'journal', text: { de: 'Wofür bist du heute dankbar? Im Dankbuch ist Platz dafür.', en: 'What are you thankful for today? There is room for it in the thank-you book.', es: '¿De qué das gracias hoy? En el libro de gratitud hay sitio.' }, act: { tour: 'dankbuch' } },
+  { id: 'jesus', text: { de: 'Weißt du, wo du etwas über Jesus erfährst?', en: 'Do you know where to find out about Jesus?', es: '¿Sabes dónde conocer a Jesús?' }, act: { tour: 'jesus' } },
   { id: 'tag', text: { de: 'Hast du Lust auf Fangen, {name}?', en: 'Do you feel like a game of tag, {name}?', es: '¿Te apetece jugar a pillar, {name}?' }, act: { game: 'tag' } },
-  { id: 'hide', text: { de: 'Spielen wir Verstecken?', en: 'Shall we play hide and seek?', es: '¿Jugamos al escondite?' }, act: { game: 'hide' } }
+  { id: 'hide', text: { de: 'Spielen wir Verstecken?', en: 'Shall we play hide and seek?', es: '¿Jugamos al escondite?' }, act: { game: 'hide' } },
+  { id: 'treasure', text: { de: 'Hilfst du mir, einen Schatz zu suchen?', en: 'Will you help me look for a treasure?', es: '¿Me ayudas a buscar un tesoro?' }, act: { game: 'treasure' } }
 ]

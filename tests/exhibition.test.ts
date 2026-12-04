@@ -1,6 +1,6 @@
 /**
  * The main menu of the painting program (Anton, 18.11.2026): the card "Keep painting" with the painting that was painted on last (or "Your first picture" with a button
- * into painting), under it a small row of the exhibition (no three huge empty frames any more), the finished pictures of the coloring books as a gallery of their own,
+ * into painting), under it a small row of the exhibition (no three huge empty frames any more), what was painted lately in one row that is swiped sideways,
  * and a quiet view of one painting (a tap on a painting of the exhibition or the gallery does not open the painting screen). Everything stays on the device.
  */
 import { flushPromises, mount } from '@vue/test-utils'
@@ -196,28 +196,41 @@ describe('the quiet view', () => {
   })
 })
 
-describe('my finished pictures', () => {
-  it('collects the finished pictures of coloring books, and nothing else', async () => {
-    const w = await menu([
-      work('p1', 5, true, { bookId: 'noah', bookPage: 1 }),
-      work('p2', 4, false, { bookId: 'noah', bookPage: 2 }),
-      work('blank', 6, true)
-    ])
-    expect(w.find('#ac-h-finished').text()).toContain('Fertig aus den Malbüchern')
-    expect(w.findAll('[data-test="finished-tile"]')).toHaveLength(1)
+describe('painted lately (one row that is swiped sideways; Anton 3.12.2026)', () => {
+  it('collects every painting, finished or not, the newest first', async () => {
+    const w = await menu([work('p1', 5, true, { bookId: 'noah', bookPage: 1 }), work('p2', 4, false, { bookId: 'noah', bookPage: 2 }), work('blank', 6, true)])
+    expect(w.find('#ac-h-recent').text()).toContain('Zuletzt gemalt')
+    expect(w.findAll('[data-test="recent-tile"]').map((b) => b.attributes('aria-label'))).toEqual(['blank', 'p1', 'p2'])
+    expect(w.find('#ac-h-finished').exists()).toBe(false)
+    expect(w.find('#ac-h-works').exists()).toBe(false)
   })
 
-  it('is not there without a finished book picture, shows six and then "alle anzeigen", and a tap opens the quiet view', async () => {
-    expect((await menu([work('x', 1, true)])).find('[data-test="finished-gallery"]').exists()).toBe(false)
-    document.body.innerHTML = ''
-    const many = Array.from({ length: 8 }, (_, i) => work('f' + i, i + 1, true, { bookId: 'noah', bookPage: i + 1 }))
+  it('shows the newest twelve in the row, the rest in a window, and a tap opens the quiet view', async () => {
+    const many = Array.from({ length: 15 }, (_, i) => work('f' + i, i + 1))
     const w = await menu(many)
-    expect(w.findAll('[data-test="finished-tile"]')).toHaveLength(6)
-    await w.find('[data-test="finished-more"]').trigger('click')
-    expect(w.findAll('[data-test="finished-tile"]')).toHaveLength(8)
-    await w.find('[data-test="finished-tile"]').trigger('click')
+    expect(w.findAll('[data-test="recent-tile"]')).toHaveLength(12)
+    expect(w.find('[data-test="recent-all"]').text()).toContain('Alle 15')
+    await w.find('[data-test="recent-all"]').trigger('click')
+    expect(w.findAll('[data-test="all-tile"]')).toHaveLength(15)
+    await w.find('[data-test="all-tile"]').trigger('click')
+    expect(w.find('[data-test="all-pictures"]').exists()).toBe(false)
     expect(w.emitted('open-work')).toBeUndefined()
     expect(w.find('[data-test="artwork-viewer"]').exists()).toBe(true)
+  })
+
+  it('has no "all" tile with few pictures, and nothing at all without one', async () => {
+    expect((await menu()).find('[data-test="recent-all"]').exists()).toBe(false)
+    document.body.innerHTML = ''
+    expect((await menu([])).find('[data-test="recent-gallery"]').exists()).toBe(false)
+  })
+
+  it('deletes from the quiet view (the screen asks again), not with a cross on the picture', async () => {
+    const w = await menu()
+    expect(w.find('.ac-work-del').exists()).toBe(false)
+    await w.find('[data-test="recent-tile"]').trigger('click')
+    await w.find('[data-test="viewer-delete"]').trigger('click')
+    expect(w.emitted('ask-delete')?.[0]?.[0]).toMatchObject({ id: 'd' })
+    expect(w.find('[data-test="artwork-viewer"]').exists()).toBe(false)
   })
 })
 

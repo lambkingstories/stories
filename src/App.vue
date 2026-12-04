@@ -18,6 +18,7 @@ import ParentalGateModal from '@/components/molecules/ParentalGateModal.vue'
 import PremiumSheet from '@/components/molecules/PremiumSheet.vue'
 import MediaPackGate from '@/components/molecules/MediaPackGate.vue'
 import LambiGuide from '@/components/molecules/LambiGuide.vue'
+import LambiCorner from '@/components/molecules/LambiCorner.vue'
 import { GAME_USER_LANGUAGE } from '@/utils/constants.ts'
 import { setAdventureLanguage } from '@/use/adventureLanguage'
 import { startActivityTracking, type Section } from '@/use/useActivity'
@@ -78,7 +79,10 @@ try {
 const SIGNS = ['arrange', 'read']
 // (`book=<id>` on the lists of the area "Lesen" is one as well: the list shows the book once and takes the sign from the address; on the painting screen `book` is a real part of the address)
 const withoutArrange = (query: Record<string, unknown>, name: unknown) =>
-  Object.fromEntries(Object.entries(query).filter(([k]) => !SIGNS.includes(k) && !(k === 'book' && ASKED_LISTS.includes(String(name)))))
+  // (`e=1` on the painting screen is the history step of a sheet opened in the menu, see `markEditing`: a screen made new there lost its sheet before it was drawn)
+  Object.fromEntries(
+    Object.entries(query).filter(([k]) => !SIGNS.includes(k) && !(k === 'book' && ASKED_LISTS.includes(String(name))) && !(k === 'e' && name === 'app-coloring'))
+  )
 /** The key of a screen: its address without the signs. */
 function pageKey(r: { path: string; name?: unknown; query: Record<string, unknown> }): string {
   const rest = Object.entries(withoutArrange(r.query, r.name)).map(([k, v]) => `${k}=${String(v)}`).join('&')
@@ -340,6 +344,8 @@ function isCrazyGamesUrl() {
     MediaPackGate
     //- Lambi, the lamb that lives in the app: walks, hops, answers, feeds, shows the way (only on the screens where he may be; the parents can turn him off).
     LambiGuide
+    //- where he does not walk about (painting sheet, adventure, reader, games) he sits in a corner
+    LambiCorner
 </template>
 
 <style lang="sass">

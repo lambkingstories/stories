@@ -23,7 +23,7 @@
  * BookDetail "Use in coloring app" CTA can drop straight into the
  * artwork, without going through the upload card.
  */
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch, watchEffect } from 'vue'
 import { useI18n } from 'vue-i18n'
 import useContentLanguage from '@/use/useContentLanguage'
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
@@ -49,6 +49,7 @@ import { floodFillPaint } from '@/utils/coloringFill'
 import { requireParent } from '@/use/useParentalGate'
 import AdvButton from '@/components/atoms/AdvButton.vue'
 import ColoringShelf from '@/components/molecules/ColoringShelf.vue'
+import useLambi from '@/use/useLambi'
 import ColoringToolbar, { type ToolbarTool } from '@/components/molecules/ColoringToolbar.vue'
 import ColoringColorPicker from '@/components/molecules/ColoringColorPicker.vue'
 import ColoringZoomBar from '@/components/molecules/ColoringZoomBar.vue'
@@ -1447,6 +1448,9 @@ async function persistNow() {
   const dc = drawCanvas.value
   if (!identity || !dc || !hasImage.value || !hasUserAction.value) return
   const snapshot = identity
+  // The small picture is made first, before anything is awaited: when the child leaves the sheet, the canvases are gone a moment later
+  // and an empty preview would be saved (the broken tile in "Zuletzt gemalt", Anton 3.12.2026).
+  const thumb = makeThumb()
   try {
     const drawing: Blob | null = await new Promise((resolve) => dc.toBlob((b) => resolve(b), 'image/png'))
     if (!drawing) return
@@ -1464,7 +1468,7 @@ async function persistNow() {
         done: snapshot.done,
         width: dc.width,
         height: dc.height,
-        thumb: makeThumb(),
+        thumb,
         updatedAt: Date.now()
       },
       drawing,
@@ -1676,6 +1680,18 @@ const pageInfo = computed(() => {
   return p && (p.text || p.reference) ? p : null
 })
 const textOpen = ref(false)
+/** The picture of the book that is open, for Lambi at the sheet (a free sheet or an own picture: null). */
+const lambiPage = computed(() => bookCtx.value?.pages[bookCtx.value.index] ?? null)
+// the Lambi in the corner of the sheet (App.vue): not in a family game (it runs against the clock), not in full screen, not while the text card is open
+const lambiAtSheet = useLambi()
+watchEffect(() =>
+  lambiAtSheet.setSheet(
+    hasImage.value && !activityCtx.value && !isFullscreen.value && !textOpen.value
+      ? { key: bookCtx.value ? `${bookCtx.value.bookId}:${bookCtx.value.index}` : 'free', page: lambiPage.value }
+      : null
+  )
+)
+onBeforeUnmount(() => lambiAtSheet.setSheet(null))
 
 const navTotal = computed(() => (bookCtx.value ? bookCtx.value.pages.length : pdfDoc ? totalPages.value : 1))
 const navCurrent = computed(() => (bookCtx.value ? bookCtx.value.index + 1 : currentPage.value))
@@ -4142,7 +4158,8 @@ let swallowTimer: ReturnType<typeof setTimeout> | undefined
 function onAnyPointerDown(e: PointerEvent) {
   swallowPress = false
   const el = e.target instanceof Element ? e.target : null
-  if (el?.closest('.tb, .sh, .cp, .ac-menu, .ac-confirm-overlay')) return
+  // (nor is Lambi in the corner: while he explains the tools the bar has to stay open)
+  if (el?.closest('.tb, .sh, .cp, .ac-menu, .ac-confirm-overlay, .lc')) return
   let closed = false
   if (toolbarOpen.value) {
     toolbarOpen.value = false
@@ -4550,7 +4567,7 @@ watch(queryBook, (id) => {
           img(:src="LINE_ICONS.check" alt="" draggable="false")
 
       template(v-if="hasImage && !activityCtx")
-        button(type="button" class="ac-btn" :class="{ on: menuOpen }" :aria-label="t('app.coloring.menu')" :aria-expanded="menuOpen" @click="toggleMenu")
+        button(type="button" class="ac-btn" data-guide="paint-more" :class="{ on: menuOpen }" :aria-label="t('app.coloring.menu')" :aria-expanded="menuOpen" @click="toggleMenu")
           img(:src="LINE_ICONS.more" alt="" draggable="false")
 
     //- The text that belongs to the picture of a coloring book; the button above shows and hides it
@@ -4700,15 +4717,11 @@ watch(queryBook, (id) => {
       :stamp="stampSet"
       :stamp-on="tool === 'stamp'"
       :rotation="rotation"
-      :can-undo="canUndo"
-      :can-redo="canRedo"
       :shelf-open="shelfVisible"
       :edge="dock.edge"
       :carrying="!!carry"
       :current-sprite="currentSprite"
       @select-tool="selectToolById"
-      @undo="undo"
-      @redo="redo"
       @toggle-shelf="toggleShelf"
       @toggle-stay="stayInside = !stayInside"
       @pick-stamp="pickStamp"

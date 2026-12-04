@@ -9,6 +9,7 @@ import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import LkCompanion from '@/components/atoms/LkCompanion.vue'
 import ZIconography from '@/components/atoms/ZIconography.vue'
+import useLambi from '@/use/useLambi'
 
 export interface HeroSlide {
   /** Tells the page which actions belong to the slide. */
@@ -30,6 +31,7 @@ const props = withDefaults(defineProps<{ slides: HeroSlide[]; intervalMs?: numbe
 })
 
 const { t } = useI18n()
+const lambi = useLambi()
 
 // The text under the title folds in and out (Anton 19.11.2026): at first only the title and a small arrow show. One choice for all slides,
 // so the card keeps its height when it is swiped; it is kept on the device.
@@ -82,7 +84,8 @@ function pause() {
 onMounted(() => {
   if (props.slides.length < 2) return
   timer = window.setInterval(() => {
-    if (Date.now() < pausedUntil || document.hidden) return
+    // while Lambi explains a slide it stays
+    if (Date.now() < pausedUntil || document.hidden || lambi.explaining.value) return
     goTo(index.value + 1)
   }, props.intervalMs)
 })
@@ -101,7 +104,7 @@ onBeforeUnmount(() => {
       @pointerdown="pause"
       @touchstart.passive="pause"
     )
-      article(v-for="(s, i) in slides" :key="i" class="hero-slide")
+      article(v-for="(s, i) in slides" :key="i" class="hero-slide" :data-slide="s.id")
         div(class="hero-img-wrap")
           img(
             :src="s.image"

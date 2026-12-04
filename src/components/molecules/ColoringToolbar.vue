@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * The floating tool bar of the coloring screen: a slim glass bar along a screen edge with undo and redo, one picture for
+ * The floating tool bar of the coloring screen: a slim glass bar along a screen edge with one picture for
  * every tool (its tip looks out of the bar, the chosen one is pushed further out), the bucket and the pipette as two
  * buttons, and a few buttons for the colour box, the lines and the turning of the sheet (the scene lives in the menu of the picture). A second tap on
  * the chosen tool opens its size, strength and shape. The bar sits flush at the left or the right screen edge (the picture's view moves it
@@ -36,8 +36,6 @@ interface Props {
   stampOn: boolean
   /** How far the sheet is turned, −90 to 90 degrees. */
   rotation: number
-  canUndo: boolean
-  canRedo: boolean
   shelfOpen: boolean
   edge: 'left' | 'right'
   carrying?: boolean
@@ -50,8 +48,6 @@ interface Props {
 const props = defineProps<Props>()
 const emit = defineEmits<{
   'select-tool': [id: string]
-  undo: []
-  redo: []
   'toggle-shelf': []
   'toggle-stay': []
   'pick-stamp': [shape: number]
@@ -180,11 +176,6 @@ const degrees = computed(() => `${props.rotation > 0 ? '+' : ''}${props.rotation
             img(:src="LINE_ICONS.grip" alt="" draggable="false")
           button(type="button" class="tb-btn tb-collapse" :aria-label="t('app.coloring.collapseTools')" :title="t('app.coloring.collapseTools')" @click="emit('collapse')")
             img(:src="LINE_ICONS.back" alt="" draggable="false")
-        div(class="tb-hist")
-          button(type="button" class="tb-btn" :disabled="!canUndo" :aria-label="t('app.coloring.undo')" @click="emit('undo')")
-            img(:src="LINE_ICONS.undo" alt="" draggable="false")
-          button(type="button" class="tb-btn" :disabled="!canRedo" :aria-label="t('app.coloring.redo')" @click="emit('redo')")
-            img(:src="LINE_ICONS.redo" alt="" draggable="false")
 
       div(class="tb-list")
         button(
@@ -208,6 +199,7 @@ const degrees = computed(() => `${props.rotation > 0 ? '+' : ''}${props.rotation
           :key="tl.id"
           type="button"
           class="tb-helper"
+          :data-guide="`tb-${tl.id}`"
           :class="{ on: tool === tl.id }"
           :aria-pressed="tool === tl.id"
           :aria-label="tl.label"
@@ -219,6 +211,7 @@ const degrees = computed(() => `${props.rotation > 0 ? '+' : ''}${props.rotation
       div(class="tb-bottom")
         button(
           type="button"
+          data-guide="tb-colors"
           class="tb-act"
           :class="{ on: shelfOpen }"
           :aria-pressed="shelfOpen"
@@ -231,6 +224,7 @@ const degrees = computed(() => `${props.rotation > 0 ? '+' : ''}${props.rotation
           span(class="tb-cap") {{ t('app.coloring.colorsShort') }}
         button(
           type="button"
+          data-guide="tb-stay"
           class="tb-act"
           :class="{ on: stayInside }"
           :aria-pressed="stayInside"
@@ -243,6 +237,7 @@ const degrees = computed(() => `${props.rotation > 0 ? '+' : ''}${props.rotation
           span(class="tb-cap") {{ t('app.coloring.stayShort') }}
         button(
           type="button"
+          data-guide="tb-stamp"
           class="tb-act"
           :class="{ on: stampOn || panel === 'stamp' }"
           :aria-expanded="panel === 'stamp'"
@@ -255,6 +250,7 @@ const degrees = computed(() => `${props.rotation > 0 ? '+' : ''}${props.rotation
           span(class="tb-cap") {{ t('app.coloring.stampShort') }}
         button(
           type="button"
+          data-guide="tb-rotate"
           class="tb-act"
           :class="{ on: rotation !== 0 || panel === 'rotate' }"
           :aria-expanded="panel === 'rotate'"
@@ -517,18 +513,12 @@ $tint: rgba(31, 58, 95, 0.055)
 .tb-top,
 .tb-bottom,
 .tb-pair,
-.tb-head,
-.tb-hist
+.tb-head
   display: flex
   align-items: center
   justify-content: center
   gap: 6px
   flex: 0 0 auto
-
-.tb-hist
-  padding: 2px 4px
-  border-radius: 14px
-  background: $tint
 
 .tb.edge-left,
 .tb.edge-right
@@ -1093,7 +1083,7 @@ $tint: rgba(31, 58, 95, 0.055)
       height: 28px
 
 // A phone held wide (hardly 375 px high): the bar uses the whole height beside the paper and has two columns, the tools (they
-// scroll) and the buttons (undo, bucket, colours, stamp…), so that no tool is lost and every button is 44 px big. The corner
+// scroll) and the buttons (bucket, colours, stamp…), so that no tool is lost and every button is 44 px big. The corner
 // buttons of the top bar stay above it; the stamp and the size panels scroll inside the screen.
 @media (max-height: 450px) and (orientation: landscape)
   .tb
@@ -1171,10 +1161,6 @@ $tint: rgba(31, 58, 95, 0.055)
   .tb-head
     gap: 4px
 
-  .tb-hist
-    width: 100%
-    justify-content: space-between
-
   .tb-btn,
   .tb-grip
     width: 44px
@@ -1215,6 +1201,12 @@ $tint: rgba(31, 58, 95, 0.055)
 
   .tb-stamps
     max-height: 132px
+
+// The grip and the folded tab are dragged with the finger: the browser must not take that movement for scrolling (the general rule of the
+// painting screen for buttons, `touch-action: manipulation`, would win otherwise and the bar could not be moved, Anton 3.12.2026)
+.tb .tb-grip,
+.tb .tb-tab
+  touch-action: none
 
 // "fold away": 48 px for a finger on every screen (Anton's rule), also where the other buttons of the bar are tighter
 .tb .tb-btn.tb-collapse

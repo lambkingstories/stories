@@ -23,6 +23,7 @@ const emit = defineEmits<{
   save: [meta: ArtworkMeta]
   lapse: [meta: ArtworkMeta, data: TimelapseData]
   'toggle-hang': [meta: ArtworkMeta]
+  delete: [meta: ArtworkMeta]
 }>()
 const { t } = useI18n({ useScope: 'global' })
 
@@ -78,6 +79,8 @@ watch(() => props.work.id, () => void loadLapse())
         button(type="button" class="lk-btn lk-btn--outline av-btn" data-test="viewer-hang" @click="emit('toggle-hang', work)")
           ZIconography(name="star" :size="22")
           span {{ hung ? t('app.coloring.exhibitionTakeDown') : t('app.coloring.exhibitionHang') }}
+        //- deleting stands here, not as a cross on every picture of the menu (Anton 3.12.2026: tidy); the screen asks again before anything is deleted
+        button(type="button" class="av-delete" data-test="viewer-delete" @click="emit('delete', work)") {{ t('app.coloring.deleteYes') }}
 </template>
 
 <style scoped lang="sass">
@@ -174,6 +177,19 @@ button
   min-height: 56px
   padding: 0 12px
   font-size: 0.95rem
+
+.av-delete
+  grid-column: 1 / -1
+  justify-self: center
+  min-height: 48px
+  padding: 0 14px
+  border: 0
+  background: transparent
+  color: var(--lk-muted)
+  font-weight: 700
+  font-size: 0.92rem
+  text-decoration: underline
+  cursor: pointer
 
 @media (max-height: 520px)
   .av

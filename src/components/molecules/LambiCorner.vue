@@ -1,0 +1,787 @@
+<script setup lang="ts">
+/**
+ * Lambi where he does not walk about (Anton 3.12.2026): at the painting sheet, in the adventures, in the reader and on the start screens of the games he sits
+ * quietly in a corner, as himself. A tap on him asks what he can do: explain the buttons (the child taps one, or lets him go through all of them; the thing he
+ * speaks about is framed), say what the task is, or have a painting idea. He cheers when something goes well. He can be pushed to another place with a finger.
+ * On the walking screens the roaming Lambi asks this component for the explaining ("explain this page"). Switched off, or in his stall, he is not there.
+ */
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useRoute } from 'vue-router'
+import { CONTROLS, CORNER_UI, FALLBACK, SAID, TASKS, type Control, type LambiScene } from '@/data/lambiControls'
+import { paintLines, PAINT_HELLO_SAID, PAINT_UI } from '@/data/lambiPaint'
+import { ALONG_SAYS, ALONG_UI } from '@/data/lambiAlong'
+import { hushLambi, speakLambi } from '@/use/useLambiVoice'
+import useChrome from '@/use/useChrome'
+import useLambi from '@/use/useLambi'
+import useUserName from '@/use/useUserName'
+import { toLang, withName } from '@/utils/lambiBrain'
+import { newPoseUrl, oldPoseOf, oldPoseUrl, type NewPose } from '@/utils/lambyPoses'
+
+const { locale } = useI18n({ useScope: 'global' })
+const route = useRoute()
+const lambi = useLambi()
+const { coloringMenuShown } = useChrome()
+const { hasCustomName, userName } = useUserName()
+const lang = computed(() => toLang(String(locale.value)))
+const ui = computed(() => CORNER_UI[lang.value])
+
+/** Bigger on a tablet. */
+const SIZE = typeof window !== 'undefined' && Math.min(window.innerWidth, window.innerHeight) >= 600 ? 104 : 84
+const STORE = 'lk-lambi-corner'
+const OFFERED = 'lk-lambi-offered'
+
+/** The corner screen he is on, or null: then he is not in a corner (the roaming Lambi may be there instead). */
+const cornerScene = computed<LambiScene | null>(() => {
+  const name = String(route.name ?? '')
+  if (name === 'app-coloring') return lambi.sheet.value && !coloringMenuShown.value ? 'sheet' : null
+  if (name === 'app-adventure-stage') return 'stage'
+  if (name === 'app-reader' || name === 'app-book-read' || name === 'app-book-preview') return 'reader'
+  if (name === 'app-big-game' || (name.startsWith('app-family-') && name !== 'app-family')) return 'play'
+  return null
+})
+/** The kind of the screen also where he walks about (for "explain this page"). */
+const walkScene = computed<LambiScene>(() => {
+  const name = String(route.name ?? '')
+  if (name === 'app-main') return 'main'
+  if (name === 'app-read') return 'read'
+  if (name === 'app-adventure') return 'adventure'
+  if (name === 'app-coloring') return 'coloring'
+  if (name === 'app-profile') return 'profile'
+  return 'other'
+})
+const scene = computed<LambiScene>(() => cornerScene.value ?? walkScene.value)
+const on = computed(() => lambi.enabled.value && !lambi.pinned.value)
+
+type Mode = 'idle' | 'menu' | 'say' | 'explain'
+const mode = ref<Mode>('idle')
+const text = ref('')
+const buttons = ref<{ key: string; label: string; run: () => void }[]>([])
+/** A quiet word that goes away by itself and takes no touches (a cheer). */
+const passing = ref(false)
+const pose = ref<NewPose>('sitzen')
+const hop = ref(false)
+/** On the games: only at their start screens, never over the playing field. */
+const free = ref(true)
+/** A window of the app is open over the screen. */
+const covered = ref(false)
+
+let closer: ReturnType<typeof setTimeout> | undefined
+let greeter: ReturnType<typeof setTimeout> | undefined
+let tick: ReturnType<typeof setInterval> | undefined
+let hopper: ReturnType<typeof setTimeout> | undefined
+
+const shown = computed(() => on.value && !!cornerScene.value && free.value && !covered.value && mode.value !== 'explain')
+
+// ── where he sits
+interface Place {
+  side: 'left' | 'right'
+  /** Pixels from the foot of the screen to his feet. */
+  up: number
+}
+const saved = ref<Partial<Record<LambiScene, Place>>>(readPlaces())
+function readPlaces(): Partial<Record<LambiScene, Place>> {
+  try {
+    return JSON.parse(localStorage.getItem(STORE) ?? '{}') as Partial<Record<LambiScene, Place>>
+  } catch {
+    return {}
+  }
+}
+const auto = ref<Place>({ side: 'left', up: 90 })
+const dragPos = ref<{ x: number; y: number } | null>(null)
+const place = computed(() => saved.value[scene.value] ?? auto.value)
+const maxUp = () => Math.max(8, window.innerHeight - SIZE - 70)
+
+/** His own corner when the child has not moved him: out of the way of the tools. */
+function autoPlace(): Place {
+  const h = window.innerHeight
+  const nav = document.querySelector<HTMLElement>('nav.z-bottom-nav')?.getBoundingClientRect()
+  const foot = nav && nav.height > 0 && nav.top < h ? h - nav.top : 0
+  if (scene.value === 'sheet') {
+    const box = document.querySelector<HTMLElement>('.sh:not(.collapsed)')?.getBoundingClientRect()
+    const bar = document.querySelector<HTMLElement>('.tb')
+    const boxUp = box && box.height > 0 && box.width > window.innerWidth * 0.5 ? h - box.top + 4 : 12
+    return { side: bar?.classList.contains('edge-left') ? 'right' : 'left', up: Math.round(boxUp) }
+  }
+  if (scene.value === 'reader') return { side: 'left', up: foot + 56 }
+  // low in the corner, beside the pinned button in the middle: higher up he would sit on the words of a question
+  return { side: 'right', up: foot + 2 }
+}
+const unitStyle = computed(() => {
+  if (dragPos.value) return { left: `${dragPos.value.x - SIZE / 2}px`, top: `${dragPos.value.y - SIZE / 2}px` } as Record<string, string>
+  const p = place.value
+  return { [p.side]: '4px', bottom: `${Math.min(p.up, maxUp())}px` } as Record<string, string>
+})
+/** Pushed high up, his bubble hangs under him. */
+const bubbleBelow = computed(() => window.innerHeight - place.value.up - SIZE < 250)
+
+let press: { x: number; y: number; id: number } | null = null
+let moved = false
+function onDown(e: PointerEvent) {
+  press = { x: e.clientX, y: e.clientY, id: e.pointerId }
+  moved = false
+  try {
+    ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
+  } catch {
+    // (without it he still follows while the finger stays on him)
+  }
+}
+function onMove(e: PointerEvent) {
+  if (!press || e.pointerId !== press.id) return
+  if (!moved && Math.hypot(e.clientX - press.x, e.clientY - press.y) < 10) return
+  moved = true
+  quiet()
+  dragPos.value = { x: e.clientX, y: e.clientY }
+}
+function onUp() {
+  press = null
+  const d = dragPos.value
+  if (!d) return
+  dragPos.value = null
+  const next: Place = { side: d.x < window.innerWidth / 2 ? 'left' : 'right', up: Math.round(Math.max(8, Math.min(maxUp(), window.innerHeight - d.y - SIZE / 2))) }
+  saved.value = { ...saved.value, [scene.value]: next }
+  try {
+    localStorage.setItem(STORE, JSON.stringify(saved.value))
+  } catch {
+    /* the place is simply not kept */
+  }
+}
+function onTap() {
+  if (moved) {
+    moved = false
+    return
+  }
+  // (also while he is saying something: the tap asks what he can do)
+  if (mode.value === 'menu') {
+    quiet()
+    return
+  }
+  menu()
+}
+
+// ── what he says
+function quiet() {
+  hushLambi()
+  clearTimeout(closer)
+  mode.value = 'idle'
+  passing.value = false
+  buttons.value = []
+  pose.value = 'sitzen'
+}
+function say(line: string, ms: number, withButtons: typeof buttons.value = [], isPassing = false, spoken = line) {
+  clearTimeout(closer)
+  const heard = speakLambi([spoken], lang.value)
+  text.value = withName(line, hasCustomName.value ? userName.value : '')
+  buttons.value = withButtons
+  passing.value = isPassing
+  mode.value = 'say'
+  // never shorter than the recording
+  closer = setTimeout(quiet, Math.max(ms, heard ? heard + 600 : 0))
+}
+function menu() {
+  const s = scene.value
+  const list: typeof buttons.value = []
+  if (TASKS[s]) list.push({ key: 'task', label: ui.value.task, run: () => void task() })
+  list.push({ key: 'explain', label: ui.value.explain, run: startExplain })
+  if (s === 'sheet') list.push({ key: 'idea', label: ui.value.idea, run: idea })
+  if (s === 'stage')
+    list.push(
+      lambi.along.value
+        ? { key: 'alone', label: ALONG_UI[lang.value].alone, run: () => (quiet(), lambi.setAlong(false)) }
+        : { key: 'join', label: ALONG_UI[lang.value].join, run: join }
+    )
+  clearTimeout(closer)
+  buttons.value = list
+  passing.value = false
+  mode.value = 'menu'
+  pose.value = 'winken'
+  closer = setTimeout(quiet, 15000)
+}
+
+// ── coming along in the adventures: help after a while without success, gladness about the steps in between
+/** So long without a step forward in a running game before he offers help (the games show their own "Help me" after 15 seconds without a finger). */
+const HELP_AFTER = 30000
+const HELP_AGAIN = 60000
+const GLAD_EVERY = 12000
+let waitingSince = 0
+let offers = 0
+let gladAt = 0
+let gladTurn = 0
+const gameRuns = () => scene.value === 'stage' && !!document.querySelector('.stage-hint--run')
+/** The button "Help me" of the game that is played, when it shows one right now. */
+const helpButton = () =>
+  Array.from(document.querySelectorAll<HTMLButtonElement>('.stage-card--game button')).find((b) => /^(hilf mir|hilfe|help me|help|ayúdame|ayuda)$/i.test((b.textContent ?? '').trim()) && !b.disabled)
+
+function join() {
+  quiet()
+  lambi.setAlong(true)
+  waitingSince = 0
+  say(ui.value.along, 5000, [], true)
+}
+function help() {
+  const button = helpButton()
+  if (!button) {
+    void task()
+    return
+  }
+  button.click()
+  pose.value = 'zeigen'
+  say(ALONG_SAYS.watch[lang.value], 3500, [], true)
+}
+function watchGame() {
+  if (!lambi.along.value || !gameRuns()) {
+    waitingSince = 0
+    offers = 0
+    return
+  }
+  const now = Date.now()
+  if (!waitingSince) {
+    waitingSince = now
+    return
+  }
+  if (offers >= 2 || mode.value !== 'idle' || !shown.value) return
+  if (now - waitingSince < (offers ? HELP_AGAIN : HELP_AFTER)) return
+  offers++
+  waitingSince = now
+  pose.value = 'winken'
+  say(ALONG_SAYS.offer[lang.value], 9000, [
+    { key: 'help-yes', label: ALONG_UI[lang.value].yes, run: help },
+    { key: 'help-no', label: ALONG_UI[lang.value].no, run: quiet }
+  ])
+}
+/** A step forward in the game: the waiting starts again, and now and then he says so. */
+function glad() {
+  if (!lambi.along.value) return
+  const now = Date.now()
+  waitingSince = now
+  if (!shown.value || mode.value === 'menu' || now - gladAt < GLAD_EVERY) return
+  gladAt = now
+  hopOnce()
+  say((gladTurn++ % 2 ? ALONG_SAYS.more : ALONG_SAYS.good)[lang.value], 1800, [], true)
+}
+function hopOnce() {
+  pose.value = 'freuen'
+  hop.value = true
+  clearTimeout(hopper)
+  hopper = setTimeout(() => (hop.value = false), 900)
+}
+
+// painting ideas
+let ideaAt = 0
+const lines = computed(() => paintLines(lambi.sheet.value?.page ?? null, lang.value))
+function idea() {
+  const line = lines.value[ideaAt % lines.value.length]!
+  ideaAt++
+  pose.value = 'stift'
+  // (the greeting of a picture of a book names its title: for the ear there is a line without it)
+  const named = !!lambi.sheet.value?.page?.title && line === lines.value[0]
+  say(line, 20000, [{ key: 'more', label: PAINT_UI[lang.value].another, run: idea }], false, named ? PAINT_HELLO_SAID[lang.value] : line)
+}
+
+// ── explaining: the screen is covered with a clear pane, a tap on it asks "what is that?"
+const frame = ref<{ left: number; top: number; width: number; height: number } | null>(null)
+const talk = ref('')
+const talkTop = ref(false)
+/** The list of "show me everything", and where he is in it (-1: the child taps itself). */
+const tour = ref<Control[]>([])
+const tourAt = ref(-1)
+/** Opened for one thing only ("what do I have to do?"). */
+const single = ref(false)
+
+const TAB_INDEX: Record<string, number> = { start: 0, lesen: 1, abenteuer: 2, malen: 3, ich: 4 }
+function nodes(find: string): HTMLElement[] {
+  if (find.startsWith('tab:')) {
+    const el = document.querySelectorAll<HTMLElement>('nav.z-bottom-nav button.z-nav-btn')[TAB_INDEX[find.slice(4)] ?? -1]
+    return el ? [el] : []
+  }
+  return Array.from(document.querySelectorAll<HTMLElement>(find))
+}
+/** The first of them that can be seen (or scrolled to). */
+function seen(find: string): HTMLElement | null {
+  for (const el of nodes(find)) {
+    const r = el.getBoundingClientRect()
+    if (r.width < 4 || r.height < 4 || r.right < 4 || r.left > window.innerWidth - 4) continue
+    if (el.closest('[aria-hidden="true"]') || getComputedStyle(el).visibility === 'hidden') continue
+    // a slide that is next to the one that is shown is not seen, even when it lies inside the width of the screen
+    const track = el.closest('.hero-track')?.getBoundingClientRect()
+    if (track && (r.left + r.width / 2 < track.left || r.left + r.width / 2 > track.right)) continue
+    return el
+  }
+  return null
+}
+const reachable = (c: Control) => !!seen(c.find) || (!!c.open && !!seen(c.open))
+
+const pause = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))
+let turn = 0
+/** Frames the thing and says what it is. Opens the folded bar first when that is needed. */
+async function point(c: Control): Promise<boolean> {
+  const mine = ++turn
+  if (c.open) {
+    const opener = seen(c.open)
+    if (opener) {
+      opener.click()
+      await pause(450)
+    }
+  }
+  const el = seen(c.find)
+  if (!el || mine !== turn || mode.value !== 'explain') return false
+  const before = el.getBoundingClientRect()
+  if (before.top < 0 || before.bottom > window.innerHeight) {
+    el.scrollIntoView?.({ block: 'center', inline: 'nearest' })
+    await pause(120)
+    if (mine !== turn || mode.value !== 'explain') return false
+  }
+  show(el)
+  const words = (el.textContent ?? '').replace(/\s+/g, ' ').trim()
+  const template = c.say[lang.value]
+  explain(template.replace('{text}', words), template.includes('{text}') ? SAID[lang.value].task : template)
+  return true
+}
+function openExplain() {
+  quiet()
+  turn++
+  mode.value = 'explain'
+  lambi.setExplaining(true)
+  frame.value = null
+  tour.value = []
+  tourAt.value = -1
+  single.value = false
+}
+function startExplain() {
+  openExplain()
+  // at the sheet the folded tool bar is opened, so that every tool can be tapped and asked about
+  if (scene.value === 'sheet') seen('.tb.collapsed .tb-tab')?.click()
+  explain(ui.value.point)
+  talkTop.value = false
+}
+async function task() {
+  const found = (TASKS[scene.value] ?? []).find(reachable)
+  if (!found) {
+    startExplain()
+    return
+  }
+  openExplain()
+  single.value = true
+  if (!(await point(found))) endExplain()
+}
+/** The words of an explanation, shown and heard. */
+function explain(line: string, spoken = line) {
+  talk.value = line
+  speakLambi([spoken], lang.value)
+}
+function endExplain() {
+  hushLambi()
+  turn++
+  if (mode.value === 'explain') mode.value = 'idle'
+  lambi.setExplaining(false)
+  frame.value = null
+  tour.value = []
+  tourAt.value = -1
+  pose.value = 'sitzen'
+}
+function showAll() {
+  tour.value = CONTROLS[scene.value].filter((c) => reachable(c) && !(c.open && c.find === c.open))
+  tourAt.value = -1
+  void step()
+}
+async function step() {
+  for (let i = tourAt.value + 1; i < tour.value.length; i++) {
+    tourAt.value = i
+    if (await point(tour.value[i]!)) return
+    if (mode.value !== 'explain') return
+  }
+  endExplain()
+}
+/** No sentence of its own: the thing is framed and named by what stands on it. */
+function describe(under: HTMLElement) {
+  turn++
+  const tappable = under.closest<HTMLElement>('button, a, [role="button"]')
+  const box = tappable ?? under.closest<HTMLElement>('article, li, [class*="card"], [class*="tile"], [class*="panel"], h1, h2, h3, p')
+  const title = box?.querySelector<HTMLElement>('h1, h2, h3, [class*="title"], [class*="name"]')
+  const words = (box?.getAttribute('aria-label') || title?.textContent || box?.textContent || '').replace(/\s+/g, ' ').trim()
+  const f = FALLBACK[lang.value]
+  if (!box || !words) {
+    frame.value = null
+    explain(f.empty)
+    talkTop.value = false
+    return
+  }
+  const short = words.length > 70 ? words.slice(0, words.lastIndexOf(' ', 70)) + ' …' : words
+  show(box)
+  explain((tappable ? f.tap : f.read).replace('{text}', short), SAID[lang.value][tappable ? 'tap' : 'read'])
+}
+/** The frame around a thing, and the words in the other half of the screen. */
+function show(el: HTMLElement) {
+  const r = el.getBoundingClientRect()
+  const pad = 5
+  const left = Math.max(3, r.left - pad)
+  const top = Math.max(3, r.top - pad)
+  frame.value = { left, top, width: Math.min(window.innerWidth - 3, r.right + pad) - left, height: Math.min(window.innerHeight - 3, r.bottom + pad) - top }
+  talkTop.value = r.top + r.height / 2 > window.innerHeight * 0.52
+}
+
+/** A tap on the clear pane: what is under the finger? */
+function pick(e: MouseEvent) {
+  const under = document.elementsFromPoint?.(e.clientX, e.clientY).find((el) => !el.closest('.lc-explain'))
+  if (!under) return
+  tour.value = []
+  tourAt.value = -1
+  single.value = false
+  const hit = CONTROLS[scene.value].find((c) => nodes(c.find).some((n) => n === under || n.contains(under)))
+  if (!hit) {
+    describe(under as HTMLElement)
+    return
+  }
+  // (what was tapped can already be seen: nothing is opened first)
+  void point({ ...hit, open: undefined })
+}
+
+// ── coming along
+function offer() {
+  if (!on.value || !cornerScene.value || !free.value || mode.value !== 'idle') return
+  let offered: string[] = []
+  try {
+    offered = JSON.parse(localStorage.getItem(OFFERED) ?? '[]') as string[]
+  } catch {
+    offered = []
+  }
+  const s = cornerScene.value
+  const taken = s === 'sheet' && lambi.paintWithMe.value
+  if (!offered.includes(s) && (s === 'sheet' || s === 'stage')) {
+    try {
+      localStorage.setItem(OFFERED, JSON.stringify([...offered, s]))
+    } catch {
+      /* he offers it again next time */
+    }
+    if (s === 'sheet') {
+      pose.value = 'winken'
+      say(ui.value.offer, 12000, [
+        { key: 'yes', label: ui.value.yes, run: startExplain },
+        { key: 'later', label: ui.value.later, run: quiet }
+      ])
+    } else say(ui.value.along, 6000)
+    if (taken) lambi.setPaintWithMe(false)
+    return
+  }
+  // led here by him, or a picture of a coloring book is open: he says which one it is and has an idea
+  if (s === 'sheet' && (taken || lambi.sheet.value?.page)) {
+    ideaAt = 0
+    idea()
+    clearTimeout(closer)
+    closer = setTimeout(quiet, taken ? 16000 : 7000)
+    lambi.setPaintWithMe(false)
+  }
+}
+function arrive() {
+  endExplain()
+  quiet()
+  ideaAt = 0
+  clearTimeout(greeter)
+  look()
+  greeter = setTimeout(() => {
+    look()
+    offer()
+  }, 1200)
+}
+/** What is on the screen right now: is there room for him, and where? */
+function look() {
+  covered.value = !!document.querySelector('.ac-menu, [role="dialog"][aria-modal="true"], [role="alertdialog"][aria-modal="true"]')
+  free.value = scene.value !== 'play' || !!document.querySelector('.fam-start, .gib')
+  if (cornerScene.value && !dragPos.value) {
+    const p = autoPlace()
+    if (p.side !== auto.value.side || Math.abs(p.up - auto.value.up) > 1) auto.value = p
+  }
+}
+
+watch(() => [route.fullPath, cornerScene.value, lambi.sheet.value?.key] as const, () => void nextTick(arrive))
+watch(
+  () => lambi.explainRequest.value,
+  () => on.value && startExplain()
+)
+watch(on, (v) => {
+  if (!v) {
+    endExplain()
+    quiet()
+  }
+})
+watch(
+  () => lambi.cheered.value.n,
+  () => {
+    const kind = lambi.cheered.value.kind
+    if (kind === 'part') {
+      glad()
+      return
+    }
+    if (!shown.value || mode.value === 'menu') return
+    pose.value = kind === 'wrong' ? 'sitzen' : 'freuen'
+    hop.value = kind !== 'wrong'
+    clearTimeout(hopper)
+    hopper = setTimeout(() => (hop.value = false), 900)
+    say(kind === 'right' ? ui.value.right : kind === 'wrong' ? ui.value.wrong : ui.value.finished, 2600, [], true)
+  }
+)
+
+/** A finger somewhere else: he steps back. */
+const root = ref<HTMLElement | null>(null)
+function away(e: Event) {
+  if ((mode.value === 'menu' || mode.value === 'say') && e.target instanceof Node && !root.value?.contains(e.target)) quiet()
+}
+
+// the pictures: the new set where it is there, else the old one
+const broken = ref<Record<string, boolean>>({})
+const picture = (p: NewPose) => (broken.value[p] ? oldPoseUrl(oldPoseOf(p)) : newPoseUrl(p))
+const talkPose = computed<NewPose>(() => (frame.value ? 'zeigen' : 'winken'))
+
+onMounted(() => {
+  document.addEventListener('pointerdown', away, true)
+  tick = setInterval(() => {
+    look()
+    watchGame()
+  }, 500)
+  arrive()
+})
+onBeforeUnmount(() => {
+  hushLambi()
+  document.removeEventListener('pointerdown', away, true)
+  clearInterval(tick)
+  clearTimeout(closer)
+  clearTimeout(greeter)
+  clearTimeout(hopper)
+  lambi.setExplaining(false)
+})
+</script>
+
+<template lang="pug">
+  div(ref="root" class="lc" :style="{ '--lc-size': SIZE + 'px' }")
+    div(v-if="shown" class="lc-unit" :class="[`is-${place.side}`, { 'is-below': bubbleBelow, 'is-dragged': dragPos }]" :style="unitStyle" data-test="lambi-corner")
+      button(
+        type="button"
+        class="lc-lamb"
+        :class="{ 'is-hop': hop }"
+        :aria-label="ui.name"
+        :aria-expanded="mode === 'menu'"
+        data-test="lambi-corner-body"
+        @click="onTap"
+        @pointerdown="onDown"
+        @pointermove="onMove"
+        @pointerup="onUp"
+        @pointercancel="onUp"
+        @contextmenu.prevent
+      )
+        img(:src="picture(pose)" :class="{ 'is-left': place.side === 'right' }" alt="" draggable="false" @error="broken[pose] = true")
+      div(v-if="(mode === 'menu' || mode === 'say') && !dragPos" class="lc-bubble" :class="{ 'is-passing': passing }" role="status")
+        p(v-if="mode === 'say'" class="lc-text") {{ text }}
+        div(v-if="buttons.length" class="lc-row" :class="{ 'is-stack': mode === 'menu' }")
+          button(v-for="b in buttons" :key="b.key" type="button" class="lc-btn" :data-test="`corner-${b.key}`" @click="b.run()") {{ b.label }}
+    //- explaining: a clear pane over the screen (nothing is pressed or painted by accident), the frame, and Lambi with his words
+    div(v-if="mode === 'explain'" class="lc-explain" data-test="lambi-explain")
+      div(class="lc-pane" :class="{ 'is-dim': !frame }" data-test="lambi-pane" @click="pick")
+      div(v-if="frame" class="lc-frame" :style="{ left: frame.left + 'px', top: frame.top + 'px', width: frame.width + 'px', height: frame.height + 'px' }" aria-hidden="true")
+      //- while the child is asked to tap, the words wait in the middle, over the paper: the buttons at the edges stay free
+      div(class="lc-talk" :class="{ 'is-top': talkTop, 'is-middle': !frame }" role="status")
+        img(class="lc-talk-lamb" :src="picture(talkPose)" alt="" draggable="false" @error="broken[talkPose] = true")
+        div(class="lc-talk-box")
+          p(class="lc-text" data-test="lambi-words") {{ talk }}
+          div(class="lc-row")
+            button(v-if="tourAt >= 0" type="button" class="lc-btn lc-btn--main" data-test="explain-next" @click="step") {{ ui.next }} ({{ tourAt + 1 }}/{{ tour.length }})
+            button(v-else-if="!single" type="button" class="lc-btn lc-btn--main" data-test="explain-all" @click="showAll") {{ ui.all }}
+            button(type="button" class="lc-btn lc-btn--quiet" data-test="explain-done" @click="endExplain") {{ ui.done }}
+</template>
+
+<style scoped lang="sass">
+.lc-unit
+  position: fixed
+  z-index: 70
+  width: var(--lc-size)
+  height: var(--lc-size)
+  pointer-events: none
+
+.lc-lamb
+  pointer-events: auto
+  display: block
+  width: var(--lc-size)
+  height: var(--lc-size)
+  padding: 0
+  border: 0
+  background: transparent
+  cursor: pointer
+  touch-action: none
+  -webkit-tap-highlight-color: transparent
+  -webkit-touch-callout: none
+  user-select: none
+  -webkit-user-select: none
+
+  img
+    width: 100%
+    height: 100%
+    object-fit: contain
+    object-position: 50% 100%
+    display: block
+    filter: drop-shadow(0 3px 3px rgba(30, 24, 10, 0.35))
+    transform-origin: 50% 100%
+    animation: lc-breathe 4.8s ease-in-out infinite
+
+    &.is-left
+      scale: -1 1
+
+  &.is-hop img
+    animation: lc-hop 0.9s ease-out 1
+
+.is-dragged .lc-lamb img
+  filter: drop-shadow(0 12px 6px rgba(30, 24, 10, 0.3))
+
+.lc-bubble
+  pointer-events: auto
+  position: absolute
+  bottom: calc(var(--lc-size) + 6px)
+  width: max-content
+  max-width: min(250px, calc(100vw - 16px))
+  box-sizing: border-box
+  padding: 10px 12px
+  border: 2px solid #1f3a5f
+  border-radius: 16px
+  background: #fffdf6
+  color: #1f2a3a
+  box-shadow: 0 8px 22px rgba(20, 24, 32, 0.24)
+
+  .is-left &
+    left: 0
+
+  .is-right &
+    right: 0
+
+  .is-below &
+    bottom: auto
+    top: calc(var(--lc-size) + 6px)
+
+  &.is-passing
+    pointer-events: none
+
+.lc-text
+  margin: 0
+  font-weight: 700
+  font-size: 1rem
+  line-height: 1.35
+
+.lc-text + .lc-row
+  margin-top: 9px
+
+.lc-row
+  display: flex
+  flex-wrap: wrap
+  gap: 8px
+
+  &.is-stack
+    flex-direction: column
+    align-items: stretch
+
+.lc-btn
+  min-height: 46px
+  padding: 0 14px
+  border: 2px solid #1f3a5f
+  border-radius: 999px
+  background: #fffdf6
+  color: #1f3a5f
+  font-family: inherit
+  font-weight: 800
+  font-size: 0.95rem
+  cursor: pointer
+
+.lc-btn--main
+  background: #1f3a5f
+  color: #fff
+
+.lc-btn--quiet
+  border-color: rgba(31, 58, 95, 0.35)
+
+.lc-explain
+  position: fixed
+  inset: 0
+  z-index: 1200
+
+.lc-pane
+  position: absolute
+  inset: 0
+
+  &.is-dim
+    background: rgba(15, 20, 30, 0.18)
+
+.lc-frame
+  position: absolute
+  box-sizing: border-box
+  border: 4px solid #ffc43d
+  border-radius: 14px
+  // everything around the framed thing steps back a little
+  box-shadow: 0 0 0 100vmax rgba(15, 20, 30, 0.34), 0 0 14px 3px rgba(255, 196, 61, 0.9)
+  pointer-events: none
+  animation: lc-glow 1.1s ease-in-out infinite
+
+.lc-talk
+  position: absolute
+  left: 8px
+  right: 8px
+  bottom: calc(14px + env(safe-area-inset-bottom, 0px))
+  display: flex
+  align-items: flex-end
+  justify-content: center
+  gap: 6px
+  pointer-events: none
+
+  &.is-top
+    bottom: auto
+    top: calc(14px + env(safe-area-inset-top, 0px))
+
+  // over the middle of the screen, away from the tool bar at the side
+  &.is-middle
+    bottom: 38%
+    top: auto
+    left: 70px
+    right: 70px
+
+.lc-talk-lamb
+  flex: none
+  width: calc(var(--lc-size) + 8px)
+  height: calc(var(--lc-size) + 8px)
+  object-fit: contain
+  object-position: 50% 100%
+  filter: drop-shadow(0 3px 3px rgba(30, 24, 10, 0.4))
+
+.lc-talk-box
+  pointer-events: auto
+  min-width: 0
+  max-width: 340px
+  max-height: 46vh
+  overflow-y: auto
+  padding: 11px 13px
+  border: 2px solid #1f3a5f
+  border-radius: 18px
+  background: #fffdf6
+  color: #1f2a3a
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.3)
+
+@keyframes lc-breathe
+  0%, 100%
+    transform: scale(1)
+  50%
+    transform: scale(1.02, 1.035)
+
+@keyframes lc-hop
+  0%, 100%
+    transform: translateY(0)
+  30%
+    transform: translateY(-22px)
+  55%
+    transform: translateY(0)
+  72%
+    transform: translateY(-9px)
+
+@keyframes lc-glow
+  0%, 100%
+    border-color: #ffc43d
+  50%
+    border-color: #ff9f1c
+
+@media (prefers-reduced-motion: reduce)
+  .lc-lamb img, .lc-frame, .lc-lamb.is-hop img
+    animation: none
+</style>

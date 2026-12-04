@@ -1,7 +1,7 @@
 /**
  * Where the tool bar of the coloring screen sits: at the left or the right screen edge, anywhere along it (a bar along the top or
  * bottom edge never fitted the tools and the phone's top bar). The grip of the bar
- * moves it as soon as it is dragged, the folded tab after a long press, and the grip's window moves it with one tap. The
+ * moves it as soon as it is dragged (a short swipe to the side is enough), the folded tab after a long press, and the grip's window moves it with one tap. The
  * place is remembered.
  */
 import { computed, ref, type Ref } from 'vue'
@@ -39,6 +39,22 @@ export function parseDock(raw: string | null): Dock {
 /** The place for a bar that was let go at (x, y) on a screen of w × h: the side it is nearer to, and how far down. */
 export function nearestDock(x: number, y: number, w: number, h: number): Dock {
   return { edge: x < w / 2 ? 'left' : 'right', pos: clampPos(y / h) }
+}
+
+/** From this far (px) a movement to the side is a swipe: the bar goes to the side it was pushed to, however far the finger got. */
+const SWIPE = 50
+
+/**
+ * The place after the bar was dragged from `from` to `to` (Anton 3.12.2026: push it left or right). A press that hardly moved changes
+ * nothing; a swipe to the side puts it on that side (and keeps its height unless the finger also went well up or down); every other
+ * drag puts it where it was let go.
+ */
+export function dockAfterDrag(from: { x: number; y: number }, to: { x: number; y: number }, old: Dock, w: number, h: number): Dock {
+  const dx = to.x - from.x
+  const dy = to.y - from.y
+  if (Math.hypot(dx, dy) < 12) return old
+  if (Math.abs(dx) >= SWIPE && Math.abs(dx) > Math.abs(dy)) return { edge: dx > 0 ? 'right' : 'left', pos: Math.abs(dy) < 60 ? old.pos : clampPos(to.y / h) }
+  return nearestDock(to.x, to.y, w, h)
 }
 
 interface Options {
@@ -139,13 +155,14 @@ export function useToolbarDock(opts: Options) {
 
   function onHandleUp(e: PointerEvent) {
     clearPress()
+    const from = pressFrom
     pressFrom = null
-    if (!carry.value) return
+    if (!carry.value || !from) return
     // the click that follows a carried button is swallowed; if none comes, the next real tap must still work
     setTimeout(() => {
       suppressClick = false
     }, 80)
-    dock.value = nearestDock(e.clientX, e.clientY, window.innerWidth, window.innerHeight)
+    dock.value = dockAfterDrag(from, { x: e.clientX, y: e.clientY }, dock.value, window.innerWidth, window.innerHeight)
     carry.value = null
     justCarried.value = true
     setTimeout(() => (justCarried.value = false), 150)

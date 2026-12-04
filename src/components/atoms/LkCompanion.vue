@@ -10,7 +10,7 @@
  * a child who has asked the phone for less movement). A tap makes him jump and say a short line in a speech bubble (see
  * `lambiLines.ts`). `still` keeps him quiet (windows of the parents, questions).
  */
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { lambiLine } from '@/data/lambiLines'
 import useLambi from '@/use/useLambi'
@@ -66,7 +66,29 @@ const root = ref<HTMLElement | null>(null)
 const act = ref<'' | 'hop' | 'tilt' | 'wiggle' | 'bounce'>('')
 const line = ref('')
 const bubbleBelow = ref(false)
-const bubbleSide = ref<'mid' | 'left' | 'right'>('mid')
+const bubbleEl = ref<HTMLElement | null>(null)
+const bubbleStyle = ref<Record<string, string>>({})
+/** The bubble is placed by measure, wholly on the screen (never cut off at an edge or hidden behind the tab bar; Anton 3.12.2026). */
+async function fitBubble() {
+  await nextTick()
+  const el = bubbleEl.value
+  const r = ((el?.offsetParent as HTMLElement | null) ?? root.value)?.getBoundingClientRect()
+  if (!el || !r) return
+  const w = el.offsetWidth || 200
+  const h = el.offsetHeight || 80
+  const mid = r.left + r.width / 2
+  const roomAbove = r.top - 12 - 44
+  const roomBelow = window.innerHeight - 96 - r.bottom - 12
+  const below = roomAbove < h && roomBelow > roomAbove
+  const left = Math.max(8, Math.min(window.innerWidth - 8 - w, mid - w / 2))
+  const top = Math.max(44, Math.min(window.innerHeight - 96 - h, below ? r.bottom + 10 : r.top - 10 - h))
+  bubbleBelow.value = below
+  bubbleStyle.value = {
+    left: `${Math.round(left - r.left)}px`,
+    top: `${Math.round(top - r.top)}px`,
+    '--tail': `${Math.round(Math.max(18, Math.min(w - 18, mid - left)))}px`
+  }
+}
 let actTimer: ReturnType<typeof setTimeout> | undefined
 let idleTimer: ReturnType<typeof setTimeout> | undefined
 let hideTimer: ReturnType<typeof setTimeout> | undefined
@@ -110,13 +132,7 @@ function tap() {
   if (props.still || missing.value || asSpot.value) return
   if (!calm()) play('bounce', 650)
   line.value = lambiLine(String(locale.value), props.pose, line.value)
-  // the bubble opens over him, or under him when he sits at the top edge, and leans to the side near the edge of the screen
-  const r = root.value?.getBoundingClientRect()
-  if (r) {
-    bubbleBelow.value = r.top < 110
-    const mid = r.left + r.width / 2
-    bubbleSide.value = mid - 100 < 8 ? 'left' : mid + 100 > window.innerWidth - 8 ? 'right' : 'mid'
-  }
+  void fitBubble()
   clearTimeout(hideTimer)
   hideTimer = setTimeout(() => (line.value = ''), 3800)
 }
@@ -147,7 +163,7 @@ const imgStyle = computed(() => ({ height: props.size + 'px' }))
           :style="imgStyle"
           @error="failed"
         )
-      span(v-if="line" class="lambi-bubble" :class="[`side-${bubbleSide}`, { below: bubbleBelow }]" role="status") {{ line }}
+      span(v-if="line" ref="bubbleEl" class="lambi-bubble" :class="{ below: bubbleBelow }" :style="bubbleStyle" role="status") {{ line }}
 </template>
 
 <style scoped lang="sass">
@@ -206,9 +222,8 @@ const imgStyle = computed(() => ({ height: props.size + 'px' }))
 
 .lambi-bubble
   position: absolute
-  bottom: calc(100% + 4px)
-  left: 50%
-  transform: translateX(-50%)
+  left: 0
+  top: 0
   z-index: 40
   width: max-content
   max-width: 200px
@@ -231,7 +246,7 @@ const imgStyle = computed(() => ({ height: props.size + 'px' }))
     content: ''
     position: absolute
     top: 100%
-    left: 50%
+    left: var(--tail, 50%)
     width: 12px
     height: 12px
     margin-top: -7px
@@ -241,32 +256,12 @@ const imgStyle = computed(() => ({ height: props.size + 'px' }))
     border-right: 2px solid #1f3a5f
     border-bottom: 2px solid #1f3a5f
 
-  &.below
-    top: calc(100% + 4px)
-    bottom: auto
-
-    &::after
-      top: auto
-      bottom: 100%
-      margin-top: 0
-      margin-bottom: -7px
-      transform: rotate(225deg)
-
-  &.side-left
-    left: 0
-    transform: none
-
-    &::after
-      left: 28px
-
-  &.side-right
-    left: auto
-    right: 0
-    transform: none
-
-    &::after
-      left: auto
-      right: 22px
+  &.below::after
+    top: auto
+    bottom: 100%
+    margin-top: 0
+    margin-bottom: -7px
+    transform: rotate(225deg)
 
 @keyframes lambi-breathe
   0%, 100%

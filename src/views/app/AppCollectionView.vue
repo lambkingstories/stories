@@ -111,7 +111,7 @@ function openJourney(id: string) {
         button(type="button" role="tab" :aria-selected="tab === 'cabinet'" :class="['co-tab', { 'is-on': tab === 'cabinet' }]" @click="tab = 'cabinet'")
           span {{ t('app.collection.cabinet') }}
           span(class="co-count") {{ wonCups }} / {{ cups.length }}
-        button(type="button" role="tab" :aria-selected="tab === 'awards'" :class="['co-tab', { 'is-on': tab === 'awards' }]" @click="tab = 'awards'")
+        button(type="button" role="tab" :aria-selected="tab === 'awards'" :class="['co-tab', { 'is-on': tab === 'awards' }]" data-guide="co-awards" @click="tab = 'awards'")
           span {{ t('app.collection.awards') }}
           span(class="co-count") {{ awardsEarned }} / {{ awards.list.value.length }}
         button(type="button" role="tab" :aria-selected="tab === 'gifts'" :class="['co-tab', { 'is-on': tab === 'gifts' }]" @click="tab = 'gifts'")

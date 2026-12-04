@@ -9,6 +9,7 @@
  */
 
 import { localMediaPath } from '@/utils/function'
+import { isUsableThumb, rebuildThumb } from '@/utils/coloringThumb'
 
 export interface ArtworkMeta {
   /** `src:<url>#<page>` for a coloring page, `blank:<timestamp>` for a blank sheet. */
@@ -102,11 +103,24 @@ export async function getArtwork(id: string): Promise<ArtworkRecord | null> {
 export async function listArtworks(): Promise<ArtworkMeta[]> {
   try {
     const all = (await request('readonly', (s) => s.getAll())) as ArtworkRecord[]
+    await Promise.all(all.filter((r) => !isUsableThumb(r.thumb)).map(repairThumb))
     return all
       .map(({ drawing: _drawing, stickers: _stickers, ...meta }) => meta)
       .sort((a, b) => b.updatedAt - a.updatedAt)
   } catch {
     return []
+  }
+}
+
+/** A painting that was saved without a usable preview gets one again, made from its painted layer; its place in the list stays the same. */
+async function repairThumb(record: ArtworkRecord): Promise<void> {
+  try {
+    const thumb = await rebuildThumb(record, record.drawing)
+    if (!thumb) return
+    record.thumb = thumb
+    await request('readwrite', (s) => s.put(record))
+  } catch {
+    /* the painting itself is untouched; the next look at the list tries again */
   }
 }
 

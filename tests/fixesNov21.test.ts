@@ -13,7 +13,7 @@ describe('painting menu', () => {
     const s = read('components/molecules/ColoringMenu.vue')
     const books = s.indexOf('id="ac-h-books"')
     expect(books).toBeGreaterThan(0)
-    for (const other of ['id="ac-h-continue"', 'id="ac-h-first"', 'id="ac-h-exhibition"', 'id="ac-h-free"', 'id="ac-h-works"']) {
+    for (const other of ['id="ac-h-continue"', 'id="ac-h-first"', 'id="ac-h-exhibition"', 'id="ac-h-recent"']) {
       expect(s.indexOf(other)).toBeGreaterThan(books)
     }
   })

@@ -1,0 +1,50 @@
+import { existsSync } from 'node:fs'
+import { describe, expect, it } from 'vitest'
+import voice from '@/data/lambiVoice.json'
+import * as T from '@/data/lambiTalk'
+import * as C from '@/data/lambiControls'
+import * as P from '@/data/lambiPaint'
+import { MEMORY_VERSES } from '@/data/memoryVerses'
+import { journeys } from '@/data/adventures'
+import { adventureLanguage } from '@/use/adventureLanguage'
+import { clipsFor } from '@/use/useLambiVoice'
+import * as A from '@/data/lambiAlong'
+
+// Anton, 3.12.2026: what stands in Lambi's speech bubble is heard too. A changed or new line needs a new recording
+// (D:\Claude\Lektorat\Lambi-Stimme\vertonen_lambi.py), else this test names it.
+function lines(l: 'de' | 'en'): string[] {
+  adventureLanguage.value = l
+  const out: string[] = [...T.INTRO[l], T.MOOD_ASK[l], T.FAQ_FALLBACK[l], T.UI[l].here!]
+  Object.values(T.TIPS).forEach((t) => out.push(...t[l]))
+  T.MOODS.forEach((m) => out.push(m.reply[l]))
+  T.FAQ.forEach((f) => out.push(f.answer[l]))
+  T.INVITES.forEach((i) => out.push(i.text[l]))
+  for (const group of Object.values(T.REACT)) {
+    for (const line of group[l]) {
+      if (line.includes('{page}')) Object.values(T.PAGE_NAMES).forEach((p) => out.push(line.replace('{page}', p[l])))
+      else if (line.includes('{n}')) out.push(...[1, 2, 3, 4].map((n) => line.replace('{n}', String(n))))
+      else if (line.includes('{title}')) out.push(...journeys.map((j) => line.replace('{title}', j.title)))
+      else out.push(line)
+    }
+  }
+  for (const t of Object.values(T.TOURS)) {
+    out.push(t.arrived[l], ...t.steps.map((s) => s.say[l]), ...(t.mark?.map((m) => m.say[l]) ?? []))
+    if (t.pick) out.push(t.pick.ask[l])
+  }
+  ;[...Object.values(C.CONTROLS).flat(), ...Object.values(C.TASKS).flat()].forEach((c) => !c!.say[l].includes('{text}') && out.push(c!.say[l]))
+  const u = C.CORNER_UI[l]
+  out.push(u.point, u.offer, u.along, u.right, u.wrong, u.finished, C.FALLBACK[l].empty, ...Object.values(C.SAID[l]))
+  out.push(P.PAINT_HELLO_SAID[l], ...P.FREE_IDEAS[l], ...P.PICTURE_IDEAS.map((p) => p.idea[l]), ...P.PAGE_IDEAS[l])
+  Object.values(MEMORY_VERSES).forEach((v) => out.push(v[l].text))
+  out.push(...Object.values(A.MAP_SAYS).map((x) => x[l]), ...Object.values(A.ALONG_SAYS).map((x) => x[l]))
+  return out
+}
+
+describe('every line of Lambi has a recording', () => {
+  it.each(['de', 'en'] as const)('%s', (l) => {
+    const missing = lines(l).filter((line) => !clipsFor([line], l).length)
+    expect(missing).toEqual([])
+    const files = Object.values((voice as Record<string, Record<string, string>>)[l]!)
+    expect(files.filter((f) => !existsSync(`public/audio/lambi/${l}/${f}`))).toEqual([])
+  })
+})

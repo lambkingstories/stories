@@ -85,11 +85,12 @@ describe('the painting screen', () => {
     w.unmount()
   })
 
-  it('has no blank-sheet tiles (portrait / landscape) in the menu: only "Jetzt malen" (and "own picture")', async () => {
+  it('has no blank-sheet tiles (portrait / landscape) in the menu: only "Jetzt malen" (and the quiet "own picture")', async () => {
     const w = await mountView(390)
     expect(w.text()).not.toContain('Hochformat')
     expect(w.text()).not.toContain('Querformat')
-    expect(w.findAll('.ac-tile')).toHaveLength(1)
+    expect(w.findAll('.ac-tile')).toHaveLength(0)
+    expect(w.find('[data-test="own-image"]').exists()).toBe(true)
     w.unmount()
   })
 

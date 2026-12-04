@@ -3,7 +3,7 @@
  * Lambi, the lamb that lives in the app (Anton, 1.12./2.12.2026): one lamb for the whole app, with a life of his own. He lives on the tiles of the page: he sits
  * on the upper edge of a tile, hops from tile to tile, strolls a little along a tile, sits and looks around, now and then has a snack (a carrot, an apple, grass),
  * and says a tip. He is part of the page: when the page is scrolled he goes with his tile (he never follows the screen), so a child may have to look for him.
- * He is not busy while the page is being scrolled. A tap opens his small menu: questions (buttons, nothing is typed), feeding, "show me the way", and "stay here",
+ * He is not busy while the page is being scrolled. A tap opens his small menu: questions (buttons, nothing is typed), feeding, "show me the way", and "go to your stall",
  * which keeps him on his tile until he is told to walk again. Holding a finger on him pets him. On the screens of the games, the questions, the reader, the painting
  * sheet and the payments he is gone (he fades out and comes back).
  * The movement is made with CSS (a picture that glides, waddles and hops, with a soft shadow under it); when the animated poses are there (`maskottchen/neu/`) they take over.
@@ -14,13 +14,24 @@ import { useRoute, useRouter } from 'vue-router'
 import useChrome from '@/use/useChrome'
 import useUserName from '@/use/useUserName'
 import useLambi from '@/use/useLambi'
-import { FOODS, INVITES, MOODS, MOOD_ASK, PAGE_NAMES, REACT, SUGGESTIONS, TOURS, UI, INTRO, type FoodId, type Invite, type TourId } from '@/data/lambiTalk'
+import { ALONG_SAYS, ALONG_UI } from '@/data/lambiAlong'
+import { ASK_TOPICS, FOODS, INVITES, MOODS, MOOD_ASK, PAGE_NAMES, REACT, SUGGESTIONS, TOURS, UI, INTRO, type FoodId, type Invite, type TopicId, type TourId } from '@/data/lambiTalk'
 import { answerOf, lambiMayWalkOn, matchFaq, nextTip, pickLine, toLang, withName } from '@/utils/lambiBrain'
+import { hushLambi, speakLambi } from '@/use/useLambiVoice'
+import { isEvening, nextVerse } from '@/utils/lambiVerse'
+import { HUNT_SIZE, pickScreen, pickTreasures, treasureImage, warmthOf, type TreasureId, type Warmth } from '@/utils/lambiTreasure'
+import LambiVerse from '@/components/molecules/LambiVerse.vue'
+import { journeys } from '@/data/adventures'
+import useAdventure from '@/use/useAdventure'
+import { dayKey } from '@/use/useActivity'
+import { nextStageIndex } from '@/utils/adventureScore'
+import { inBibleOrder } from '@/utils/continueJourney'
+import { isJourneyPlusLocked } from '@/utils/adventureAccess'
 import { prependBaseUrl } from '@/utils/function'
 import { NEW_POSES, hasNewPose, newPoseUrl, oldPoseOf, oldPoseUrl, probeNewPose, type NewPose } from '@/utils/lambyPoses'
 
 type Act = 'idle' | 'walk' | 'hop' | 'eat' | 'bounce' | 'pet'
-type Panel = '' | 'ask' | 'feed' | 'show' | 'play'
+type Panel = '' | 'ask' | 'topic' | 'feed' | 'play' | 'paint' | 'pick' | 'verse'
 interface Chip {
   key: string
   label: string
@@ -50,9 +61,11 @@ const childName = computed(() => (hasCustomName.value ? userName.value.trim() : 
 const lang = computed(() => toLang(String(locale.value)))
 const ui = computed(() => UI[lang.value])
 
-/** His size on the screen (px high). */
-const SIZE = 76
+/** His size on the screen (px high): bigger on a tablet (Anton 3.12.2026: "make Lambi a bit bigger"). */
+const SIZE = typeof window !== 'undefined' && Math.min(window.innerWidth, window.innerHeight) >= 600 ? 120 : 96
 const TAB_INDEX: Record<string, number> = { start: 0, lesen: 1, abenteuer: 2, malen: 3, ich: 4 }
+/** The least room above his feet: below this his head would be cut off at the top of the screen. */
+const HEAD = SIZE + 30
 /** How fast he walks (px per millisecond): a calm stroll, and a quicker walk when he shows the way. */
 const STROLL = 0.045
 const QUICK = 0.12
@@ -76,8 +89,8 @@ const modalOpen = ref(false)
 const placed = ref(false)
 /** The screen (the name of the route) he is on at the moment: on the other screens he is not there, until he comes over by himself (or is taken along). */
 const homeRoute = ref('')
-/** The game he plays with the child: tag (catch him) or hide and seek (find him). */
-const game = ref<'' | 'tag' | 'hide'>('')
+/** The game he plays with the child: tag (catch him), hide and seek (find him) or the treasure hunt (find what he has lost). */
+const game = ref<'' | 'tag' | 'hide' | 'treasure'>('')
 const catches = ref(0)
 const hiding = ref(false)
 const hideHint = ref('')
@@ -136,7 +149,8 @@ watch(act, (a) => {
 })
 
 const reduced = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-const walkScreen = computed(() => lambiMayWalkOn(route.name, coloringMenuShown.value))
+// (on the map of an adventure he comes along on the painted way itself, see `LambiPath`: no second lamb there)
+const walkScreen = computed(() => lambiMayWalkOn(route.name, coloringMenuShown.value) && !(lambi.along.value && route.name === 'app-adventure-map'))
 const active = computed(() => lambi.enabled.value && walkScreen.value)
 const pinned = computed(() => lambi.pinned.value)
 
@@ -153,7 +167,25 @@ function wait(ms: number): Promise<boolean> {
     timers.add(t)
   })
 }
+const moverEl = ref<HTMLElement | null>(null)
+/**
+ * Something else takes over while he is on his way: he stops where he is seen at this moment and stands. Without this the picture glided on to the old goal
+ * while he already did something else, and the waiting that was cut off never set him down again ("he got stuck", Anton 3.12.2026).
+ */
+function freeze() {
+  if (act.value !== 'walk' && act.value !== 'hop') return
+  const el = moverEl.value
+  const shown = el && typeof DOMMatrixReadOnly !== 'undefined' ? getComputedStyle(el).transform : ''
+  if (shown && shown !== 'none') {
+    const m = new DOMMatrixReadOnly(shown)
+    moveStyle.value = 'none'
+    pos.value = { x: m.m41, y: m.m42 }
+  }
+  act.value = 'idle'
+}
 function cancelPlan() {
+  freeze()
+  leap.value = false
   plan++
   dropped.value = false
   for (const t of timers) clearTimeout(t)
@@ -161,7 +193,7 @@ function cancelPlan() {
 }
 
 // ── the tiles
-const TILE_SELECTOR = '[data-lambi-perch], .lk-panel, .lk-card, .home-tile, [class*="tile"], [class*="-card"], section > button, .sheet-row'
+const TILE_SELECTOR = '[data-lambi-perch], .read-hub .door, .lk-panel, .lk-card, .home-tile, [class*="tile"], [class*="-card"], section > button, .sheet-row'
 const layerOrigin = () => {
   const r = layerEl.value?.getBoundingClientRect()
   return { left: r?.left ?? 0, top: r?.top ?? 0 }
@@ -192,7 +224,8 @@ const screenY = (y: number) => y + layerTop.value
 /** Is he on the screen right now (and not under the tab bar)? */
 const onScreen = () => {
   const y = screenY(pos.value.y)
-  return y > 60 && y < window.innerHeight - 110
+  // (his head must not be cut off at the top either)
+  return y > HEAD - 20 && y < window.innerHeight - 110
 }
 
 /** He stays on his tile when the page changes under him (images that load, a window that is resized): only up and down, never sideways. */
@@ -238,6 +271,26 @@ async function moveTo(x: number, y: number, speed = STROLL, hop = false, hopLeng
   if (ok) act.value = 'idle'
   return ok
 }
+/** How far one hop of a longer way goes (px). */
+const HOP_STEP = 130
+/**
+ * A longer way (coming in, leaving, walking home): a row of little hops. A lamb that glided across the screen looked as if somebody pushed it
+ * (Anton 3.12.2026: "all his movements have to be animated").
+ */
+async function travel(x: number, y: number, hopLength = 380): Promise<boolean> {
+  const from = { ...pos.value }
+  const dist = Math.hypot(x - from.x, y - from.y)
+  if (dist < 6) return true
+  if (reduced()) return moveTo(x, y, QUICK)
+  const hops = Math.max(1, Math.round(dist / HOP_STEP))
+  const mine = plan
+  for (let i = 1; i <= hops; i++) {
+    if (!(await moveTo(from.x + ((x - from.x) * i) / hops, from.y + ((y - from.y) * i) / hops, STROLL, true, hopLength)) || mine !== plan) return false
+    // a short touch of the ground: the next hop starts its own movement
+    if (i < hops && !(await wait(70))) return false
+  }
+  return true
+}
 function place(x: number, y: number) {
   moveStyle.value = 'none'
   pos.value = { x, y }
@@ -258,11 +311,83 @@ async function hopTo(t: Tile, fx = t.spot ? 0.5 : randomFx(), hopLength = 760): 
   return ok
 }
 
+/** A big leap (tag, and when he jumps over to another screen): high in the air and quick. */
+const leap = ref(false)
+async function leapTo(x: number, y: number, ms = 440): Promise<boolean> {
+  perch = null
+  leap.value = true
+  const ok = await moveTo(x, y, STROLL, true, ms)
+  leap.value = false
+  return ok
+}
+/** The screens of the tab bar and the name of their button. */
+const ROUTE_TAB: Record<string, string> = { 'app-main': 'start', 'app-read': 'lesen', 'app-adventure': 'abenteuer', 'app-coloring': 'malen', 'app-profile': 'ich' }
+/** Leaps onto the button of a screen in the tab bar. `false` when there is none, or something else has taken over. */
+async function leapOntoTab(target: string): Promise<boolean> {
+  const tab = document.querySelectorAll<HTMLElement>('nav.z-bottom-nav button.z-nav-btn')[TAB_INDEX[ROUTE_TAB[target] ?? ''] ?? -1]
+  if (!tab) return false
+  layerTop.value = layerOrigin().top
+  const o = layerOrigin()
+  const r = tab.getBoundingClientRect()
+  if (!(await leapTo(clampLeft(r.left + r.width / 2 - o.left), r.top - o.top + 4, 620))) return false
+  tab.classList.add('lambi-ping')
+  const ok = await wait(450)
+  tab.classList.remove('lambi-ping')
+  return ok
+}
+/** By himself he jumps over to another screen (Anton 3.12.2026): over its button in the bar. The child finds him there, or he comes back after a while. */
+let lastJumpAway = 0
+async function jumpAway() {
+  const here = String(route.name ?? '')
+  const others = Object.keys(ROUTE_TAB).filter((r) => r !== here)
+  const target = others[Math.floor(Math.random() * others.length)]!
+  lastJumpAway = Date.now()
+  const mine = plan
+  pose.value = 'winken'
+  const stays = say(pickLine(REACT.jumpAway![lang.value]).replace('{page}', PAGE_NAMES[target]![lang.value]), 2200)
+  if (!(await wait(stays - 300)) || mine !== plan) return
+  hush()
+  if (!(await leapOntoTab(target)) || mine !== plan) return
+  homeRoute.value = target
+  walkedOff.value = true
+  clearTimeout(comeTimer)
+  comeTimer = setTimeout(() => void comeOver(), 12000 + Math.random() * 8000)
+}
+
+/** He hops back to where the child can see him (Anton 3.12.2026: "after explaining he was just gone, he should be there"). */
+async function comeBack(line = '') {
+  if (!active.value || !placed.value || pinned.value || game.value) return
+  clearTimeout(comeTimer)
+  const here = String(route.name ?? '')
+  lingering.value = false
+  walkedOff.value = false
+  layerTop.value = layerOrigin().top
+  // asking for help is no moment to run away to another page
+  lastJumpAway = Date.now()
+  if (here === homeRoute.value && onScreen()) {
+    if (line) say(line, 3200)
+    return
+  }
+  cancelPlan()
+  const mine = plan
+  place(Math.random() < 0.5 ? window.innerWidth + SIZE : -SIZE, window.innerHeight * 0.55 - layerTop.value)
+  homeRoute.value = here
+  if (!(await stepIn(mine))) return
+  pose.value = 'winken'
+  if (line) say(line, 3200)
+  nextAction = Date.now() + 9000
+}
+/** Since when he has been out of sight on his screen (0: he can be seen). */
+let outOfSight = 0
+
 // ── what he says
 let lastLine = ''
 let bubbleTimer: ReturnType<typeof setTimeout> | undefined
-function say(text: string, ms = 4200, withChips: Chip[] = []) {
+/** Shows the bubble and says the line; gives back how long the bubble stays (never shorter than the recording). */
+function say(text: string, ms = 4200, withChips: Chip[] = [], voiceParts: string[] = [text]): number {
   const spoken = withName(text, childName.value)
+  const heard = speakLambi(voiceParts, lang.value)
+  const stays = Math.max(withChips.length ? Math.max(ms, 9000) : ms, heard ? heard + 600 : 0)
   bubble.value = spoken
   chips.value = withChips
   lastLine = text
@@ -270,16 +395,58 @@ function say(text: string, ms = 4200, withChips: Chip[] = []) {
   bubbleTimer = setTimeout(() => {
     bubble.value = ''
     chips.value = []
-  }, withChips.length ? Math.max(ms, 9000) : ms)
+  }, stays)
+  return stays
 }
 function hush() {
+  hushLambi()
   clearTimeout(bubbleTimer)
   bubble.value = ''
   chips.value = []
 }
-// (the bubble opens under him when he sits near the top of the screen, and leans away from the side edges)
-const bubbleBelow = computed(() => screenY(pos.value.y) < 200)
-const bubbleSide = computed(() => (pos.value.x < 120 ? 'left' : pos.value.x > window.innerWidth - 120 ? 'right' : 'mid'))
+// The bubble is placed by measure: above him, or under him when there is no room up there, and always wholly on the screen (never cut off at an edge, never
+// behind the tab bar; Anton 3.12.2026). The little tail stays pointed at him.
+const bubbleEl = ref<HTMLElement | null>(null)
+const bubbleBelow = ref(false)
+const bubbleNoTail = ref(false)
+const bubbleStyle = ref<Record<string, string>>({})
+/** The room that stays free at the top (the status bar of the phone) and at the foot (the tab bar). */
+const TOP_EDGE = 44
+const FOOT_EDGE = 96
+const SIDE_EDGE = 8
+function fitBubble() {
+  const el = bubbleEl.value
+  const anchor = el?.parentElement
+  if (!el || !anchor) return
+  const w = el.offsetWidth || 220
+  const h = el.offsetHeight || (chips.value.length ? 190 : 90)
+  const aw = anchor.offsetWidth || SIZE
+  const ah = anchor.offsetHeight || SIZE
+  // where he is going to be (not where he is in the middle of a walk), as a place on the screen
+  const x = pos.value.x + layerOrigin().left
+  const feet = screenY(pos.value.y)
+  const seen = feet > 0 && feet < window.innerHeight + ah
+  const gap = 12
+  const roomAbove = feet - ah - gap - TOP_EDGE
+  const roomBelow = window.innerHeight - FOOT_EDGE - feet - gap
+  const below = roomAbove < h && roomBelow > roomAbove
+  let left = x - w / 2
+  let top = below ? feet + gap : feet - ah - gap - h
+  // a lamb that has been scrolled away keeps his bubble with him; one that can be seen has it wholly on the screen
+  if (seen) {
+    left = Math.max(SIDE_EDGE, Math.min(window.innerWidth - SIDE_EDGE - w, left))
+    top = Math.max(TOP_EDGE, Math.min(window.innerHeight - FOOT_EDGE - h, top))
+  }
+  bubbleBelow.value = below
+  // pushed over him: the tail would point nowhere
+  bubbleNoTail.value = below ? top < feet + gap - 6 : top + h > feet - ah - gap + 6
+  bubbleStyle.value = {
+    left: `${Math.round(left - (x - aw / 2))}px`,
+    top: `${Math.round(top - (feet - ah))}px`,
+    '--tail': `${Math.round(Math.max(18, Math.min(w - 18, x - left)))}px`
+  }
+}
+watch([bubble, chips, () => pos.value.x, () => pos.value.y, layerTop], () => fitBubble(), { flush: 'post' })
 
 // ── a life of his own: calm, with long pauses
 let sessionStart = Date.now()
@@ -289,17 +456,24 @@ let nextAction = Date.now() + 6000
 let moodAsked = false
 let lastHungry = 0
 const toldTips = new Set<string>()
-const busy = () => act.value === 'walk' || act.value === 'hop' || act.value === 'eat' || act.value === 'pet' || !!bubble.value || !!panel.value || !!game.value || holding.value || dropped.value
+const busy = () => act.value === 'walk' || act.value === 'hop' || act.value === 'eat' || act.value === 'pet' || !!bubble.value || !!panel.value || !!game.value || !!guide.value || holding.value || dropped.value
 
 async function randomAction() {
-  nextAction = Date.now() + 9000 + Math.random() * 9000
+  // "Lambi quieter" (the parents' switch): much longer rests, no jumping off to another page
+  nextAction = Date.now() + (lambi.calm.value ? 30000 + Math.random() * 20000 : 9000 + Math.random() * 9000)
   // only what the child can see: a lamb that is somewhere else on the page keeps quiet until the page is scrolled to him
   if (!onScreen()) return
+  // now and then he jumps over to another screen (not in the first moments, not more than about once a minute)
+  const now = Date.now()
+  if (!lambi.calm.value && now - sessionStart > 30000 && now - lastJumpAway > 90000 && !introducing && Math.random() < 0.3) {
+    await jumpAway()
+    return
+  }
   const roll = Math.random()
   if (roll < 0.45) {
     // to a tile near him: the next one, mostly on the screen
     const here = perch?.el
-    const near = tiles().filter((t) => t.el !== here && Math.hypot(sitX(t, 0.5) - pos.value.x, t.top - pos.value.y) < 560 && screenY(t.top) > 100 && screenY(t.top) < window.innerHeight - 130)
+    const near = tiles().filter((t) => t.el !== here && Math.hypot(sitX(t, 0.5) - pos.value.x, t.top - pos.value.y) < 560 && screenY(t.top) > HEAD && screenY(t.top) < window.innerHeight - 130)
     const t = near[Math.floor(Math.random() * near.length)]
     if (t) {
       pose.value = 'sitzen'
@@ -347,7 +521,7 @@ async function snackTime() {
 
 function tip() {
   const now = Date.now()
-  if (now - lastTip < 60000) return
+  if (now - lastTip < (lambi.calm.value ? 5 * 60 * 1000 : 40000)) return
   lastTip = now
   if (lambi.hunger(now) > 0.85 && now - lastHungry > 20 * 60 * 1000) {
     lastHungry = now
@@ -360,19 +534,24 @@ function tip() {
     return
   }
   // now and then he suggests something (rarely, and never twice in a row: see `invite`)
-  if (Math.random() < 0.4 && invite()) return
+  if (Math.random() < 0.65 && invite()) return
   pose.value = (['winken', 'denken', 'stift', 'sitzen'] as const)[Math.floor(Math.random() * 4)]!
   say(nextTip(String(route.name ?? ''), lang.value, toldTips), 5200)
 }
 
-// ── suggestions: "shall we paint?", "shall we play tag?" ... not more than one in four minutes, none in the first minutes, and none after a "not now" for a while
+// ── suggestions: "shall we paint?", "shall we play tag?" ... not more than one in two minutes, none in the first moments, and none after a "not now" for a while
 let lastInvite = 0
 let quietUntil = 0
 let declined = 0
 function invite(): boolean {
   const now = Date.now()
-  if (now < quietUntil || now - lastInvite < 4 * 60 * 1000 || now - sessionStart < 90 * 1000) return false
+  if (now < quietUntil || now - lastInvite < (lambi.calm.value ? 10 : 2) * 60 * 1000 || now - sessionStart < 45 * 1000) return false
   lastInvite = now
+  // sometimes it is a memory verse of an adventure the child has finished
+  if (verseWaiting() && Math.random() < 0.25) {
+    offerVerse()
+    return true
+  }
   const inv = INVITES[Math.floor(Math.random() * INVITES.length)]!
   pose.value = 'winken'
   say(inv.text[lang.value], 12000, [
@@ -392,9 +571,174 @@ function invite(): boolean {
 }
 function acceptInvite(inv: Invite) {
   hush()
-  if ('tour' in inv.act) void guideTo(inv.act.tour)
+  if ('tour' in inv.act) void startGuide(inv.act.tour)
+  else if ('paint' in inv.act) openPanel('paint')
   else if (inv.act.game === 'tag') void startTag()
+  else if (inv.act.game === 'treasure') void startTreasure()
   else void startHide()
+}
+
+// ── "Adventure with Lambi": he comes along (on the map and in the games, see `data/lambiAlong.ts`)
+const alongLabel = computed(() => ALONG_UI[lang.value].menu)
+function startAlong() {
+  lambi.setAlong(true)
+  lambi.unpin()
+  closePanel()
+  // the adventure the child was in last, as long as there is something left to do there
+  const last = lambi.last.value
+  const journey = last?.kind === 'adventure' ? journeys.find((j) => j.id === last.id) : undefined
+  if (journey && !isJourneyPlusLocked(journey.id)) {
+    void router.push({ name: 'app-adventure-map', params: { journeyId: journey.id } })
+    return
+  }
+  const line = ALONG_SAYS.pick[lang.value]
+  if (String(route.name ?? '') !== 'app-adventure') void router.push({ name: 'app-adventure' })
+  setTimeout(() => say(line, 7000), 700)
+}
+
+// ── "Do you remember?" (Anton 3.12.2026): where the child was last. Kept while the child is there, asked once on the next opening of the app
+const adventure = useAdventure()
+function rememberPlace() {
+  const name = String(route.name ?? '')
+  const journeyId = String(route.params?.journeyId ?? '')
+  const bookId = String(route.params?.bookId ?? '')
+  if ((name === 'app-adventure-map' || name === 'app-adventure-stage') && journeyId) lambi.remember({ kind: 'adventure', id: journeyId })
+  else if (name === 'app-reader' && bookId) lambi.remember({ kind: 'book', id: bookId })
+}
+watch(() => route.fullPath, rememberPlace)
+watch(() => lambi.sheet.value?.key, (key) => key && lambi.remember({ kind: 'picture', id: '' }))
+
+let recallDone = false
+/** Asks "shall we go on?"; `false` when there is nothing to go back to. */
+function recall(): boolean {
+  if (recallDone) return false
+  recallDone = true
+  const last = lambi.takeLastBefore()
+  if (!last || String(route.name ?? '') !== HOME_ROUTE) return false
+  let line = ''
+  let spoken = ''
+  let go: () => void
+  if (last.kind === 'adventure') {
+    const journey = journeys.find((j) => j.id === last.id)
+    // finished or closed for this child: there is nothing to go on with
+    if (!journey || nextStageIndex(journey, adventure.progressOf(journey.id)) === null || isJourneyPlusLocked(journey.id)) return false
+    line = REACT.recallAdventure![lang.value][0]!.replace('{title}', journey.title)
+    spoken = line
+    go = () => void router.push({ name: 'app-adventure-map', params: { journeyId: journey.id } })
+  } else if (last.kind === 'book') {
+    line = spoken = REACT.recallBook![lang.value][0]!
+    go = () => void router.push({ name: 'app-reader', params: { bookId: last.id } })
+  } else {
+    line = spoken = REACT.recallPicture![lang.value][0]!
+    go = () => startGuide('meinebilder')
+  }
+  pose.value = 'winken'
+  lastTip = Date.now()
+  say(
+    line,
+    14000,
+    [
+      {
+        key: 'yes',
+        label: ui.value.yes!,
+        run: () => {
+          hush()
+          go()
+        }
+      },
+      { key: 'later', label: ui.value.later!, run: () => hush() }
+    ],
+    [spoken]
+  )
+  return true
+}
+
+// ── the evening: once a day he yawns, offers the good-night story and, if nothing happens, falls asleep. A tap wakes him.
+const asleep = ref(false)
+let sleepAt = 0
+const SLEEP_AFTER_MS = 45000
+function mayGetTired(now: number): boolean {
+  const today = dayKey()
+  return isEvening(new Date(now)) && lambi.tiredDay.value !== today && now - sessionStart > 60000 && String(route.name ?? '') !== 'app-goodnight'
+}
+function getTired() {
+  cancelPlan()
+  lambi.setTiredDay(dayKey())
+  sleepAt = Date.now() + SLEEP_AFTER_MS
+  pose.value = 'gaehnen'
+  say(REACT.tired![lang.value][0]!, 14000, [
+    {
+      key: 'yes',
+      label: ui.value.yes!,
+      run: () => {
+        sleepAt = 0
+        void startGuide('gutenacht')
+      }
+    },
+    {
+      key: 'later',
+      label: ui.value.later!,
+      run: () => {
+        hush()
+        pose.value = 'gaehnen'
+        sleepAt = Date.now() + SLEEP_AFTER_MS
+      }
+    }
+  ])
+}
+function fallAsleep() {
+  sleepAt = 0
+  cancelPlan()
+  clearTimeout(comeTimer)
+  clearTimeout(returnTimer)
+  returnPending = false
+  asleep.value = true
+  act.value = 'idle'
+  snack.value = null
+  pose.value = 'schlafen'
+  say(REACT.sleep![lang.value][0]!, 4200)
+}
+function wakeUp() {
+  asleep.value = false
+  pose.value = 'gaehnen'
+  say(REACT.wake![lang.value][0]!, 9000, menuChips())
+  nextAction = Date.now() + 12000
+}
+
+// ── a memory verse of a finished adventure
+const verseId = ref('')
+const finishedIds = () =>
+  inBibleOrder(journeys)
+    .filter((j) => {
+      const p = adventure.progressOf(j.id)
+      return !!p && Object.keys(p.stages).length > 0 && nextStageIndex(j, p) === null
+    })
+    .map((j) => j.id)
+/** Is there a verse that has not been practised yet? (Then he brings it up by himself now and then.) */
+const verseWaiting = () => finishedIds().some((id) => !lambi.verses.value.includes(id))
+const hasVerse = computed(() => panel.value === 'play' && finishedIds().length > 0)
+function openVerse() {
+  const id = nextVerse(finishedIds(), lambi.verses.value)
+  if (!id) return
+  openPanel('verse')
+  verseId.value = id
+}
+function offerVerse() {
+  pose.value = 'winken'
+  say(REACT.verseOffer![lang.value][0]!, 12000, [
+    { key: 'yes', label: ui.value.yes!, run: () => openVerse() },
+    { key: 'later', label: ui.value.later!, run: () => hush() }
+  ])
+}
+function verseDone() {
+  lambi.practised(verseId.value)
+  sparkles.value++
+}
+function closeVerse() {
+  closePanel()
+  pose.value = 'freuen'
+  say(pickLine(REACT.verseDone![lang.value]), 4200)
+  void celebrate()
 }
 
 function askMood() {
@@ -405,7 +749,7 @@ function askMood() {
       key: m.id,
       label: `${m.icon} ${m.label[lang.value]}`,
       run: () => {
-        const reaction: Chip[] = m.tour ? [{ key: 'go', label: ui.value.go!, run: () => void guideTo(m.tour!) }] : []
+        const reaction: Chip[] = m.tour ? [{ key: 'go', label: ui.value.go!, run: () => void startGuide(m.tour!) }] : []
         say(m.reply[lang.value], 7000, reaction)
         pose.value = m.id === 'sad' ? 'traurig' : 'freuen'
         if (m.id !== 'sad') void celebrate()
@@ -439,7 +783,13 @@ function onPressDown(e: PointerEvent) {
   petted = false
   clearTimeout(pressTimer)
   pressArmed = false
-  // never in a game: a finger that stays a little longer on him is a catch (and not a pick-up, which stopped the game before)
+  // never in a game: a finger that stays a little longer on him is a catch (and not a pick-up, which stopped the game before).
+  // In tag the touch itself counts at once: he is off so quickly that the finger would often not be on him any more when it is lifted
+  if (game.value === 'tag') {
+    petted = true
+    caught()
+    return
+  }
   if (game.value) return
   pressStart = { x: e.clientX, y: e.clientY }
   pressId = e.pointerId
@@ -450,6 +800,8 @@ function onPressDown(e: PointerEvent) {
 function grab() {
   pressArmed = false
   petted = true
+  asleep.value = false
+  sleepAt = 0
   if (introducing) {
     introducing = false
     lambi.markIntroduced()
@@ -485,7 +837,7 @@ function onPressMove(e: PointerEvent) {
   layerTop.value = o.top
   const x = clampLeft(e.clientX - o.left)
   // his feet are a little under the finger, and he stays on the screen
-  const feet = Math.max(120, Math.min(window.innerHeight - 100, e.clientY + 30))
+  const feet = Math.max(HEAD, Math.min(window.innerHeight - 100, e.clientY + 30))
   if (Math.abs(x - pos.value.x) > 2) facing.value = x > pos.value.x ? 1 : -1
   moveStyle.value = 'none'
   pos.value = { x, y: feet - o.top }
@@ -533,12 +885,12 @@ async function walkBackLater(mine: number) {
   dropped.value = false
   if (pinned.value || game.value || panel.value || !visible.value) return
   const old = backTo
-  let target = old && document.contains(old.el) ? tiles().find((t) => t.el === old.el && screenY(t.sitY) > 100 && screenY(t.sitY) < window.innerHeight - 120) : undefined
+  let target = old && document.contains(old.el) ? tiles().find((t) => t.el === old.el && screenY(t.sitY) > HEAD && screenY(t.sitY) < window.innerHeight - 120) : undefined
   target ??= homeTile()
   if (!target) return
   const fx = old && target.el === old.el ? old.fx : target.spot ? 0.5 : randomFx()
   pose.value = 'sitzen'
-  if (await moveTo(sitX(target, fx), target.sitY, STROLL * 1.7)) perch = { el: target.el, fx, spot: target.spot }
+  if (await travel(sitX(target, fx), target.sitY)) perch = { el: target.el, fx, spot: target.spot }
   nextAction = Date.now() + 9000
 }
 
@@ -559,7 +911,7 @@ function onTap() {
     petted = false
     return
   }
-  if (panel.value) return
+  if (panel.value || goingHome) return
   // a tap while he introduces himself: he has said hello, the child knows him now
   if (introducing) {
     introducing = false
@@ -574,6 +926,22 @@ function onTap() {
     if (hiding.value) found()
     return
   }
+  if (game.value === 'treasure') {
+    sayLost()
+    return
+  }
+  // while he leads the way a tap on him says the step again
+  if (guide.value) {
+    guideEl?.classList.remove('lambi-here')
+    guideEl = null
+    void guideStep()
+    return
+  }
+  if (asleep.value) {
+    wakeUp()
+    return
+  }
+  sleepAt = 0
   cancelPlan()
   snack.value = null
   act.value = 'idle'
@@ -585,16 +953,19 @@ function onTap() {
     })
   }
   const hungry = lambi.hunger() > 0.85
-  say(pickLine(hungry ? REACT.hungry![lang.value] : REACT.found![lang.value], lastLine), 9000, [
+  say(pickLine(hungry ? REACT.hungry![lang.value] : REACT.found![lang.value], lastLine), 9000, menuChips())
+}
+function menuChips(): Chip[] {
+  return [
     { key: 'ask', label: ui.value.ask!, run: () => openPanel('ask') },
     { key: 'feed', label: ui.value.feed!, run: () => openPanel('feed') },
-    { key: 'show', label: ui.value.show!, run: () => openPanel('show') },
     { key: 'play', label: ui.value.play!, run: () => openPanel('play') },
-    pinned.value ? { key: 'roam', label: ui.value.roam!, run: () => roam() } : { key: 'stay', label: ui.value.stay!, run: () => stay() }
-  ])
+    { key: 'stay', label: ui.value.stay!, run: () => void goToStall() }
+  ]
 }
 
 function openPanel(p: Panel) {
+  sleepAt = 0
   cancelPlan()
   hush()
   panel.value = p
@@ -604,6 +975,21 @@ function closePanel() {
   nextAction = Date.now() + 6000
 }
 
+/** "Ask me": what it is about was chosen. */
+const topic = ref<TopicId>('know')
+const topicNow = computed(() => ASK_TOPICS.find((t) => t.id === topic.value)!)
+function openTopic(id: TopicId) {
+  topic.value = id
+  panel.value = 'topic'
+}
+/** "Explain this page": he steps aside and the corner Lambi points at the things of the screen (see `LambiCorner`). */
+function explainPage() {
+  closePanel()
+  cancelPlan()
+  hush()
+  lambi.askExplain()
+}
+
 /** A question was tapped: the questions disappear and he answers in his speech bubble (with a way to go there, or to ask one more). */
 function ask(text: string) {
   const faq = matchFaq(text, lang.value)
@@ -611,7 +997,7 @@ function ask(text: string) {
   const next: Chip[] = []
   if (faq?.tour) {
     const id = faq.tour
-    next.push({ key: 'go', label: ui.value.go!, run: () => void guideTo(id) })
+    next.push({ key: 'go', label: ui.value.go!, run: () => void startGuide(id) })
   }
   if (faq?.feed) next.push({ key: 'feed', label: ui.value.feed!, run: () => openPanel('feed') })
   next.push({ key: 'more', label: ui.value.another!, run: () => openPanel('ask') })
@@ -619,26 +1005,44 @@ function ask(text: string) {
   say(answerOf(faq, lang.value), 14000, next)
 }
 
-// ── "Stay here": he stays on his tile
-function stay() {
+// ── "Go to your stall" (Anton 3.12.2026): he says so, leaps onto "Me" (his stall is there, in the settings) and is gone until "Come out" is tapped in the stall
+let goingHome = false
+let homeTimer: ReturnType<typeof setTimeout> | undefined
+function arrived() {
+  clearTimeout(homeTimer)
+  if (!goingHome) return
+  goingHome = false
+  hush()
+  lambi.pin(0, 0)
+}
+async function goToStall() {
+  if (guide.value) endGuide()
   cancelPlan()
   hush()
   clearTimeout(comeTimer)
   snack.value = null
   act.value = 'idle'
-  pose.value = 'sitzen'
-  lambi.pin(0, 0)
-  say(pickLine(REACT.stay![lang.value]), 3000)
-}
-function roam() {
-  cancelPlan()
-  hush()
-  lambi.unpin()
   pose.value = 'winken'
-  say(pickLine(REACT.roam![lang.value]), 3400)
-  nextAction = Date.now() + 6000
-  void celebrate()
+  lambi.setAlong(false)
+  goingHome = true
+  const mine = plan
+  const stays = say(pickLine(REACT.stay![lang.value]), 2200)
+  // (also when something cuts his way short, such as a change of page, he ends up in his stall)
+  homeTimer = setTimeout(arrived, stays + 1500)
+  if (!(await wait(stays - 200)) || mine !== plan) return
+  hush()
+  await leapOntoTab('app-profile')
+  arrived()
 }
+watch(pinned, (now, before) => {
+  if (!before || now || !active.value) return
+  if (!placed.value) {
+    void firstAppear()
+    return
+  }
+  homeRoute.value = ''
+  void comeBack(pickLine(REACT.roam![lang.value]))
+})
 
 // ── feeding
 async function feed(id: FoodId) {
@@ -661,43 +1065,185 @@ async function feed(id: FoodId) {
   }
 }
 
-// ── "Come with me": he walks to the tab, the app goes there, and in the new room he sits on a tile and says what is there
-const arrivedSay = ref('')
-async function guideTo(id: TourId) {
-  const tour = TOURS[id]
+// ── leading the way (Anton 3.12.2026): he does not carry the child anywhere. He sits down on the next button that has to be tapped and frames it, the child
+// taps it itself; on the screen of the place the thing that was looked for is framed for a moment.
+const guide = ref<TourId | ''>('')
+/** The element that is framed at the moment (the next button, or the thing that was looked for). */
+let guideEl: HTMLElement | null = null
+let guideFound: { el: HTMLElement; mark: boolean; then?: TourId; paints?: boolean; say: string } | null = null
+let guideDone: ReturnType<typeof setTimeout> | undefined
+let guidePicked = false
+/** The titles that are offered ("which book?"). */
+const pickItems = ref<{ title: string; el: HTMLElement }[]>([])
+const pickAsk = ref('')
+
+function unring() {
+  guideEl?.classList.remove('lambi-here')
+  guideEl = null
+}
+function startGuide(id: TourId) {
+  if (game.value) endGame(true)
+  asleep.value = false
+  sleepAt = 0
   closePanel()
   cancelPlan()
   hush()
-  pose.value = 'zeigen'
-  say(pickLine(REACT.come![lang.value]), 2600)
+  clearTimeout(comeTimer)
+  clearTimeout(returnTimer)
+  clearTimeout(guideDone)
+  returnPending = false
+  walkedOff.value = false
+  unring()
+  guideFound = null
+  guidePicked = false
+  lambi.setPaintWithMe(false)
+  guide.value = id
+  homeRoute.value = String(route.name ?? '')
+  void guideStep()
+}
+function endGuide(silent = true) {
+  clearTimeout(guideDone)
+  unring()
+  guideFound = null
+  guide.value = ''
+  if (panel.value === 'pick') panel.value = ''
+  if (!silent) hush()
+  nextAction = Date.now() + 12000
+}
+const find = (selector: string) =>
+  selector.startsWith('tab:')
+    ? document.querySelectorAll<HTMLElement>('nav.z-bottom-nav button.z-nav-btn')[TAB_INDEX[selector.slice(4)] ?? -1]
+    : document.querySelector<HTMLElement>(selector)
+/** Frames the element, brings it into view and sits down on it. */
+async function showAt(el: HTMLElement, line: string, isTab: boolean) {
+  unring()
+  guideEl = el
+  el.classList.add('lambi-here')
+  if (!isTab) el.scrollIntoView?.({ block: 'center', inline: 'nearest', behavior: reduced() ? 'auto' : 'smooth' })
   const mine = plan
-  const same = String(route.name ?? '') === tour.route
-  const tab = tour.tab !== undefined ? document.querySelectorAll<HTMLElement>('nav.z-bottom-nav button.z-nav-btn')[TAB_INDEX[tour.tab] ?? -1] : undefined
-  if (tab && !reduced() && !same && onScreen()) {
-    const o = layerOrigin()
-    const r = tab.getBoundingClientRect()
-    perch = null
-    await moveTo(clampLeft(r.left + r.width / 2 - o.left), r.top - o.top - 4, QUICK)
-    if (mine !== plan) return
-    tab.classList.add('lambi-ping')
-    await wait(900)
-    tab.classList.remove('lambi-ping')
-    if (mine !== plan) return
+  if (!(await wait(reduced() ? 60 : 650)) || mine !== plan || guideEl !== el) return
+  layerTop.value = layerOrigin().top
+  const o = layerOrigin()
+  const r = el.getBoundingClientRect()
+  const x = clampLeft(r.left + r.width / 2 - o.left)
+  const y = r.top - o.top + 3
+  perch = null
+  pose.value = 'zeigen'
+  if (!placed.value) placed.value = true
+  if (onScreen()) await moveTo(x, y, QUICK)
+  else place(x, y)
+  if (mine !== plan || guideEl !== el) return
+  perch = { el, fx: 0.5, spot: false }
+  pose.value = 'zeigen'
+  say(line, 60000)
+}
+/** Since when something is framed without a word from him (his way to it was cut off). */
+let wordless = 0
+function checkGuide() {
+  const lost = !!guide.value && !!guideEl && !bubble.value && !panel.value && !holding.value && act.value === 'idle'
+  wordless = lost ? wordless || Date.now() : 0
+  if (wordless && Date.now() - wordless > 2500) {
+    wordless = 0
+    unring()
+    void guideStep()
   }
-  arrivedSay.value = tour.arrived[lang.value]
-  // he comes along: the new screen is his screen
-  homeRoute.value = tour.route
-  if (same) {
-    await settle()
+}
+/** One step of the way: what is the next thing to tap on the screen as it is now? Called when it starts, on every tick and on every new screen. */
+async function guideStep() {
+  const id = guide.value
+  if (!id || !active.value || modalOpen.value || panel.value) return
+  const tour = TOURS[id]
+  const here = String(route.name ?? '')
+  homeRoute.value = here
+  const there = here === tour.route
+  let found: typeof guideFound = null
+  if (there) {
+    for (const m of tour.mark ?? []) {
+      const el = find(m.find)
+      if (el) {
+        found = { el, mark: true, then: m.then, paints: m.paints, say: m.say[lang.value] }
+        break
+      }
+    }
+    if (!found && tour.pick) {
+      if (guidePicked) return
+      const cards = Array.from(document.querySelectorAll<HTMLElement>(tour.pick.cards))
+      const items = cards.map((el) => ({ el, title: el.querySelector(tour.pick!.title)?.textContent?.trim() ?? '' })).filter((c) => c.title)
+      if (!items.length) return
+      unring()
+      hush()
+      pickItems.value = items
+      pickAsk.value = tour.pick.ask[lang.value]
+      panel.value = 'pick'
+      return
+    }
+    if (!found && !tour.mark) {
+      endGuide()
+      pose.value = 'freuen'
+      say(tour.arrived[lang.value], 5000)
+      return
+    }
+  } else {
+    // the furthest button of the way that is on this screen
+    for (let i = tour.steps.length - 1; i >= 0 && !found; i--) {
+      const step = tour.steps[i]!
+      for (const selector of step.find) {
+        const el = find(selector)
+        if (el) {
+          found = { el, mark: false, say: step.say[lang.value] }
+          break
+        }
+      }
+    }
+  }
+  if (!found || found.el === guideEl) return
+  guideFound = found
+  await showAt(found.el, found.say, !found.mark && !!found.el.closest('nav'))
+  if (found.mark && guide.value === id && guideEl === found.el) {
+    clearTimeout(guideDone)
+    // (a button that only leads on stays framed until it is tapped)
+    if (!found.then && !found.paints) guideDone = setTimeout(() => endGuide(false), 8000)
+  }
+}
+/** The child chose a title: the card is brought into view and framed. */
+async function pickCard(item: { title: string; el: HTMLElement }) {
+  guidePicked = true
+  panel.value = ''
+  const id = guide.value
+  guideFound = { el: item.el, mark: true, say: ui.value.here! }
+  await showAt(item.el, ui.value.here!, false)
+  if (guide.value !== id) return
+  clearTimeout(guideDone)
+  guideDone = setTimeout(() => endGuide(false), 9000)
+}
+/** A tap of the child on the framed thing. */
+function onGuideTap(e: Event) {
+  if (!guide.value || !guideEl || !(e.target instanceof Node) || !guideEl.contains(e.target)) return
+  const found = guideFound
+  // tapped while he was still on his way: he stops there and goes on from that place
+  cancelPlan()
+  unring()
+  guideFound = null
+  hush()
+  if (!found?.mark) {
+    // a button that leads on to the next screen: the change of screen takes over; on the same screen he looks again
+    void wait(900).then((ok) => ok && void guideStep())
     return
   }
-  await router.push({ name: tour.route }).catch(() => undefined)
+  if (found.paints) lambi.setPaintWithMe(true)
+  if (found.then) {
+    const next = found.then
+    setTimeout(() => startGuide(next), 700)
+    guide.value = ''
+    return
+  }
+  endGuide()
 }
 
 // ── where he is at home on a screen: the place of the little lamb of the page, else a tile in the upper part of the screen (so that he can be seen)
 function homeTile(): Tile | undefined {
   const all = tiles()
-  const seen = (t: Tile) => screenY(t.sitY) > 100 && screenY(t.sitY) < window.innerHeight - 130
+  const seen = (t: Tile) => screenY(t.sitY) > HEAD && screenY(t.sitY) < window.innerHeight - 130
   const home = all.filter((t) => t.spot && seen(t))
   const upper = all.filter((t) => !t.spot && seen(t) && screenY(t.top) < window.innerHeight * 0.62)
   const anyOnScreen = all.filter((t) => seen(t))
@@ -711,7 +1257,7 @@ async function firstAppear() {
   cancelPlan()
   hush()
   panel.value = ''
-  if (!active.value) return
+  if (!active.value || pinned.value) return
   homeRoute.value = String(route.name ?? '')
   const mine = plan
   await wait(reduced() ? 150 : 950)
@@ -724,14 +1270,18 @@ async function firstAppear() {
     place(sitX(pick, fx), pick.sitY)
     perch = { el: pick.el, fx, spot: pick.spot }
   } else {
-    place(clampLeft(window.innerWidth * 0.72), 190 - layerTop.value)
+    place(clampLeft(window.innerWidth * 0.72), HEAD + 90 - layerTop.value)
   }
   placed.value = true
   pose.value = 'sitzen'
   await frames()
   if (mine !== plan) return
+  const known = lambi.introduced.value
   await maybeIntro()
+  if (mine !== plan) return
   nextAction = Date.now() + 8000
+  // only a child who knows him already, and only when he is not in his stall
+  if (known && !game.value && (await wait(reduced() ? 200 : 900)) && recall()) nextAction = Date.now() + 16000
 }
 
 /** He is on a new screen because he was taken along ("come with me"): he goes to his place and says what is here. */
@@ -744,11 +1294,10 @@ async function settle() {
   perch = null
   const pick = homeTile()
   if (pick) await hopTo(pick)
-  else await moveTo(clampLeft(window.innerWidth * 0.72), 190 - layerTop.value, QUICK)
+  else await moveTo(clampLeft(window.innerWidth * 0.72), HEAD + 90 - layerTop.value, QUICK)
   if (mine !== plan) return
   pose.value = 'winken'
-  const text = arrivedSay.value || pickLine(REACT.arrive![lang.value])
-  arrivedSay.value = ''
+  const text = pickLine(REACT.arrive![lang.value])
   say(text, 5200)
   // after what he has said on arrival he is quiet for a while
   lastTip = Date.now()
@@ -762,14 +1311,17 @@ async function settle() {
 let comeTimer: ReturnType<typeof setTimeout> | undefined
 function scheduleCome() {
   clearTimeout(comeTimer)
-  // told to stay: he never comes over
-  if (pinned.value) return
-  if (Math.random() < 0.3) return
-  comeTimer = setTimeout(() => void comeOver(), 3500 + Math.random() * 5000)
+  // told to stay, or asleep: he never comes over
+  if (pinned.value || asleep.value) return
+  // always (Anton 3.12.2026: he should be there), after he has been seen leaving the old screen
+  comeTimer = setTimeout(() => void comeOver(), 2200 + Math.random() * 900)
 }
 async function comeOver() {
   const here = String(route.name ?? '')
   if (!active.value || pinned.value || here === homeRoute.value || game.value) return
+  // outside the screen first, then shown: else he flashed at his old place for a moment
+  cancelPlan()
+  place(-SIZE * 2, pos.value.y)
   homeRoute.value = here
   await walkIn(true)
 }
@@ -783,16 +1335,16 @@ async function stepIn(mine: number): Promise<boolean> {
   layerTop.value = layerOrigin().top
   const pick = homeTile()
   const fromRight = Math.random() < 0.5
-  place(fromRight ? window.innerWidth + SIZE : -SIZE, pick ? pick.sitY : 190 - layerTop.value)
+  place(fromRight ? window.innerWidth + SIZE : -SIZE, pick ? pick.sitY : HEAD + 90 - layerTop.value)
   facing.value = fromRight ? -1 : 1
   pose.value = 'sitzen'
   await frames()
   if (mine !== plan) return false
   if (pick) {
     const fx = pick.spot ? 0.5 : randomFx()
-    if (await moveTo(sitX(pick, fx), pick.sitY, STROLL * 1.8)) perch = { el: pick.el, fx, spot: pick.spot }
+    if (await travel(sitX(pick, fx), pick.sitY)) perch = { el: pick.el, fx, spot: pick.spot }
   } else {
-    await moveTo(clampLeft(window.innerWidth * 0.72), 190 - layerTop.value, STROLL * 1.8)
+    await travel(clampLeft(window.innerWidth * 0.72), HEAD + 90 - layerTop.value)
   }
   return mine === plan
 }
@@ -819,7 +1371,7 @@ async function leave() {
   lingering.value = true
   act.value = 'idle'
   const toRight = pos.value.x > window.innerWidth / 2
-  await moveTo(toRight ? window.innerWidth + SIZE : -SIZE, pos.value.y, 0.3, false, 760, 600)
+  await travel(toRight ? window.innerWidth + SIZE : -SIZE, pos.value.y, 320)
   if (mine !== plan) return
   lingering.value = false
   walkedOff.value = true
@@ -849,7 +1401,7 @@ async function returnHome() {
     cancelPlan()
     perch = null
     const toRight = pos.value.x > window.innerWidth / 2
-    await moveTo(toRight ? window.innerWidth + SIZE : -SIZE, pos.value.y, STROLL, false, 760, 1500)
+    await travel(toRight ? window.innerWidth + SIZE : -SIZE, pos.value.y)
   }
   homeRoute.value = HOME_ROUTE
   walkedOff.value = true
@@ -862,7 +1414,10 @@ const HIDE_ROUTES = ['app-main', 'app-read', 'app-adventure', 'app-coloring', 'a
 
 /** A game is over (won, stopped, found): he lives on where he is and walks home later. */
 function finishGame() {
+  clearHunt()
   game.value = ''
+  tagRoute.value = ''
+  leap.value = false
   hiding.value = false
   hideHint.value = ''
   hideRoute.value = ''
@@ -876,7 +1431,7 @@ function endGame(silent = false) {
   finishGame()
   if (!silent) say(pickLine(REACT.tagStop![lang.value]), 2600)
 }
-function beginGame(kind: 'tag' | 'hide') {
+function beginGame(kind: 'tag' | 'hide' | 'treasure') {
   closePanel()
   cancelPlan()
   hush()
@@ -884,8 +1439,13 @@ function beginGame(kind: 'tag' | 'hide') {
   clearTimeout(returnTimer)
   returnPending = false
   clearTimeout(comeTimer)
+  clearHunt()
   game.value = kind
+  tagRoute.value = ''
+  tagHops = 0
+  leap.value = false
   catches.value = 0
+  lastCatch = 0
   hiding.value = false
   hideHint.value = ''
   hideRoute.value = ''
@@ -900,27 +1460,68 @@ async function startTag() {
   if (!(await wait(3000))) return
   await tagLoop(mine)
 }
+/** A place far from where he is: one of the farthest tiles on the screen, else a free spot. */
+function farPlace(): { x: number; y: number; tile?: Tile; fx: number } {
+  const here = perch?.el
+  const from = pos.value
+  const fx = randomFx()
+  const seen = tiles().filter((t) => t.el !== here && screenY(t.sitY) > HEAD && screenY(t.sitY) < window.innerHeight - 120)
+  const far = seen
+    .map((t) => ({ t, d: Math.hypot(sitX(t, fx) - from.x, t.sitY - from.y) }))
+    .filter((c) => c.d > 220)
+    .sort((a, b) => b.d - a.d)
+    .slice(0, 4)
+  const pick = far[Math.floor(Math.random() * far.length)]?.t
+  if (pick) return { x: sitX(pick, fx), y: pick.sitY, tile: pick, fx }
+  // no tile far enough: across the screen, to the other side and the other half
+  const o = layerOrigin()
+  const w = window.innerWidth
+  const h = window.innerHeight
+  const x = clampLeft(from.x + o.left > w / 2 ? 50 + Math.random() * (w * 0.3) : w * 0.65 + Math.random() * (w * 0.3))
+  const y = (screenY(from.y) > h / 2 ? 150 + Math.random() * (h * 0.22) : h * 0.55 + Math.random() * (h * 0.22)) - o.top
+  return { x, y, fx }
+}
+/** Where he has fled to in the game of tag (another screen): there the child has to follow him. */
+const tagRoute = ref('')
+let tagHops = 0
 async function tagLoop(mine: number) {
   while (game.value === 'tag' && mine === plan) {
-    const here = perch?.el
-    const near = tiles().filter((t) => t.el !== here && screenY(t.sitY) > 100 && screenY(t.sitY) < window.innerHeight - 120 && Math.hypot(sitX(t, 0.5) - pos.value.x, t.sitY - pos.value.y) > 130)
-    const t = near[Math.floor(Math.random() * near.length)]
     pose.value = 'sitzen'
-    if (t) {
-      await hopTo(t, randomFx(), 560)
-    } else {
-      // a page with hardly any tile: he hops to a free place on the screen
-      perch = null
-      const o = layerOrigin()
-      const x = clampLeft(60 + Math.random() * (window.innerWidth - 120))
-      const y = 170 + Math.random() * (window.innerHeight - 170 - 160) - o.top
-      await moveTo(x, y, STROLL, true, 560)
+    tagHops++
+    // after a catch or two he also flees to another screen, over its button in the bar
+    const here = String(route.name ?? '')
+    if (catches.value >= 1 && tagHops >= 9 && Math.random() < 0.25 && ROUTE_TAB[here]) {
+      const others = Object.keys(ROUTE_TAB).filter((r) => r !== here)
+      const target = others[Math.floor(Math.random() * others.length)]!
+      const stays = say(pickLine(REACT.tagFled![lang.value]).replace('{page}', PAGE_NAMES[target]![lang.value]), 1600)
+      tagHops = 0
+      // he finishes his sentence before he is off
+      if (!(await wait(stays - 300)) || mine !== plan) return
+      if (await leapOntoTab(target)) {
+        if (mine !== plan) return
+        hush()
+        tagRoute.value = target
+        homeRoute.value = target
+        walkedOff.value = true
+        return
+      }
+      if (mine !== plan) return
     }
+    const p = farPlace()
+    if (await leapTo(p.x, p.y, Math.max(260, 360 - catches.value * 25))) if (p.tile) perch = { el: p.tile.el, fx: p.fx, spot: p.tile.spot }
     if (mine !== plan) return
-    await wait(Math.max(700, 1900 - catches.value * 260))
+    // he stays only for a blink, shorter with every catch (Anton 3.12.2026: "he should stay only very briefly in one place")
+    await wait(tagRest(catches.value))
   }
 }
+/** How long he sits between two leaps (ms). */
+const tagRest = (done: number) => Math.max(200, 450 - done * 60)
+let lastCatch = 0
 function caught() {
+  // one touch is one catch
+  const now = Date.now()
+  if (now - lastCatch < 500) return
+  lastCatch = now
   catches.value++
   sparkles.value++
   // the stars come over his head
@@ -933,14 +1534,20 @@ function caught() {
     return
   }
   const left = String(TAG_GOAL - catches.value)
-  say(`${pickLine(REACT.tagCatch![lang.value])} ${pickLine(REACT.tagLeft![lang.value]).replace('{n}', left)}`, 1900)
+  const first = pickLine(REACT.tagCatch![lang.value])
+  const second = pickLine(REACT.tagLeft![lang.value]).replace('{n}', left)
+  say(`${first} ${second}`, 1900, [], [first, second])
+  // and off he is again at once
+  cancelPlan()
+  const mine = plan
+  void wait(250).then((ok) => void (ok && tagLoop(mine)))
 }
 
 async function startHide() {
   beginGame('hide')
-  say(pickLine(REACT.hideStart![lang.value]), 3400)
+  const stays = say(pickLine(REACT.hideStart![lang.value]), 3400)
   const mine = plan
-  if (!(await wait(3600)) || mine !== plan) return
+  if (!(await wait(stays + 200)) || mine !== plan) return
   await hideAway()
 }
 /** He goes away to hide: on a screen of the app (mostly another one than the child is on, so that the child has to look through the app). */
@@ -1033,6 +1640,9 @@ async function resumeGame() {
   cancelPlan()
   const mine = plan
   if (game.value === 'tag') {
+    // he has fled to another screen: only there he is found again
+    if (tagRoute.value && here !== tagRoute.value) return
+    tagRoute.value = ''
     // he is gone from the old screen at once, and runs in from the side on the new one
     place(pos.value.x > window.innerWidth / 2 ? window.innerWidth + SIZE : -SIZE, pos.value.y)
     homeRoute.value = here
@@ -1042,6 +1652,16 @@ async function resumeGame() {
     say(pickLine(REACT.tagAgain![lang.value]).replace('{n}', String(TAG_GOAL - catches.value)), 2800)
     if (!(await wait(2400))) return
     await tagLoop(mine)
+    return
+  }
+  if (game.value === 'treasure') {
+    // he comes along to the new screen and looks with the child
+    placeThing(null)
+    warmth = ''
+    homeRoute.value = here
+    place(pos.value.x > window.innerWidth / 2 ? window.innerWidth + SIZE : -SIZE, pos.value.y)
+    if (!(await wait(reduced() ? 100 : 800))) return
+    await stepIn(mine)
     return
   }
   if (game.value === 'hide') {
@@ -1059,6 +1679,139 @@ async function resumeGame() {
   }
 }
 
+// ── the treasure hunt: three things one after the other, each on a tile of one of the five screens. The child looks, he says cold, warm or hot
+/** The things of this hunt that are still lost (the first one is looked for now). */
+const lost = ref<TreasureId[]>([])
+/** The screen the thing lies on. */
+const huntRoute = ref('')
+/** Where it is drawn (in the coordinates of the page), or null while its screen is not shown. */
+const thing = ref<{ x: number; y: number } | null>(null)
+let thingTile: { el: HTMLElement; fx: number } | null = null
+const warmthNow = ref<Warmth | ''>('')
+let warmth: Warmth | '' = ''
+let warmthSaid = 0
+const foundCount = computed(() => HUNT_SIZE - lost.value.length)
+
+function placeThing(tile: { el: HTMLElement; fx: number } | null) {
+  thingTile = tile
+  if (!tile) thing.value = null
+}
+function clearHunt() {
+  placeThing(null)
+  lost.value = []
+  huntRoute.value = ''
+  warmth = ''
+  warmthNow.value = ''
+}
+/** What scrolls this tile: a part of the page that scrolls by itself, else the page. */
+function scrollerOf(el: HTMLElement): HTMLElement | null {
+  let box = el.parentElement
+  while (box && box !== document.body && box !== document.documentElement) {
+    // (a row that is swiped sideways also says "auto" here: only a part as tall as a page counts)
+    if (box.clientHeight > window.innerHeight * 0.55 && box.scrollHeight > box.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(box).overflowY)) return box
+    box = box.parentElement
+  }
+  return document.scrollingElement as HTMLElement | null
+}
+/** Can a thing on this tile be brought between the pill at the top and the tab bar by scrolling? (Its foot is on the upper edge of the tile.) */
+function reachable(el: HTMLElement): boolean {
+  const top = el.getBoundingClientRect().top
+  const sc = scrollerOf(el)
+  const done = sc?.scrollTop ?? 0
+  const left = sc ? Math.max(0, sc.scrollHeight - sc.clientHeight - done) : 0
+  return top - left < window.innerHeight - 100 && top + done > 250
+}
+function sayLost() {
+  const id = lost.value[0]
+  if (!id) return
+  pose.value = 'traurig'
+  say(REACT[`lost_${id}`]![lang.value][0]!, 3600)
+  warmthSaid = Date.now() + 2600
+}
+async function startTreasure() {
+  beginGame('treasure')
+  lost.value = pickTreasures()
+  huntRoute.value = pickScreen(HIDE_ROUTES, String(route.name ?? ''))
+  sayLost()
+}
+/** When the child came to the screen that is shown. */
+let screenSince = 0
+watch(
+  () => route.name,
+  () => (screenSince = Date.now())
+)
+/** Called on every tick and when the page is scrolled: the thing is put on a tile of its screen, and he says how close it is. */
+function lookFor() {
+  if (game.value !== 'treasure' || !lost.value.length) return
+  const onIts = String(route.name ?? '') === huntRoute.value
+  const o = layerOrigin()
+  // while the screens are still sliding, the tiles of the old one are there too: wait until the new one stands
+  if (onIts && Date.now() - screenSince < 900) return
+  if (!onIts) placeThing(null)
+  else {
+    // a tile that has gone (or is hidden now) is no hiding place any more
+    if (!thingTile || !document.contains(thingTile.el) || !thingTile.el.getBoundingClientRect().width) {
+      thingTile = null
+      const all = tiles().filter((t) => !t.spot && reachable(t.el))
+      // not to be seen at once: a tile outside the screen when there is one
+      const off = all.filter((t) => t.sitY + o.top < 40 || t.sitY + o.top > window.innerHeight - 60)
+      const pool = off.length ? off : all
+      const t = pool[Math.floor(Math.random() * pool.length)]
+      if (t) placeThing({ el: t.el, fx: randomFx() })
+    }
+    if (thingTile) {
+      const r = thingTile.el.getBoundingClientRect()
+      thing.value = { x: clampLeft(r.left - o.left + r.width * thingTile.fx), y: r.top - o.top + 6 }
+    } else {
+      // a screen without tiles: low on the screen
+      thing.value = { x: window.innerWidth * 0.3, y: window.innerHeight * 0.7 - o.top }
+    }
+  }
+  const next = warmthOf(onIts, thing.value ? thing.value.y + o.top - 24 : 0, window.innerHeight)
+  const now = Date.now()
+  warmthNow.value = next
+  // said when it changes, but never in a hurry one word over the other
+  if (next !== warmth && now - warmthSaid > 2200) {
+    warmth = next
+    warmthSaid = now
+    speakLambi([REACT[`warm_${next}`]![lang.value][0]!], lang.value)
+  }
+}
+function treasureTip() {
+  const here = String(route.name ?? '')
+  if (here === huntRoute.value && thing.value) {
+    // the upper edge of its tile (where it lies) is brought to the middle of the screen
+    const el = thingTile?.el
+    const sc = el ? scrollerOf(el) : null
+    if (el && sc) sc.scrollBy?.({ top: el.getBoundingClientRect().top - window.innerHeight * 0.5, behavior: reduced() ? 'auto' : 'smooth' })
+    return
+  }
+  say(REACT.treasurePage![lang.value][0]!.replace('{page}', PAGE_NAMES[huntRoute.value]![lang.value]), 3600)
+  warmthSaid = Date.now() + 2600
+}
+function takeThing() {
+  const id = lost.value[0]
+  if (!id) return
+  sparkles.value++
+  stars.value++
+  placeThing(null)
+  lost.value = lost.value.slice(1)
+  warmth = ''
+  warmthNow.value = ''
+  if (!lost.value.length) {
+    finishGame()
+    pose.value = 'freuen'
+    say(REACT.treasureDone![lang.value][0]!, 5200)
+    void celebrate()
+    return
+  }
+  pose.value = 'freuen'
+  const stays = say(REACT[`found_${id}`]![lang.value][0]!, 2600)
+  huntRoute.value = pickScreen(HIDE_ROUTES, String(route.name ?? ''), huntRoute.value)
+  warmthSaid = Date.now() + stays + 5000
+  void wait(stays + 300).then((ok) => void (ok && sayLost()))
+}
+
 /** The first time he appears on any screen he introduces himself (three bubbles); when the child taps him in between, that is enough, he does not start over. */
 let introducing = false
 async function maybeIntro() {
@@ -1070,8 +1823,8 @@ async function intro() {
   introducing = true
   pose.value = 'winken'
   for (const line of INTRO[lang.value]) {
-    say(line, 3600)
-    if (!(await wait(3800)) || mine !== plan) {
+    const stays = say(line, 3600)
+    if (!(await wait(stays + 200)) || mine !== plan) {
       introducing = false
       return
     }
@@ -1093,10 +1846,32 @@ function tick() {
   if (!active.value || !placed.value) return
   layerTop.value = layerOrigin().top
   syncPerch()
+  if (guide.value) {
+    checkGuide()
+    void guideStep()
+  }
+  lookFor()
   if (modalOpen.value || document.visibilityState !== 'visible') return
   const now = Date.now()
-  // told to stay: he does nothing but breathe
-  if (pinned.value) return
+  // scrolled away (or under the tab bar) and nobody is scrolling: after a while he comes after the child
+  const lost = !busy() && !pinned.value && !asleep.value && !lambi.explaining.value && String(route.name ?? '') === homeRoute.value && !onScreen() && now - lastScroll > 2000
+  outOfSight = lost ? outOfSight || now : 0
+  if (outOfSight && now - outOfSight > 12000) {
+    outOfSight = 0
+    void comeBack()
+    return
+  }
+  // asleep or told to stay: he does nothing but breathe
+  if (pinned.value || asleep.value) return
+  if (sleepAt && now >= sleepAt && !panel.value && !game.value && !guide.value && !holding.value && act.value === 'idle') {
+    fallAsleep()
+    return
+  }
+  if (sleepAt) return
+  if (!busy() && !lambi.calm.value && onScreen() && now - lastScroll > 1500 && mayGetTired(now)) {
+    getTired()
+    return
+  }
   // the page is being scrolled (or has been a moment ago): he keeps still
   if (busy() || now - lastScroll < 1500 || reduced()) return
   if (now >= nextAction) void randomAction()
@@ -1108,6 +1883,9 @@ function onScroll() {
   scrollRaf = requestAnimationFrame(() => {
     scrollRaf = 0
     layerTop.value = layerOrigin().top
+    // a page that scrolls inside itself (the Malen start page) does not move the layer: he is kept on his tile at every frame, not only at the next tick, so he does not jump
+    syncPerch()
+    lookFor()
   })
 }
 function onResize() {
@@ -1126,12 +1904,24 @@ watch(
     clearTimeout(comeTimer)
     lingering.value = false
     holding.value = false
-    // switched off in the settings: the game is over
-    if (!lambi.enabled.value) endGame(true)
+    // switched off in the settings: the game is over, and he leads nobody any more
+    if (!lambi.enabled.value) {
+      endGame(true)
+      endGuide()
+    }
     if (!active.value) return
     const here = String(route.name ?? '')
     if (!placed.value) {
       void firstAppear()
+      return
+    }
+    // he is leading the way: on the new screen he looks for the next button
+    if (guide.value) {
+      unring()
+      guideFound = null
+      guidePicked = false
+      homeRoute.value = here
+      void wait(reduced() ? 150 : 900).then((ok) => ok && void guideStep())
       return
     }
     // a game goes on over the screens (on the screens where he does not walk it waits)
@@ -1153,8 +1943,7 @@ watch(
     }
     if (here === homeRoute.value) {
       // he is on this screen: where he was (a guided arrival: he goes to his place and says what is here)
-      if (arrivedSay.value) void settle()
-      else if (walkedOff.value && !pinned.value) void wait(reduced() ? 100 : 700).then((ok) => {
+      if (walkedOff.value && !pinned.value) void wait(reduced() ? 100 : 700).then((ok) => {
           if (ok) void walkIn(false)
         })
       else
@@ -1167,7 +1956,7 @@ watch(
       return
     }
     // he is on another screen: the child sees him walk off at the side, and sometimes he comes over by himself
-    if (wasHere && !pinned.value) void leave()
+    if (wasHere && !pinned.value && !asleep.value) void leave()
     scheduleCome()
   }
 )
@@ -1180,9 +1969,11 @@ onMounted(() => {
   tickTimer = setInterval(tick, 500)
   window.addEventListener('scroll', onScroll, { passive: true, capture: true })
   window.addEventListener('resize', onResize)
+  document.addEventListener('click', onGuideTap, true)
   void firstAppear()
 })
 onBeforeUnmount(() => {
+  clearTimeout(homeTimer)
   cancelPlan()
   clearInterval(frameTimer)
   clearTimeout(comeTimer)
@@ -1193,15 +1984,40 @@ onBeforeUnmount(() => {
   cancelAnimationFrame(scrollRaf)
   window.removeEventListener('scroll', onScroll, true)
   window.removeEventListener('resize', onResize)
+  document.removeEventListener('click', onGuideTap, true)
+  clearTimeout(guideDone)
+  unring()
 })
 
+watch(
+  () => lambi.explaining.value,
+  (on) => {
+    if (!active.value) return
+    if (on) {
+      cancelPlan()
+      hush()
+      panel.value = ''
+      clearTimeout(comeTimer)
+      return
+    }
+    // (a moment, so that the screen has settled after the explaining)
+    void wait(reduced() ? 60 : 350).then((ok) => ok && void comeBack(pickLine(REACT.back![lang.value])))
+  }
+)
+
 // the layer
-const visible = computed(() => placed.value && active.value && (String(route.name ?? '') === homeRoute.value || lingering.value) && !modalOpen.value)
+const visible = computed(() => placed.value && active.value && !lambi.explaining.value && (String(route.name ?? '') === homeRoute.value || lingering.value) && !modalOpen.value && !pinned.value)
 const moverStyle = computed(() => ({ transform: `translate3d(${pos.value.x}px, ${pos.value.y}px, 0)`, transition: moveStyle.value, '--hop-ms': `${hopMs.value}ms` }))
 const sparkle = prependBaseUrl('images/abenteuer/ui/sternglanz.webp')
-const tourList = Object.entries(TOURS) as [TourId, (typeof TOURS)[TourId]][]
 /** The words in the game pill: how many catches, or what to do while he hides (also on a screen where he is not). */
 const pillText = computed(() => {
+  if (guide.value) return ui.value.guiding!
+  if (game.value === 'treasure') {
+    // short, so that the pill stays small: how close (the word is heard as a whole sentence) and how many
+    const count = `${foundCount.value}/${HUNT_SIZE}`
+    return warmthNow.value ? `${ui.value[`pill_${warmthNow.value}`]} · ${count}` : count
+  }
+  if (game.value === 'tag' && tagRoute.value) return ui.value.tagAway!.replace('{page}', PAGE_NAMES[tagRoute.value]![lang.value])
   if (game.value === 'tag') return ui.value.caught!.replace('{n}', String(catches.value)).replace('{total}', String(TAG_GOAL))
   if (hideHint.value) return hideHint.value
   return hiding.value && String(route.name ?? '') !== hideRoute.value ? ui.value.seekAway! : ui.value.seek!
@@ -1212,12 +2028,15 @@ const snackFood = computed(() => FOODS.find((f) => f.id === snack.value) ?? null
 <template lang="pug">
   //- the layer is part of the page (it scrolls with it); it is always there, and he is shown in it
   div(ref="layerEl" class="lg-layer" data-test="lambi-layer")
+    //- the lost thing of the treasure hunt: it lies on a tile of the page and is tapped
+    button(v-if="active && thing && lost.length && !modalOpen" type="button" class="lg-thing" data-test="lambi-thing" :aria-label="ui.treasure" :style="{ transform: `translate3d(${thing.x}px, ${thing.y}px, 0)` }" @click.stop="takeThing")
+      img(class="lg-thing-img" :src="prependBaseUrl(treasureImage(lost[0]))" alt="" draggable="false")
     transition(name="lg-appear")
       div(v-if="visible" class="lg" data-test="lambi")
-        div(class="lg-mover" :style="moverStyle")
+        div(ref="moverEl" class="lg-mover" :style="moverStyle")
           div(class="lg-anchor")
             span(class="lg-shadow" :class="{ 'is-hop': act === 'hop' || act === 'bounce', 'is-held': holding }" aria-hidden="true")
-            div(class="lg-arc" :class="{ 'is-hop': act === 'hop' }")
+            div(class="lg-arc" :class="{ 'is-hop': act === 'hop', 'is-leap': leap }")
               button(
                 type="button"
                 class="lg-body"
@@ -1241,23 +2060,33 @@ const snackFood = computed(() => FOODS.find((f) => f.id === snack.value) ?? null
             img(v-for="n in 3" v-show="sparkles" :key="`${sparkles}-${n}`" :src="sparkle" alt="" class="lg-sparkle" :style="{ '--n': n }" aria-hidden="true")
             //- the stars over his head when he has been caught (or found)
             img(v-for="n in 7" v-show="stars" :key="`star-${stars}-${n}`" :src="sparkle" alt="" class="lg-star" :style="{ '--n': n }" aria-hidden="true")
-            div(v-if="bubble" class="lg-bubble" :class="[`side-${bubbleSide}`, { below: bubbleBelow }]" role="status")
+            div(v-if="bubble" ref="bubbleEl" class="lg-bubble" :class="{ below: bubbleBelow, 'no-tail': bubbleNoTail }" :style="bubbleStyle" role="status")
               p(class="lg-text") {{ bubble }}
               div(v-if="chips.length" class="lg-chips")
                 button(v-for="c in chips" :key="c.key" type="button" class="lg-chip" @click.stop="c.run()") {{ c.label }}
   //- while a game is on: how it stands, and a way to stop it (on the screen, not in the page)
-  div(v-if="active && game && !modalOpen" class="lg-pill" role="status" data-test="lambi-game")
+  div(v-if="active && (game || (guide && !panel)) && !modalOpen" class="lg-pill" role="status" data-test="lambi-game")
     span(class="lg-pill-text") {{ pillText }}
     button(v-if="game === 'hide'" type="button" class="lg-pill-btn" @click="hideTip") {{ ui.hint }}
     button(v-if="game === 'hide'" type="button" class="lg-pill-btn" @click="giveUpHiding") {{ ui.giveUp }}
-    button(v-else type="button" class="lg-pill-btn" @click="endGame()") {{ ui.stop }}
+    button(v-if="game === 'treasure'" type="button" class="lg-pill-btn" data-test="treasure-tip" @click="treasureTip") {{ ui.hint }}
+    button(v-if="game === 'tag' || game === 'treasure'" type="button" class="lg-pill-btn" @click="endGame()") {{ ui.stop }}
+    button(v-if="guide" type="button" class="lg-pill-btn" data-test="guide-stop" @click="endGuide(false)") {{ ui.stop }}
   //- the windows (they stay on the screen): the questions (buttons only), feeding, the way
   div(v-if="visible && panel" class="lg-sheet" :class="`is-${panel}`" role="dialog" :aria-label="ui.title" data-test="lambi-panel")
-    button(type="button" class="lg-close" :aria-label="ui.close" @click="closePanel") ✕
+    button(type="button" class="lg-close" :aria-label="ui.close" @click="panel === 'pick' ? endGuide(false) : closePanel()") ✕
     template(v-if="panel === 'ask'")
       h2(class="lg-h") {{ ui.title }}
-      div(class="lg-suggest")
+      div(class="lg-tours")
+        button(v-for="t in ASK_TOPICS" :key="t.id" type="button" class="lg-tour" :data-test="`topic-${t.id}`" @click="openTopic(t.id)") {{ t.label[lang] }}
+        button(type="button" class="lg-tour is-page" data-test="explain-page" @click="explainPage") {{ ui.explainPage }}
+    template(v-else-if="panel === 'topic'")
+      h2(class="lg-h") {{ topicNow.label[lang] }}
+      div(v-if="topicNow.tours.length" class="lg-tours")
+        button(v-for="id in topicNow.tours" :key="id" type="button" class="lg-tour" :data-test="`tour-${id}`" @click="startGuide(id)") {{ TOURS[id].label[lang] }}
+      div(v-else class="lg-suggest")
         button(v-for="s in SUGGESTIONS[lang]" :key="s" type="button" class="lg-sug" @click="ask(s)") {{ s }}
+      button(type="button" class="lg-back" data-test="topic-back" @click="panel = 'ask'") ‹ {{ ui.toTopics }}
     template(v-else-if="panel === 'feed'")
       h2(class="lg-h") {{ ui.feedTitle }}
       div(class="lg-foods")
@@ -1268,27 +2097,39 @@ const snackFood = computed(() => FOODS.find((f) => f.id === snack.value) ?? null
     template(v-else-if="panel === 'play'")
       h2(class="lg-h") {{ ui.playTitle }}
       div(class="lg-tours")
+        button(type="button" class="lg-tour" data-test="play-adventure" @click="startAlong") {{ alongLabel }}
         button(type="button" class="lg-tour" data-test="play-tag" @click="startTag") {{ ui.tag }}
         button(type="button" class="lg-tour" data-test="play-hide" @click="startHide") {{ ui.hide }}
-        button(type="button" class="lg-tour" data-test="play-paint" @click="guideTo('malen')") {{ ui.paint }}
-        button(type="button" class="lg-tour" data-test="play-adventure" @click="guideTo('abenteuer')") {{ ui.adventure }}
-        button(type="button" class="lg-tour" data-test="play-stories" @click="guideTo('lesen')") {{ ui.stories }}
-    template(v-else-if="panel === 'show'")
-      h2(class="lg-h") {{ ui.where }}
+        button(type="button" class="lg-tour" data-test="play-treasure" @click="startTreasure") {{ ui.treasure }}
+        button(type="button" class="lg-tour" data-test="play-paint" @click="openPanel('paint')") {{ ui.paint }}
+        button(v-if="hasVerse" type="button" class="lg-tour" data-test="play-verse" @click="openVerse") {{ ui.verse }}
+    template(v-else-if="panel === 'verse'")
+      LambiVerse(:key="verseId" :journeyId="verseId" @done="verseDone" @close="closeVerse")
+    template(v-else-if="panel === 'paint'")
+      h2(class="lg-h") {{ ui.paintTitle }}
       div(class="lg-tours")
-        button(v-for="[id, t] in tourList" :key="id" type="button" class="lg-tour" :data-test="`tour-${id}`" @click="guideTo(id)") {{ t.label[lang] }}
+        button(type="button" class="lg-tour" data-test="paint-free" @click="startGuide('freimalen')") {{ ui.paintFree }}
+        button(type="button" class="lg-tour" data-test="paint-book" @click="startGuide('buchmalen')") {{ ui.paintBook }}
+    template(v-else-if="panel === 'pick'")
+      h2(class="lg-h") {{ pickAsk }}
+      div(class="lg-suggest")
+        button(v-for="(p, i) in pickItems" :key="i" type="button" class="lg-sug" data-test="pick-item" @click="pickCard(p)") {{ p.title }}
 </template>
 
 <style lang="sass">
-// (not scoped: the tab button he points at gets a ring from outside)
-.lambi-ping
-  animation: lambi-ping 0.9s ease-out 1
+// (not scoped: the button he points at gets a frame from outside)
+.lambi-here
+  outline: 4px solid #ffc43d !important
+  outline-offset: 3px
+  animation: lambi-here 1.1s ease-in-out infinite
 
-@keyframes lambi-ping
-  0%
-    box-shadow: 0 0 0 0 rgba(255, 196, 61, 0.9)
-  100%
-    box-shadow: 0 0 0 18px rgba(255, 196, 61, 0)
+@keyframes lambi-here
+  0%, 100%
+    outline-color: #ffc43d
+    filter: drop-shadow(0 0 2px rgba(255, 196, 61, 0.5))
+  50%
+    outline-color: #ff9f1c
+    filter: drop-shadow(0 0 10px rgba(255, 196, 61, 0.95))
 
 // the layer is a part of the page (absolute, not fixed): when the page is scrolled it goes with it, and so does he
 .lg-layer
@@ -1350,6 +2191,9 @@ const snackFood = computed(() => FOODS.find((f) => f.id === snack.value) ?? null
 
 .lg-arc.is-hop
   animation: lg-arc var(--hop-ms, 760ms) cubic-bezier(0.3, 0.1, 0.4, 1) 1
+
+.lg-arc.is-hop.is-leap
+  animation-name: lg-leap
 
 .lg-body
   display: block
@@ -1465,9 +2309,8 @@ const snackFood = computed(() => FOODS.find((f) => f.id === snack.value) ?? null
 
 .lg-bubble
   position: absolute
-  bottom: calc(100% + 6px)
-  left: 50%
-  transform: translateX(-50%)
+  left: 0
+  top: 0
   width: max-content
   max-width: min(240px, 70vw)
   box-sizing: border-box
@@ -1480,11 +2323,12 @@ const snackFood = computed(() => FOODS.find((f) => f.id === snack.value) ?? null
   pointer-events: auto
   animation: lg-fade 0.25s ease-out
 
+  // the tail points at him (`--tail`: where he is under the bubble)
   &::after
     content: ''
     position: absolute
     top: 100%
-    left: 50%
+    left: var(--tail, 50%)
     width: 12px
     height: 12px
     margin: -7px 0 0 -6px
@@ -1493,31 +2337,14 @@ const snackFood = computed(() => FOODS.find((f) => f.id === snack.value) ?? null
     border-right: 2px solid #1f3a5f
     border-bottom: 2px solid #1f3a5f
 
-  &.below
-    top: calc(100% + 6px)
-    bottom: auto
+  &.below::after
+    top: auto
+    bottom: 100%
+    margin: 0 0 -7px -6px
+    transform: rotate(225deg)
 
-    &::after
-      top: auto
-      bottom: 100%
-      margin: 0 0 -7px -6px
-      transform: rotate(225deg)
-
-  &.side-left
-    left: -10px
-    transform: none
-
-    &::after
-      left: 40px
-
-  &.side-right
-    left: auto
-    right: -10px
-    transform: none
-
-    &::after
-      left: auto
-      right: 36px
+  &.no-tail::after
+    display: none
 
 .lg-text
   margin: 0
@@ -1561,6 +2388,7 @@ const snackFood = computed(() => FOODS.find((f) => f.id === snack.value) ?? null
   left: 50%
   top: calc(env(safe-area-inset-top, 0px) + 74px)
   transform: translateX(-50%)
+  width: max-content
   display: flex
   align-items: center
   gap: 8px
@@ -1716,6 +2544,24 @@ const snackFood = computed(() => FOODS.find((f) => f.id === snack.value) ?? null
   grid-template-columns: 1fr 1fr
   gap: 8px
 
+// "Explain this page": the whole width, filled, so that it is not taken for one of the topics
+.lg-tour.is-page
+  grid-column: 1 / -1
+  background: var(--lk-accent, #1d6a6a)
+  color: #fff
+
+.lg-back
+  display: block
+  min-height: 44px
+  margin-top: 10px
+  padding: 0 14px
+  border: 0
+  background: transparent
+  color: var(--lk-muted, #5f6a7a)
+  font: inherit
+  font-weight: 800
+  cursor: pointer
+
 .lg-tour
   min-height: 52px
   padding: 6px 10px
@@ -1727,6 +2573,36 @@ const snackFood = computed(() => FOODS.find((f) => f.id === snack.value) ?? null
   font-size: 0.92rem
   font-weight: 800
   cursor: pointer
+
+// the lost thing: its foot stands on the upper edge of the tile; it twinkles now and then
+.lg-thing
+  position: absolute
+  left: -30px
+  top: -52px
+  z-index: 49
+  width: 60px
+  height: 60px
+  padding: 4px
+  border: 0
+  background: transparent
+  cursor: pointer
+  pointer-events: auto
+  -webkit-tap-highlight-color: transparent
+
+.lg-thing-img
+  width: 100%
+  height: 100%
+  object-fit: contain
+  filter: drop-shadow(0 3px 2px rgba(20, 30, 50, 0.35))
+  animation: lg-twinkle 2.6s ease-in-out infinite
+
+@keyframes lg-twinkle
+  0%, 80%, 100%
+    transform: none
+    filter: drop-shadow(0 3px 2px rgba(20, 30, 50, 0.35))
+  90%
+    transform: scale(1.12) rotate(-6deg)
+    filter: drop-shadow(0 0 8px rgba(255, 206, 80, 0.95))
 
 @keyframes lg-breathe
   0%, 100%
@@ -1755,6 +2631,18 @@ const snackFood = computed(() => FOODS.find((f) => f.id === snack.value) ?? null
     transform: translateY(-42px) scale(0.97, 1.04)
   85%
     transform: translateY(0) scale(1.04, 0.95)
+  100%
+    transform: translateY(0) scale(1, 1)
+
+@keyframes lg-leap
+  0%
+    transform: translateY(0) scale(1, 1)
+  12%
+    transform: translateY(4px) scale(1.08, 0.88)
+  50%
+    transform: translateY(-120px) scale(0.95, 1.08) rotate(-8deg)
+  88%
+    transform: translateY(0) scale(1.07, 0.9)
   100%
     transform: translateY(0) scale(1, 1)
 
@@ -1837,6 +2725,7 @@ const snackFood = computed(() => FOODS.find((f) => f.id === snack.value) ?? null
   .lg-img.is-bounce,
   .lg-img.is-pet,
   .lg-arc.is-hop,
+  .lg-arc.is-hop.is-leap,
   .lg-shadow.is-hop,
   .lg-snack,
   .lg-sparkle

@@ -1,12 +1,11 @@
 <script setup lang="ts">
 /**
- * The main menu of the painting program. It is built like the other tabs (Lesen, Abenteuer, Ich): a left-aligned heading with the
- * companion lamb, then framed groups in the surface colour, one after the other: "My coloring books" (the books standing on a
- * shelf, or a big door to the books while the shelf is empty), "Paint freely" (blank sheets and an own picture), the pictures won
- * as presents, the child's own paintings, the finished pictures of the coloring books, and the part for parents. At the top stands the card "Keep painting"
- * with the painting that was painted on last (or "Your first picture" while there is none), and under it a small row of the exhibition (the three best
- * paintings, kept on the device only). A tap on a painting of the exhibition or of the finished pictures opens the quiet view (`ArtworkViewer`), not the
- * painting screen. The other pictures (built in and from stories) are not shown any more; they are still handed in (`groups`).
+ * The main menu of the painting program. It is built like the other tabs (Lesen, Abenteuer, Ich): the heading with the companion lamb, "My coloring books"
+ * on their shelf (or a big door to the books), the card "Keep painting" (with a new sheet and an own picture as quiet buttons; "Your first picture" while there
+ * is none), then two rows that are swiped sideways (Anton 3.12.2026: tidy, nothing runs down the page): the exhibition (three pictures the child chose) and
+ * "Painted lately" (every painting, newest first: the newest twelve, the rest in a window). The presents have a row of their own, the part for parents is at
+ * the foot. A tap on a picture opens the quiet view (`ArtworkViewer`: keep painting, save, hang, delete), not the painting screen.
+ * The other pictures (built in and from stories) are not shown any more; they are still handed in (`groups`).
  * It only shows what it is given and says what was tapped; the screen with the picture does the rest.
  */
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
@@ -106,11 +105,14 @@ function fillNewest() {
   exhibition.fill(sorted.slice(0, 3).map((w) => w.id))
 }
 
-/** The finished pictures of the coloring books, the newest first; six are shown, "show all" opens the rest. */
-const finishedBook = computed(() => recent.value.filter((w) => w.done && w.bookId))
-const FINISHED_SHOWN = 6
-const showAllFinished = ref(false)
-const finishedShown = computed(() => (showAllFinished.value ? finishedBook.value : finishedBook.value.slice(0, FINISHED_SHOWN)))
+/** "Painted lately": the newest paintings in one row that is swiped sideways (Anton 3.12.2026: two tidy rows, no endless page); the rest opens in a window. */
+const RECENT_SHOWN = 12
+const recentShown = computed(() => recent.value.slice(0, RECENT_SHOWN))
+const showingAll = ref(false)
+function view(w: ArtworkMeta) {
+  showingAll.value = false
+  viewing.value = w
+}
 
 /** The quiet view of one painting. */
 const viewing = ref<ArtworkMeta | null>(null)
@@ -122,6 +124,10 @@ function toggleHang(w: ArtworkMeta) {
 function viewContinue(w: ArtworkMeta) {
   viewing.value = null
   emit('open-work', w)
+}
+function viewDelete(w: ArtworkMeta) {
+  viewing.value = null
+  emit('ask-delete', w)
 }
 
 /** The frame of a painting has the ratio of its sheet (no white bars). */
@@ -225,7 +231,9 @@ const bookPercent = (b: BookCard) => `${Math.round((b.done / Math.max(1, b.total
             ZIconography(name="brush" :size="22")
             span {{ t('app.coloring.keepPainting') }}
           //- the two blank-sheet tiles are gone (Anton 20.11.2026); a new sheet is one quiet button here, and "Start painting" below while nothing is begun
-          button(type="button" class="ac-cont-new" data-test="new-sheet" @click="emit('blank', 'portrait')") {{ t('app.coloring.newSheet') }}
+          div(class="ac-cont-more")
+            button(type="button" class="ac-cont-new" data-test="new-sheet" @click="emit('blank', 'portrait')") {{ t('app.coloring.newSheet') }}
+            button(type="button" class="ac-cont-new" data-test="own-image" @click="emit('own-image')") {{ t('app.coloring.ownImage') }}
       section(v-else class="ac-continue ac-first lk-panel" aria-labelledby="ac-h-first" data-test="first-card")
         span(class="ac-first-ico" aria-hidden="true")
           ZIconography(name="brush" :size="30")
@@ -235,6 +243,7 @@ const bookPercent = (b: BookCard) => `${Math.round((b.done / Math.max(1, b.total
           button(type="button" class="lk-btn ac-cont-go" data-test="first-go" @click="emit('blank', 'portrait')")
             ZIconography(name="plus" :size="22")
             span {{ t('app.coloring.firstGo') }}
+          button(type="button" class="ac-cont-new" data-test="own-image" @click="emit('own-image')") {{ t('app.coloring.ownImage') }}
 
       //- my exhibition: a small row of the best paintings (only on this device); nothing is shown while there is no painting at all
       section(v-if="exhibitionWorks.length" class="ac-sec" aria-labelledby="ac-h-exhibition" data-test="exhibition")
@@ -259,56 +268,27 @@ const bookPercent = (b: BookCard) => `${Math.round((b.done / Math.max(1, b.total
         button(v-if="canFill" type="button" class="lk-btn lk-btn--outline lk-btn--small ac-ex-fill" data-test="exhibition-fill" @click="fillNewest")
           | {{ t('app.coloring.exhibitionFill') }}
 
-      //- 2. Paint freely: a blank sheet or an own picture
-      section(class="ac-sec" aria-labelledby="ac-h-free")
-        h2(id="ac-h-free" class="ac-sec-title")
-          span {{ t('app.coloring.freePainting') }}
-        div(class="ac-free")
-          button(type="button" class="ac-tile ac-tile--wide" @click="emit('own-image')")
-            span(class="ac-tile-ico")
-              ZIconography(name="image" :size="26")
-            span(class="ac-tile-text")
-              span(class="ac-tile-name") {{ t('app.coloring.ownImage') }}
-              span(class="ac-tile-sub") {{ t('app.coloring.ownImageHint') }}
-            ZIconography(class="ac-tile-go" name="chevron-right" :size="22")
+      //- what was painted lately: one row that is swiped to the right; a tap shows the picture quietly (keep painting, save, hang, delete)
+      section(v-if="recent.length" class="ac-sec" aria-labelledby="ac-h-recent" data-test="recent-gallery")
+        h2(id="ac-h-recent" class="ac-sec-title")
+          span {{ t('app.coloring.recentTitle') }}
+          span(class="ac-count") {{ recent.length }}
+        div(class="ac-row")
+          button(v-for="w in recentShown" :key="w.id" type="button" class="ac-gal-tile" data-test="recent-tile" :style="frameStyle(w)" :aria-label="w.title" @click="view(w)")
+            img(:src="w.thumb" alt="" draggable="false")
+          button(v-if="recent.length > RECENT_SHOWN" type="button" class="ac-gal-tile ac-gal-all" data-test="recent-all" @click="showingAll = true")
+            ZIconography(name="chevron-right" :size="26")
+            span {{ t('app.coloring.recentAll', { n: recent.length }) }}
 
-      //- 3. the pictures won as presents (a cup at the end of a journey)
+      //- the pictures won as presents (a cup at the end of a journey), also in one row
       section(v-if="rewards.length" class="ac-sec" aria-labelledby="ac-h-rewards")
         h2(id="ac-h-rewards" class="ac-sec-title")
           span {{ t('app.coloring.myRewards') }}
           span(class="ac-count") {{ rewards.length }}
-        div(class="ac-gallery")
+        div(class="ac-row")
           button(v-for="r in rewards" :key="r.id" type="button" class="ac-gal-tile ac-reward" :aria-label="r.title" @click="emit('open-reward', r)")
             img(:src="r.image" alt="" draggable="false")
             span(class="ac-reward-name") {{ r.title }}
-
-      //- 4. the child's own paintings
-      section(v-if="works.length" class="ac-sec" aria-labelledby="ac-h-works")
-        h2(id="ac-h-works" class="ac-sec-title")
-          span {{ t('app.coloring.myWorks') }}
-          span(class="ac-count") {{ works.length }}
-        div(class="ac-gallery")
-          div(v-for="w in works" :key="w.id" class="ac-work")
-            button(type="button" class="ac-gal-tile" :style="frameStyle(w)" :aria-label="w.title" @click="emit('open-work', w)")
-              img(:src="w.thumb" alt="" draggable="false")
-            button(
-              type="button"
-              class="ac-work-del"
-              :aria-label="t('app.coloring.deleteTitle')"
-              @click="emit('ask-delete', w)"
-            )
-              span(aria-hidden="true") ✕
-
-      //- 5. My finished pictures: the pictures that were finished in the coloring books (a tap shows one quietly)
-      section(v-if="finishedBook.length" class="ac-sec" aria-labelledby="ac-h-finished" data-test="finished-gallery")
-        h2(id="ac-h-finished" class="ac-sec-title")
-          span {{ t('app.coloring.myFinished') }}
-          span(class="ac-count") {{ finishedBook.length }}
-        div(class="ac-gallery")
-          button(v-for="w in finishedShown" :key="w.id" type="button" class="ac-gal-tile" data-test="finished-tile" :style="frameStyle(w)" :aria-label="w.title" @click="viewing = w")
-            img(:src="w.thumb" alt="" draggable="false")
-        button(v-if="finishedBook.length > FINISHED_SHOWN" type="button" class="lk-btn lk-btn--outline lk-btn--small ac-ex-fill" data-test="finished-more" @click="showAllFinished = !showAllFinished")
-          | {{ showAllFinished ? t('app.coloring.showLess') : t('app.coloring.showAll', { n: finishedBook.length }) }}
 
       //- 6. For parents: all paintings in one file, and back again.
       section(class="ac-sec ac-parents lk-panel" aria-labelledby="ac-h-parents")
@@ -333,6 +313,15 @@ const bookPercent = (b: BookCard) => `${Math.round((b.done / Math.max(1, b.total
             img(:src="w.thumb" alt="" draggable="false")
         button(type="button" class="lk-btn lk-btn--outline lk-btn--small ac-ex-close" @click="picking = false") {{ t('app.coloring.exhibitionClose') }}
 
+    //- all the pictures at once (from the last tile of "Painted lately")
+    div(v-if="showingAll" class="ac-ex-overlay" role="dialog" aria-modal="true" :aria-label="t('app.coloring.recentTitle')" data-test="all-pictures" @click.self="showingAll = false" @keydown.esc="showingAll = false")
+      div(class="ac-ex-window lk-panel")
+        h3(class="ac-ex-window-title") {{ t('app.coloring.recentTitle') }}
+        div(class="ac-gallery")
+          button(v-for="w in recent" :key="w.id" type="button" class="ac-gal-tile" data-test="all-tile" :style="frameStyle(w)" :aria-label="w.title" @click="view(w)")
+            img(:src="w.thumb" alt="" draggable="false")
+        button(type="button" class="lk-btn lk-btn--outline lk-btn--small ac-ex-close" @click="showingAll = false") {{ t('app.coloring.exhibitionClose') }}
+
     //- the quiet view of one painting
     ArtworkViewer(
       v-if="viewing"
@@ -343,6 +332,7 @@ const bookPercent = (b: BookCard) => `${Math.round((b.done / Math.max(1, b.total
       @save="(w) => emit('save-work', w)"
       @lapse="(w, d) => emit('play-lapse', w, d)"
       @toggle-hang="toggleHang"
+      @delete="viewDelete"
     )
 </template>
 
@@ -377,6 +367,7 @@ button
     display: none
 
 .ac-body
+  --ac-pic-h: 184px
   max-width: 980px
   margin: 0 auto
   display: flex
@@ -499,6 +490,11 @@ button
   min-height: 56px
 
 // a quiet text button under the main one: a new blank sheet
+.ac-cont-more
+  display: flex
+  flex-wrap: wrap
+  column-gap: 18px
+
 .ac-cont-new
   align-self: flex-start
   min-height: 48px
@@ -816,95 +812,6 @@ button
   background: var(--lk-accent)
   color: var(--lk-on-accent)
 
-// ── 2. Paint freely: two blank sheets and an own picture ─────────────────────────────
-.ac-free
-  display: grid
-  grid-template-columns: repeat(2, minmax(0, 1fr))
-  gap: 12px
-
-.ac-tile
-  display: flex
-  flex-direction: column
-  align-items: center
-  gap: 2px
-  min-height: 56px
-  padding: 14px
-  border: 1px solid var(--lk-line)
-  border-radius: var(--lk-r-card)
-  background: var(--lk-surface)
-  color: var(--lk-text)
-  text-align: center
-  box-shadow: var(--lk-shadow)
-  cursor: pointer
-
-  &:active
-    transform: translateY(1px)
-
-  &:focus-visible
-    outline: 3px solid var(--lk-accent)
-    outline-offset: 2px
-
-.ac-tile-ico
-  display: grid
-  place-items: center
-  flex: 0 0 auto
-  width: 48px
-  height: 48px
-  margin-bottom: 8px
-  border-radius: 50%
-  background: var(--lk-accent-soft)
-  color: var(--lk-accent)
-
-.ac-tile-text
-  display: flex
-  flex-direction: column
-  gap: 2px
-  flex: 1 1 auto
-  min-width: 0
-
-.ac-tile-name
-  font-size: 1.02rem
-  font-weight: 800
-  line-height: 1.25
-
-.ac-tile-sub
-  font-size: 0.88rem
-  color: var(--lk-muted)
-
-// the own picture takes the full width: symbol, text, arrow in a row
-.ac-tile--wide
-  grid-column: 1 / -1
-  flex-direction: row
-  align-items: center
-  gap: 14px
-
-  .ac-tile-ico
-    margin-bottom: 0
-
-.ac-tile-go
-  flex: 0 0 auto
-  color: var(--lk-muted)
-
-// wide screens: the three tiles stand side by side, all of the same build
-@media (min-width: 640px)
-  .ac-free
-    grid-template-columns: repeat(3, minmax(0, 1fr))
-
-  .ac-tile--wide
-    grid-column: auto
-    flex-direction: column
-    align-items: flex-start
-    gap: 2px
-
-    .ac-tile-ico
-      margin-bottom: 8px
-
-  .ac-tile-go
-    display: none
-
-  .ac-gallery
-    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr))
-
 // ── 3. and 4. Pictures: presents and own paintings ──────────────────────────────────
 .ac-gallery
   display: grid
@@ -970,9 +877,6 @@ button
   line-height: 1.15
   text-align: center
 
-.ac-work
-  position: relative
-
 // deletes a painting: 48 px to hit (Anton's rule), a round 32 px disc to look at, in the top right corner
 .ac-work-del
   position: absolute
@@ -1005,7 +909,7 @@ button
 .ac-exrow
   display: flex
   align-items: flex-start
-  // the wall is as wide as its pictures (one picture: a small wall), and is swiped when there are more than fit
+  // the wall is swiped to the right when there are more pictures than fit (Anton 3.12.2026: all rows are swiped, none runs down the page)
   align-self: flex-start
   max-width: 100%
   gap: 14px
@@ -1021,6 +925,35 @@ button
   &::-webkit-scrollbar
     display: none
 
+// "Painted lately" and the presents: one row, swiped to the right; the pictures are as high as the ones on the wall
+.ac-row
+  display: flex
+  align-items: flex-start
+  gap: 12px
+  margin: 0 -16px
+  padding: 4px 16px 8px
+  overflow-x: auto
+  scroll-padding-left: 16px
+  scrollbar-width: none
+  -webkit-overflow-scrolling: touch
+
+  &::-webkit-scrollbar
+    display: none
+
+  .ac-gal-tile
+    flex: 0 0 auto
+    width: auto
+    height: var(--ac-pic-h)
+
+.ac-gal-all
+  display: flex
+  flex-direction: column
+  align-items: center
+  justify-content: center
+  gap: 8px
+  color: var(--lk-muted)
+  font-weight: 800
+
 .ac-place
   position: relative
   flex: 0 0 auto
@@ -1032,7 +965,9 @@ button
   align-items: center
   justify-content: center
   gap: 6px
-  height: 150px
+  // as high as the pictures in the rows; the width follows from the ratio of the painting (set on the frame), an empty place is 3:4
+  height: var(--ac-pic-h)
+  aspect-ratio: 3 / 4
   padding: 0
   overflow: hidden
   border-radius: 4px
@@ -1061,7 +996,6 @@ button
 
 // the place that is still free: one small dashed frame ("Hang a picture") with a plus, 150 px high like the others
 .ac-frame.is-empty
-  width: 112px
   padding: 8px
   text-align: center
   background: rgba(255, 255, 255, 0.55)
@@ -1151,13 +1085,6 @@ button
   margin: 0
   font-size: 0.9rem
   color: var(--lk-muted)
-
-@media (min-width: 640px)
-  .ac-frame
-    height: 190px
-
-  .ac-frame.is-empty
-    width: 140px
 
 @media (prefers-reduced-motion: reduce)
   .ac-bigbook-cover,

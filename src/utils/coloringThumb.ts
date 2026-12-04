@@ -25,3 +25,43 @@ export function frameRatio(meta: { width?: number; height?: number } | null | un
   if (!(w > 0) || !(h > 0)) return 3 / 4
   return Math.min(3, Math.max(1 / 3, w / h))
 }
+
+/** A preview that can be shown: a picture as a data address, not an empty string and not the "data:," of a failed canvas. */
+export function isUsableThumb(thumb: string | null | undefined): boolean {
+  return !!thumb && thumb.startsWith('data:image/') && thumb.length > 40
+}
+
+/**
+ * Makes a preview again from the saved painted layer: the paint on white and, for a picture of a coloring page that is an image, its lines on top.
+ * Returns '' when no preview can be made here (no canvas, unreadable layer).
+ */
+export async function rebuildThumb(
+  meta: { width: number; height: number; sourceUrl: string; sourceType: 'image' | 'pdf' | '' },
+  drawing: Blob
+): Promise<string> {
+  if (typeof document === 'undefined' || typeof createImageBitmap !== 'function') return ''
+  const paint = await createImageBitmap(drawing)
+  const { w, h } = thumbSize(meta.width || paint.width, meta.height || paint.height)
+  const canvas = document.createElement('canvas')
+  canvas.width = w
+  canvas.height = h
+  const ctx = canvas.getContext('2d')
+  if (!ctx) return ''
+  ctx.fillStyle = '#ffffff'
+  ctx.fillRect(0, 0, w, h)
+  ctx.drawImage(paint, 0, 0, w, h)
+  const withoutLines = canvas.toDataURL('image/jpeg', 0.82)
+  if (meta.sourceType !== 'image' || !meta.sourceUrl) return withoutLines
+  try {
+    const lines = new Image()
+    lines.crossOrigin = 'anonymous'
+    lines.src = meta.sourceUrl
+    await lines.decode()
+    ctx.globalCompositeOperation = 'multiply'
+    ctx.drawImage(lines, 0, 0, w, h)
+    return canvas.toDataURL('image/jpeg', 0.82)
+  } catch {
+    // the line art is not there (offline) or may not be read: the child's paint alone is still the child's picture
+    return withoutLines
+  }
+}

@@ -1,5 +1,7 @@
 <script setup lang="ts">
 /** The end of a game: the stars (with their little celebration), a short line, and the button that goes on. */
+import useLambi from '@/use/useLambi'
+import { onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AdvButton from '@/components/atoms/AdvButton.vue'
 import AdventureStars from '@/components/molecules/AdventureStars.vue'
@@ -10,6 +12,9 @@ defineEmits<{ next: [] }>()
 const { t } = useI18n({ useScope: 'global' })
 // the game is over: the stage page stops offering "go on with one star for what you did"
 useTaskProgress().finish()
+
+// the Lambi in the corner is glad with the child
+onMounted(() => useLambi().cheer('done'))
 </script>
 
 <template lang="pug">

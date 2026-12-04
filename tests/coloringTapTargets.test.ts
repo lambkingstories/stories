@@ -56,8 +56,8 @@ describe('48 px for a finger', () => {
     expect(px(rule(book, '.bk-link'), 'min-height')).toBeGreaterThanOrEqual(48)
   })
 
-  it('the round buttons over a picture of the menu (take a book off the shelf, delete a picture)', () => {
-    for (const sel of ['.ac-bigbook-remove', '.ac-work-del']) {
+  it('the round buttons over a picture of the menu (take a book off the shelf)', () => {
+    for (const sel of ['.ac-bigbook-remove']) {
       const b = rule(menu, sel)
       expect(px(b, 'width'), sel).toBeGreaterThanOrEqual(48)
       expect(px(b, 'height'), sel).toBeGreaterThanOrEqual(48)

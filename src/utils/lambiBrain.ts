@@ -95,7 +95,7 @@ export function nextTip(route: string, lang: LambiLang, told: Set<string>, rnd: 
 
 /** The screens where he walks around: the start, the reading, the adventures, the painting menu, the rewards ... not in games, questions, the reader, the painting sheet, payments. */
 const WALK_ROUTES = new Set([
-  'app-main', 'app-read', 'app-books', 'app-coloring-books', 'app-all-books', 'app-all-new-books', 'app-series', 'app-book',
+  'app-main', 'app-read', 'app-books', 'app-coloring-books', 'app-coloring-book', 'app-all-books', 'app-all-new-books', 'app-series', 'app-book',
   'app-profile', 'app-adventure', 'app-adventure-map', 'app-adventure-stats', 'app-collection', 'app-gameroom', 'app-games-adventure', 'app-games-stage',
   'app-family', 'app-journal', 'app-voices', 'app-jesus', 'app-goodnight', 'app-awards'
 ])

@@ -11,6 +11,9 @@ import { useRoute, useRouter } from 'vue-router'
 import ZIconography from '@/components/atoms/ZIconography.vue'
 import AdventureStars from '@/components/molecules/AdventureStars.vue'
 import SoundPanel from '@/components/molecules/SoundPanel.vue'
+import LambiPath from '@/components/molecules/LambiPath.vue'
+import { mapMoment } from '@/data/lambiAlong'
+import useLambi from '@/use/useLambi'
 import { journeyById, journeys } from '@/data/adventures'
 import useAdventure from '@/use/useAdventure'
 import usePremium from '@/use/usePremium'
@@ -124,6 +127,26 @@ function openExam() {
 
 function toJourneys() {
   void router.push({ name: 'app-adventure' })
+}
+
+// ── Lambi comes along ("Adventure with Lambi") ---------------------------------------------
+const lambi = useLambi()
+const lambiAlong = computed(() => lambi.enabled.value && lambi.along.value && hasMap.value)
+const lambiSpot = computed(() => (next.value !== null ? spotOf(next.value) : journey.value.map.exam))
+/** The stage that was finished just now (its way lights up): from there he hops on. */
+const lambiFrom = computed(() => (runSegment.value >= 0 ? spotOf(runSegment.value) : null))
+const lambiMoment = computed(() =>
+  mapMoment({
+    total: journey.value.stages.length,
+    done: journey.value.stages.filter((s) => stageDone(s.id)).length,
+    justDone: lambiFrom.value !== null,
+    examOpen: examOpen.value && next.value === null,
+    examDone: !!progress.value?.exam
+  })
+)
+function lambiOpen() {
+  if (next.value !== null) openStage(next.value)
+  else openExam()
 }
 
 // ── Scrolling to where the child is -------------------------------------------------------
@@ -310,6 +333,18 @@ onMounted(async () => {
             span(v-if="s.soon" class="spot-soon") {{ t('app.adventure.stageListSoon') }}
             AdventureStars(v-else-if="stageDone(s.id)" :stars="stageStars(s.id)" :size="24" :celebrate="s.id === celebrateId" :fanfare="false" class="spot-stars" @sounded="s.id === celebrateId && starsSounded()")
             button(v-else-if="i === next" type="button" class="spot-go lk-btn lk-btn--small" @click="openStage(i)") {{ t('app.adventure.continue') }}
+
+        LambiPath(
+          v-if="lambiAlong"
+          :key="journey.id"
+          :spot="lambiSpot"
+          :from="lambiFrom"
+          :way="lambiFrom ? journey.map.path[runSegment] : []"
+          :go="roadGo"
+          :aspect="journey.map.aspect"
+          :moment="lambiMoment"
+          @open="lambiOpen"
+        )
 
         //- the exam at the end of the way
         div(

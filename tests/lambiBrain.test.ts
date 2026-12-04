@@ -132,7 +132,8 @@ describe('what he suggests and plays', () => {
     for (const inv of INVITES) {
       for (const lang of LANGS) expect(inv.text[lang].length, `${inv.id}/${lang}`).toBeGreaterThan(8)
       if ('tour' in inv.act) expect(TOURS[inv.act.tour]).toBeDefined()
-      else expect(['tag', 'hide']).toContain(inv.act.game)
+      else if ('game' in inv.act) expect(['tag', 'hide', 'treasure']).toContain(inv.act.game)
+      else expect(inv.act.paint).toBe(true)
     }
   })
 
