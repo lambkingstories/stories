@@ -14,6 +14,7 @@ import useAssets from '@/use/useAssets'
 import useAppNav from '@/use/useAppNav'
 import ZBottomNav from '@/components/atoms/ZBottomNav.vue'
 import useChrome from '@/use/useChrome'
+import useSwipeTabs, { neighbourTab, type SwipeDirection } from '@/use/useSwipeTabs'
 import ParentalGateModal from '@/components/molecules/ParentalGateModal.vue'
 import PremiumSheet from '@/components/molecules/PremiumSheet.vue'
 import MediaPackGate from '@/components/molecules/MediaPackGate.vue'
@@ -42,8 +43,9 @@ const stopNavBar = () => {
 // ── How a screen changes ──────────────────────────────────────────────────────────────────────────────────────────────────────
 // Like on the iPhone: the main tabs fade into each other, going deeper pushes the new screen in from the right (the old one
 // moves a little to the left), going back slides the top screen away to the right. No bounce, no scaling, so nothing wobbles.
-type Motion = 'nav-fade' | 'nav-push' | 'nav-back'
-const MOTION_MS: Record<Motion, number> = { 'nav-fade': 200, 'nav-push': 380, 'nav-back': 380 }
+// A swipe between the main tabs moves both screens side by side, the way the finger went.
+type Motion = 'nav-fade' | 'nav-push' | 'nav-back' | 'nav-next' | 'nav-prev'
+const MOTION_MS: Record<Motion, number> = { 'nav-fade': 200, 'nav-push': 380, 'nav-back': 380, 'nav-next': 300, 'nav-prev': 300 }
 const motion = ref<Motion>('nav-fade')
 
 const DEPTH: Record<string, number> = {
@@ -67,6 +69,7 @@ let lastPosition = historyPosition()
 const scrollOf = new Map<string, number>()
 let restoreY = 0
 let tabTapped = false
+let swiped: SwipeDirection | null = null
 try {
   window.history.scrollRestoration = 'manual'
 } catch { /* not available */ }
@@ -104,6 +107,7 @@ router.beforeEach((to, from) => {
   else if (tabTapped) motion.value = 'nav-fade'
   // a wide window (computer, tablet lying down): a whole screen sliding sideways looks restless, so the screens melt into each other
   else if (window.innerWidth >= 900) motion.value = 'nav-fade'
+  else if (swiped) motion.value = swiped === 'next' ? 'nav-next' : 'nav-prev'
   else if (stepBack) motion.value = 'nav-back'
   else if (!stepForward && depthOf(to) < depthOf(from)) motion.value = 'nav-back'
   else motion.value = 'nav-push'
@@ -114,10 +118,12 @@ router.afterEach(() => {
   stopNavBar()
   lastPosition = historyPosition()
   tabTapped = false
+  swiped = null
 })
 router.onError(() => {
   stopNavBar()
   tabTapped = false
+  swiped = null
 })
 
 // The leaving screen stays exactly where the child saw it (it is taken out of the flow, the page scroll jumps back to the top).
@@ -182,6 +188,17 @@ const NAV_ROUTES = new Set([
 ])
 const { coloringMenuShown } = useChrome()
 const showAppNav = computed(() => NAV_ROUTES.has(String(route.name || '')) || (route.name === 'app-coloring' && coloringMenuShown.value))
+
+// A swipe to the side turns to the neighbouring main page (not while the start page is being arranged, not with a picture open on the painting screen).
+useSwipeTabs(
+  () => showAppNav.value && !route.query.arrange && !(route.name === 'app-coloring' && Object.keys(route.query).length > 0),
+  (direction) => {
+    const next = neighbourTab(String(route.name ?? ''), direction)
+    if (!next) return
+    swiped = direction
+    goToTab(next)
+  }
+)
 
 // Keep i18n locale + localStorage in sync with the user's stored language.
 // IDB seeds `userLanguage` after boot, so `immediate: true` updates the
@@ -427,7 +444,9 @@ img
 // are animated, that is smooth on every phone. #app-root clips the sideways overflow, so no sideways scrollbar flickers.
 .nav-fade-enter-active, .nav-fade-leave-active,
 .nav-push-enter-active, .nav-push-leave-active,
-.nav-back-enter-active, .nav-back-leave-active
+.nav-back-enter-active, .nav-back-leave-active,
+.nav-next-enter-active, .nav-next-leave-active,
+.nav-prev-enter-active, .nav-prev-leave-active
   position: absolute
   top: 0
   left: 0
@@ -466,6 +485,38 @@ img
   box-shadow: -12px 0 32px rgba(0, 0, 0, 0.16)
   animation: nav-back-out 380ms cubic-bezier(0.32, 0.72, 0, 1) both
 
+// swiped from tab to tab: the old screen leaves on the side the finger went to, the new one follows it from the other
+.nav-next-enter-active, .nav-prev-enter-active
+  z-index: 2
+  background: var(--lk-bg, var(--color-bg-main))
+
+.nav-next-leave-active, .nav-prev-leave-active
+  z-index: 1
+
+.nav-next-enter-active
+  animation: nav-push-in 300ms cubic-bezier(0.32, 0.72, 0, 1) both
+
+.nav-next-leave-active
+  animation: nav-swipe-out-left 300ms cubic-bezier(0.32, 0.72, 0, 1) both
+
+.nav-prev-enter-active
+  animation: nav-swipe-in-left 300ms cubic-bezier(0.32, 0.72, 0, 1) both
+
+.nav-prev-leave-active
+  animation: nav-back-out 300ms cubic-bezier(0.32, 0.72, 0, 1) both
+
+@keyframes nav-swipe-out-left
+  from
+    transform: translate3d(0, 0, 0)
+  to
+    transform: translate3d(-100%, 0, 0)
+
+@keyframes nav-swipe-in-left
+  from
+    transform: translate3d(-100%, 0, 0)
+  to
+    transform: translate3d(0, 0, 0)
+
 @keyframes nav-fade-in
   from
     opacity: 0
@@ -499,14 +550,18 @@ img
 // whoever wants less movement gets a short fade instead of the sliding
 @media (prefers-reduced-motion: reduce)
   .nav-push-enter-active,
-  .nav-back-enter-active
+  .nav-back-enter-active,
+  .nav-next-enter-active,
+  .nav-prev-enter-active
     animation: nav-fade-in 150ms ease-out both
     box-shadow: none
     background: var(--lk-bg, var(--color-bg-main))
     z-index: 2
 
   .nav-push-leave-active,
-  .nav-back-leave-active
+  .nav-back-leave-active,
+  .nav-next-leave-active,
+  .nav-prev-leave-active
     animation: none
     box-shadow: none
     z-index: 1

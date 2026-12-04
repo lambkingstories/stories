@@ -4403,6 +4403,7 @@ watch(queryBook, (id) => {
 <template lang="pug">
   div(
     class="ac-app"
+    data-swipe-page
     :class="{ 'has-image': hasImage, 'is-painting': isPainting, 'ui-hidden': isFullscreen, 'is-activity': activityCtx }"
     :style="backdropVars"
   )
