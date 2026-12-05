@@ -3,7 +3,7 @@
  */
 import { existsSync, readdirSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { digitalBooks, storeBooks } from '@/data/storeBooks'
+import { digitalBooks, storeBookEdition, storeBookIn, storeBooks } from '@/data/storeBooks'
 import media from '@/data/bookMedia.json'
 import { bookProductId } from '@/data/plusProducts'
 
@@ -17,8 +17,23 @@ describe('the picture books of the app', () => {
     expect(book.printed).toBe(false)
     expect(book.digital!.pages).toHaveLength(37)
     for (const p of [...book.digital!.pages, ...book.preview!.pages, { src: book.cover }, { src: book.digital!.pdf }]) expect(existsSync(`public/${p.src}`), p.src).toBe(true)
-    expect(readdirSync('public/images/buecher/boot-voll-x7q9')).toHaveLength(37)
+    expect(readdirSync('public/images/buecher/boot-voll-x7q9').filter((f) => f.endsWith('.webp'))).toHaveLength(37)
     expect(bookProductId(book.id)).toBe('lambking_book_der_gast_in_simons_boot')
     expect(media.map((m) => m.id)).toContain(book.id)
+  })
+
+  it('both picture books of the series are English books too, with all pages and the file of the English edition', () => {
+    for (const [id, count] of [['eine-nacht-voller-freude', 39], ['der-gast-in-simons-boot', 37]] as const) {
+      const book = storeBooks.find((b) => b.id === id)!
+      const en = storeBookEdition(book, 'en')
+      expect(storeBookIn(book, 'en')).toBe(true)
+      expect(en.printed).toBe(false)
+      expect(en.preview).toHaveLength(5)
+      expect(en.digital!.pages).toHaveLength(count)
+      for (const p of [...en.digital!.pages, ...en.preview, { src: en.cover }, { src: en.digital!.pdf }]) expect(existsSync(`public/${p.src}`), p.src).toBe(true)
+      // in the same Play pack as the German pages
+      const folder = media.find((m) => m.id === id)!.folder
+      for (const p of [...en.digital!.pages, { src: en.digital!.pdf }]) expect(p.src.startsWith(`${folder}/`), p.src).toBe(true)
+    }
   })
 })

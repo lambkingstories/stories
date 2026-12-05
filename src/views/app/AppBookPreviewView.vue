@@ -12,7 +12,8 @@ import { useRoute, useRouter } from 'vue-router'
 import BookFlip from '@/components/molecules/BookFlip.vue'
 import type { BookFlipEnd, BookFlipPage } from '@/components/atoms/BookFlipPage.vue'
 import ZIconography from '@/components/atoms/ZIconography.vue'
-import { storeBooks } from '@/data/storeBooks'
+import { storeBookEdition, storeBooks } from '@/data/storeBooks'
+import useContentLanguage from '@/use/useContentLanguage'
 import { bookProductId } from '@/data/plusProducts'
 import usePremium, { PLUS_TEST } from '@/use/usePremium'
 import usePurchases from '@/use/usePurchases'
@@ -28,6 +29,10 @@ const route = useRoute()
 const router = useRouter()
 
 const book = computed(() => storeBooks.find((b) => b.id === String(route.params.bookId)) ?? null)
+
+// the edition of the language of the app (the same language the shelf of the books uses); one purchase of the store opens both
+const { shelfLanguage } = useContentLanguage()
+const edition = computed(() => (book.value ? storeBookEdition(book.value, shelfLanguage([{ localizations: { de: 1, en: 1 } }])) : null))
 
 const { ownsBook, setTestBook } = usePremium()
 const purchases = usePurchases()
@@ -81,17 +86,19 @@ const saveNote = ref<'' | 'digitalSaved' | 'digitalSaveFailed'>('')
 let pdfAsked = false
 async function readPdf(): Promise<File | null> {
   const b = book.value
-  if (!b?.digital) return null
+  if (!b?.digital || !edition.value?.digital) return null
   // read ahead only what is on the phone already (the tap on "Save" fetches the pack of the book first)
   if (bookNeedsPack(b.id) && !pdfAsked) return null
   try {
-    pdfFile.value ??= await loadFile(prependBaseUrl(b.digital.pdf), `${b.title.de}.pdf`, 'application/pdf')
+    pdfFile.value ??= await loadFile(prependBaseUrl(edition.value!.digital!.pdf), `${edition.value!.title}.pdf`, 'application/pdf')
   } catch (error) {
     console.warn('[book] the PDF could not be read', error)
   }
   return pdfFile.value
 }
 watch(owned, (yes) => { if (yes) void readPdf() }, { immediate: true })
+// the language changed: the file of the other edition has to be read again
+watch(() => edition.value?.digital?.pdf, () => { pdfFile.value = null; if (owned.value) void readPdf() })
 
 /** The file leaves the app, so the parental gate comes first. */
 async function download() {
@@ -120,7 +127,8 @@ const buyMessage = computed(() => {
 /** The closing page of the look inside. */
 const endPage = computed<BookFlipEnd>(() => {
   const b = book.value!
-  const cover = prependBaseUrl(b.cover)
+  const ed = edition.value!
+  const cover = prependBaseUrl(ed.cover)
   if (b.comingSoon) return { cover, badge: t('app.read.comingSoon'), title: t('app.read.previewSoonTitle'), text: t('app.read.previewSoonText'), buttons: [] }
   if (owned.value) {
     const buttons: BookFlipEnd['buttons'] = [
@@ -135,11 +143,11 @@ const endPage = computed<BookFlipEnd>(() => {
     return {
       cover,
       title: t('app.read.previewBuyTitle'),
-      text: t(b.printed === false ? 'app.read.digitalOnlyText' : 'app.read.digitalBuyText'),
+      text: t(ed.printed ? 'app.read.digitalBuyText' : 'app.read.digitalOnlyText'),
       note: buyMessage.value || t('app.read.digitalNote'),
       buttons: [
         { label: t('app.read.digitalBuy', { price: price.value }), kind: 'primary', testid: 'bp-digital', disabled: purchases.status.value === 'purchasing', action: buyDigital },
-        ...(b.printed === false ? [] : [store(t('app.read.printedBook'), 'outline')])
+        ...(ed.printed ? [store(t('app.read.printedBook'), 'outline')] : [])
       ]
     }
   }
@@ -150,8 +158,9 @@ const endPage = computed<BookFlipEnd>(() => {
 const pages = computed<BookFlipPage[]>(() => {
   const b = book.value
   if (!b) return []
-  if (fullBook.value) return b.digital!.pages.map((p) => prependBaseUrl(p.src))
-  return [prependBaseUrl(b.cover), ...(b.preview?.pages ?? []).map((p) => prependBaseUrl(p.src)), { end: endPage.value }]
+  const ed = edition.value!
+  if (fullBook.value) return (ed.digital ?? b.digital!).pages.map((p) => prependBaseUrl(p.src))
+  return [prependBaseUrl(ed.cover), ...ed.preview.map((p) => prependBaseUrl(p.src)), { end: endPage.value }]
 })
 
 onMounted(() => {
@@ -164,7 +173,7 @@ onMounted(() => {
   div(class="bp-page")
     //- a full-screen reader on top of everything (the page below stays empty); the look inside and the whole book each start at the cover
     Teleport(v-if="book" to="body")
-      BookFlip(v-if="!waitsForPack" :key="fullBook ? 'lesen' : 'vorschau'" :pages="pages" :ratio="book.coverRatio ?? 1" @close="goBack")
+      BookFlip(v-if="!waitsForPack" :key="fullBook ? 'lesen' : 'vorschau'" :pages="pages" :ratio="edition?.ratio ?? 1" @close="goBack")
     template(v-else)
       button(type="button" class="bp-back lk-btn lk-btn--outline lk-btn--small" @click="goBack")
         ZIconography(name="chevron-left" :size="20")

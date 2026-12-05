@@ -76,7 +76,7 @@ const cards = computed<BookCardData[]>(() => {
     ratio: (lang.value === 'en' ? b.coverRatioEn : b.coverRatio) ?? 1,
     url: b.url,
     comingSoon: !!b.comingSoon,
-    printed: b.printed !== false,
+    printed: (lang.value === 'en' ? (b.printedEn ?? b.printed) : b.printed) !== false,
     // the preview and the digital book are the pictures of the book itself: in English only when the English edition has them
     preview: !!(lang.value === 'en' ? b.previewEn : b.preview)?.pages.length,
     digital: !!(lang.value === 'en' ? b.digitalEn : b.digital)

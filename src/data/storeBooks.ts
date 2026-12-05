@@ -35,6 +35,8 @@ export interface StoreBook {
   /** A look inside and the whole book for the English edition (the pictures of the book itself are in the language of the book). Until they are there, the English card has only the store button. */
   previewEn?: { pages: PreviewPage[] }
   digitalEn?: { price: string; pages: PreviewPage[]; pdf: string }
+  /** `false`: the English edition has no printed book in the store (it is sold in the app only). Without it `printed` counts. */
+  printedEn?: boolean
   url: string
   /** `false`: there is no printed book to be had in the store (yet), the book is sold in the app only. */
   printed?: boolean
@@ -55,6 +57,19 @@ const digitalPages = (folder: string, count: number): PreviewPage[] => Array.fro
 
 /** True when the book exists in this language (a book is German always; it is English when it has an English cover and an English title). */
 export const storeBookIn = (b: StoreBook, lang: 'de' | 'en'): boolean => lang === 'de' || (!!b.coverEn && !!b.title.en)
+
+/** What the reader shows of a book in one language: the German edition, or the English one where the book has it. */
+export const storeBookEdition = (b: StoreBook, lang: 'de' | 'en') => {
+  const en = lang === 'en' && storeBookIn(b, 'en')
+  return {
+    title: en ? b.title.en : b.title.de,
+    cover: en ? b.coverEn! : b.cover,
+    ratio: (en ? b.coverRatioEn : b.coverRatio) ?? 1,
+    preview: (en ? b.previewEn : b.preview)?.pages ?? [],
+    digital: en ? b.digitalEn : b.digital,
+    printed: (en ? (b.printedEn ?? b.printed) : b.printed) !== false
+  }
+}
 
 /** The books that can be bought digitally in the app. */
 export const digitalBooks = (): StoreBook[] => storeBooks.filter((b) => !!b.digital)
@@ -82,12 +97,18 @@ export const storeBooks: StoreBook[] = [
   {
     id: 'eine-nacht-voller-freude',
     series: 'LambKing Bilderbücher',
-    title: { de: 'Eine Nacht voller Freude', en: '' },
+    seriesEn: 'LambKing Picture Books',
+    title: { de: 'Eine Nacht voller Freude', en: 'A Night Full of Joy' },
     text: {
       de: 'Die Weihnachtsgeschichte nach dem Lukasevangelium: von der Botschaft an Maria bis zu den Hirten an der Krippe.',
-      en: ''
+      en: 'The Christmas story from the Gospel of Luke: from the message to Mary to the shepherds at the manger.'
     },
     cover: 'images/buecher/nacht-cover.webp',
+    // the English edition (Anton 5.12.2026): sold in the app only; its pages lie below the folder of the German book, so that they come in the same Play pack
+    coverEn: 'images/buecher/nacht-cover-en.webp',
+    printedEn: false,
+    previewEn: { pages: [1, 2, 3, 4, 5].map((n) => ({ src: `images/buecher/nacht-vorschau-en/seite-${n}.webp`, ratio: 1 })) },
+    digitalEn: { price: '3,50 €', pages: digitalPages('images/buecher/nacht-voll-r8m4/en', 39), pdf: 'images/buecher/nacht-voll-r8m4/en/A-Night-Full-of-Joy-r8m4.pdf' },
     url: printedBookUrl('eine-nacht-voller-freude', STORE_URL),
     preview: { pages: [1, 2, 3, 4, 5].map((n) => ({ src: `images/buecher/nacht-vorschau/seite-${n}.webp`, ratio: 1 })) },
     // the whole book: the cover and the 38 pages; the price of the store replaces this one on the phone
@@ -97,12 +118,16 @@ export const storeBooks: StoreBook[] = [
     // Band 2 (Anton 5.12.2026: sold in the app; the printed book is not in the store yet, so there is no button to it)
     id: 'der-gast-in-simons-boot',
     series: 'LambKing Bilderbücher',
-    title: { de: 'Der Gast in Simons Boot', en: '' },
+    seriesEn: 'LambKing Picture Books',
+    title: { de: 'Der Gast in Simons Boot', en: 'The Guest in Simon’s Boat' },
     text: {
       de: 'Die ganze Nacht hat Simon keinen einzigen Fisch gefangen. Dann steigt Jesus in sein Boot. Eine Geschichte nach Lukas 5: Petrus begegnet Jesus.',
-      en: ''
+      en: 'All night long Simon has not caught a single fish. Then Jesus steps into his boat. A story from Luke 5: Peter meets Jesus.'
     },
     cover: 'images/buecher/boot-cover.webp',
+    coverEn: 'images/buecher/boot-cover-en.webp',
+    previewEn: { pages: [1, 2, 3, 4, 5].map((n) => ({ src: `images/buecher/boot-vorschau-en/seite-${n}.webp`, ratio: 1 })) },
+    digitalEn: { price: '3,50 €', pages: digitalPages('images/buecher/boot-voll-x7q9/en', 37), pdf: 'images/buecher/boot-voll-x7q9/en/The-Guest-in-Simons-Boat-x7q9.pdf' },
     url: STORE_URL,
     printed: false,
     preview: { pages: [1, 2, 3, 4, 5].map((n) => ({ src: `images/buecher/boot-vorschau/seite-${n}.webp`, ratio: 1 })) },
