@@ -25,6 +25,7 @@ import { pickLocalizedImage } from '@/types/apiBook'
 import { onImgFallback, withPlaceholder } from '@/utils/placeholder'
 import { clock, fadedVolume, SLEEP_TIMER_MINUTES, type SleepTimerMinutes } from '@/utils/sleepTimer'
 import { DeviceReader, speechAvailable, splitForSpeech } from '@/utils/deviceVoice'
+import { forgetStory, trackStory } from '@/use/useStoryVoice'
 import { isColoringBook } from '@/utils/coloringBook'
 import { plainText } from '@/utils/plainText'
 import { contentLocale } from '@/utils/contentLocale'
@@ -137,6 +138,7 @@ function stopAudio() {
     voiceUrl = ''
   }
   if (audio) {
+    forgetStory(audio)
     audio.pause()
     audio.onended = null
     audio.onerror = null
@@ -221,6 +223,7 @@ function begin(name: string, src: string) {
   endsAt = Date.now() + minutes.value * 60_000
   remainingMs.value = minutes.value * 60_000
   audio = new Audio(src)
+  trackStory(audio)
   audio.onended = finish
   audio.onerror = () => {
     failed.value = true
@@ -261,6 +264,7 @@ function togglePause() {
   }
   if (!audio) return
   if (playing.value) {
+    forgetStory(audio)
     audio.pause()
     playing.value = false
     clearInterval(ticker)

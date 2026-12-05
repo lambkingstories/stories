@@ -149,9 +149,9 @@ describe('what he suggests and plays', () => {
 })
 
 describe('picking up and the games across the app', () => {
-  it('he says at the start that he has to be caught five times, and counts down with each catch', () => {
-    expect(REACT.tagStart!.de[0]).toContain('Fünfmal')
-    expect(REACT.tagStart!.en[0]).toContain('five times')
+  it('he says at the start that he has to be caught three times, and counts down with each catch', () => {
+    expect(REACT.tagStart!.de[0]).toContain('Dreimal')
+    expect(REACT.tagStart!.en[0]).toContain('three times')
     for (const lang of LANGS) {
       for (const line of REACT.tagLeft![lang]) expect(line, lang).toContain('{n}')
       for (const line of REACT.tagAgain![lang]) expect(line, lang).toContain('{n}')

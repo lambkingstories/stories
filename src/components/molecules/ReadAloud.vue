@@ -8,6 +8,7 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AdvButton from '@/components/atoms/AdvButton.vue'
 import useSoundSettings from '@/use/useSoundSettings'
+import { forgetStory, trackStory } from '@/use/useStoryVoice'
 import usePremium from '@/use/usePremium'
 import { prependBaseUrl } from '@/utils/function'
 
@@ -26,6 +27,7 @@ const icon = prependBaseUrl('images/abenteuer/ui/ton-an.webp')
 function stop() {
   playing.value = false
   if (player) {
+    forgetStory(player)
     player.pause()
     player = null
   }
@@ -44,6 +46,7 @@ function toggle() {
   playing.value = true
   if (props.audio) {
     player = new Audio(prependBaseUrl(props.audio))
+    trackStory(player)
     player.volume = voiceVolume.value
     player.onended = () => (playing.value = false)
     player.onerror = () => stop()

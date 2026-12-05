@@ -19,6 +19,7 @@ import { FOODS, INVITES, MOODS, MOOD_ASK, PAGE_NAMES, REACT, TOURS, UI, INTRO, t
 import { lambiMayWalkOn, nextTip, pickLine, toLang, withName } from '@/utils/lambiBrain'
 import { HELP_UI, PAINT_GO, TOGETHER, areaForPage, type AreaId, type Question, type TogetherId } from '@/data/lambiHelp'
 import LambiQuestions from '@/components/molecules/LambiQuestions.vue'
+import { storyPlaying } from '@/use/useStoryVoice'
 import { newTrip, pageIndex, seenAt, tripDone, tripPosition, type Trip } from '@/utils/lambiTrip'
 import { hushLambi, speakLambi, lambiMouth, lambiTalking } from '@/use/useLambiVoice'
 import { isEvening, nextVerse } from '@/utils/lambiVerse'
@@ -99,7 +100,10 @@ const game = ref<'' | 'tag' | 'hide' | 'treasure'>('')
 const catches = ref(0)
 const hiding = ref(false)
 const hideHint = ref('')
-const TAG_GOAL = 5
+const TAG_GOAL = 3
+/** Hide and seek: she hides this often. */
+const HIDE_ROUNDS = 3
+const hideFounds = ref(0)
 /** Where he is hiding in the game (the name of a screen of the app): hide and seek goes through the whole app. */
 const hideRoute = ref('')
 /** The stars that come over his head when he has been caught. */
@@ -409,8 +413,9 @@ function say(text: string, ms = 4200, withChips: Chip[] = [], voiceParts: string
   }, stays)
   return stays
 }
-function hush() {
-  hushLambi()
+/** The bubble goes away; her voice stops with it, unless it is let finish (a change of page). */
+function hush(finishSentence = false) {
+  if (!finishSentence) hushLambi()
   clearTimeout(bubbleTimer)
   bubble.value = ''
   chips.value = []
@@ -465,9 +470,8 @@ let lastScroll = 0
 let lastTip = Date.now()
 let nextAction = Date.now() + 6000
 let moodAsked = false
-let lastHungry = 0
 const toldTips = new Set<string>()
-const busy = () => !!trip.value || act.value === 'walk' || act.value === 'hop' || act.value === 'eat' || act.value === 'pet' || !!bubble.value || !!panel.value || !!game.value || !!guide.value || holding.value || dropped.value
+const busy = () => lambiTalking.value || !!trip.value || act.value === 'walk' || act.value === 'hop' || act.value === 'eat' || act.value === 'pet' || !!bubble.value || !!panel.value || !!game.value || !!guide.value || holding.value || dropped.value
 
 async function randomAction() {
   // "Lambi quieter" (the parents' switch): much longer rests, no jumping off to another page
@@ -534,8 +538,7 @@ function tip() {
   const now = Date.now()
   if (now - lastTip < (lambi.calm.value ? 8 : 2.5) * 60 * 1000) return
   lastTip = now
-  if (lambi.hunger(now) > 0.85 && now - lastHungry > 20 * 60 * 1000) {
-    lastHungry = now
+  if (lambi.sayHunger(now)) {
     say(pickLine(REACT.hungry![lang.value]), 6000, [{ key: 'feed', label: ui.value.feed!, run: () => openPanel('feed') }])
     return
   }
@@ -974,7 +977,7 @@ function onTap() {
     say(helpUi.value.waiting, 9000, menuChips(), [])
     return
   }
-  const hungry = lambi.hunger() > 0.85
+  const hungry = lambi.sayHunger()
   // now and then he just bleats
   const line = hungry ? REACT.hungry![lang.value] : Math.random() < BAA_SHARE ? REACT.baa![lang.value] : REACT.found![lang.value]
   say(pickLine(line, lastLine), 9000, menuChips())
@@ -1685,6 +1688,7 @@ function beginGame(kind: 'tag' | 'hide' | 'treasure') {
   tagHops = 0
   leap.value = false
   catches.value = 0
+  hideFounds.value = 0
   lastCatch = 0
   hiding.value = false
   hideHint.value = ''
@@ -1777,13 +1781,27 @@ function caught() {
   const left = String(TAG_GOAL - catches.value)
   const first = pickLine(REACT.tagCatch![lang.value])
   const second = pickLine(REACT.tagLeft![lang.value]).replace('{n}', left)
-  say(`${first} ${second}`, 1900, [], [first, second])
+  // (not over what she is still saying)
+  if (!lambiTalking.value) say(`${first} ${second}`, 1900, [], [first, second])
   // and off he is again at once
   cancelPlan()
   const mine = plan
   void wait(250).then((ok) => void (ok && tagLoop(mine)))
 }
 
+/** Found, but the game goes on: she says so and hides again. */
+async function hideOnceMore() {
+  cancelPlan()
+  hiding.value = false
+  hideHint.value = ''
+  hideRoute.value = ''
+  act.value = 'idle'
+  pose.value = 'freuen'
+  const stays = say(REACT.hideAgain![lang.value][hideFounds.value - 1]!, 3000)
+  const mine = plan
+  if (!(await wait(stays + 200)) || mine !== plan || game.value !== 'hide') return
+  await hideAway()
+}
 async function startHide() {
   beginGame('hide')
   const stays = say(pickLine(REACT.hideStart![lang.value]), 3400)
@@ -1851,6 +1869,11 @@ function hideTip() {
 function found() {
   sparkles.value++
   stars.value++
+  hideFounds.value++
+  if (hideFounds.value < HIDE_ROUNDS) {
+    void hideOnceMore()
+    return
+  }
   finishGame()
   pose.value = 'winken'
   say(pickLine(REACT.hideFound![lang.value]), 5000)
@@ -2015,7 +2038,7 @@ function lookFor() {
   if (next !== warmth && now - warmthSaid > 2200) {
     warmth = next
     warmthSaid = now
-    speakLambi([REACT[`warm_${next}`]![lang.value][0]!], lang.value)
+    if (!lambiTalking.value) speakLambi([REACT[`warm_${next}`]![lang.value][0]!], lang.value)
   }
 }
 function treasureTip() {
@@ -2103,7 +2126,7 @@ function tick() {
     return
   }
   // asleep or told to stay: he does nothing but breathe
-  if (pinned.value || asleep.value || waiting.value) return
+  if (pinned.value || asleep.value || waiting.value || storyPlaying.value) return
   if (sleepAt && now >= sleepAt && !panel.value && !game.value && !guide.value && !holding.value && act.value === 'idle') {
     fallAsleep()
     return
@@ -2140,7 +2163,7 @@ watch(
     const wasHere = placed.value && before && String(before[0] ?? '') === homeRoute.value && lambiMayWalkOn(before[0], !!before[1]) && !!before[2]
     lambi.setWalkScreen(walkScreen.value)
     cancelPlan()
-    hush()
+    hush(true)
     panel.value = ''
     clearTimeout(comeTimer)
     lingering.value = false
@@ -2278,7 +2301,7 @@ const pillText = computed(() => {
   if (game.value === 'tag' && tagRoute.value) return ui.value.tagAway!.replace('{page}', PAGE_NAMES[tagRoute.value]![lang.value])
   if (game.value === 'tag') return ui.value.caught!.replace('{n}', String(catches.value)).replace('{total}', String(TAG_GOAL))
   if (hideHint.value) return hideHint.value
-  return hiding.value && String(route.name ?? '') !== hideRoute.value ? ui.value.seekAway! : ui.value.seek!
+  return `${hiding.value && String(route.name ?? '') !== hideRoute.value ? ui.value.seekAway! : ui.value.seek!} · ${Math.min(hideFounds.value + 1, HIDE_ROUNDS)}/${HIDE_ROUNDS}`
 })
 const snackFood = computed(() => FOODS.find((f) => f.id === snack.value) ?? null)
 </script>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { forgetStory, trackStory } from '@/use/useStoryVoice'
 import { bookListDestination, readingAreaOf } from '@/utils/readingAreas'
 import useContentLanguage from '@/use/useContentLanguage'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
@@ -191,6 +192,7 @@ function onAudioStalled() {
 
 function ensureAudio() {
   if (!audioEl.value) return
+  trackStory(audioEl.value)
   audioEl.value.addEventListener('timeupdate', onTimeUpdate)
   audioEl.value.addEventListener('loadedmetadata', onLoadedMeta)
   audioEl.value.addEventListener('ended', onEnded)
@@ -249,6 +251,7 @@ function togglePlay() {
     return
   }
   if (isPlaying.value) {
+    forgetStory(audioEl.value)
     audioEl.value.pause()
     isPlaying.value = false
     stopRaf()
@@ -296,6 +299,7 @@ onMounted(() => {
   void apiSeries.loadAll()
 })
 onUnmounted(() => {
+  if (audioEl.value) forgetStory(audioEl.value)
   window.removeEventListener('online', setOnline)
   window.removeEventListener('offline', setOnline)
   releaseCover()
@@ -354,6 +358,7 @@ watch(audioSrc, (src) => {
 function goBack() {
   if (mode.value !== 'detail') {
     if (audioEl.value && isPlaying.value) {
+      forgetStory(audioEl.value)
       audioEl.value.pause()
       isPlaying.value = false
       stopRaf()

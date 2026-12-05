@@ -12,6 +12,7 @@ import { CONTROLS, CORNER_UI, FALLBACK, SAID, TASKS, type Control, type LambiSce
 import { paintLines, PAINT_HELLO_SAID, PAINT_UI } from '@/data/lambiPaint'
 import { ALONG_SAYS, ALONG_UI } from '@/data/lambiAlong'
 import LambiQuestions from '@/components/molecules/LambiQuestions.vue'
+import { storyPlaying } from '@/use/useStoryVoice'
 import { HELP_UI, areaForPage, type AreaId, type Question } from '@/data/lambiHelp'
 import { UI } from '@/data/lambiTalk'
 import { hushLambi, lambiMouth, lambiTalking, speakLambi } from '@/use/useLambiVoice'
@@ -245,7 +246,7 @@ function watchGame() {
     waitingSince = now
     return
   }
-  if (offers >= 2 || mode.value !== 'idle' || !shown.value) return
+  if (offers >= 2 || mode.value !== 'idle' || !shown.value || storyPlaying.value) return
   if (now - waitingSince < (offers ? HELP_AGAIN : HELP_AFTER)) return
   offers++
   waitingSince = now
@@ -257,7 +258,7 @@ function watchGame() {
 }
 /** A step forward in the game: the waiting starts again, and now and then he says so. */
 function glad() {
-  if (!lambi.along.value || lambi.waiting.value) return
+  if (!lambi.along.value || lambi.waiting.value || storyPlaying.value) return
   const now = Date.now()
   waitingSince = now
   if (!shown.value || mode.value === 'menu' || now - gladAt < GLAD_EVERY) return
@@ -462,7 +463,7 @@ function explainFromAsk() {
 }
 
 function offer() {
-  if (!on.value || !cornerScene.value || !free.value || mode.value !== 'idle' || lambi.waiting.value) return
+  if (!on.value || !cornerScene.value || !free.value || mode.value !== 'idle' || lambi.waiting.value || storyPlaying.value) return
   let offered: string[] = []
   try {
     offered = JSON.parse(localStorage.getItem(OFFERED) ?? '[]') as string[]
@@ -536,7 +537,7 @@ watch(
       glad()
       return
     }
-    if (!shown.value || mode.value === 'menu' || lambi.waiting.value) return
+    if (!shown.value || mode.value === 'menu' || lambi.waiting.value || storyPlaying.value) return
     pose.value = kind === 'wrong' ? 'sitzen' : 'freuen'
     hop.value = kind !== 'wrong'
     clearTimeout(hopper)

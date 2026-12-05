@@ -4,6 +4,8 @@
  * text makes some phones stop after a few seconds, and a piece is also the unit in which the voice gets softer at the end of the timer.
  */
 
+import { forgetStory, storyStarted } from '@/use/useStoryVoice'
+
 export const speechAvailable = (): boolean =>
   typeof window !== 'undefined' && 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined'
 
@@ -58,10 +60,12 @@ export class DeviceReader {
 
   start() {
     this.running = true
+    storyStarted(this, { pause: () => this.pause(true), resume: () => this.resume() })
     this.speak()
   }
 
-  pause() {
+  pause(forLambi = false) {
+    if (!forLambi) forgetStory(this)
     this.running = false
     this.token++
     window.speechSynthesis.cancel()
@@ -70,10 +74,12 @@ export class DeviceReader {
   resume() {
     if (this.running) return
     this.running = true
+    storyStarted(this, { pause: () => this.pause(true), resume: () => this.resume() })
     this.speak()
   }
 
   stop() {
+    forgetStory(this)
     this.running = false
     this.token++
     if (speechAvailable()) window.speechSynthesis.cancel()
@@ -83,6 +89,7 @@ export class DeviceReader {
     if (!this.running) return
     if (this.index >= this.pieces.length) {
       this.running = false
+      forgetStory(this)
       this.onEnd()
       return
     }

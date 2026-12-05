@@ -10,6 +10,7 @@ import voice from '@/data/lambiVoice.json'
 import lengths from '@/data/lambiVoiceMs.json'
 import useLambi from '@/use/useLambi'
 import useSoundSettings from '@/use/useSoundSettings'
+import { holdStories, onStoryStart, resumeStories, storyPlaying } from '@/use/useStoryVoice'
 import { prependBaseUrl } from '@/utils/function'
 import { withName } from '@/utils/lambiBrain'
 
@@ -31,6 +32,22 @@ export function clipsFor(parts: readonly string[], lang: string, files: VoiceMan
 
 let player: HTMLAudioElement | null = null
 let queue: string[] = []
+
+/** When the child last touched her (a tap on her, her buttons, her windows). */
+let askedAt = 0
+const ASKED_MS = 15000
+export function childAsksLambi() {
+  askedAt = Date.now()
+}
+const asked = () => Date.now() - askedAt < ASKED_MS
+/** Everything that belongs to her: a touch there means the child wants to hear her. */
+const HER_PARTS = '.lg, .lg-sheet, .lg-pill, .lg-thing, .lc, .lc-sheet, .lc-explain, [data-lambi-ask]'
+if (typeof document !== 'undefined')
+  document.addEventListener('pointerdown', (e) => {
+    if (e.target instanceof Element && e.target.closest(HER_PARTS)) childAsksLambi()
+  }, true)
+// a story begins: she stops talking
+onStoryStart(() => stopOwn())
 
 /** One sign of the mouth timing lasts this long (ms). */
 export const MOUTH_STEP_MS = 80
@@ -63,20 +80,30 @@ function moveMouth() {
 
 function next() {
   const url = queue.shift()
-  if (!url || !player) return quietMouth()
+  if (!url || !player) {
+    quietMouth()
+    resumeStories()
+    return
+  }
   clip = url
   player.src = prependBaseUrl(url)
   // (a phone that does not allow sound yet, before the first tap: he stays silent)
   void player.play()?.then(moveMouth).catch(() => {
     queue = []
     quietMouth()
+    resumeStories()
   })
 }
 
-export function hushLambi() {
+/** Stops her voice (a story that waits keeps waiting). */
+function stopOwn() {
   queue = []
   player?.pause()
   quietMouth()
+}
+export function hushLambi() {
+  stopOwn()
+  resumeStories()
 }
 
 /** How long it takes to say these clips (ms), so that a bubble does not go away while he is still speaking. */
@@ -113,15 +140,21 @@ function setLoudness(el: HTMLAudioElement, volume: number) {
 
 /** Says the line; gives back how long it takes (0 when nothing is heard). */
 export function speakLambi(parts: readonly string[], lang: string): number {
-  hushLambi()
+  stopOwn()
+  // a story is being told: by herself she stays quiet
+  if (storyPlaying.value && !asked()) return 0
   const volume = lambiVolume()
   const clips = clipsFor(parts, lang)
-  if (!clips.length || volume <= 0 || typeof Audio === 'undefined') return 0
+  if (!clips.length || volume <= 0 || typeof Audio === 'undefined') {
+    resumeStories()
+    return 0
+  }
+  holdStories()
   if (!player) {
     player = new Audio()
     player.addEventListener('ended', next)
     // the app goes to the background: he is quiet
-    document.addEventListener('visibilitychange', () => document.visibilityState !== 'visible' && hushLambi())
+    document.addEventListener('visibilitychange', () => document.visibilityState !== 'visible' && stopOwn())
   }
   setLoudness(player, volume)
   queue = [...clips]

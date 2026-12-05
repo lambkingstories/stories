@@ -346,7 +346,7 @@ export const REACT: Record<string, L3<string[]>> = {
   // a bleat with a word, when she is tapped (Anton 5.12.2026: one recording of Leda, the cut-out bleat sounded like another voice)
   baa: { de: ['Mäh! Hallo!', 'Mäh! Da bin ich.'], en: ['Baa! Hello!', 'Baa! Here I am.'], es: ['¡Bee! ¡Hola!', '¡Bee! Aquí estoy.'] },
   arrive: { de: ['Da bin ich!', 'Hallo! Ich bin jetzt auch hier.'], en: ['Here I am!', 'Hello! I am here now, too.'], es: ['¡Aquí estoy!', '¡Hola! Ahora estoy aquí también.'] },
-  tagStart: { de: ['Fang mich, wenn du kannst! Fünfmal musst du mich fangen.'], en: ['Catch me if you can! You have to catch me five times.'], es: ['¡Atrápame si puedes! Tienes que atraparme cinco veces.'] },
+  tagStart: { de: ['Fang mich, wenn du kannst! Dreimal musst du mich fangen.'], en: ['Catch me if you can! You have to catch me three times.'], es: ['¡Atrápame si puedes! Tienes que atraparme tres veces.'] },
   tagLeft: { de: ['Noch {n}x!', 'Noch {n}x fangen!'], en: ['{n} more to go!', 'Catch me {n} more times!'], es: ['¡Faltan {n}!', '¡{n} veces más!'] },
   tagAgain: { de: ['Weiter geht’s! Noch {n}x fangen.'], en: ['Here we go again! {n} more catches.'], es: ['¡Seguimos! Faltan {n}.'] },
   grab: { de: ['Huch, wohin geht’s?', 'Hoppla!'], en: ['Whoa, where are we going?', 'Whoops!'], es: ['¡Huy, a dónde vamos!', '¡Hop!'] },
@@ -358,6 +358,7 @@ export const REACT: Record<string, L3<string[]>> = {
   tagDone: { de: ['Du hast mich gefangen, {name}! Das war toll.'], en: ['You caught me, {name}! That was great.'], es: ['¡Me has atrapado, {name}! Qué divertido.'] },
   tagStop: { de: ['Okay, genug gerannt.'], en: ['Okay, enough running.'], es: ['Vale, ya corrí bastante.'] },
   hideStart: { de: ['Ich verstecke mich. Zähl bis zehn und such mich!'], en: ['I am hiding. Count to ten and look for me!'], es: ['Me escondo. ¡Cuenta hasta diez y búscame!'] },
+  hideAgain: { de: ['Gefunden! Jetzt verstecke ich mich noch zweimal.', 'Schon wieder gefunden! Ein letztes Mal verstecke ich mich.'], en: ['You found me! I will hide two more times.', 'Found again! I will hide one last time.'], es: ['¡Me has encontrado! Me escondo dos veces más.', '¡Otra vez me has encontrado! Me escondo una última vez.'] },
   hideFound: { de: ['Gefunden, {name}! Du bist richtig gut.'], en: ['Found me, {name}! You are really good.'], es: ['¡Me has encontrado, {name}! Eres muy bueno.'] },
   hideStop: { de: ['Hier bin ich!'], en: ['Here I am!'], es: ['¡Aquí estoy!'] },
   hintBelow: { de: ['Ich bin weiter unten.'], en: ['I am further down.'], es: ['Estoy más abajo.'] },

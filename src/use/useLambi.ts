@@ -19,6 +19,8 @@ interface Saved {
   pinned: { fx: number; fy: number } | null
   /** "Wait here": the screen and the spot (of the page) where he sits and keeps quiet until "walk again". */
   waiting: LambiSpot | null
+  /** When she last said that she is hungry (ms since 1970). */
+  hungrySaid: number
   /** The parents' switch "Lambi quieter": he hops and speaks by himself much less often. */
   calm: boolean
   /** Where the child was last (so that he can ask on the next opening: "shall we go on?"). */
@@ -47,7 +49,7 @@ export interface LambiLast {
   id: string
 }
 
-const fresh = (): Saved => ({ enabled: true, introduced: false, fedAt: 0, meals: [], pinned: null, waiting: null, calm: false, last: null, tiredDay: '', verses: [], along: false, volume: null, muted: false })
+const fresh = (): Saved => ({ enabled: true, introduced: false, fedAt: 0, meals: [], pinned: null, waiting: null, hungrySaid: 0, calm: false, last: null, tiredDay: '', verses: [], along: false, volume: null, muted: false })
 
 const lastOf = (v: unknown): LambiLast | null => {
   const l = v as Partial<LambiLast> | null | undefined
@@ -66,6 +68,7 @@ function load(): Saved {
       meals: Array.isArray(v.meals) ? v.meals.filter((m) => typeof m === 'number') : [],
       pinned: v.pinned && typeof v.pinned.fx === 'number' && typeof v.pinned.fy === 'number' ? { fx: v.pinned.fx, fy: v.pinned.fy } : null,
       waiting: v.waiting && typeof v.waiting.route === 'string' && typeof v.waiting.x === 'number' && typeof v.waiting.y === 'number' ? { route: v.waiting.route, x: v.waiting.x, y: v.waiting.y } : null,
+      hungrySaid: typeof v.hungrySaid === 'number' ? v.hungrySaid : 0,
       calm: v.calm === true,
       last: lastOf(v.last),
       tiredDay: typeof v.tiredDay === 'string' ? v.tiredDay : '',
@@ -115,6 +118,8 @@ const explaining = ref(false)
 export type Cheer = 'right' | 'wrong' | 'done' | 'part'
 const cheered = shallowRef<{ n: number; kind: Cheer }>({ n: 0, kind: 'done' })
 
+export const HUNGER_SAY_EVERY = 60 * 60 * 1000
+
 export default function useLambi() {
   return {
     enabled: computed(() => state.enabled),
@@ -156,6 +161,13 @@ export default function useLambi() {
       save()
     },
     hunger: (now = Date.now()) => hungerOf(state.fedAt, now),
+    /** True when she may say now that she is hungry (and it is noted that she did): at most once an hour. */
+    sayHunger(now = Date.now()): boolean {
+      if (hungerOf(state.fedAt, now) <= 0.85 || now - state.hungrySaid < HUNGER_SAY_EVERY) return false
+      state.hungrySaid = now
+      save()
+      return true
+    },
     isFull: (now = Date.now()) => isFull(state.meals, now),
     /** He has eaten something now. Returns false when he is already full (nothing is counted then). */
     feed(now = Date.now()): boolean {

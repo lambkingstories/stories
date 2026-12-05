@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { forgetStory, trackStory } from '@/use/useStoryVoice'
 /**
  * "Familien-Stimmen": a grown-up (grandma, grandpa, a parent) reads a story into the microphone; the child hears it later in the
  * good-night mode. The way here leads through the parental gate. The recordings stay on this device; the app never uploads them.
@@ -293,6 +294,7 @@ let player: HTMLAudioElement | null = null
 let playerUrl = ''
 
 function stopPlayer() {
+  if (player) forgetStory(player)
   player?.pause()
   player = null
   if (playerUrl) URL.revokeObjectURL(playerUrl)
@@ -310,6 +312,7 @@ async function play(v: VoiceMeta) {
   if (!blob) return
   playerUrl = URL.createObjectURL(blob)
   player = new Audio(playerUrl)
+  trackStory(player)
   player.onended = stopPlayer
   playingId.value = v.id
   void player.play().catch(stopPlayer)

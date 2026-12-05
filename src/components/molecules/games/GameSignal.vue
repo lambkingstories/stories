@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { forgetStory, trackStory } from '@/use/useStoryVoice'
 /**
  * The silver trumpets (Numbers 10,1-10): God tells Moses to make two silver trumpets. When both are blown the whole people gathers, when only one is blown the leaders come, and another blast calls the camp to break up.
  * Two priests stand in the camp. The child listens to a signal (the button "Listen"; the priests show who blows, so the game also works without sound) and taps the picture that fits: the whole people gathers,
@@ -54,6 +55,7 @@ function sound(id: SignalId): HTMLAudioElement | null {
   if (have) return have
   if (typeof Audio === 'undefined') return null
   const a = new Audio(src(props.game.sounds[id].file))
+  trackStory(a)
   a.preload = 'auto'
   audios.set(id, a)
   return a
@@ -70,7 +72,10 @@ function ring(id: SignalId) {
   }
 }
 onBeforeUnmount(() => {
-  for (const a of audios.values()) a.pause()
+  for (const a of audios.values()) {
+    forgetStory(a)
+    a.pause()
+  }
 })
 
 /** Blows the signals of the question one after the other (sound and priests), then the child answers. */

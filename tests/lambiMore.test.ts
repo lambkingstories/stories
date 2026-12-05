@@ -84,7 +84,8 @@ describe('his voice', () => {
   })
 
   it('is stopped with the bubble', () => {
-    const hush = guide.slice(guide.indexOf('function hush()'), guide.indexOf('function hush()') + 80)
+    const at = guide.indexOf('function hush(')
+    const hush = guide.slice(at, at + 120)
     expect(hush).toContain('hushLambi()')
   })
 })
