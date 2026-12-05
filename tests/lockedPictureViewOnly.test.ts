@@ -46,6 +46,6 @@ describe('a picture on a locked page is only looked at', () => {
     const book = read('src/views/app/AppColoringBookView.vue')
     expect(book).toContain('v-if="current && !pageLocked" type="button" class="bk-link"')
     // the golden veil does not hide what the child has painted
-    expect(read('src/components/molecules/ColoringSpread.vue')).toContain(':faded="isLocked(rightIndex) && !layerOf(rightIndex)"')
+    expect(read('src/components/molecules/ColoringSpread.vue')).toContain(':faded="isLocked(i) && !layerOf(i)"')
   })
 })

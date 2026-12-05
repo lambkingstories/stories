@@ -1,16 +1,16 @@
 <script setup lang="ts">
 /**
  * A coloring book lying open like a real book: on the left page the words that belong to the picture, on the right page the picture
- * itself. A turn of the page lifts the right page and lays it over to the left (or back), with the next words on its back. A tap on
- * the picture goes on to painting. On a tall, narrow screen (a phone held upright) the two pages lie one above the other and the
- * page changes without the turn.
+ * itself. The page turns under the finger like in the picture books (`PageTurner`, Anton 5.12.2026). A tap on the picture goes on to
+ * painting. On a tall, narrow screen (a phone held upright) the words lie above the picture and the two turn together as one page.
  */
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { ColoringBookPage } from '@/utils/coloringBook'
 import ColoringSpreadText from '@/components/molecules/ColoringSpreadText.vue'
 import ColoringSpreadArt from '@/components/molecules/ColoringSpreadArt.vue'
 import PlusBadge from '@/components/atoms/PlusBadge.vue'
+import PageTurner from '@/components/molecules/PageTurner.vue'
 
 const props = defineProps<{
   pages: ColoringBookPage[]
@@ -30,68 +30,109 @@ const emit = defineEmits<{ go: [i: number]; paint: [] }>()
 
 const { t } = useI18n({ useScope: 'global' })
 
-const TURN_MS = 760
-
-/** A tall, narrow screen (a phone held upright): the two pages lie one above the other. */
+/** A tall, narrow screen (a phone held upright): the words lie above the picture. */
 const stacked = ref(false)
-const measure = () => {
+
+// the room inside the cover of the book, measured: the turn needs it in pixels
+const inner = ref<HTMLElement | null>(null)
+const size = ref({ w: 800, h: 500 })
+function measure() {
   stacked.value = window.innerWidth < window.innerHeight * 1.25
+  const el = inner.value
+  if (el && el.clientWidth && el.clientHeight) size.value = { w: el.clientWidth, h: el.clientHeight }
 }
+let watcher: ResizeObserver | undefined
 onMounted(() => {
   measure()
+  void nextTick(measure)
   window.addEventListener('resize', measure)
-})
-onBeforeUnmount(() => window.removeEventListener('resize', measure))
-
-const reduced = () => typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
-
-interface Turn {
-  dir: 1 | -1
-  from: number
-  to: number
-  /** The transition has been started (the class that turns the leaf is on). */
-  run: boolean
-}
-const turn = ref<Turn | null>(null)
-
-/** The page that is seen as a whole while a leaf turns: forward the words of the old page stay on the left, backward the picture of the old page on the right. */
-const leftIndex = computed(() => (turn.value ? (turn.value.dir === 1 ? turn.value.from : turn.value.to) : props.index))
-const rightIndex = computed(() => (turn.value ? (turn.value.dir === 1 ? turn.value.to : turn.value.from) : props.index))
-
-/** Turns to the page with this number; ignored while a leaf is turning. */
-async function flip(to: number) {
-  if (turn.value || to < 0 || to >= props.pages.length || to === props.index) return
-  await props.prepare(to)
-  if (stacked.value || reduced()) {
-    emit('go', to)
-    return
+  if (typeof ResizeObserver !== 'undefined' && inner.value) {
+    watcher = new ResizeObserver(measure)
+    watcher.observe(inner.value)
   }
-  turn.value = { dir: to > props.index ? 1 : -1, from: props.index, to, run: false }
-  // one frame with the leaf at rest, then the turn starts
-  await new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())))
-  if (turn.value) turn.value.run = true
-  window.setTimeout(() => {
-    const target = turn.value?.to
-    turn.value = null
-    if (target !== undefined) emit('go', target)
-  }, TURN_MS + 40)
+  void ready()
+})
+onBeforeUnmount(() => {
+  window.removeEventListener('resize', measure)
+  watcher?.disconnect()
+})
+
+/** The pictures of the pages next door are loaded, so that a finger can pull them in. */
+async function ready() {
+  for (const i of [props.index + 1, props.index - 1]) {
+    if (i >= 0 && i < props.pages.length) await props.prepare(i).catch(() => undefined)
+  }
+}
+watch(() => props.index, () => void ready())
+
+const turner = ref<InstanceType<typeof PageTurner> | null>(null)
+let busy = false
+
+/** Turns to the page with this number; ignored while a page is turning. */
+async function flip(to: number) {
+  if (busy || turner.value?.turn || to < 0 || to >= props.pages.length || to === props.index) return
+  busy = true
+  try {
+    await props.prepare(to)
+    turner.value?.turnTo(to)
+  } finally {
+    busy = false
+  }
 }
 
-defineExpose({ flip })
+defineExpose({ flip, turner })
 
-// swipe over the book
-let startX: number | null = null
-let startY = 0
+// the finger pulls the page over
+const SLOP = 10
+let start: { x: number; y: number } | null = null
+let pull: { x: number; t: number; speed: number } | null = null
+let pulled = 0
 function onDown(e: PointerEvent) {
-  startX = e.clientX
-  startY = e.clientY
+  if (e.isPrimary === false) return
+  start = { x: e.clientX, y: e.clientY }
+  pull = null
+}
+function onMove(e: PointerEvent) {
+  if (!start || e.isPrimary === false) return
+  const dx = e.clientX - start.x
+  const dy = e.clientY - start.y
+  if (!pull) {
+    if (Math.abs(dx) <= SLOP || Math.abs(dx) <= Math.abs(dy) * 1.4) return
+    pull = { x: e.clientX, t: Date.now(), speed: 0 }
+  }
+  const now = Date.now()
+  if (now > pull.t) pull = { x: e.clientX, t: now, speed: (e.clientX - pull.x) / (now - pull.t) }
+  pulled = now
+  turner.value?.dragMove(Math.sign(dx) * Math.max(0, Math.abs(dx) - SLOP))
 }
 function onUp(e: PointerEvent) {
-  if (startX === null) return
-  const dx = e.clientX - startX
-  const dy = e.clientY - startY
-  startX = null
-  if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.4) void flip(props.index + (dx < 0 ? 1 : -1))
+  if (!start) return
+  const dx = e.clientX - start.x
+  const dy = e.clientY - start.y
+  start = null
+  if (pull) {
+    const speed = Date.now() - pull.t < 120 ? pull.speed : 0
+    pull = null
+    pulled = Date.now()
+    turner.value?.dragEnd(speed)
+    return
+  }
+  // a quick swipe without any movement in between
+  if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+    pulled = Date.now()
+    void flip(props.index + (dx < 0 ? 1 : -1))
+  }
+}
+function onCancel() {
+  start = null
+  if (pull) {
+    pull = null
+    turner.value?.dragEnd(0)
+  }
+}
+/** The click that ends a pull is no wish to paint. */
+function paint() {
+  if (Date.now() - pulled > 450) emit('paint')
 }
 
 const pageAt = (i: number) => props.pages[i]!
@@ -101,42 +142,33 @@ const pageAt = (i: number) => props.pages[i]!
   div(class="sp-wrap")
     button(v-if="arrows !== false" type="button" class="sp-arrow sp-prev" :disabled="index <= 0" :aria-label="t('app.coloring.prevPage')" @click="flip(index - 1)") ‹
 
-    div(class="sp-book" :class="{ 'is-stacked': stacked, 'is-turning': !!turn }" @pointerdown="onDown" @pointerup="onUp" @pointercancel="startX = null")
-      //- the two pages that lie there
-      div(class="sp-page sp-left")
-        ColoringSpreadText(
-          :key="`t-${leftIndex}`"
-          :no="leftIndex + 1"
-          :total="pages.length"
-          :title="pageAt(leftIndex).title"
-          :reference="pageAt(leftIndex).reference"
-          :text="pageAt(leftIndex).text"
-          :locked="isLocked(leftIndex)"
-        )
-      div(class="sp-page sp-right" role="button" tabindex="0" :aria-label="t('app.coloring.startPaint')" @click="emit('paint')" @keydown.enter="emit('paint')")
-        ColoringSpreadArt(
-          :key="`a-${rightIndex}`"
-          :line="lineOf(pageAt(rightIndex))"
-          :layer="layerOf(rightIndex)"
-          :alt="pageAt(rightIndex).title"
-          :faded="isLocked(rightIndex) && !layerOf(rightIndex)"
-        )
-        span(v-if="isLocked(rightIndex)" class="sp-lock")
-          PlusBadge
-      span(class="sp-spine" aria-hidden="true")
-
-      //- the page that is being turned: the old picture on its front, the next words on its back
-      div(v-if="turn" class="sp-leaf" :class="[turn.dir === 1 ? 'is-fwd' : 'is-back', { run: turn.run }]" aria-hidden="true")
-        div(class="sp-face sp-front")
-          template(v-if="turn.dir === 1")
-            ColoringSpreadArt(:line="lineOf(pageAt(turn.from))" :layer="layerOf(turn.from)" alt="" :faded="isLocked(turn.from) && !layerOf(turn.from)")
-          template(v-else)
-            ColoringSpreadText(:no="turn.from + 1" :total="pages.length" :title="pageAt(turn.from).title" :reference="pageAt(turn.from).reference" :text="pageAt(turn.from).text" :locked="isLocked(turn.from)")
-        div(class="sp-face sp-reverse")
-          template(v-if="turn.dir === 1")
-            ColoringSpreadText(:no="turn.to + 1" :total="pages.length" :title="pageAt(turn.to).title" :reference="pageAt(turn.to).reference" :text="pageAt(turn.to).text" :locked="isLocked(turn.to)")
-          template(v-else)
-            ColoringSpreadArt(:line="lineOf(pageAt(turn.to))" :layer="layerOf(turn.to)" alt="" :faded="isLocked(turn.to) && !layerOf(turn.to)")
+    div(class="sp-book" :class="{ 'is-stacked': stacked }" @pointerdown="onDown" @pointermove="onMove" @pointerup="onUp" @pointercancel="onCancel")
+      div(ref="inner" class="sp-inner")
+        PageTurner(ref="turner" :view="index" :views="pages.length" :page-width="stacked ? size.w : size.w / 2" :page-height="size.h" :double="!stacked" @turned="(i) => emit('go', i)")
+          template(#spread="{ view: i }")
+            div(class="sp-spread")
+              div(class="sp-page sp-left")
+                ColoringSpreadText(
+                  :key="`t-${i}`"
+                  :no="i + 1"
+                  :total="pages.length"
+                  :title="pageAt(i).title"
+                  :reference="pageAt(i).reference"
+                  :text="pageAt(i).text"
+                  :locked="isLocked(i)"
+                )
+              div(class="sp-page sp-right" role="button" tabindex="0" :aria-label="t('app.coloring.startPaint')" @click="paint" @keydown.enter="emit('paint')")
+                ColoringSpreadArt(
+                  :key="`a-${i}`"
+                  :line="lineOf(pageAt(i))"
+                  :layer="layerOf(i)"
+                  :alt="pageAt(i).title"
+                  :faded="isLocked(i) && !layerOf(i)"
+                )
+                span(v-if="isLocked(i)" class="sp-lock")
+                  PlusBadge
+          template(#between)
+            span(class="sp-spine" aria-hidden="true")
 
     button(v-if="arrows !== false" type="button" class="sp-arrow sp-next" :disabled="index >= pages.length - 1" :aria-label="t('app.coloring.nextPage')" @click="flip(index + 1)") ›
 </template>
@@ -180,20 +212,37 @@ $cover: #8a5a2c
   align-self: stretch
   max-height: 640px
   min-width: 0
-  display: grid
-  grid-template-columns: 1fr 1fr
-  gap: 0
+  display: flex
   padding: clamp(6px, 1.6vw, 14px)
   border-radius: 16px
   background: linear-gradient(160deg, #2b7a78, #1d666a 55%, #154e53)
   box-shadow: 0 18px 38px -14px rgba(12, 50, 55, 0.6), inset 0 0 0 2px rgba(215, 186, 126, 0.45)
-  perspective: 1800px
   touch-action: pan-y
   user-select: none
 
-  &.is-stacked
-    grid-template-columns: 1fr
-    grid-template-rows: auto minmax(0, 1fr)
+// the room for the pages inside the cover; the sheet that moves does not leave the book
+.sp-inner
+  position: relative
+  flex: 1 1 auto
+  min-width: 0
+  overflow: hidden
+  border-radius: 8px
+
+  :deep(.pt-root)
+    position: absolute
+    left: 0
+    top: 0
+
+.sp-spread
+  position: absolute
+  inset: 0
+  display: grid
+  grid-template-columns: 1fr 1fr
+  grid-template-rows: minmax(0, 1fr)
+
+.is-stacked .sp-spread
+  grid-template-columns: 1fr
+  grid-template-rows: auto minmax(0, 1fr)
 
 .sp-page
   position: relative
@@ -230,8 +279,9 @@ $cover: #8a5a2c
 // the shadow of the fold in the middle
 .sp-spine
   position: absolute
-  top: clamp(6px, 1.6vw, 14px)
-  bottom: clamp(6px, 1.6vw, 14px)
+  z-index: 2
+  top: 0
+  bottom: 0
   left: 50%
   width: 34px
   margin-left: -17px
@@ -246,68 +296,8 @@ $cover: #8a5a2c
   right: 10px
   top: 10px
 
-// ── the turning page ──
-.sp-leaf
-  position: absolute
-  top: clamp(6px, 1.6vw, 14px)
-  bottom: clamp(6px, 1.6vw, 14px)
-  width: calc(50% - clamp(6px, 1.6vw, 14px))
-  transform-style: preserve-3d
-  transition: transform 760ms cubic-bezier(0.45, 0.05, 0.25, 1)
-  z-index: 4
-  pointer-events: none
-
-  &.is-fwd
-    left: 50%
-    transform-origin: left center
-    &.run
-      transform: rotateY(-180deg)
-
-  &.is-back
-    left: clamp(6px, 1.6vw, 14px)
-    transform-origin: right center
-    &.run
-      transform: rotateY(180deg)
-
-.sp-face
-  position: absolute
-  inset: 0
-  overflow: hidden
-  backface-visibility: hidden
-  -webkit-backface-visibility: hidden
-  background: $paper
-
-.sp-reverse
-  transform: rotateY(180deg)
-
-.is-fwd .sp-front
-  border-radius: 0 8px 8px 0
-.is-fwd .sp-reverse
-  border-radius: 8px 0 0 8px
-.is-back .sp-front
-  border-radius: 8px 0 0 8px
-.is-back .sp-reverse
-  border-radius: 0 8px 8px 0
-
-// a soft shade goes over the leaf while it moves
-.sp-leaf::after
-  content: ''
-  position: absolute
-  inset: 0
-  pointer-events: none
-  background: linear-gradient(90deg, rgba(60, 40, 10, 0.18), transparent 40%)
-  opacity: 0
-  transition: opacity 760ms ease-in-out
-
-.sp-leaf.run::after
-  opacity: 1
-
 @media (max-width: 640px)
   .sp-arrow
     width: 32px
     height: 52px
-
-@media (prefers-reduced-motion: reduce)
-  .sp-leaf
-    transition-duration: 1ms
 </style>

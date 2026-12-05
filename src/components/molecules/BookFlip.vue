@@ -1,26 +1,24 @@
 <script setup lang="ts">
 /**
  * The whole digital picture book, read like a real booklet: it fills the whole screen (nothing but a round back button on top of it), the pages
- * turn like paper (a leaf that swings round the spine), and the background is the current page, blurred and dark.
+ * turn under the finger (`PageTurner`, Anton 5.12.2026), and the background is the current page, blurred and dark.
  *
  * Lying on its side the phone shows two pages at a time (a spread: the cover alone on the right, then 2/3, 4/5 …); standing upright it shows
- * one page as large as the screen allows. A tap on the left or right edge, a swipe or the arrow keys turn the page. Turning the phone keeps
- * the page. Two fingers enlarge and shrink the page (a double tap in the middle does it too); enlarged, one finger moves it and the pages do not turn.
- * Where the person wants less movement the page changes at once. The pages are pictures of one shape (`pages`, in reading order): square as
- * default, or the shape given with `ratio` (width divided by height; a coloring book has upright pages, for example 0.75).
+ * one page as large as the screen allows. A finger pulls the page over (and back); a tap on the left or right edge or the arrow keys turn it by
+ * itself. Turning the phone keeps the page. Two fingers enlarge and shrink the page (a double tap in the middle does it too); enlarged, one finger
+ * moves it and the pages do not turn. Where the person wants less movement the page changes at once. The pages are pictures of one shape (`pages`,
+ * in reading order): square as default, or the shape given with `ratio` (width divided by height; a coloring book has upright pages, for example 0.75).
  */
-import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import ZIconography from '@/components/atoms/ZIconography.vue'
+import PageTurner from '@/components/molecules/PageTurner.vue'
 import BookFlipPage, { type BookFlipPage as Page } from '@/components/atoms/BookFlipPage.vue'
 import { ZOOM_TAP, clampZoom, zoomAround, type Zoom, type ZoomRoom } from '@/utils/bookZoom'
 
 const props = withDefaults(defineProps<{ pages: Page[]; ratio?: number }>(), { ratio: 1 })
 const emit = defineEmits<{ close: [] }>()
 const { t } = useI18n({ useScope: 'global' })
-
-/** The time a page takes to turn. */
-const TURN_MS = 720
 
 const w = ref(typeof window === 'undefined' ? 800 : window.innerWidth)
 const h = ref(typeof window === 'undefined' ? 600 : window.innerHeight)
@@ -53,41 +51,25 @@ function slots(v: number): Slots {
   return v === 0 ? { l: null, r: p[0] ?? null, s: null } : { l: p[2 * v - 1] ?? null, r: p[2 * v] ?? null, s: null }
 }
 
-interface Flip {
-  /** 1 = forwards, -1 = back */
-  dir: 1 | -1
-  to: number
-  /** what lies under the leaf */
-  base: Slots
-  front: Page | null
-  back: Page | null
-  /** the angle of the leaf; it is set a moment after the leaf is shown, so that it moves */
-  angle: number
-  from: number
-  /** the leaf is on its way (the paper gets its light and shade) */
-  turning: boolean
-}
-const flip = ref<Flip | null>(null)
-const baseSlots = computed(() => flip.value?.base ?? slots(view.value))
+const turner = ref<InstanceType<typeof PageTurner> | null>(null)
+/** The view the book turns to (the one that is shown, without a turn). */
+const target = computed(() => turner.value?.turn?.to ?? view.value)
 
-/**
- * The fold in the middle is there whenever the view the book turns to has two pages. It lies above the turning leaf and stays in its place
- * the whole time (it used to lie under the leaf, so it only showed up when the leaf was taken away at the end of the turn: a second late).
- */
+/** The fold in the middle is there whenever the view the book turns to has two pages; it lies over the pages and under the sheet that moves. */
 const spineOn = computed(() => {
   if (!double.value) return false
-  const s = slots(flip.value ? flip.value.to : view.value)
+  const s = slots(target.value)
   return !!(s.l && s.r)
 })
 
 // the current page, blurred and dark, behind the book
 const picture = (p: Page | null | undefined): string => (typeof p === 'string' ? p : '')
 const backdrop = computed(() => {
-  const s = slots(flip.value ? flip.value.to : view.value)
+  const s = slots(target.value)
   const own = picture(s.s) || picture(s.r) || picture(s.l)
   if (own) return own
   // only words are on show: the nearest picture of the book lies behind them, blurred
-  const here = pageOf(flip.value ? flip.value.to : view.value)
+  const here = pageOf(target.value)
   for (let d = 0; d < props.pages.length; d++) {
     const near = picture(props.pages[here + d]) || picture(props.pages[here - d])
     if (near) return near
@@ -96,16 +78,7 @@ const backdrop = computed(() => {
 })
 
 /** The cover stands alone on the right: the book moves to the left so that it is in the middle. */
-const shifted = computed(() => double.value && (flip.value ? flip.value.to : view.value) === 0)
-const bookStyle = computed(() => ({
-  width: `${double.value ? pw.value * 2 : pw.value}px`,
-  height: `${ph.value}px`,
-  transform: `translateX(${shifted.value ? -pw.value / 2 : 0}px)`
-}))
-
-const reducedMotion = () => typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
-
-let timer: ReturnType<typeof setTimeout> | undefined
+const offsetOf = (v: number) => (double.value && v === 0 ? -pw.value / 2 : 0)
 
 // ── the magnifier ───────────────────────────────────────────────────
 const zoom = reactive<Zoom>({ s: 1, x: 0, y: 0 })
@@ -124,62 +97,16 @@ function toggleZoom(clientX = w.value / 2, clientY = h.value / 2) {
 watch([w, h], resetZoom)
 const zoomStyle = computed(() => (zoomed.value ? { transform: `translate(${zoom.x}px, ${zoom.y}px) scale(${zoom.s})` } : {}))
 
-function settle(to: number) {
-  clearTimeout(timer)
+function turned(to: number) {
   page.value = pageOf(to)
-  flip.value = null
   preload()
 }
 
 function go(dir: 1 | -1) {
-  if (flip.value) return
+  if (turner.value?.turn) return
   resetZoom()
-  const from = view.value
-  const to = from + dir
-  if (to < 0 || to >= views.value) return
-  if (reducedMotion()) {
-    settle(to)
-    return
-  }
-  const a = slots(from)
-  const b = slots(to)
-  let next: Flip
-  if (double.value) {
-    next =
-      dir > 0
-        ? { dir, from, to, base: { l: a.l, r: b.r, s: null }, front: a.r, back: b.l, angle: 0, turning: false }
-        : { dir, from, to, base: { l: b.l, r: a.r, s: null }, front: a.l, back: b.r, angle: 0, turning: false }
-  } else {
-    // one page: it swings away to the left (forwards) or comes back from there (back)
-    next =
-      dir > 0
-        ? { dir, from, to, base: { l: null, r: null, s: b.s }, front: a.s, back: null, angle: 0, turning: false }
-        : { dir, from, to, base: { l: null, r: null, s: a.s }, front: b.s, back: null, angle: -180, turning: false }
-  }
-  flip.value = next
-  void nextTick(() => {
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => {
-        const f = flip.value
-        if (!f) return
-        f.angle = double.value ? (f.dir > 0 ? -180 : 180) : f.dir > 0 ? -180 : 0
-        f.turning = true
-      })
-    })
-  })
-  timer = setTimeout(() => settle(to), TURN_MS + 120)
+  turner.value?.swipe(dir)
 }
-
-const leafStyle = computed(() => {
-  const f = flip.value
-  if (!f) return {}
-  return { transform: `rotateY(${f.angle}deg)`, transitionDuration: `${TURN_MS}ms` }
-})
-const leafClass = computed(() => {
-  const f = flip.value
-  if (!f) return ''
-  return [double.value ? (f.dir > 0 ? 'is-right' : 'is-left') : 'is-single', f.turning ? 'is-turning' : '']
-})
 
 function preload() {
   for (const v of [view.value - 1, view.value + 1, view.value + 2]) {
@@ -196,12 +123,16 @@ function measure() {
   h.value = window.innerHeight
 }
 
-// a swipe to the side turns the page; two fingers enlarge it; one finger moves an enlarged page
+// one finger pulls the page over; two fingers enlarge it; one finger moves an enlarged page
 let startX = 0
 let startY = 0
 let swiped = 0
 let pinch: { d: number; s: number } | null = null
 let drag: { x: number; y: number } | null = null
+/** The finger that pulls the page: where it was last and how fast it goes (pixels per millisecond). */
+let pull: { x: number; t: number; speed: number } | null = null
+/** The first pixels of a movement are a tap that trembles, not a pull. */
+const SLOP = 10
 const distance = (a: Touch, b: Touch) => Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY)
 function onTouchStart(e: TouchEvent) {
   const p = e.touches[0]
@@ -210,6 +141,8 @@ function onTouchStart(e: TouchEvent) {
   if (q) {
     pinch = { d: Math.max(1, distance(p, q)), s: zoom.s }
     drag = null
+    pull = null
+    turner.value?.cancel()
     gesturing.value = true
     swiped = Date.now()
     return
@@ -237,7 +170,19 @@ function onTouchMove(e: TouchEvent) {
     }
     setZoom(clampZoom({ s: zoom.s, x: zoom.x + p.clientX - drag.x, y: zoom.y + p.clientY - drag.y }, room()))
     drag = { x: p.clientX, y: p.clientY }
+    return
   }
+  if (pinch || zoomed.value) return
+  const dx = p.clientX - startX
+  const dy = p.clientY - startY
+  if (!pull) {
+    if (Math.abs(dx) <= SLOP || Math.abs(dx) <= Math.abs(dy) * 1.2) return
+    pull = { x: p.clientX, t: Date.now(), speed: 0 }
+  }
+  const now = Date.now()
+  if (now > pull.t) pull = { x: p.clientX, t: now, speed: (p.clientX - pull.x) / (now - pull.t) }
+  swiped = now
+  turner.value?.dragMove(Math.sign(dx) * Math.max(0, Math.abs(dx) - SLOP))
 }
 function onTouchEnd(e: TouchEvent) {
   const p = e.changedTouches[0]
@@ -253,6 +198,14 @@ function onTouchEnd(e: TouchEvent) {
   }
   drag = null
   gesturing.value = false
+  if (pull) {
+    // a finger that rested before it was lifted has no speed
+    const speed = Date.now() - pull.t < 120 ? pull.speed : 0
+    pull = null
+    swiped = Date.now()
+    turner.value?.dragEnd(speed)
+    return
+  }
   if (zoomed.value) return
   const dx = p.clientX - startX
   const dy = p.clientY - startY
@@ -304,7 +257,6 @@ onMounted(() => {
   }
 })
 onBeforeUnmount(() => {
-  clearTimeout(timer)
   window.removeEventListener('resize', measure)
   window.removeEventListener('orientationchange', measure)
   window.removeEventListener('keydown', onKeydown)
@@ -315,7 +267,7 @@ onBeforeUnmount(() => {
   }
 })
 
-defineExpose({ go, page, double, zoom, toggleZoom })
+defineExpose({ go, page, double, zoom, toggleZoom, turner })
 </script>
 
 <template lang="pug">
@@ -325,23 +277,17 @@ defineExpose({ go, page, double, zoom, toggleZoom })
       ZIconography(name="chevron-left" :size="26")
 
     div(class="bf-zoom" :class="{ 'is-gesturing': gesturing }" :style="zoomStyle")
-      div(class="bf-book" :class="{ 'is-double': double }" :style="bookStyle")
-        template(v-if="double")
-          div(v-if="baseSlots.l" class="bf-half bf-left")
-            BookFlipPage(:page="baseSlots.l")
-          div(v-if="baseSlots.r" class="bf-half bf-right")
-            BookFlipPage(:page="baseSlots.r")
-        div(v-else class="bf-single")
-          BookFlipPage(v-if="baseSlots.s" :page="baseSlots.s")
-
-        div(v-if="double" class="bf-spine" :class="{ 'is-on': spineOn, 'is-flipping': !!flip }")
-
-        //- the page that is turning: its front, and its back (the other side of the leaf)
-        div(v-if="flip" class="bf-leaf" :class="leafClass" :style="leafStyle")
-          div(class="bf-face bf-front")
-            BookFlipPage(v-if="flip.front" :page="flip.front")
-          div(class="bf-face bf-rear")
-            BookFlipPage(v-if="flip.back" :page="flip.back")
+      PageTurner(ref="turner" class="bf-book" :class="{ 'is-double': double }" :view="view" :views="views" :page-width="pw" :page-height="ph" :double="double" :offset-of="offsetOf" @turned="turned")
+        template(#spread="{ view: v }")
+          template(v-if="double")
+            div(v-if="slots(v).l" class="bf-half bf-left")
+              BookFlipPage(:page="slots(v).l")
+            div(v-if="slots(v).r" class="bf-half bf-right")
+              BookFlipPage(:page="slots(v).r")
+          div(v-else class="bf-single")
+            BookFlipPage(v-if="slots(v).s" :page="slots(v).s")
+        template(#between="{ turning }")
+          div(v-if="double" class="bf-spine" :class="{ 'is-on': spineOn, 'is-flipping': turning }")
 </template>
 
 <style scoped lang="sass">
@@ -402,11 +348,7 @@ defineExpose({ go, page, double, zoom, toggleZoom })
   left: calc(env(safe-area-inset-left, 0px) + 10px)
 
 .bf-book
-  position: relative
   z-index: 1
-  flex: none
-  perspective: 2400px
-  transition: transform 720ms cubic-bezier(0.45, 0.05, 0.25, 1)
 
 .bf-half
   position: absolute
@@ -435,7 +377,7 @@ defineExpose({ go, page, double, zoom, toggleZoom })
 // the fold in the middle: a soft shadow on both sides of the spine
 .bf-spine
   position: absolute
-  z-index: 4
+  z-index: 2
   opacity: 0
   top: 0
   left: calc(50% - 22px)
@@ -461,46 +403,4 @@ defineExpose({ go, page, double, zoom, toggleZoom })
     width: 100%
     height: 100%
     object-fit: cover
-
-// the leaf that turns round the spine (or round the left edge of a single page)
-.bf-leaf
-  position: absolute
-  z-index: 3
-  top: 0
-  height: 100%
-  transform-style: preserve-3d
-  transition-property: transform
-  transition-timing-function: cubic-bezier(0.45, 0.05, 0.25, 1)
-
-  &.is-right
-    left: 50%
-    width: 50%
-    transform-origin: left center
-
-  &.is-left
-    left: 0
-    width: 50%
-    transform-origin: right center
-
-  &.is-single
-    left: 0
-    width: 100%
-    transform-origin: left center
-
-.bf-face
-  position: absolute
-  inset: 0
-  overflow: hidden
-  backface-visibility: hidden
-  -webkit-backface-visibility: hidden
-  background: #f6f0e1
-
-  img
-    display: block
-    width: 100%
-    height: 100%
-    object-fit: cover
-
-.bf-rear
-  transform: rotateY(180deg)
 </style>

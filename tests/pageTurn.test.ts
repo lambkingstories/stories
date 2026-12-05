@@ -1,0 +1,65 @@
+/**
+ * The shape of a page turn (Anton 5.12.2026, after a video of a reader): the old page slides over and gets narrower, the new view shows behind its edge.
+ */
+import { describe, expect, it } from 'vitest'
+import { turnDistance, turnFinishes, turnGeometry } from '@/utils/pageTurn'
+
+const W = 400
+
+describe('two pages, forwards', () => {
+  it('starts as the old right page and ends with nothing left of it', () => {
+    const start = turnGeometry(W, true, 1, 0)
+    expect(start.sheet.span).toEqual([400, 800])
+    expect(start.sheet.shift).toBe(-0)
+    expect(start.old).toEqual([0, 800])
+    expect(start.lift).toBe(1)
+    const end = turnGeometry(W, true, 1, 1)
+    expect(end.sheet.span).toEqual([0, 0])
+    expect(end.next).toEqual([0, 800])
+  })
+
+  it('half way: the edge is at the spine and the sheet half as wide', () => {
+    const g = turnGeometry(W, true, 1, 0.5)
+    expect(g.edge).toBe(400)
+    expect(g.sheet.span).toEqual([200, 400])
+    expect(g.sheet.shift).toBe(-400)
+    // what the sheet shows is cut out of the old right page
+    expect(g.sheet.span[0] - g.sheet.shift).toBeGreaterThanOrEqual(W)
+    expect(g.sheet.span[1] - g.sheet.shift).toBeLessThanOrEqual(2 * W)
+    expect(g.lift).toBeGreaterThan(1)
+  })
+})
+
+describe('two pages, back', () => {
+  it('is the mirror image', () => {
+    for (const p of [0, 0.2, 0.5, 0.8, 1]) {
+      const f = turnGeometry(W, true, 1, p)
+      const b = turnGeometry(W, true, -1, p)
+      expect(b.sheet.span[0]).toBeCloseTo(800 - f.sheet.span[1], 6)
+      expect(b.sheet.span[1]).toBeCloseTo(800 - f.sheet.span[0], 6)
+      expect(b.sheet.shift).toBeCloseTo(-f.sheet.shift, 6)
+    }
+  })
+})
+
+describe('one page', () => {
+  it('forwards the old page slides out, back the page before slides in', () => {
+    expect(turnGeometry(W, false, 1, 0.25).sheet).toEqual({ of: 'from', shift: -100, span: [0, 300] })
+    expect(turnGeometry(W, false, -1, 0.25).sheet).toEqual({ of: 'to', shift: -300, span: [0, 100] })
+    expect(turnGeometry(W, false, -1, 1).sheet).toEqual({ of: 'to', shift: 0, span: [0, 400] })
+  })
+  it('needs half the way of two pages', () => {
+    expect(turnDistance(W, false)).toBe(400)
+    expect(turnDistance(W, true)).toBe(800)
+  })
+})
+
+describe('lifting the finger', () => {
+  it('turns when pulled far enough or flicked, and goes back when pushed back', () => {
+    expect(turnFinishes(0.3, 0)).toBe(true)
+    expect(turnFinishes(0.1, 0)).toBe(false)
+    expect(turnFinishes(0.1, 0.6)).toBe(true)
+    expect(turnFinishes(0.6, -0.6)).toBe(false)
+    expect(turnFinishes(0.01, 2)).toBe(false)
+  })
+})

@@ -1,6 +1,6 @@
 /**
- * The open coloring book (`ColoringSpread`): the words of the page on the left, the picture on the right; a turn lays the leaf over and then goes to the
- * next page; on an upright screen the page changes at once; a tap on the picture goes on to painting.
+ * The open coloring book (`ColoringSpread`): the words of the page on the left, the picture on the right; the page slides over (or follows the finger) and then
+ * the next page is asked for; upright the words and the picture turn as one page; a tap on the picture goes on to painting.
  */
 import { mount } from '@vue/test-utils'
 import { createI18n } from 'vue-i18n'
@@ -44,26 +44,45 @@ describe('ColoringSpread', () => {
     expect(w.find('.sp-right img.sp-line').attributes('src')).toBe('p/2.webp')
   })
 
-  it('turns a leaf and then asks for the next page', async () => {
+  it('slides the page over and then asks for the next page', async () => {
     const w = open(0)
     ;(w.vm as unknown as { flip: (i: number) => Promise<void> }).flip(1)
-    await vi.advanceTimersByTimeAsync(20)
-    expect(w.find('.sp-leaf').exists()).toBe(true)
-    // while it turns the old words stay on the left and the new picture lies on the right
-    expect(w.find('.sp-left').text()).toContain('Bild 1')
-    expect(w.find('.sp-right img.sp-line').attributes('src')).toBe('p/2.webp')
+    await vi.advanceTimersByTimeAsync(200)
+    expect(w.find('.pt-sheet').classes()).toContain('is-fwd')
+    // the sheet is cut out of the old pages; underneath lie the old and the new ones
+    expect(w.find('.pt-sheet .sp-left').text()).toContain('Bild 1')
+    const layers = w.findAll('.pt-layer')
+    expect(layers.map((l) => l.find('.sp-right img.sp-line').attributes('src'))).toEqual(['p/1.webp', 'p/2.webp'])
     expect(w.emitted('go')).toBeUndefined()
     await vi.advanceTimersByTimeAsync(1000)
     expect(w.emitted('go')).toEqual([[1]])
-    expect(w.find('.sp-leaf').exists()).toBe(false)
+    expect(w.find('.pt-sheet').exists()).toBe(false)
   })
 
-  it('turns back with the leaf on the left side', async () => {
+  it('turns back with the sheet coming from the left', async () => {
     const w = open(2)
     ;(w.vm as unknown as { flip: (i: number) => Promise<void> }).flip(1)
-    await vi.advanceTimersByTimeAsync(20)
-    expect(w.find('.sp-leaf').classes()).toContain('is-back')
-    expect(w.find('.sp-left').text()).toContain('Bild 2')
+    await vi.advanceTimersByTimeAsync(200)
+    expect(w.find('.pt-sheet').classes()).toContain('is-back')
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(w.emitted('go')).toEqual([[1]])
+  })
+
+  it('follows the finger, and the click at the end of a pull does not start painting', async () => {
+    const w = open(0)
+    const book = w.find('.sp-book')
+    const pointer = async (type: string, x: number) => {
+      book.element.dispatchEvent(Object.assign(new MouseEvent(type, { bubbles: true, clientX: x, clientY: 100 }), { isPrimary: true }))
+      await w.vm.$nextTick()
+    }
+    vi.setSystemTime(10_000)
+    await pointer('pointerdown', 700)
+    await pointer('pointermove', 90)
+    expect(w.find('.pt-moving').attributes('style')).toContain('translateX(-600px)')
+    await vi.advanceTimersByTimeAsync(500)
+    await pointer('pointerup', 90)
+    await w.find('.sp-right').trigger('click')
+    expect(w.emitted('paint')).toBeUndefined()
     await vi.advanceTimersByTimeAsync(1000)
     expect(w.emitted('go')).toEqual([[1]])
   })
@@ -77,13 +96,16 @@ describe('ColoringSpread', () => {
     expect(w.emitted('go')).toBeUndefined()
   })
 
-  it('changes the page at once on an upright screen', async () => {
+  it('turns the words and the picture as one page on an upright screen', async () => {
     size(400, 800)
     const w = open(0)
     await w.vm.$nextTick()
     expect(w.find('.sp-book').classes()).toContain('is-stacked')
-    await (w.vm as unknown as { flip: (i: number) => Promise<void> }).flip(1)
-    expect(w.find('.sp-leaf').exists()).toBe(false)
+    ;(w.vm as unknown as { flip: (i: number) => Promise<void> }).flip(1)
+    await vi.advanceTimersByTimeAsync(200)
+    expect(w.find('.pt-sheet .sp-left').exists()).toBe(true)
+    expect(w.find('.pt-sheet .sp-right').exists()).toBe(true)
+    await vi.advanceTimersByTimeAsync(1000)
     expect(w.emitted('go')).toEqual([[1]])
   })
 
