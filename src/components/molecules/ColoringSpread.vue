@@ -208,6 +208,7 @@ $cover: #8a5a2c
 // the book: a cover of brown cloth, the pages in it
 .sp-book
   position: relative
+  z-index: 3
   flex: 1 1 auto
   align-self: stretch
   max-height: 640px
@@ -220,12 +221,11 @@ $cover: #8a5a2c
   touch-action: pan-y
   user-select: none
 
-// the room for the pages inside the cover; the sheet that moves does not leave the book
+// the room for the pages inside the cover; the leaf that turns may bulge out over the cover, as a lifted page does
 .sp-inner
   position: relative
   flex: 1 1 auto
   min-width: 0
-  overflow: hidden
   border-radius: 8px
 
   :deep(.pt-root)

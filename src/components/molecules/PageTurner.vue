@@ -2,10 +2,13 @@
 /**
  * The turning of the pages of a book (picture books, looks inside, coloring books): it follows the finger and can be pulled back; a tap or a button lets it run
  * by itself (`turnTo`). What a view of the book looks like comes from the slot `spread`; the slot `between` lies over the pages and under the moving sheet (the
- * fold in the middle). The shape of the turn: `utils/pageTurn.ts`. Where the person wants less movement the view changes at once.
+ * fold in the middle). Where the pages lie: `utils/pageTurn.ts`. The moving leaf is bent like paper: its page is painted into a picture
+ * (`utils/paintDom.ts`) and drawn curved (`utils/pageCurl.ts`). Where the person wants less movement the view changes at once.
  */
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, onUpdated, ref, watch } from 'vue'
 import { turnDistance, turnFinishes, turnGeometry, type Span, type TurnDir } from '@/utils/pageTurn'
+import { drawCurl } from '@/utils/pageCurl'
+import { paintDom } from '@/utils/paintDom'
 
 const props = defineProps<{
   view: number
@@ -151,39 +154,126 @@ const layers = computed(() => {
   ]
 })
 
+// ── the leaf ─────────────────────────────────────────────────────────
+const root = ref<HTMLElement | null>(null)
+const canvas = ref<HTMLCanvasElement | null>(null)
+
 const sheet = computed(() => {
   const t = turn.value
   const g = geometry.value
   if (!t || !g) return null
-  const [a, b] = g.sheet.span
-  const shade = Math.min(46, props.pageWidth * 0.13)
-  const strength = Math.min(1, Math.sin(Math.PI * t.p) * 2.2)
-  return {
-    view: g.sheet.of === 'from' ? t.from : t.to,
-    lift: { transform: `scale(${g.lift})`, transformOrigin: `${(a + b) / 2}px 50%` },
-    window: { clipPath: `inset(0 ${width.value - b}px 0 ${a}px)` },
-    shift: { transform: `translateX(${g.sheet.shift}px)` },
-    shade: { left: `${g.shade > 0 ? g.edge : g.edge - shade}px`, width: `${shade}px`, opacity: strength },
-    // the other side of the sheet throws a faint shade too
-    fold: a > 0.5 && g.shade > 0 ? { left: `${a - shade / 2}px`, width: `${shade / 2}px`, opacity: strength } : g.shade < 0 && b < width.value - 0.5 ? { left: `${b}px`, width: `${shade / 2}px`, opacity: strength } : null
-  }
+  return { view: g.sheet.of === 'from' ? t.from : t.to, span: g.sheet.span, shift: g.sheet.shift }
 })
+
+/** Room around the book in the canvas: the lifted leaf is larger than the page. */
+const margin = computed(() => ({ x: Math.ceil(width.value * 0.1), y: Math.ceil(props.pageHeight * 0.14) }))
+const canvasStyle = computed(() => ({
+  left: `${-margin.value.x}px`,
+  top: `${-margin.value.y}px`,
+  width: `${width.value + 2 * margin.value.x}px`,
+  height: `${props.pageHeight + 2 * margin.value.y}px`
+}))
+const dots = () => Math.min(2, (typeof window !== 'undefined' && window.devicePixelRatio) || 1)
+
+/**
+ * The painted pages the leaf is cut from. The page that lies there is painted in advance, in a quiet moment (painting it only when the finger takes it made the
+ * first pull stutter), and the one before it stays, for turning back on a single page.
+ */
+const painted = new Map<string, HTMLCanvasElement>()
+const keyOf = (view: number) => `${view}:${width.value}x${props.pageHeight}`
+
+function paintedPage(view: number): HTMLCanvasElement | null {
+  const key = keyOf(view)
+  const ready = painted.get(key)
+  if (ready) return ready
+  const layer = root.value?.querySelector<HTMLElement>(`.pt-layer[data-view="${view}"]`)
+  if (!layer) return null
+  const page = document.createElement('canvas')
+  page.width = Math.round(width.value * dots())
+  page.height = Math.round(props.pageHeight * dots())
+  const ctx = page.getContext('2d')
+  if (!ctx) return null
+  ctx.scale(dots(), dots())
+  paintDom(layer, ctx)
+  painted.set(key, page)
+  while (painted.size > 3) painted.delete(painted.keys().next().value!)
+  // a picture that is not loaded yet is painted in as soon as it is there
+  for (const img of layer.querySelectorAll('img')) {
+    if (img.complete) continue
+    img.addEventListener(
+      'load',
+      () => {
+        painted.delete(key)
+        draw()
+      },
+      { once: true }
+    )
+  }
+  return page
+}
+
+let quiet: ReturnType<typeof setTimeout> | undefined
+/** What lies there may have changed (a painting has arrived): it is painted anew in a moment. */
+function prepare() {
+  clearTimeout(quiet)
+  quiet = setTimeout(() => {
+    if (turn.value || reduced()) return
+    painted.delete(keyOf(props.view))
+    paintedPage(props.view)
+  }, 220)
+}
+onMounted(prepare)
+onUpdated(() => {
+  if (!turn.value) prepare()
+})
+// pictures that arrive later are on the page without it being drawn anew
+function onPicture() {
+  if (!turn.value) prepare()
+}
+onBeforeUnmount(() => {
+  clearTimeout(quiet)
+  painted.clear()
+})
+
+function draw() {
+  const t = turn.value
+  const s = sheet.value
+  const el = canvas.value
+  if (!t || !s || !el) return
+  const page = paintedPage(s.view)
+  const ctx = page ? el.getContext('2d') : null
+  if (!page || !ctx) return
+  const w = Math.round((width.value + 2 * margin.value.x) * dots())
+  const h = Math.round((props.pageHeight + 2 * margin.value.y) * dots())
+  if (el.width !== w || el.height !== h) {
+    el.width = w
+    el.height = h
+  }
+  drawCurl(ctx, page, {
+    span: s.span,
+    shift: s.shift,
+    progress: t.p,
+    // the fold of the leaf: on the right only where two pages are turned back
+    fold: props.double && t.dir < 0 ? 'right' : 'left',
+    height: props.pageHeight,
+    marginX: margin.value.x,
+    marginY: margin.value.y,
+    scale: dots()
+  })
+}
+// after the page has been brought up to date, so that the pages to paint from are there
+watch(() => (turn.value ? `${turn.value.from}>${turn.value.to}:${turn.value.p}` : ''), draw, { flush: 'post' })
 
 defineExpose({ turnTo, swipe, dragMove, dragEnd, cancel, turn })
 </script>
 
 <template lang="pug">
-  div(class="pt-root" :class="{ 'is-turning': !!turn }" :style="rootStyle")
-    div(v-for="l in layers" :key="l.key" class="pt-layer" :style="l.style")
+  div(ref="root" class="pt-root" :class="{ 'is-turning': !!turn }" :style="rootStyle" @load.capture="onPicture")
+    div(v-for="l in layers" :key="l.key" class="pt-layer" :data-view="l.key" :style="l.style")
       slot(name="spread" :view="l.key")
     slot(name="between" :to="turn ? turn.to : view" :turning="!!turn")
-    template(v-if="sheet")
-      div(class="pt-shade" :class="turn && turn.dir > 0 ? 'is-fwd' : (double ? 'is-back' : 'is-fwd')" :style="sheet.shade" aria-hidden="true")
-      div(class="pt-sheet" :class="turn && turn.dir > 0 ? 'is-fwd' : 'is-back'" :style="sheet.lift" aria-hidden="true")
-        div(class="pt-window" :style="sheet.window")
-          div(class="pt-moving" :style="sheet.shift")
-            slot(name="spread" :view="sheet.view")
-        div(v-if="sheet.fold" class="pt-fold" :class="turn && turn.dir > 0 ? 'is-fwd' : 'is-back'" :style="sheet.fold")
+    div(v-if="sheet" class="pt-sheet" :class="turn && turn.dir > 0 ? 'is-fwd' : 'is-back'" :data-view="sheet.view" :data-shift="Math.round(sheet.shift)" aria-hidden="true")
+      canvas(ref="canvas" class="pt-canvas" :style="canvasStyle")
 </template>
 
 <style scoped lang="sass">
@@ -196,41 +286,14 @@ defineExpose({ turnTo, swipe, dragMove, dragEnd, cancel, turn })
   inset: 0
   z-index: 1
 
-.pt-shade
-  position: absolute
-  z-index: 3
-  top: 0
-  height: 100%
-  pointer-events: none
-
-  &.is-fwd
-    background: linear-gradient(90deg, rgba(0, 0, 0, 0.42), rgba(0, 0, 0, 0.14) 45%, rgba(0, 0, 0, 0))
-
-  &.is-back
-    background: linear-gradient(270deg, rgba(0, 0, 0, 0.42), rgba(0, 0, 0, 0.14) 45%, rgba(0, 0, 0, 0))
-
 .pt-sheet
   position: absolute
   inset: 0
   z-index: 4
   pointer-events: none
 
-.pt-window
+.pt-canvas
   position: absolute
-  inset: 0
-
-.pt-moving
-  position: absolute
-  inset: 0
-
-.pt-fold
-  position: absolute
-  top: 0
-  height: 100%
-
-  &.is-fwd
-    background: linear-gradient(270deg, rgba(0, 0, 0, 0.26), rgba(0, 0, 0, 0))
-
-  &.is-back
-    background: linear-gradient(90deg, rgba(0, 0, 0, 0.26), rgba(0, 0, 0, 0))
+  display: block
+  max-width: none
 </style>

@@ -28,7 +28,8 @@ defineProps<{ page: BookFlipPage | null | undefined }>()
 </script>
 
 <template lang="pug">
-  img(v-if="typeof page === 'string' && page" :src="page" alt="" draggable="false")
+  //- decoded at once: a page that is put into the book anew must not stand empty for a moment (it flickered, Anton 6.12.2026)
+  img(v-if="typeof page === 'string' && page" :src="page" alt="" draggable="false" decoding="sync")
   //- the closing page of a look inside; a tap on it does not turn the book away
   div(v-else-if="page && typeof page === 'object' && 'end' in page" class="bfp-sheet bfp-end" data-test="book-end-page")
     img(:src="page.end.cover" alt="" class="bfp-end-cover" draggable="false")

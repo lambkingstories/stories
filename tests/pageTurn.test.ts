@@ -2,6 +2,7 @@
  * The shape of a page turn (Anton 5.12.2026, after a video of a reader): the old page slides over and gets narrower, the new view shows behind its edge.
  */
 import { describe, expect, it } from 'vitest'
+import { curlAmount, curlHeight, curlSource } from '@/utils/pageCurl'
 import { turnDistance, turnFinishes, turnGeometry } from '@/utils/pageTurn'
 
 const W = 400
@@ -12,7 +13,6 @@ describe('two pages, forwards', () => {
     expect(start.sheet.span).toEqual([400, 800])
     expect(start.sheet.shift).toBe(-0)
     expect(start.old).toEqual([0, 800])
-    expect(start.lift).toBe(1)
     const end = turnGeometry(W, true, 1, 1)
     expect(end.sheet.span).toEqual([0, 0])
     expect(end.next).toEqual([0, 800])
@@ -26,7 +26,6 @@ describe('two pages, forwards', () => {
     // what the sheet shows is cut out of the old right page
     expect(g.sheet.span[0] - g.sheet.shift).toBeGreaterThanOrEqual(W)
     expect(g.sheet.span[1] - g.sheet.shift).toBeLessThanOrEqual(2 * W)
-    expect(g.lift).toBeGreaterThan(1)
   })
 })
 
@@ -51,6 +50,27 @@ describe('one page', () => {
   it('needs half the way of two pages', () => {
     expect(turnDistance(W, false)).toBe(400)
     expect(turnDistance(W, true)).toBe(800)
+  })
+})
+
+describe('the bent leaf', () => {
+  it('lies flat at the start and at the end and bulges in between', () => {
+    expect(curlAmount(0)).toBeCloseTo(0, 6)
+    expect(curlAmount(1)).toBeCloseTo(0, 6)
+    expect(curlAmount(0.5)).toBeCloseTo(1, 6)
+    expect(curlHeight(0.3, 0)).toBe(1)
+  })
+  it('stands highest at the fold and comes down to the free edge along a curve', () => {
+    const h = [0, 0.25, 0.5, 0.75, 1].map((u) => curlHeight(u, 1))
+    for (let i = 1; i < h.length; i++) expect(h[i]!).toBeLessThan(h[i - 1]!)
+    // a curve, no slanted straight board: the fall gets steeper
+    expect(h[3]! - h[4]!).toBeGreaterThan(h[0]! - h[1]!)
+  })
+  it('shows the whole page, from the fold to the free edge, packed closer at the fold', () => {
+    expect(curlSource(0, 1)).toBe(0)
+    expect(curlSource(1, 1)).toBeCloseTo(1, 6)
+    expect(curlSource(0.1, 1) / 0.1).toBeGreaterThan(1)
+    for (let u = 0; u < 1; u += 0.05) expect(curlSource(u + 0.05, 1)).toBeGreaterThan(curlSource(u, 1))
   })
 })
 

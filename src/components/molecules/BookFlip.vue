@@ -64,12 +64,13 @@ const spineOn = computed(() => {
 
 // the current page, blurred and dark, behind the book
 const picture = (p: Page | null | undefined): string => (typeof p === 'string' ? p : '')
+// it changes when a turn is over, not while the finger goes back and forth (that flickered, Anton 6.12.2026)
 const backdrop = computed(() => {
-  const s = slots(target.value)
+  const s = slots(view.value)
   const own = picture(s.s) || picture(s.r) || picture(s.l)
   if (own) return own
   // only words are on show: the nearest picture of the book lies behind them, blurred
-  const here = pageOf(target.value)
+  const here = pageOf(view.value)
   for (let d = 0; d < props.pages.length; d++) {
     const near = picture(props.pages[here + d]) || picture(props.pages[here - d])
     if (near) return near
@@ -108,14 +109,25 @@ function go(dir: 1 | -1) {
   turner.value?.swipe(dir)
 }
 
+// the pictures next door are loaded and unpacked before the finger takes the page, so the turn does not stutter; they are held as long as they are next door
+let nextDoor = new Map<string, HTMLImageElement>()
 function preload() {
-  for (const v of [view.value - 1, view.value + 1, view.value + 2]) {
+  const held = new Map<string, HTMLImageElement>()
+  for (const v of [view.value + 1, view.value - 1, view.value + 2]) {
     if (v < 0 || v >= views.value) continue
     const s = slots(v)
     for (const src of [s.l, s.r, s.s]) {
-      if (typeof src === 'string' && src) new Image().src = src
+      if (typeof src !== 'string' || !src) continue
+      let img = nextDoor.get(src)
+      if (!img) {
+        img = new Image()
+        img.src = src
+        void img.decode?.().catch(() => undefined)
+      }
+      held.set(src, img)
     }
   }
+  nextDoor = held
 }
 
 function measure() {

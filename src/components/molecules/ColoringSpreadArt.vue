@@ -5,8 +5,8 @@ defineProps<{ line: string; layer?: string; alt: string; faded?: boolean }>()
 
 <template lang="pug">
   div(class="sp-art")
-    img(v-if="layer" class="sp-paint" :src="layer" alt="" draggable="false")
-    img(class="sp-line" :class="{ faded }" :src="line" :alt="alt" draggable="false")
+    img(v-if="layer" class="sp-paint" :src="layer" alt="" draggable="false" decoding="sync")
+    img(class="sp-line" :class="{ faded }" :src="line" :alt="alt" draggable="false" decoding="sync")
     //- a picture that is not open yet lies under a bright golden veil (Anton, 19.11.2026: not the dull grey blur): it can be made out, but not painted
     span(v-if="faded" class="sp-veil" aria-hidden="true")
 </template>

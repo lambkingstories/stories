@@ -64,8 +64,10 @@ describe('BookFlip, lying on its side', () => {
     await turn(200)
     const sheet = document.body.querySelector<HTMLElement>('.pt-sheet')!
     expect(sheet.classList.contains('is-fwd')).toBe(true)
-    expect(sheet.querySelector('.bf-right img')?.getAttribute('src')).toBe('p/seite-3.webp')
-    expect(sheet.querySelector<HTMLElement>('.pt-moving')!.style.transform).toMatch(/translateX\(-\d/)
+    // the leaf is painted from the old spread (view 1: pages 2 and 3), pushed to the left
+    expect(sheet.dataset.view).toBe('1')
+    expect(Number(sheet.dataset.shift)).toBeLessThan(0)
+    expect(sheet.querySelector('canvas')).not.toBeNull()
     // underneath: the old spread to the left of the edge, the new one to the right of it
     const layers = [...document.body.querySelectorAll<HTMLElement>('.pt-layer')]
     expect(layers).toHaveLength(2)
@@ -94,16 +96,16 @@ describe('BookFlip, lying on its side', () => {
     const w = open()
     const root = w.find('.bf-root')
     const at = (x: number) => [{ clientX: x, clientY: 200 }]
-    const sheetAt = () => document.body.querySelector<HTMLElement>('.pt-moving')?.style.transform ?? null
+    const sheetAt = () => document.body.querySelector<HTMLElement>('.pt-sheet')?.dataset.shift ?? null
     await root.trigger('touchstart', { touches: at(700) })
     await root.trigger('touchmove', { touches: at(610) })
     // the sheet is as far as the finger (without the first pixels)
-    expect(sheetAt()).toBe('translateX(-80px)')
+    expect(sheetAt()).toBe('-80')
     // and stays there while the finger rests
     await turn(2000)
-    expect(sheetAt()).toBe('translateX(-80px)')
+    expect(sheetAt()).toBe('-80')
     await root.trigger('touchmove', { touches: at(660) })
-    expect(sheetAt()).toBe('translateX(-30px)')
+    expect(sheetAt()).toBe('-30')
     await turn(500)
     await root.trigger('touchend', { touches: [], changedTouches: at(660) })
     await turn()
@@ -153,14 +155,15 @@ describe('BookFlip, standing upright', () => {
     go(w, 1)
     await turn(200)
     // the old page slides away to the left, the next one lies underneath
-    expect(document.body.querySelector('.pt-sheet .bf-single img')?.getAttribute('src')).toBe('p/seite-2.webp')
+    // painted from the page that is left (view 1)
+    expect(document.body.querySelector<HTMLElement>('.pt-sheet')?.dataset.view).toBe('1')
     expect([...document.body.querySelectorAll('.pt-layer img')].map((i) => i.getAttribute('src'))).toEqual(['p/seite-2.webp', 'p/seite-3.webp'])
     await turn()
     expect(src('.bf-single')).toBe('p/seite-3.webp')
     go(w, -1)
     await turn(200)
-    // back: the page before slides in again
-    expect(document.body.querySelector('.pt-sheet .bf-single img')?.getAttribute('src')).toBe('p/seite-2.webp')
+    // back: the page before comes in again
+    expect(document.body.querySelector<HTMLElement>('.pt-sheet')?.dataset.view).toBe('1')
     await turn()
     expect(src('.bf-single')).toBe('p/seite-2.webp')
     // back on its side: page 2 is the left page of the spread 2/3
