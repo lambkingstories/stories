@@ -77,7 +77,7 @@ describe('the preview of "Zachäus begegnet Jesus"', () => {
     const { default: Flip } = await import('@/components/molecules/BookFlip.vue')
     const { setTestBook, ownsBook } = await import('@/use/usePremium')
     const b = storeBooks.find((x) => x.id === 'der-mann-im-baum-zachaeus')!
-    expect(b.digital?.pages).toHaveLength(29)
+    expect(b.digital?.pages).toHaveLength(30)
     expect(ownsBook(b.id)).toBe(false)
     const pagesOf = async () => {
       const wrapper = mount(View, { global: { plugins: [i18n] }, attachTo: document.body })
@@ -99,10 +99,10 @@ describe('the preview of "Zachäus begegnet Jesus"', () => {
     end.buttons[0]!.action()
     expect(push).toHaveBeenCalledWith({ name: 'app-book-read', params: { bookId: b.id } })
     wrapper.unmount()
-    // the route "lesen" has all 29 pages and no closing page
+    // the route "lesen" has all 30 pages and no closing page
     current.name = 'app-book-read'
     ;({ wrapper, pages } = await pagesOf())
-    expect(pages).toHaveLength(29)
+    expect(pages).toHaveLength(30)
     expect(String(pages[0])).toContain('seite-01.webp')
     expect(pages.every((x) => typeof x === 'string')).toBe(true)
     expect(document.body.querySelectorAll('.bf-back')).toHaveLength(1)

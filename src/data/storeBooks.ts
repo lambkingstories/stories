@@ -91,8 +91,8 @@ export const storeBooks: StoreBook[] = [
     // five sample pages (the sixth of the landing page is left out, so that the end of the story stays a surprise); with the cover and
     // the page about buying the preview has seven pages
     preview: { pages: [1, 2, 3, 4, 5].map((n) => ({ src: `images/buecher/zachaeus-vorschau/seite-${n}.webp`, ratio: 1 })) },
-    // the whole book: 29 pages (the cover first); the price of the store replaces this one on the phone
-    digital: { price: '3,99 €', pages: digitalPages('images/buecher/zachaeus-voll-k7q2', 29), pdf: 'downloads/Der-Mann-im-Baum-Zachaeus-begegnet-Jesus-k7q2.pdf' }
+    // the whole book: 30 pages (the cover first, the imprint last); the price of the store replaces this one on the phone
+    digital: { price: '3,99 €', pages: digitalPages('images/buecher/zachaeus-voll-k7q2', 30), pdf: 'downloads/Der-Mann-im-Baum-Zachaeus-begegnet-Jesus-k7q2.pdf' }
   },
   {
     id: 'eine-nacht-voller-freude',
