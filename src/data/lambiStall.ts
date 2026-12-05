@@ -40,7 +40,7 @@ export const STALL_UI: Record<LambiLang, StallWords> = {
     howTitle: 'So bedienst du Lambi',
     how: [
       ['Ton', 'Beim Start ist sie still. Tipp sie an und dann auf „Ton an“. Mit „Stumm“ ist sie wieder still.'],
-      ['Antippen', 'Seite erklären, Fragen, spielen, Kunststück oder etwas über sie.'],
+      ['Antippen', 'Seite erklären, Fragen, Spielen (auch Kunststücke) oder etwas über sie.'],
       ['Mit dem Finger über sie fahren oder dreimal tippen', 'Du streichelst sie.'],
       ['Gedrückt halten und ziehen', 'Du trägst sie an eine andere Stelle.'],
       ['„Warte hier“', 'Sie bleibt genau dort sitzen und ist still, bis du „Lauf wieder“ antippst.'],
@@ -69,7 +69,7 @@ export const STALL_UI: Record<LambiLang, StallWords> = {
     howTitle: 'How to use Lambi',
     how: [
       ['Sound', 'She is quiet when the app starts. Tap her and then “Sound on”. “Mute” makes her quiet again.'],
-      ['Tap her', 'Explain the page, questions, play, a trick or something about her.'],
+      ['Tap her', 'Explain the page, questions, play (tricks, too) or something about her.'],
       ['Move your finger over her or tap three times', 'You pet her.'],
       ['Hold and drag', 'You carry her to another place.'],
       ['“Wait here”', 'She sits right there and keeps quiet until you tap “Walk again”.'],
@@ -98,7 +98,7 @@ export const STALL_UI: Record<LambiLang, StallWords> = {
     howTitle: 'Cómo se usa Lambi',
     how: [
       ['Sonido', 'Al abrir la app está callada. Tócala y luego «Con sonido».'],
-      ['Tócala', 'Explicar la página, preguntas, jugar, un truco o algo sobre ella.'],
+      ['Tócala', 'Explicar la página, preguntas, jugar (también trucos) o algo sobre ella.'],
       ['Pasa el dedo por encima o toca tres veces', 'La acaricias.'],
       ['Mantén pulsado y arrastra', 'La llevas a otro sitio.'],
       ['«Espera aquí»', 'Se queda sentada justo ahí y callada hasta que tocas «Vuelve a pasear».'],

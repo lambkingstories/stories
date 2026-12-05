@@ -3,7 +3,7 @@
  * Lambi, the lamb that lives in the app (Anton, 1.12./2.12.2026): one lamb for the whole app, with a life of his own. He lives on the tiles of the page: he sits
  * on the upper edge of a tile, hops from tile to tile, strolls a little along a tile, sits and looks around,
  * and says a tip. She never asks to be looked after (no hunger, nothing to feed; Anton 5.12.2026), and she is silent until the child switches her voice on. He is part of the page: when the page is scrolled he goes with his tile (he never follows the screen), so a child may have to look for him.
- * He is not busy while the page is being scrolled. A tap opens her small menu: explain this page, questions (buttons, nothing is typed), play, a trick, about her, and "go to your stall",
+ * He is not busy while the page is being scrolled. A tap opens her small menu: explain this page, questions (buttons, nothing is typed), play (also her tricks), about her, and "go to your stall",
  * which keeps him on his tile until he is told to walk again. A finger moving over her (or three quick taps) pets her; held still and drawn, she is carried. On the screens of the games, the questions, the reader, the painting
  * sheet and the payments he is gone (he fades out and comes back).
  * The movement is made with CSS (a picture that glides, waddles and hops, with a soft shadow under it); when the animated poses are there (`maskottchen/neu/`) they take over.
@@ -1049,7 +1049,6 @@ function menuChips(): Chip[] {
     { key: 'explain', kind: 'main', label: ui.value.explainPage!, run: explainPage },
     { key: 'ask', kind: 'soft', label: ui.value.menuAsk!, run: openQuestions },
     { key: 'together', kind: 'soft', label: ui.value.play!, run: () => openPanel('together') },
-    { key: 'trick', kind: 'soft', label: ui.value.trick!, run: () => void doTrick() },
     { key: 'about', kind: 'soft', label: ui.value.about!, run: openAbout },
     waiting.value
       ? { key: 'walk', kind: 'quiet', label: helpUi.value.goOn, run: walkAgain }
@@ -1222,6 +1221,11 @@ function showWay(id: TourId) {
 }
 /** Something to do together was chosen. */
 function choose(id: TogetherId) {
+  // (a trick announces itself)
+  if (id === 'trick') {
+    void doTrick()
+    return
+  }
   const line = TOGETHER.find((t) => t.id === id)!.say[lang.value]
   if (id === 'paint') {
     // first he asks what to paint on; he goes when that is chosen
@@ -1235,7 +1239,7 @@ function choose(id: TogetherId) {
     ])
     return
   }
-  const begin: Record<Exclude<TogetherId, 'paint'>, () => void> = {
+  const begin: Record<Exclude<TogetherId, 'paint' | 'trick'>, () => void> = {
     adventure: startAlong,
     story: () => startGuide('lesen'),
     night: () => startGuide('gutenacht'),
@@ -2685,11 +2689,15 @@ const pillText = computed(() => {
   justify-content: center
   margin-top: 8px
 
-// the menu: one line for the main thing, then two by two
+// the menu: one line for the main thing, then the three small ones in a row
 .lg-chips.is-menu
   display: grid
-  grid-template-columns: 1fr 1fr
+  grid-template-columns: repeat(3, auto)
   min-width: 214px
+
+  .lg-chip
+    padding: 0 9px
+    white-space: nowrap
 
 .lg-chip
   min-height: 34px

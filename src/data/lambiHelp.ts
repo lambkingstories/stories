@@ -221,7 +221,7 @@ export function areaForPage(route: string): AreaId | null {
 }
 
 /** What can be done together. Before it begins he says that he is glad to (`say`), and only then he goes. */
-export type TogetherId = 'paint' | 'adventure' | 'story' | 'night' | 'tag' | 'hide' | 'treasure' | 'verse'
+export type TogetherId = 'paint' | 'adventure' | 'story' | 'night' | 'tag' | 'hide' | 'treasure' | 'trick' | 'verse'
 export interface Together {
   id: TogetherId
   label: L3<string>
@@ -247,6 +247,8 @@ export const TOGETHER: Together[] = [
     l('Au ja, lass uns Verstecken spielen!', 'Hooray, let us play hide and seek!', '¡Bien, vamos a jugar al escondite!')),
   t('treasure', 'lambi', 'maskottchen/schatz/gloeckchen', l('Schatzsuche', 'Treasure hunt', 'Tesoro'),
     l('Super, wir suchen zusammen einen Schatz!', 'Great, we will look for a treasure together!', '¡Genial, buscaremos un tesoro juntos!')),
+  t('trick', 'lambi', 'maskottchen/neu/freuen', l('Kunststück', 'Trick', 'Truco'),
+    l('Pass auf: Purzelbaum!', 'Watch this: a somersault!', '¡Mira: una voltereta!')),
   t('verse', 'lambi', 'maskottchen/neu/denken', l('Merkvers', 'Memory verse', 'Versículo'),
     l('Gern, lass uns zusammen den Merkvers üben.', 'Gladly, let us practise the memory verse together.', 'Con gusto, vamos a practicar el versículo juntos.'))
 ]

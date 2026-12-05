@@ -6,7 +6,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it } from 'vitest'
 import LambiSound from '@/components/atoms/LambiSound.vue'
-import { areaOf } from '@/data/lambiHelp'
+import { areaOf, TOGETHER } from '@/data/lambiHelp'
 import * as T from '@/data/lambiTalk'
 import voice from '@/data/lambiVoice.json'
 import useLambi from '@/use/useLambi'
@@ -65,6 +65,12 @@ describe('menu, stroking, tricks and herself', () => {
     expect(guide).toContain('taps.length >= 3')
     expect(corner).toContain('taps.length >= 3')
     expect(guide).not.toContain('not carried at all (held still): that is petting')
+  })
+
+  it('keeps the tricks under "play", not in the tap menu', () => {
+    expect(TOGETHER.find((t) => t.id === 'trick')!.group).toBe('lambi')
+    expect(guide).not.toContain("{ key: 'trick', kind: 'soft'")
+    expect(guide).toContain("if (id === 'trick') {")
   })
 
   it('does four tricks, each with a recorded word', () => {
