@@ -85,8 +85,11 @@ export const storeBooks: StoreBook[] = [
       en: 'A picture book about Zacchaeus in Jericho. Jesus sees every single person, and his love can change every heart. With a QR code for the story song.'
     },
     cover: 'images/buecher/zachaeus-cover.webp',
-    // the English edition: "The Man in the Tree – Zacchaeus meets Jesus!" (the front cover; the pages of the English book are not in the app yet)
+    // the English edition "The Man in the Tree – Zacchaeus meets Jesus!" (Anton 5.12.2026: in the app, too; no printed English book in the store)
     coverEn: 'images/buecher/zachaeus-cover-en.webp',
+    printedEn: false,
+    previewEn: { pages: [1, 2, 3, 4, 5].map((n) => ({ src: `images/buecher/zachaeus-vorschau-en/seite-${n}.webp`, ratio: 1 })) },
+    digitalEn: { price: '3,99 €', pages: digitalPages('images/buecher/zachaeus-voll-k7q2/en', 30), pdf: 'images/buecher/zachaeus-voll-k7q2/en/The-Man-in-the-Tree-k7q2.pdf' },
     url: printedBookUrl('der-mann-im-baum-zachaeus', STORE_URL),
     // five sample pages (the sixth of the landing page is left out, so that the end of the story stays a surprise); with the cover and
     // the page about buying the preview has seven pages
@@ -108,11 +111,11 @@ export const storeBooks: StoreBook[] = [
     coverEn: 'images/buecher/nacht-cover-en.webp',
     printedEn: false,
     previewEn: { pages: [1, 2, 3, 4, 5].map((n) => ({ src: `images/buecher/nacht-vorschau-en/seite-${n}.webp`, ratio: 1 })) },
-    digitalEn: { price: '3,99 €', pages: digitalPages('images/buecher/nacht-voll-r8m4/en', 39), pdf: 'images/buecher/nacht-voll-r8m4/en/A-Night-Full-of-Joy-r8m4.pdf' },
+    digitalEn: { price: '3,99 €', pages: digitalPages('images/buecher/nacht-voll-r8m4/en', 40), pdf: 'images/buecher/nacht-voll-r8m4/en/A-Night-Full-of-Joy-r8m4.pdf' },
     url: printedBookUrl('eine-nacht-voller-freude', STORE_URL),
     preview: { pages: [1, 2, 3, 4, 5].map((n) => ({ src: `images/buecher/nacht-vorschau/seite-${n}.webp`, ratio: 1 })) },
-    // the whole book: the cover and the 38 pages; the price of the store replaces this one on the phone
-    digital: { price: '3,99 €', pages: digitalPages('images/buecher/nacht-voll-r8m4', 39), pdf: 'downloads/Eine-Nacht-voller-Freude-r8m4.pdf' }
+    // the whole book: the cover, the 38 pages and the imprint; the price of the store replaces this one on the phone
+    digital: { price: '3,99 €', pages: digitalPages('images/buecher/nacht-voll-r8m4', 40), pdf: 'downloads/Eine-Nacht-voller-Freude-r8m4.pdf' }
   },
   {
     // Band 2 (Anton 5.12.2026: sold in the app; the printed book is not in the store yet, so there is no button to it)

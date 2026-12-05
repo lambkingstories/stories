@@ -88,10 +88,12 @@ describe('"The Man in the Tree – Zacchaeus meets Jesus!" in English (Anton 22.
     expect(existsSync(resolve(process.cwd(), 'public', b.coverEn!))).toBe(true)
     expect(storeBookIn(b, 'en')).toBe(true)
   })
-  it('has no preview and no digital book in English until the English pages are there (only the store button)', () => {
+  it('has its English preview and digital book, with every page and the file (Anton 5.12.2026)', () => {
     const b = storeBooks[0]!
-    expect(b.previewEn).toBeUndefined()
-    expect(b.digitalEn).toBeUndefined()
+    expect(b.previewEn?.pages).toHaveLength(5)
+    expect(b.digitalEn?.pages).toHaveLength(30)
+    for (const p of [...b.previewEn!.pages, ...b.digitalEn!.pages, { src: b.digitalEn!.pdf }]) expect(existsSync(resolve(process.cwd(), 'public', p.src)), p.src).toBe(true)
+    expect(b.printedEn).toBe(false)
     const s = read('views/app/AppBooksView.vue')
     expect(s).toContain("preview: !!(lang.value === 'en' ? b.previewEn : b.preview)?.pages.length")
     expect(s).toContain("digital: !!(lang.value === 'en' ? b.digitalEn : b.digital)")

@@ -22,8 +22,8 @@ describe('the picture books of the app', () => {
     expect(media.map((m) => m.id)).toContain(book.id)
   })
 
-  it('both picture books of the series are English books too, with all pages and the file of the English edition', () => {
-    for (const [id, count] of [['eine-nacht-voller-freude', 39], ['der-gast-in-simons-boot', 37]] as const) {
+  it('all three picture books are English books too, with all pages and the file of the English edition', () => {
+    for (const [id, count] of [['der-mann-im-baum-zachaeus', 30], ['eine-nacht-voller-freude', 40], ['der-gast-in-simons-boot', 37]] as const) {
       const book = storeBooks.find((b) => b.id === id)!
       const en = storeBookEdition(book, 'en')
       expect(storeBookIn(book, 'en')).toBe(true)
