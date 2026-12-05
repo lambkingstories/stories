@@ -4,7 +4,6 @@
   "description": "Read and listen to stories about biblical figures, together with your kids.",
   "display": "fullscreen",
   "display_override": ["fullscreen", "standalone"],
-  "orientation": "portrait",
   "start_url": "./#/app",
   "scope": "/",
   "theme_color": "#1F6FA8",
