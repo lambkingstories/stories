@@ -41,15 +41,15 @@ describe('what can be asked', () => {
 
 describe('doing something together', () => {
   it('is apart from asking: its own button in the menu and its own side of the window', () => {
-    expect(guide).toContain("key: 'ask', kind: 'ask'")
-    expect(guide).toContain("key: 'together', kind: 'together'")
+    expect(guide).toContain("key: 'ask', kind: 'soft'")
+    expect(guide).toContain("key: 'together', kind: 'soft'")
     expect(guide).toContain('data-test="mode-ask"')
     expect(guide).toContain('data-test="mode-together"')
     for (const l of ['de', 'en', 'es'] as const) expect(HELP_UI[l].ask).not.toBe(HELP_UI[l].together)
   })
 
   it('always answers first, and only then begins', () => {
-    expect(TOGETHER.map((t) => t.id)).toEqual(['paint', 'adventure', 'story', 'night', 'tag', 'hide', 'treasure', 'verse', 'feed'])
+    expect(TOGETHER.map((t) => t.id)).toEqual(['paint', 'adventure', 'story', 'night', 'tag', 'hide', 'treasure', 'verse'])
     for (const t of [...TOGETHER.map((t) => t.say), PAINT_GO.free, PAINT_GO.book]) for (const l of ['de', 'en', 'es'] as const) expect(t[l].length).toBeGreaterThan(10)
     expect(guide).toContain('void announce(line, begin[id]')
     expect(guide).toMatch(/const stays = say\(line, 2400\)\s*\n\s*if \(!\(await wait\(stays - 300\)\)/)
@@ -64,7 +64,7 @@ describe('he can be asked everywhere', () => {
   it('the Lambi in the corner offers the same questions as the roaming one', () => {
     expect(guide).toContain('LambiQuestions(')
     expect(corner).toContain('LambiQuestions(')
-    expect(corner).toContain("key: 'ask', kind: 'ask'")
+    expect(corner).toContain("key: 'ask', label:")
     expect(corner).toContain('data-test="lambi-corner-ask"')
   })
 

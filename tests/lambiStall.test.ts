@@ -54,10 +54,13 @@ describe('Lambi’s stall', () => {
     expect(JSON.parse(localStorage.getItem('lk-lambi-v1')!).volume).toBeCloseTo(0.3)
   })
 
-  it('mute silences him and “sound on” brings him back', async () => {
+  it('is silent at the start; “sound on” lets her speak and “mute” silences her again', async () => {
     const w = show()
+    expect(speakLambi([CORNER_UI.de.right], 'de')).toBe(0)
+    expect(w.get('[data-test="stall-mute"]').attributes('aria-pressed')).toBe('true')
     await w.get('[data-test="stall-mute"]').trigger('click')
-    expect(lambiVolume()).toBe(0)
+    expect(play).toHaveBeenCalled()
+    await w.get('[data-test="stall-mute"]').trigger('click')
     play.mockClear()
     expect(speakLambi([CORNER_UI.de.right], 'de')).toBe(0)
     expect(play).not.toHaveBeenCalled()
@@ -93,7 +96,7 @@ describe('Lambi’s stall', () => {
     const w = show()
     expect(w.findAll('[data-test="stall-how"] dt')).toHaveLength(STALL_UI.de.how.length)
     for (const lang of ['de', 'en', 'es'] as const) {
-      expect(STALL_UI[lang].how).toHaveLength(7)
+      expect(STALL_UI[lang].how).toHaveLength(8)
       expect(STALL_UI[lang].how.every(([k, v]) => k && v.length <= 100)).toBe(true)
     }
   })

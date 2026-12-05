@@ -1,13 +1,12 @@
 /**
- * Anton, 5.12.2026: Lambi must not talk over other voices, is caught three times and found three times, and says at most once an hour that she is hungry.
- * Her words about the shop ask the child for nothing.
+ * Anton, 5.12.2026: Lambi must not talk over other voices, and is caught three times and found three times. Her words about the shop ask the child for nothing.
  */
 import { existsSync, readFileSync } from 'node:fs'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { CONTROLS } from '@/data/lambiControls'
 import { REACT } from '@/data/lambiTalk'
 import voice from '@/data/lambiVoice.json'
-import useLambi, { HUNGER_SAY_EVERY } from '@/use/useLambi'
+import useLambi from '@/use/useLambi'
 import { childAsksLambi, hushLambi, speakLambi, voiceKey } from '@/use/useLambiVoice'
 import { forgetStory, holdStories, resetStories, resumeStories, storyPlaying, trackStory } from '@/use/useStoryVoice'
 
@@ -52,6 +51,7 @@ describe('one voice at a time', () => {
     hushLambi()
     resetStories()
     vi.useRealTimers()
+    useLambi().setVoiceOn(true)
   })
 
   it('by herself she stays quiet while a story is told', () => {
@@ -123,25 +123,6 @@ describe('the games', () => {
         expect(existsSync(`public/audio/lambi/${lang}/${file}`), line).toBe(true)
       }
     }
-  })
-})
-
-describe('hunger', () => {
-  beforeEach(() => {
-    localStorage.clear()
-    useLambi().reset()
-  })
-
-  it('is said at most once an hour', () => {
-    const lambi = useLambi()
-    lambi.feed()
-    const now = Date.now() + 24 * 60 * 60 * 1000
-    expect(HUNGER_SAY_EVERY).toBe(60 * 60 * 1000)
-    expect(lambi.sayHunger(now)).toBe(true)
-    expect(lambi.sayHunger(now + 1000)).toBe(false)
-    expect(lambi.sayHunger(now + HUNGER_SAY_EVERY - 1)).toBe(false)
-    expect(lambi.sayHunger(now + HUNGER_SAY_EVERY)).toBe(true)
-    expect(JSON.parse(localStorage.getItem('lk-lambi-v1')!).hungrySaid).toBe(now + HUNGER_SAY_EVERY)
   })
 })
 

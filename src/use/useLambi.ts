@@ -1,26 +1,20 @@
 /**
- * What the app knows about Lambi, the lamb that lives in it: whether he is switched on (the parents can turn him off), whether he has introduced himself,
- * when he last ate and how often lately, and until when he sleeps because he was sent to bed. Kept in the memory of the phone. The places where he likes to sit
- * (the pictures of the lamb on the pages) report themselves here too.
+ * What the app knows about Lambi, the lamb that lives in it: whether he is switched on (the parents can turn him off), whether he has introduced himself, and
+ * where the child was last. Kept in the memory of the phone. The places where he likes to sit (the pictures of the lamb on the pages) report themselves here too.
+ * There is no hunger and nothing to look after: a child must not feel that she depends on it (Anton 5.12.2026).
  */
 import { computed, reactive, ref, shallowReactive, shallowRef } from 'vue'
 import useSoundSettings from '@/use/useSoundSettings'
-import { FULL_MEALS, hungerOf, isFull, recentMeals } from '@/utils/lambiBrain'
 
 const KEY = 'lk-lambi-v1'
 
 interface Saved {
   enabled: boolean
   introduced: boolean
-  /** When he last ate (ms since 1970; 0 = never), and the times of the last meals. */
-  fedAt: number
-  meals: number[]
   /** Set while he is in his stall ("Go to your stall"), null while he is out. (The two numbers are left over from the time he stayed on a spot.) */
   pinned: { fx: number; fy: number } | null
   /** "Wait here": the screen and the spot (of the page) where he sits and keeps quiet until "walk again". */
   waiting: LambiSpot | null
-  /** When she last said that she is hungry (ms since 1970). */
-  hungrySaid: number
   /** The parents' switch "Lambi quieter": he hops and speaks by himself much less often. */
   calm: boolean
   /** Where the child was last (so that he can ask on the next opening: "shall we go on?"). */
@@ -49,7 +43,7 @@ export interface LambiLast {
   id: string
 }
 
-const fresh = (): Saved => ({ enabled: true, introduced: false, fedAt: 0, meals: [], pinned: null, waiting: null, hungrySaid: 0, calm: false, last: null, tiredDay: '', verses: [], along: false, volume: null, muted: false })
+const fresh = (): Saved => ({ enabled: true, introduced: false, pinned: null, waiting: null, calm: false, last: null, tiredDay: '', verses: [], along: false, volume: null, muted: false })
 
 const lastOf = (v: unknown): LambiLast | null => {
   const l = v as Partial<LambiLast> | null | undefined
@@ -64,11 +58,8 @@ function load(): Saved {
     return {
       enabled: v.enabled !== false,
       introduced: v.introduced === true,
-      fedAt: typeof v.fedAt === 'number' ? v.fedAt : 0,
-      meals: Array.isArray(v.meals) ? v.meals.filter((m) => typeof m === 'number') : [],
       pinned: v.pinned && typeof v.pinned.fx === 'number' && typeof v.pinned.fy === 'number' ? { fx: v.pinned.fx, fy: v.pinned.fy } : null,
       waiting: v.waiting && typeof v.waiting.route === 'string' && typeof v.waiting.x === 'number' && typeof v.waiting.y === 'number' ? { route: v.waiting.route, x: v.waiting.x, y: v.waiting.y } : null,
-      hungrySaid: typeof v.hungrySaid === 'number' ? v.hungrySaid : 0,
       calm: v.calm === true,
       last: lastOf(v.last),
       tiredDay: typeof v.tiredDay === 'string' ? v.tiredDay : '',
@@ -83,6 +74,8 @@ function load(): Saved {
 }
 
 const state = reactive<Saved>(load())
+/** Her voice is off at every start of the app until the child switches it on (Anton 5.12.2026: nobody wants an app that begins to talk). Not kept. */
+const voiceOn = ref(false)
 /** Where the child was when the app was opened (kept apart: this visit overwrites `state.last` at once). */
 let lastBefore: LambiLast | null = state.last ? { ...state.last } : null
 
@@ -117,8 +110,6 @@ const explaining = ref(false)
 /** Something went well (or not): the Lambi in the corner reacts. A counter, so that the same thing twice in a row is noticed. */
 export type Cheer = 'right' | 'wrong' | 'done' | 'part'
 const cheered = shallowRef<{ n: number; kind: Cheer }>({ n: 0, kind: 'done' })
-
-export const HUNGER_SAY_EVERY = 60 * 60 * 1000
 
 export default function useLambi() {
   return {
@@ -160,27 +151,14 @@ export default function useLambi() {
       state.introduced = true
       save()
     },
-    hunger: (now = Date.now()) => hungerOf(state.fedAt, now),
-    /** True when she may say now that she is hungry (and it is noted that she did): at most once an hour. */
-    sayHunger(now = Date.now()): boolean {
-      if (hungerOf(state.fedAt, now) <= 0.85 || now - state.hungrySaid < HUNGER_SAY_EVERY) return false
-      state.hungrySaid = now
-      save()
-      return true
-    },
-    isFull: (now = Date.now()) => isFull(state.meals, now),
-    /** He has eaten something now. Returns false when he is already full (nothing is counted then). */
-    feed(now = Date.now()): boolean {
-      if (isFull(state.meals, now)) return false
-      state.fedAt = now
-      state.meals = [...recentMeals(state.meals, now), now].slice(-FULL_MEALS)
-      save()
-      return true
-    },
     along: computed(() => state.along),
     setAlong(on: boolean) {
       state.along = on
       save()
+    },
+    voiceOn: computed(() => voiceOn.value),
+    setVoiceOn(on: boolean) {
+      voiceOn.value = on
     },
     volume: computed(() => state.volume),
     muted: computed(() => state.muted),
@@ -249,6 +227,7 @@ export default function useLambi() {
     /** Only for the tests. */
     reset() {
       Object.assign(state, fresh())
+      voiceOn.value = false
       lastBefore = null
       spots.clear()
       onWalkScreen.value = false

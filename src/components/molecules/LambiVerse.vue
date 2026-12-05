@@ -10,7 +10,7 @@ import { journeys } from '@/data/adventures'
 import { memoryVerseOf } from '@/data/memoryVerses'
 import { toLang } from '@/utils/lambiBrain'
 import { mixPieces, versePieces } from '@/utils/lambiVerse'
-import { hushLambi, speakLambi, clipsFor } from '@/use/useLambiVoice'
+import { hushLambi, speakLambi, clipsFor, turnSoundOn } from '@/use/useLambiVoice'
 import { adventureLanguage } from '@/use/adventureLanguage'
 
 const props = defineProps<{ journeyId: string }>()
@@ -29,7 +29,11 @@ const order = ref<number[]>([])
 const wrong = ref(-1)
 let wrongTimer: ReturnType<typeof setTimeout> | undefined
 
-const hear = () => speakLambi([verse.value?.text ?? ''], adventureLanguage.value)
+// ("listen" is a wish to hear her: her voice is switched on)
+function hear() {
+  turnSoundOn()
+  speakLambi([verse.value?.text ?? ''], adventureLanguage.value)
+}
 function start() {
   hushLambi()
   placed.value = 0

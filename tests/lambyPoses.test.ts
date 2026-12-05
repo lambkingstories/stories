@@ -4,7 +4,6 @@
  */
 import { existsSync, statSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { FOODS } from '@/data/lambiTalk'
 import { NEW_POSES, newPoseOf, oldPoseOf, type OldPose } from '@/utils/lambyPoses'
 
 const DIR = 'public/images/maskottchen/neu'
@@ -21,10 +20,6 @@ describe('the pictures of Lambi', () => {
     for (const [prefix, n] of [['lauf', 4], ['huepf', 3], ['essen', 2]] as const) {
       for (let i = 1; i <= n; i++) expect(NEW_POSES).toContain(`${prefix}-${i}`)
     }
-  })
-
-  it('the food pictures exist (the apple, the carrot, the grass, the bowl of water)', () => {
-    for (const f of FOODS) expect(existsSync(`public/${f.image}`), f.id).toBe(true)
   })
 
   it('every old pose (with the Bible) leads to a new pose, and every new pose has an old one to fall back on', () => {

@@ -1,10 +1,10 @@
 <script setup lang="ts">
 /**
  * Lambi, the lamb that lives in the app (Anton, 1.12./2.12.2026): one lamb for the whole app, with a life of his own. He lives on the tiles of the page: he sits
- * on the upper edge of a tile, hops from tile to tile, strolls a little along a tile, sits and looks around, now and then has a snack (a carrot, an apple, grass),
- * and says a tip. He is part of the page: when the page is scrolled he goes with his tile (he never follows the screen), so a child may have to look for him.
- * He is not busy while the page is being scrolled. A tap opens his small menu: questions (buttons, nothing is typed), feeding, "show me the way", and "go to your stall",
- * which keeps him on his tile until he is told to walk again. Holding a finger on him pets him. On the screens of the games, the questions, the reader, the painting
+ * on the upper edge of a tile, hops from tile to tile, strolls a little along a tile, sits and looks around,
+ * and says a tip. She never asks to be looked after (no hunger, nothing to feed; Anton 5.12.2026), and she is silent until the child switches her voice on. He is part of the page: when the page is scrolled he goes with his tile (he never follows the screen), so a child may have to look for him.
+ * He is not busy while the page is being scrolled. A tap opens her small menu: explain this page, questions (buttons, nothing is typed), play, a trick, about her, and "go to your stall",
+ * which keeps him on his tile until he is told to walk again. A finger moving over her (or three quick taps) pets her; held still and drawn, she is carried. On the screens of the games, the questions, the reader, the painting
  * sheet and the payments he is gone (he fades out and comes back).
  * The movement is made with CSS (a picture that glides, waddles and hops, with a soft shadow under it); when the animated poses are there (`maskottchen/neu/`) they take over.
  */
@@ -15,13 +15,14 @@ import useChrome from '@/use/useChrome'
 import useUserName from '@/use/useUserName'
 import useLambi from '@/use/useLambi'
 import { ALONG_SAYS } from '@/data/lambiAlong'
-import { FOODS, INVITES, MOODS, MOOD_ASK, PAGE_NAMES, REACT, TOURS, UI, INTRO, type FoodId, type Invite, type TourId } from '@/data/lambiTalk'
+import { INVITES, MOODS, MOOD_ASK, PAGE_NAMES, REACT, TOURS, UI, INTRO, type Invite, type TourId } from '@/data/lambiTalk'
 import { lambiMayWalkOn, nextTip, pickLine, toLang, withName } from '@/utils/lambiBrain'
 import { HELP_UI, PAINT_GO, TOGETHER, areaForPage, type AreaId, type Question, type TogetherId } from '@/data/lambiHelp'
 import LambiQuestions from '@/components/molecules/LambiQuestions.vue'
+import LambiSound from '@/components/atoms/LambiSound.vue'
 import { storyPlaying } from '@/use/useStoryVoice'
 import { newTrip, pageIndex, seenAt, tripDone, tripPosition, type Trip } from '@/utils/lambiTrip'
-import { hushLambi, speakLambi, lambiMouth, lambiTalking } from '@/use/useLambiVoice'
+import { hushLambi, speakLambi, lambiMouth, lambiTalking, soundIsOn } from '@/use/useLambiVoice'
 import { isEvening, nextVerse } from '@/utils/lambiVerse'
 import { HUNT_SIZE, pickScreen, pickTreasures, treasureImage, warmthOf, type TreasureId, type Warmth } from '@/utils/lambiTreasure'
 import LambiVerse from '@/components/molecules/LambiVerse.vue'
@@ -34,13 +35,14 @@ import { isJourneyPlusLocked } from '@/utils/adventureAccess'
 import { prependBaseUrl } from '@/utils/function'
 import { NEW_POSES, hasNewPose, newPoseUrl, oldPoseOf, oldPoseUrl, probeNewPose, speakingPose, type NewPose } from '@/utils/lambyPoses'
 
-type Act = 'idle' | 'walk' | 'hop' | 'eat' | 'bounce' | 'pet'
-type Panel = '' | 'ask' | 'feed' | 'together' | 'pick' | 'verse'
+type Act = 'idle' | 'walk' | 'hop' | 'bounce' | 'pet'
+type Trick = '' | 'salto' | 'dreh' | 'sprung' | 'tanz'
+type Panel = '' | 'ask' | 'together' | 'pick' | 'verse'
 interface Chip {
   key: string
   label: string
-  /** How the button looks: the two ways of the menu are told apart by color. */
-  kind?: 'ask' | 'together' | 'quiet'
+  /** How the button looks: the main one of the menu, the small ones, the quiet ones at its foot. */
+  kind?: 'main' | 'soft' | 'quiet' | 'ask' | 'together'
   run: () => void
 }
 /** A tile of the page: its upper edge in the coordinates of the page (not of the screen). */
@@ -89,8 +91,12 @@ const hopMs = ref(760)
 const bubble = ref('')
 const chips = ref<Chip[]>([])
 const panel = ref<Panel>('')
-const snack = ref<FoodId | null>(null)
 const sparkles = ref(0)
+/** The trick she is doing right now. */
+const trick = ref<Trick>('')
+/** A finger is stroking her, and how she leans into it (degrees). */
+const petting = ref(false)
+const lean = ref(0)
 const modalOpen = ref(false)
 const placed = ref(false)
 /** The screen (the name of the route) he is on at the moment: on the other screens he is not there, until he comes over by himself (or is taken along). */
@@ -119,8 +125,6 @@ const walkedOff = ref(false)
 const HOME_ROUTE = 'app-main'
 let returnTimer: ReturnType<typeof setTimeout> | undefined
 let returnPending = false
-/** Foods whose picture is not there (yet): a symbol stands in its place. */
-const foodMissing = ref<Record<string, boolean>>({})
 /** The tile he sits on, and where on it (a share of its width). */
 let perch: { el: HTMLElement; fx: number; spot: boolean } | null = null
 
@@ -135,12 +139,10 @@ const have = (p: NewPose) => (poseVersion.value, hasNewPose(p) === true)
 const seqOk = (prefix: string, n: number) => Array.from({ length: n }, (_, i) => have(`${prefix}-${i + 1}` as NewPose)).every(Boolean)
 const walkFrames = computed(() => seqOk('lauf', 4))
 const hopFrames = computed(() => seqOk('huepf', 3))
-const eatFrames = computed(() => seqOk('essen', 2))
 /** What he is doing, as a picture (without the mouth). */
 const stancePose = computed<NewPose>(() => {
   if (act.value === 'walk' && walkFrames.value) return `lauf-${frame.value + 1}` as NewPose
   if (act.value === 'hop' && hopFrames.value) return `huepf-${hopPhase.value + 1}` as NewPose
-  if (act.value === 'eat' && eatFrames.value) return `essen-${frame.value + 1}` as NewPose
   if (act.value === 'pet' && have('streicheln')) return 'streicheln'
   if (act.value === 'bounce' && have('freuen')) return 'freuen'
   if (hiding.value && have('blick')) return 'blick'
@@ -159,7 +161,6 @@ watch(act, (a) => {
   clearInterval(frameTimer)
   frame.value = 0
   if (a === 'walk') frameTimer = setInterval(() => (frame.value = (frame.value + 1) % 4), 170)
-  else if (a === 'eat') frameTimer = setInterval(() => (frame.value = (frame.value + 1) % 2), 280)
 })
 
 const reduced = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
@@ -204,6 +205,8 @@ function cancelPlan() {
   leap.value = false
   plan++
   dropped.value = false
+  trick.value = ''
+  petting.value = false
   for (const t of timers) clearTimeout(t)
   timers.clear()
 }
@@ -398,9 +401,23 @@ let outOfSight = 0
 // ── what he says
 let lastLine = ''
 let bubbleTimer: ReturnType<typeof setTimeout> | undefined
+let lastParts: string[] = []
+/** "Sound on" was tapped: the line in the bubble is said now, and the bubble stays as long as it takes. */
+function sayNow() {
+  const heard = speakLambi(lastParts, lang.value)
+  clearTimeout(bubbleTimer)
+  bubbleTimer = setTimeout(
+    () => {
+      bubble.value = ''
+      chips.value = []
+    },
+    Math.max(chips.value.length ? 9000 : 4200, heard + 600)
+  )
+}
 /** Shows the bubble and says the line; gives back how long the bubble stays (never shorter than the recording). */
 function say(text: string, ms = 4200, withChips: Chip[] = [], voiceParts: string[] = [text]): number {
   const spoken = withName(text, childName.value)
+  lastParts = voiceParts
   const heard = speakLambi(voiceParts, lang.value)
   const stays = Math.max(withChips.length ? Math.max(ms, 9000) : ms, heard ? heard + 600 : 0)
   bubble.value = spoken
@@ -471,7 +488,7 @@ let lastTip = Date.now()
 let nextAction = Date.now() + 6000
 let moodAsked = false
 const toldTips = new Set<string>()
-const busy = () => lambiTalking.value || !!trip.value || act.value === 'walk' || act.value === 'hop' || act.value === 'eat' || act.value === 'pet' || !!bubble.value || !!panel.value || !!game.value || !!guide.value || holding.value || dropped.value
+const busy = () => lambiTalking.value || !!trip.value || act.value === 'walk' || act.value === 'hop' || act.value === 'pet' || petting.value || !!trick.value || !!bubble.value || !!panel.value || !!game.value || !!guide.value || holding.value || dropped.value
 
 async function randomAction() {
   // "Lambi quieter" (the parents' switch): much longer rests, no jumping off to another page
@@ -505,10 +522,6 @@ async function randomAction() {
     if (await moveTo(clampLeft(r.left - o.left + r.width * fx), pos.value.y, STROLL)) if (perch) perch.fx = fx
     return
   }
-  if (roll < 0.8) {
-    await snackTime()
-    return
-  }
   if (roll < 0.92) {
     pose.value = (['denken', 'winken', 'stift', 'sitzen'] as const)[Math.floor(Math.random() * 4)]!
     await wait(5500)
@@ -518,30 +531,10 @@ async function randomAction() {
   tip()
 }
 
-/** A snack between meals (a carrot, an apple, a tuft of grass): the food is in front of him, shrinks while he chews, and he looks happy after it. */
-async function snackTime() {
-  const mine = plan
-  const food = (['carrot', 'apple', 'grass'] as const)[Math.floor(Math.random() * 3)]!
-  pose.value = 'sitzen'
-  snack.value = food
-  act.value = 'eat'
-  if (!(await wait(3600)) || mine !== plan) {
-    snack.value = null
-    return
-  }
-  snack.value = null
-  act.value = 'idle'
-  await celebrate()
-}
-
 function tip() {
   const now = Date.now()
   if (now - lastTip < (lambi.calm.value ? 8 : 2.5) * 60 * 1000) return
   lastTip = now
-  if (lambi.sayHunger(now)) {
-    say(pickLine(REACT.hungry![lang.value]), 6000, [{ key: 'feed', label: ui.value.feed!, run: () => openPanel('feed') }])
-    return
-  }
   if (!moodAsked && now - sessionStart > 60000) {
     moodAsked = true
     askMood()
@@ -705,7 +698,6 @@ function fallAsleep() {
   returnPending = false
   asleep.value = true
   act.value = 'idle'
-  snack.value = null
   pose.value = 'schlafen'
   say(REACT.sleep![lang.value][0]!, 4200)
 }
@@ -779,8 +771,15 @@ async function celebrate() {
   pose.value = 'sitzen'
 }
 
-// ── touch: a tap opens the menu. A long press picks him up: he can be carried anywhere and put down there, stays a while and walks back to his place.
-// Held without moving he is petted.
+// ── touch: a tap opens the menu. A finger moving over her, or three quick taps, pets her. A long press (held still) picks her up: she can be carried anywhere
+// and put down there, stays a while and walks back to her place.
+/** So far has a finger to move over her before she is carried: then it is stroking. */
+const STROKE_FROM = 14
+/** Three taps within this time pet her. */
+const TAPS_MS = 900
+let taps: number[] = []
+let strokeAt = { x: 0, y: 0 }
+let strokeWay = 0
 let pressTimer: ReturnType<typeof setTimeout> | undefined
 let pressArmed = false
 let petted = false
@@ -792,6 +791,7 @@ let pressEl: HTMLElement | null = null
 let backTo: { el: HTMLElement; fx: number; spot: boolean } | null = null
 function onPressDown(e: PointerEvent) {
   petted = false
+  petting.value = false
   clearTimeout(pressTimer)
   pressArmed = false
   // never in a game: a finger that stays a little longer on him is a catch (and not a pick-up, which stopped the game before).
@@ -806,6 +806,14 @@ function onPressDown(e: PointerEvent) {
   pressId = e.pointerId
   pressEl = e.currentTarget as HTMLElement
   pressArmed = true
+  strokeAt = { x: e.clientX, y: e.clientY }
+  strokeWay = 0
+  try {
+    // (the stroke keeps going when the finger slides a little off her)
+    pressEl.setPointerCapture(pressId)
+  } catch {
+    // (without it the stroke ends at her edge)
+  }
   pressTimer = setTimeout(grab, 450)
 }
 function grab() {
@@ -821,7 +829,6 @@ function grab() {
   cancelPlan()
   hush()
   panel.value = ''
-  snack.value = null
   act.value = 'idle'
   perch = null
   holding.value = true
@@ -835,13 +842,13 @@ function grab() {
   say(pickLine(REACT.grab![lang.value]), 1800)
 }
 function onPressMove(e: PointerEvent) {
+  if (petting.value) {
+    stroke(e)
+    return
+  }
   if (!holding.value) {
-    // a finger that moves before he is held is no press (no pick-up, no tap)
-    if (pressArmed && Math.hypot(e.clientX - pressStart.x, e.clientY - pressStart.y) > 12) {
-      pressArmed = false
-      clearTimeout(pressTimer)
-      petted = true
-    }
+    // a finger that moves over her before she is picked up strokes her
+    if (pressArmed && Math.hypot(e.clientX - pressStart.x, e.clientY - pressStart.y) > STROKE_FROM) startStroke(e)
     return
   }
   const o = layerOrigin()
@@ -856,6 +863,10 @@ function onPressMove(e: PointerEvent) {
 function onPressUp() {
   clearTimeout(pressTimer)
   pressArmed = false
+  if (petting.value) {
+    endStroke()
+    return
+  }
   if (!holding.value) return
   try {
     pressEl?.releasePointerCapture(pressId)
@@ -864,9 +875,9 @@ function onPressUp() {
   }
   drop()
 }
-/** The finger slides off before he is held: no pick-up (once he is held the finger is captured and stays on him). */
+/** The finger slides off before she is held: no pick-up (once she is held or stroked the finger is captured and stays with her). */
 function onPressLeave() {
-  if (holding.value) return
+  if (holding.value || petting.value) return
   clearTimeout(pressTimer)
   pressArmed = false
 }
@@ -874,10 +885,11 @@ function onPressLeave() {
 /** He is put down: where the finger lets go. He stays there a little while, then walks back to the tile where he sat (or home). */
 function drop() {
   holding.value = false
-  // not carried at all (held still): that is petting
+  // not carried at all (only held): she simply sits down again
   if (Math.hypot(pos.value.x - grabAt.x, pos.value.y - grabAt.y) < 16) {
     perch = backTo
-    pet()
+    pose.value = 'sitzen'
+    nextAction = Date.now() + 5000
     return
   }
   cancelPlan()
@@ -911,16 +923,58 @@ async function walkBackLater(mine: number) {
   nextAction = Date.now() + 9000
 }
 
+// ── petting: she closes her eyes, leans into the finger and little stars rise
+let lastSpark = 0
+function startStroke(e: PointerEvent) {
+  clearTimeout(pressTimer)
+  pressArmed = false
+  petted = true
+  asleep.value = false
+  sleepAt = 0
+  stopTrip()
+  cancelPlan()
+  hush()
+  panel.value = ''
+  pose.value = 'sitzen'
+  act.value = 'pet'
+  petting.value = true
+  lastSpark = Date.now()
+  sparkles.value++
+  stroke(e)
+}
+function stroke(e: PointerEvent) {
+  const dx = e.clientX - strokeAt.x
+  strokeWay += Math.abs(dx) + Math.abs(e.clientY - strokeAt.y)
+  strokeAt = { x: e.clientX, y: e.clientY }
+  if (dx) lean.value = Math.max(-9, Math.min(9, lean.value * 0.6 + dx * 0.7))
+  if (Date.now() - lastSpark > 550) {
+    lastSpark = Date.now()
+    sparkles.value++
+  }
+}
+function endStroke() {
+  petting.value = false
+  lean.value = 0
+  enjoy()
+}
+/** What comes after a stroke (and what three quick taps do): she enjoys it a moment longer. */
+function enjoy() {
+  act.value = 'pet'
+  sparkles.value++
+  if (!waiting.value) say(pickLine(REACT.pet![lang.value], lastLine), 3200)
+  nextAction = Date.now() + 7000
+  void wait(2200).then((ok) => {
+    if (!ok || act.value !== 'pet') return
+    act.value = 'idle'
+    pose.value = 'sitzen'
+  })
+}
 function pet() {
   cancelPlan()
   hush()
   panel.value = ''
-  snack.value = null
   pose.value = 'sitzen'
-  act.value = 'pet'
-  sparkles.value++
-  if (!waiting.value) say(pickLine(REACT.pet![lang.value], lastLine), 3200)
-  void wait(1300).then((ok) => ok && act.value === 'pet' && (act.value = 'idle'))
+  enjoy()
 }
 
 function onTap() {
@@ -963,8 +1017,14 @@ function onTap() {
     return
   }
   sleepAt = 0
+  const now = Date.now()
+  taps = [...taps.filter((t) => now - t < TAPS_MS), now]
+  if (taps.length >= 3) {
+    taps = []
+    pet()
+    return
+  }
   cancelPlan()
-  snack.value = null
   act.value = 'idle'
   pose.value = 'winken'
   if (!reduced()) {
@@ -977,23 +1037,64 @@ function onTap() {
     say(helpUi.value.waiting, 9000, menuChips(), [])
     return
   }
-  const hungry = lambi.sayHunger()
-  // now and then he just bleats
-  const line = hungry ? REACT.hungry![lang.value] : Math.random() < BAA_SHARE ? REACT.baa![lang.value] : REACT.found![lang.value]
+  // now and then she just bleats
+  const line = Math.random() < BAA_SHARE ? REACT.baa![lang.value] : REACT.found![lang.value]
   say(pickLine(line, lastLine), 9000, menuChips())
 }
-/** The menu of a tap: asking and doing something together stand apart (Anton 4.12.2026). */
 /** How often a tap is answered with a bleat. */
 const BAA_SHARE = 0.45
+/** The menu of a tap (Anton 5.12.2026: finer and smaller): explaining the page first, then a few small things, and the quiet ones at the foot. */
 function menuChips(): Chip[] {
   return [
-    { key: 'ask', kind: 'ask', label: helpUi.value.ask, run: openQuestions },
-    { key: 'together', kind: 'together', label: helpUi.value.together, run: () => openPanel('together') },
+    { key: 'explain', kind: 'main', label: ui.value.explainPage!, run: explainPage },
+    { key: 'ask', kind: 'soft', label: ui.value.menuAsk!, run: openQuestions },
+    { key: 'together', kind: 'soft', label: ui.value.play!, run: () => openPanel('together') },
+    { key: 'trick', kind: 'soft', label: ui.value.trick!, run: () => void doTrick() },
+    { key: 'about', kind: 'soft', label: ui.value.about!, run: openAbout },
     waiting.value
       ? { key: 'walk', kind: 'quiet', label: helpUi.value.goOn, run: walkAgain }
       : { key: 'wait', kind: 'quiet', label: helpUi.value.waitHere, run: waitHere },
     { key: 'stay', kind: 'quiet', label: ui.value.stay!, run: () => void goToStall() }
   ]
+}
+/** "About you": the questions about herself (the menu bubble goes away first). */
+function openAbout() {
+  openPanel('ask')
+  topic.value = 'lambi'
+}
+const isMenu = computed(() => chips.value.some((c) => c.kind === 'main'))
+const upperChips = computed(() => (isMenu.value ? chips.value.filter((c) => c.kind !== 'quiet') : chips.value))
+const footChips = computed(() => (isMenu.value ? chips.value.filter((c) => c.kind === 'quiet') : []))
+
+// ── tricks: one after the other, each with its own little movement
+const TRICKS: Exclude<Trick, ''>[] = ['salto', 'dreh', 'sprung', 'tanz']
+const TRICK_MS: Record<Exclude<Trick, ''>, number> = { salto: 1500, dreh: 1500, sprung: 1300, tanz: 2600 }
+let trickAt = 0
+async function doTrick() {
+  stopTrip()
+  if (game.value) endGame(true)
+  if (guide.value) endGuide()
+  asleep.value = false
+  sleepAt = 0
+  closePanel()
+  cancelPlan()
+  hush()
+  act.value = 'idle'
+  pose.value = 'freuen'
+  const name = TRICKS[trickAt++ % TRICKS.length]!
+  const mine = plan
+  const stays = say(REACT[`trick_${name}`]![lang.value][0]!, 1100)
+  if (!(await wait(Math.max(900, stays - 500))) || mine !== plan) return
+  // the bubble would stand in the way of the movement; what she is saying is finished
+  hush(true)
+  pose.value = name === 'salto' || name === 'sprung' ? 'huepf-2' : 'freuen'
+  trick.value = name
+  if (!(await wait(TRICK_MS[name])) || mine !== plan) return
+  trick.value = ''
+  pose.value = 'winken'
+  sparkles.value++
+  nextAction = Date.now() + 9000
+  say(pickLine(REACT.trickDone![lang.value], lastLine), 7000, [{ key: 'trick', label: ui.value.trickAgain!, run: () => void doTrick() }])
 }
 
 function openPanel(p: Panel) {
@@ -1043,7 +1144,7 @@ function ask(question: Question) {
     const id = question.tour
     next.push({ key: 'go', kind: 'together', label: ui.value.go!, run: () => showWay(id) })
   }
-  if (question.feed) next.push({ key: 'feed', kind: 'together', label: ui.value.feed!, run: () => openPanel('feed') })
+  if (question.trick) next.push({ key: 'trick', kind: 'together', label: ui.value.trick!, run: () => void doTrick() })
   next.push({ key: 'more', kind: 'ask', label: ui.value.another!, run: () => openTopic(area) })
   act.value = 'idle'
   pose.value = 'winken'
@@ -1063,7 +1164,6 @@ function waitHere() {
   returnPending = false
   asleep.value = false
   sleepAt = 0
-  snack.value = null
   act.value = 'idle'
   pose.value = 'sitzen'
   lambi.setAlong(false)
@@ -1108,7 +1208,6 @@ async function announce(line: string, then: () => void, calm = false) {
   hush()
   clearTimeout(comeTimer)
   clearTimeout(returnTimer)
-  snack.value = null
   act.value = 'idle'
   pose.value = calm ? 'sitzen' : 'freuen'
   const mine = plan
@@ -1143,8 +1242,7 @@ function choose(id: TogetherId) {
     tag: () => void startTag(),
     hide: () => void startHide(),
     treasure: () => void startTreasure(),
-    verse: openVerse,
-    feed: () => openPanel('feed')
+    verse: openVerse
   }
   void announce(line, begin[id], id === 'night' || id === 'verse')
 }
@@ -1162,7 +1260,6 @@ async function goToStall() {
   cancelPlan()
   hush()
   clearTimeout(comeTimer)
-  snack.value = null
   act.value = 'idle'
   pose.value = 'winken'
   lambi.setAlong(false)
@@ -1191,27 +1288,6 @@ watch(pinned, (now, before) => {
   homeRoute.value = ''
   void comeBack(pickLine(REACT.roam![lang.value]))
 })
-
-// ── feeding
-async function feed(id: FoodId) {
-  closePanel()
-  cancelPlan()
-  if (!lambi.feed()) {
-    pose.value = 'sitzen'
-    say(pickLine(REACT.full![lang.value]), 4200)
-    return
-  }
-  pose.value = 'sitzen'
-  snack.value = id
-  act.value = 'eat'
-  say(pickLine(REACT.eat![lang.value]), 3400)
-  const ok = await wait(3200)
-  snack.value = null
-  if (ok) {
-    act.value = 'idle'
-    await celebrate()
-  }
-}
 
 // ── leading the way (Anton 3.12.2026): he does not carry the child anywhere. He sits down on the next button that has to be tapped and frames it, the child
 // taps it itself; on the screen of the place the thing that was looked for is framed for a moment.
@@ -1695,7 +1771,6 @@ function beginGame(kind: 'tag' | 'hide' | 'treasure') {
   hideRoute.value = ''
   stopTrip()
   act.value = 'idle'
-  snack.value = null
   pose.value = 'winken'
 }
 async function startTag() {
@@ -2303,7 +2378,6 @@ const pillText = computed(() => {
   if (hideHint.value) return hideHint.value
   return `${hiding.value && String(route.name ?? '') !== hideRoute.value ? ui.value.seekAway! : ui.value.seek!} · ${Math.min(hideFounds.value + 1, HIDE_ROUNDS)}/${HIDE_ROUNDS}`
 })
-const snackFood = computed(() => FOODS.find((f) => f.id === snack.value) ?? null)
 </script>
 
 <template lang="pug">
@@ -2332,19 +2406,20 @@ const snackFood = computed(() => FOODS.find((f) => f.id === snack.value) ?? null
                 @pointercancel="onPressUp"
                 @contextmenu.prevent
               )
-                span(class="lg-flip" :class="{ 'is-left': facing === -1 }")
-                  img(class="lg-img" :class="[`is-${act}`, { 'is-held': holding, 'has-frames': (act === 'walk' && walkFrames) || (act === 'hop' && hopFrames) || (act === 'eat' && eatFrames) }]" :src="imgSrc" alt="" draggable="false" :style="{ height: SIZE + 'px' }")
-            //- the snack in front of him: it gets smaller while he chews
-            span(v-if="snackFood" class="lg-snack" :class="{ 'is-left': facing === -1 }" aria-hidden="true")
-              img(v-if="!foodMissing[snackFood.id]" class="lg-snack-img" :src="prependBaseUrl(snackFood.image)" alt="" draggable="false" @error="foodMissing[snackFood.id] = true")
-              span(v-else class="lg-snack-emoji") {{ snackFood.emoji }}
+                span(class="lg-trick" :class="trick ? `is-${trick}` : ''" :style="petting ? { transform: `rotate(${lean}deg) scale(1.04, 0.97)` } : undefined" :data-trick="trick || undefined")
+                  span(class="lg-flip" :class="{ 'is-left': facing === -1 }")
+                    img(class="lg-img" :class="[`is-${act}`, { 'is-held': holding, 'has-frames': (act === 'walk' && walkFrames) || (act === 'hop' && hopFrames) }]" :src="imgSrc" alt="" draggable="false" :style="{ height: SIZE + 'px' }")
             img(v-for="n in 3" v-show="sparkles" :key="`${sparkles}-${n}`" :src="sparkle" alt="" class="lg-sparkle" :style="{ '--n': n }" aria-hidden="true")
             //- the stars over his head when he has been caught (or found)
             img(v-for="n in 7" v-show="stars" :key="`star-${stars}-${n}`" :src="sparkle" alt="" class="lg-star" :style="{ '--n': n }" aria-hidden="true")
             div(v-if="bubble" ref="bubbleEl" class="lg-bubble" :class="{ below: bubbleBelow, 'no-tail': bubbleNoTail }" :style="bubbleStyle" role="status")
               p(class="lg-text") {{ bubble }}
-              div(v-if="chips.length" class="lg-chips")
-                button(v-for="c in chips" :key="c.key" type="button" class="lg-chip" :class="c.kind ? `is-${c.kind}` : ''" :data-test="`chip-${c.key}`" @click.stop="c.run()") {{ c.label }}
+              div(v-if="upperChips.length" class="lg-chips" :class="{ 'is-menu': isMenu }")
+                button(v-for="c in upperChips" :key="c.key" type="button" class="lg-chip" :class="c.kind ? `is-${c.kind}` : ''" :data-test="`chip-${c.key}`" @click.stop="c.run()") {{ c.label }}
+              //- at the foot: the quiet things, and her voice (on every bubble as long as she is mute, in the menu also to switch her off)
+              div(v-if="isMenu || !soundIsOn()" class="lg-foot")
+                button(v-for="c in footChips" :key="c.key" type="button" class="lg-link" :data-test="`chip-${c.key}`" @click.stop="c.run()") {{ c.label }}
+                LambiSound(:lang="lang" @on="sayNow")
   //- while a game is on: how it stands, and a way to stop it (on the screen, not in the page)
   div(v-if="active && (game || (guide && !panel)) && !modalOpen" class="lg-pill" role="status" data-test="lambi-game")
     span(class="lg-pill-text") {{ pillText }}
@@ -2353,7 +2428,7 @@ const snackFood = computed(() => FOODS.find((f) => f.id === snack.value) ?? null
     button(v-if="game === 'treasure'" type="button" class="lg-pill-btn" data-test="treasure-tip" @click="treasureTip") {{ ui.hint }}
     button(v-if="game === 'tag' || game === 'treasure'" type="button" class="lg-pill-btn" @click="endGame()") {{ ui.stop }}
     button(v-if="guide" type="button" class="lg-pill-btn" data-test="guide-stop" @click="endGuide(false)") {{ ui.stop }}
-  //- the windows (they stay on the screen): the questions (buttons only), feeding, the way
+  //- the windows (they stay on the screen): the questions (buttons only), what to do together, the way
   div(v-if="visible && panel" class="lg-sheet" :class="`is-${panel}`" role="dialog" :aria-label="ui.title" data-test="lambi-panel")
     button(type="button" class="lg-close" :aria-label="ui.close" @click="panel === 'pick' ? endGuide(false) : closePanel()") ✕
     //- asking and doing something together: two clearly different sides of the same window
@@ -2370,13 +2445,6 @@ const snackFood = computed(() => FOODS.find((f) => f.id === snack.value) ?? null
             span(class="lg-act-round")
               img(class="lg-act-img" :src="picture(item.icon)" alt="" draggable="false")
             span(class="lg-act-name") {{ item.label[lang] }}
-    template(v-else-if="panel === 'feed'")
-      h2(class="lg-h") {{ ui.feedTitle }}
-      div(class="lg-foods")
-        button(v-for="f in FOODS" :key="f.id" type="button" class="lg-food" :data-test="`food-${f.id}`" @click="feed(f.id)")
-          img(v-if="!foodMissing[f.id]" class="lg-food-img" :src="prependBaseUrl(f.image)" alt="" draggable="false" @error="foodMissing[f.id] = true")
-          span(v-else class="lg-food-emoji" aria-hidden="true") {{ f.emoji }}
-          span(class="lg-food-name") {{ ui[f.id] }}
     template(v-else-if="panel === 'verse'")
       LambiVerse(:key="verseId" :journeyId="verseId" @done="verseDone" @close="closeVerse")
     template(v-else-if="panel === 'pick'")
@@ -2480,6 +2548,25 @@ const snackFood = computed(() => FOODS.find((f) => f.id === snack.value) ?? null
   user-select: none
   -webkit-user-select: none
 
+// the wrapper of the tricks and of the leaning while she is stroked
+.lg-trick
+  display: block
+  transform-origin: 50% 60%
+  transition: transform 0.14s ease-out
+
+  &.is-salto
+    animation: lg-salto 1.5s cubic-bezier(0.4, 0.1, 0.5, 1) 1
+
+  &.is-dreh
+    animation: lg-dreh 1.5s ease-in-out 1
+
+  &.is-sprung
+    animation: lg-sprung 1.3s ease-in-out 1
+
+  &.is-tanz
+    transform-origin: 50% 100%
+    animation: lg-tanz 2.6s ease-in-out 1
+
 // turning round is a short, soft movement (not a jump)
 .lg-flip
   display: block
@@ -2508,12 +2595,6 @@ const snackFood = computed(() => FOODS.find((f) => f.id === snack.value) ?? null
   &.is-hop
     animation: none
 
-  &.is-eat
-    animation: lg-chew 0.5s ease-in-out infinite
-
-    &.has-frames
-      animation: none
-
   &.is-bounce
     animation: lg-bounce 0.7s cubic-bezier(0.3, 0.7, 0.4, 1) 1
 
@@ -2524,32 +2605,6 @@ const snackFood = computed(() => FOODS.find((f) => f.id === snack.value) ?? null
   &.is-held
     animation: lg-held 0.5s ease-in-out infinite
     filter: drop-shadow(0 14px 6px rgba(40, 30, 10, 0.3))
-
-// the snack: at his hooves, in front of his mouth; it is eaten up while he chews (it shrinks in small bites)
-.lg-snack
-  position: absolute
-  left: 62%
-  bottom: 8px
-  width: 34px
-  height: 34px
-  pointer-events: none
-  transform-origin: 0 100%
-  animation: lg-bite 3.4s steps(6, end) 1 forwards
-
-  &.is-left
-    left: auto
-    right: 62%
-
-.lg-snack-img,
-.lg-snack-emoji
-  display: block
-  width: 34px
-  height: 34px
-  max-width: none
-  object-fit: contain
-  font-size: 1.9rem
-  line-height: 34px
-  text-align: center
 
 // the stars over his head (catch, found): they fly up and apart and fade
 .lg-star
@@ -2581,14 +2636,15 @@ const snackFood = computed(() => FOODS.find((f) => f.id === snack.value) ?? null
   left: 0
   top: 0
   width: max-content
-  max-width: min(240px, 70vw)
+  max-width: min(232px, 70vw)
+  white-space: normal
   box-sizing: border-box
-  padding: 9px 13px
-  border-radius: 16px
-  border: 2px solid #1f3a5f
-  background: #fffdf6
+  padding: 9px 11px
+  border-radius: 18px
+  border: 1px solid rgba(31, 58, 95, 0.16)
+  background: #fffdf8
   color: #1f2a3a
-  box-shadow: 0 4px 14px rgba(20, 24, 32, 0.22)
+  box-shadow: 0 8px 24px -8px rgba(20, 24, 32, 0.3)
   pointer-events: auto
   animation: lg-fade 0.25s ease-out
 
@@ -2602,9 +2658,9 @@ const snackFood = computed(() => FOODS.find((f) => f.id === snack.value) ?? null
     height: 12px
     margin: -7px 0 0 -6px
     transform: rotate(45deg)
-    background: #fffdf6
-    border-right: 2px solid #1f3a5f
-    border-bottom: 2px solid #1f3a5f
+    background: #fffdf8
+    border-right: 1px solid rgba(31, 58, 95, 0.16)
+    border-bottom: 1px solid rgba(31, 58, 95, 0.16)
 
   &.below::after
     top: auto
@@ -2617,56 +2673,77 @@ const snackFood = computed(() => FOODS.find((f) => f.id === snack.value) ?? null
 
 .lg-text
   margin: 0
-  font-weight: 700
-  font-size: 0.98rem
-  line-height: 1.28
+  font-weight: 600
+  font-size: 0.9rem
+  line-height: 1.3
   text-align: center
 
 .lg-chips
   display: flex
   flex-wrap: wrap
-  gap: 6px
+  gap: 5px
   justify-content: center
   margin-top: 8px
 
+// the menu: one line for the main thing, then two by two
+.lg-chips.is-menu
+  display: grid
+  grid-template-columns: 1fr 1fr
+  min-width: 214px
+
 .lg-chip
-  min-height: 40px
-  padding: 0 12px
-  border: 2px solid var(--lk-accent, #1d6a6a)
+  min-height: 34px
+  padding: 0 11px
+  border: 1px solid rgba(29, 106, 106, 0.28)
   border-radius: 999px
   background: #fff
-  color: var(--lk-accent, #1d6a6a)
+  color: #175454
   font: inherit
-  font-weight: 800
-  font-size: 0.92rem
+  font-weight: 700
+  font-size: 0.82rem
   cursor: pointer
   touch-action: manipulation
 
   &:active
-    background: var(--lk-accent, #1d6a6a)
-    color: #fff
+    background: #d9eeea
 
-// the two ways of the menu: asking (blue) and doing something together (gold)
-.lg-chip.is-ask, .lg-chip.is-together
-  width: 100%
-  min-height: 46px
-
-.lg-chip.is-ask
-  border-color: #1f3a5f
-  background: #1f3a5f
-  color: #fff
+.lg-chip.is-main
+  grid-column: 1 / -1
+  min-height: 38px
+  border-color: transparent
+  background: #dff0ec
 
 .lg-chip.is-together
-  border-color: #b8860b
-  background: #ffd76a
-  color: #3a2a00
+  border-color: rgba(184, 134, 11, 0.35)
+  background: #fff6dc
+  color: #5a4200
 
-.lg-chip.is-quiet
-  min-height: 36px
-  border-color: transparent
+// the menu is a little wider, so that the words at its foot stay in one line each
+.lg-bubble:has(.is-menu)
+  max-width: min(264px, 82vw)
+
+.lg-foot
+  white-space: nowrap
+  display: flex
+  align-items: center
+  justify-content: flex-end
+  gap: 2px
+  margin-top: 6px
+
+.lg-link
+  min-height: 30px
+  padding: 0 6px
+  border: 0
   background: transparent
-  color: #5f6a7a
-  font-size: 0.85rem
+  color: #6a7383
+  font: inherit
+  font-size: 0.72rem
+  font-weight: 700
+  cursor: pointer
+  touch-action: manipulation
+
+  &:last-of-type
+    margin-right: auto
 
 // hide and seek: only his head and the upper body look over the edge of the tile (the part that is clipped cannot be tapped)
 .lg-body.is-peek
@@ -2720,8 +2797,8 @@ const snackFood = computed(() => FOODS.find((f) => f.id === snack.value) ?? null
   overflow-y: auto
   margin: 0 auto
   box-sizing: border-box
-  padding: 14px 14px 14px
-  border-radius: 28px
+  padding: 12px
+  border-radius: 24px
   border: 1px solid rgba(31, 58, 95, 0.12)
   background: var(--lk-surface, #fffdf6)
   color: var(--lk-text, #1f2a3a)
@@ -2743,8 +2820,8 @@ const snackFood = computed(() => FOODS.find((f) => f.id === snack.value) ?? null
   cursor: pointer
 
 .lg-h
-  margin: 0 40px 10px 0
-  font-size: 1.15rem
+  margin: 0 40px 8px 0
+  font-size: 0.98rem
   font-weight: 800
 
 .lg-reply
@@ -2793,44 +2870,6 @@ const snackFood = computed(() => FOODS.find((f) => f.id === snack.value) ?? null
   cursor: pointer
   touch-action: manipulation
 
-.lg-foods
-  display: grid
-  grid-template-columns: repeat(4, 1fr)
-  gap: 8px
-
-.lg-food
-  display: flex
-  flex-direction: column
-  align-items: center
-  justify-content: center
-  gap: 4px
-  min-height: 92px
-  padding: 8px 4px
-  border: 2px solid var(--lk-line, #cfd6dd)
-  border-radius: 16px
-  background: #fff
-  color: #1f2a3a
-  font: inherit
-  cursor: pointer
-  touch-action: manipulation
-
-  &:active
-    border-color: var(--lk-accent, #1d6a6a)
-
-.lg-food-img
-  width: 44px
-  height: 44px
-  max-width: none
-  object-fit: contain
-
-.lg-food-emoji
-  font-size: 2rem
-  line-height: 1.2
-
-.lg-food-name
-  font-size: 0.8rem
-  font-weight: 800
-
 .lg-tours
   display: grid
   grid-template-columns: 1fr 1fr
@@ -2851,44 +2890,41 @@ const snackFood = computed(() => FOODS.find((f) => f.id === snack.value) ?? null
 .lg-switch
   display: grid
   grid-template-columns: 1fr 1fr
-  gap: 4px
-  margin: 0 44px 12px 0
-  padding: 4px
+  gap: 3px
+  margin: 0 44px 10px 0
+  padding: 3px
   border-radius: 999px
-  background: #efe9da
+  background: #f1ede2
 
 .lg-mode
-  min-height: 40px
-  padding: 2px 6px
+  min-height: 32px
+  padding: 1px 6px
   border: 0
   border-radius: 999px
   background: transparent
-  color: #4b5568
+  color: #5d6678
   font: inherit
-  font-weight: 800
-  font-size: 0.78rem
+  font-weight: 700
+  font-size: 0.72rem
   line-height: 1.1
   cursor: pointer
   touch-action: manipulation
 
-.lg-mode.is-ask[aria-selected='true']
-  background: #1f3a5f
-  color: #fff
-
-.lg-mode.is-together[aria-selected='true']
-  background: #ffd76a
-  color: #3a2a00
+.lg-mode[aria-selected='true']
+  background: #fff
+  color: #1f2a3a
+  box-shadow: 0 1px 4px rgba(31, 58, 95, 0.18)
 
 .lg-acts
   display: grid
   grid-template-columns: repeat(4, 1fr)
-  gap: 10px 4px
+  gap: 8px 4px
 
 .lg-act
   display: flex
   flex-direction: column
   align-items: center
-  gap: 4px
+  gap: 3px
   padding: 0
   border: 0
   background: transparent
@@ -2900,24 +2936,23 @@ const snackFood = computed(() => FOODS.find((f) => f.id === snack.value) ?? null
 .lg-act-round
   display: grid
   place-items: center
-  width: 62px
-  height: 62px
+  width: 48px
+  height: 48px
   border-radius: 50%
-  background: #fff1c9
-  box-shadow: 0 6px 14px -8px rgba(122, 90, 0, 0.6)
+  background: #fbf3dc
 
 .lg-act:active .lg-act-round
-  background: #ffd76a
+  background: #ffe8a6
 
 .lg-act-img
-  width: 46px
-  height: 46px
+  width: 34px
+  height: 34px
   max-width: none
   object-fit: contain
 
 .lg-act-name
-  font-size: 0.74rem
-  font-weight: 700
+  font-size: 0.7rem
+  font-weight: 600
   line-height: 1.1
   text-align: center
 
@@ -3025,12 +3060,6 @@ const snackFood = computed(() => FOODS.find((f) => f.id === snack.value) ?? null
     transform: scale(0.6)
     opacity: 0.5
 
-@keyframes lg-chew
-  0%, 100%
-    transform: scale(1, 1) rotate(0)
-  50%
-    transform: scale(1.025, 0.955) rotate(-1.5deg)
-
 @keyframes lg-bounce
   0%
     transform: scale(1, 1)
@@ -3049,13 +3078,68 @@ const snackFood = computed(() => FOODS.find((f) => f.id === snack.value) ?? null
   50%
     transform: scale(1.03, 0.97) rotate(2deg)
 
-@keyframes lg-bite
+// a somersault: she crouches, rolls once in the air and lands softly
+@keyframes lg-salto
   0%
-    transform: scale(1) rotate(0)
-    opacity: 1
+    transform: translate(0, 0) rotate(0) scale(1, 1)
+  14%
+    transform: translate(0, 4px) rotate(-8deg) scale(1.08, 0.88)
+  40%
+    transform: translate(10px, -66px) rotate(140deg) scale(0.96, 0.96)
+  62%
+    transform: translate(16px, -62px) rotate(262deg) scale(0.96, 0.96)
+  84%
+    transform: translate(6px, 0) rotate(360deg) scale(1.08, 0.9)
   100%
-    transform: scale(0.1) rotate(8deg)
-    opacity: 0.2
+    transform: translate(0, 0) rotate(360deg) scale(1, 1)
+
+@keyframes lg-dreh
+  0%, 100%
+    transform: translateY(0) scaleX(1)
+  16%
+    transform: translateY(-14px) scaleX(0.1)
+  32%
+    transform: translateY(-22px) scaleX(-1)
+  48%
+    transform: translateY(-22px) scaleX(0.1)
+  64%
+    transform: translateY(-18px) scaleX(1)
+  76%
+    transform: translateY(-10px) scaleX(0.1)
+  88%
+    transform: translateY(0) scaleX(-1)
+
+@keyframes lg-sprung
+  0%
+    transform: translateY(0) scale(1, 1)
+  18%
+    transform: translateY(6px) scale(1.14, 0.82)
+  50%
+    transform: translateY(-128px) scale(0.92, 1.1)
+  82%
+    transform: translateY(0) scale(1.14, 0.84)
+  92%
+    transform: translateY(-12px) scale(0.98, 1.03)
+  100%
+    transform: translateY(0) scale(1, 1)
+
+@keyframes lg-tanz
+  0%, 100%
+    transform: translate(0, 0) rotate(0)
+  12%
+    transform: translate(-14px, -8px) rotate(-14deg)
+  25%
+    transform: translate(0, 0) rotate(0)
+  37%
+    transform: translate(14px, -8px) rotate(14deg)
+  50%
+    transform: translate(0, 0) rotate(0)
+  62%
+    transform: translate(-14px, -14px) rotate(-14deg)
+  75%
+    transform: translate(0, 0) rotate(0)
+  87%
+    transform: translate(14px, -14px) rotate(14deg)
 
 @keyframes lg-held
   0%, 100%
@@ -3091,14 +3175,17 @@ const snackFood = computed(() => FOODS.find((f) => f.id === snack.value) ?? null
 
 @media (prefers-reduced-motion: reduce)
   .lg-img,
+  .lg-trick,
+  .lg-trick.is-salto,
+  .lg-trick.is-dreh,
+  .lg-trick.is-sprung,
+  .lg-trick.is-tanz,
   .lg-img.is-walk,
-  .lg-img.is-eat,
   .lg-img.is-bounce,
   .lg-img.is-pet,
   .lg-arc.is-hop,
   .lg-arc.is-hop.is-leap,
   .lg-shadow.is-hop,
-  .lg-snack,
   .lg-sparkle
     animation: none
 

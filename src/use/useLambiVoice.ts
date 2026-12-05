@@ -138,9 +138,26 @@ function setLoudness(el: HTMLAudioElement, volume: number) {
   if (amp.context.state !== 'running') void amp.context.resume()
 }
 
+/** Is she heard at all: switched on by the child in this visit, and not turned down to nothing. */
+export const soundIsOn = (): boolean => useLambi().voiceOn.value && lambiVolume() > 0
+export function turnSoundOn() {
+  const lambi = useLambi()
+  lambi.setVoiceOn(true)
+  if (lambiVolume() <= 0) lambi.unmute()
+}
+export function turnSoundOff() {
+  hushLambi()
+  useLambi().setVoiceOn(false)
+}
+
 /** Says the line; gives back how long it takes (0 when nothing is heard). */
 export function speakLambi(parts: readonly string[], lang: string): number {
   stopOwn()
+  // quiet until the child has switched her voice on
+  if (!useLambi().voiceOn.value) {
+    resumeStories()
+    return 0
+  }
   // a story is being told: by herself she stays quiet
   if (storyPlaying.value && !asked()) return 0
   const volume = lambiVolume()

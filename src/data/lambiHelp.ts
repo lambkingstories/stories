@@ -15,8 +15,8 @@ export interface Question {
   a: L3<string>
   /** "Show me the way" is offered. */
   tour?: TourId
-  /** "Feed me" is offered. */
-  feed?: boolean
+  /** "A trick, please" is offered. */
+  trick?: boolean
 }
 export type AreaId = 'start' | 'lesen' | 'abenteuer' | 'malen' | 'spiele' | 'ich' | 'plus' | 'lambi'
 export interface Area {
@@ -27,7 +27,7 @@ export interface Area {
   questions: Question[]
 }
 
-const q = (id: string, ask: L3<string>, a: L3<string>, more: Pick<Question, 'tour' | 'feed'> = {}): Question => ({ id, q: ask, a, ...more })
+const q = (id: string, ask: L3<string>, a: L3<string>, more: Pick<Question, 'tour' | 'trick'> = {}): Question => ({ id, q: ask, a, ...more })
 /** An answer he knew before (and has already recorded). */
 const known = (id: string) => FAQ.find((f) => f.id === id)!.answer
 
@@ -177,11 +177,27 @@ export const HELP: Area[] = [
     icon: 'maskottchen/neu/sitzen',
     questions: [
       q('who', l('Wer bist du?', 'Who are you?', '¿Quién eres?'), known('who')),
+      // Anton 5.12.2026: she is somebody, with things she likes
+      q('hobby', l('Was machst du gern?', 'What do you like doing?', '¿Qué te gusta hacer?'),
+        l('Malen, Geschichten hören, Verstecken spielen und Purzelbäume. Und manchmal ein Nickerchen.', 'Painting, listening to stories, hide and seek and somersaults. And now and then a little nap.', 'Pintar, escuchar historias, jugar al escondite y dar volteretas. Y a veces una siesta.')),
+      q('paintself', l('Malst du gern?', 'Do you like painting?', '¿Te gusta pintar?'),
+        l('Oh ja! Nur den Stift mit den Hufen zu halten, ist gar nicht so leicht.', 'Oh yes! Only holding the pencil with my hooves is not so easy.', '¡Sí! Pero sujetar el lápiz con las pezuñas no es nada fácil.'), { tour: 'malen' }),
+      q('readself', l('Magst du Geschichten?', 'Do you like stories?', '¿Te gustan las historias?'),
+        l('Sehr! Wenn jemand vorliest, lege ich mich hin und stelle die Ohren auf.', 'Very much! When somebody reads aloud, I lie down and prick up my ears.', '¡Mucho! Cuando alguien lee en voz alta, me tumbo y levanto las orejas.')),
+      q('favstory', l('Was ist deine Lieblingsgeschichte?', 'What is your favorite story?', '¿Cuál es tu historia favorita?'),
+        l('Die vom verlorenen Schaf. Der Hirte sucht, bis er es findet, und dann freut er sich. Sie steht in der Bibel, bei Lukas 15.', 'The one about the lost sheep. The shepherd looks until he finds it, and then he is glad. It is in the Bible, in Luke 15.', 'La de la oveja perdida. El pastor la busca hasta que la encuentra y se alegra. Está en la Biblia, en Lucas 15.')),
+      q('food', l('Was isst du gern?', 'What do you like to eat?', '¿Qué te gusta comer?'),
+        l('Äpfel mag ich sehr. Und ganz frisches Gras.', 'I like apples very much. And very fresh grass.', 'Me gustan mucho las manzanas. Y la hierba muy fresca.')),
+      q('favcolor', l('Was ist deine Lieblingsfarbe?', 'What is your favorite color?', '¿Cuál es tu color favorito?'),
+        l('Gelb. So wie meine Krone.', 'Yellow. Just like my crown.', 'El amarillo. Como mi corona.')),
+      q('bed', l('Wo schläfst du?', 'Where do you sleep?', '¿Dónde duermes?'),
+        l('In meinem Stall. Da ist es warm und still.', 'In my stall. It is warm and quiet there.', 'En mi establo. Allí se está calentito y tranquilo.')),
+      q('tricks', l('Kannst du Kunststücke?', 'Can you do tricks?', '¿Sabes hacer trucos?'),
+        l('Ja! Purzelbaum, Drehen, hoch springen und tanzen. Willst du eins sehen?', 'Yes! Somersault, turning, jumping high and dancing. Would you like to see one?', '¡Sí! Voltereta, vueltas, saltos altos y bailes. ¿Quieres ver uno?'), { trick: true }),
+      q('hold', l('Kann ich dich streicheln?', 'Can I stroke you?', '¿Puedo acariciarte?'),
+        l('Oh ja! Fahr mit dem Finger über mich, hin und her. Oder tipp mich dreimal schnell an.', 'Oh yes! Move your finger over me, back and forth. Or tap me three times quickly.', '¡Sí! Pasa el dedo por encima de mí, de un lado a otro. O tócame tres veces seguidas.')),
       q('can', l('Was kannst du alles?', 'What can you do?', '¿Qué sabes hacer?'),
         l('Ich erkläre dir die App und zeige dir die Wege. Und wir können zusammen malen, spielen und Abenteuer erleben.', 'I explain the app and show you the ways. And we can paint, play and have adventures together.', 'Te explico la app y te enseño los caminos. Y podemos pintar, jugar y vivir aventuras juntos.')),
-      q('food', l('Was isst du gern?', 'What do you like to eat?', '¿Qué te gusta comer?'), known('feed'), { feed: true }),
-      q('hold', l('Kann ich dich streicheln?', 'Can I stroke you?', '¿Puedo acariciarte?'),
-        l('Oh ja! Halte mich gedrückt, dann streichelst du mich. Ziehst du dabei, trägst du mich woandershin.', 'Oh yes! Press and hold me to stroke me. If you drag, you carry me somewhere else.', '¡Oh, sí! Mantén el dedo sobre mí para acariciarme. Si arrastras, me llevas a otro sitio.')),
       q('wait', l('Kannst du hier warten?', 'Can you wait here?', '¿Puedes esperar aquí?'),
         l('Ja! Tipp mich an und dann auf „Warte hier“. Ich bleibe genau dort sitzen und bin still.', 'Yes! Tap me and then “Wait here”. I sit right there and keep quiet.', '¡Sí! Tócame y luego «Espera aquí». Me quedo justo ahí, calladito.')),
       q('stall', l('Wie schicke ich dich weg?', 'How do I send you away?', '¿Cómo te mando a descansar?'),
@@ -205,7 +221,7 @@ export function areaForPage(route: string): AreaId | null {
 }
 
 /** What can be done together. Before it begins he says that he is glad to (`say`), and only then he goes. */
-export type TogetherId = 'paint' | 'adventure' | 'story' | 'night' | 'tag' | 'hide' | 'treasure' | 'verse' | 'feed'
+export type TogetherId = 'paint' | 'adventure' | 'story' | 'night' | 'tag' | 'hide' | 'treasure' | 'verse'
 export interface Together {
   id: TogetherId
   label: L3<string>
@@ -232,9 +248,7 @@ export const TOGETHER: Together[] = [
   t('treasure', 'lambi', 'maskottchen/schatz/gloeckchen', l('Schatzsuche', 'Treasure hunt', 'Tesoro'),
     l('Super, wir suchen zusammen einen Schatz!', 'Great, we will look for a treasure together!', '¡Genial, buscaremos un tesoro juntos!')),
   t('verse', 'lambi', 'maskottchen/neu/denken', l('Merkvers', 'Memory verse', 'Versículo'),
-    l('Gern, lass uns zusammen den Merkvers üben.', 'Gladly, let us practise the memory verse together.', 'Con gusto, vamos a practicar el versículo juntos.')),
-  t('feed', 'lambi', 'maskottchen/neu/essen-apfel', l('Füttern', 'Feed', 'Dar de comer'),
-    l('Mmh, gern! Was hast du für mich?', 'Mmm, yes please! What have you got for me?', '¡Mmm, sí! ¿Qué tienes para mí?'))
+    l('Gern, lass uns zusammen den Merkvers üben.', 'Gladly, let us practise the memory verse together.', 'Con gusto, vamos a practicar el versículo juntos.'))
 ]
 
 /** After "free sheet or book" was chosen: he says so and then goes. */

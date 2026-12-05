@@ -1,5 +1,5 @@
 /**
- * The thinking of Lambi, the lamb that lives in the app: which answer belongs to a question (in three languages), how the hunger and the full tummy are
+ * The thinking of Lambi, the lamb that lives in the app: which answer belongs to a question (in three languages), how the tips are
  * counted, which tip comes next, where he may walk, and what the app remembers of him.
  */
 import { mount } from '@vue/test-utils'
@@ -8,7 +8,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import LkCompanion from '@/components/atoms/LkCompanion.vue'
 import { FAQ, INVITES, MOODS, PAGE_NAMES, REACT, SUGGESTIONS, TIPS, TOURS, UI, INTRO, type LambiLang } from '@/data/lambiTalk'
 import useLambi from '@/use/useLambi'
-import { FULL_MEALS, FULL_WINDOW_MS, HUNGER_AFTER_MS, answerOf, hungerOf, isFull, lambiMayWalkOn, matchFaq, nextTip, normalize, pickLine, withName } from '@/utils/lambiBrain'
+import { answerOf, lambiMayWalkOn, matchFaq, nextTip, normalize, pickLine, withName } from '@/utils/lambiBrain'
 
 const LANGS: LambiLang[] = ['de', 'en', 'es']
 
@@ -20,7 +20,6 @@ describe('the answers', () => {
     expect(matchFaq('Wer bist du?', 'de')?.id).toBe('who')
     expect(matchFaq('Wo sind die Geschichten?', 'de')?.id).toBe('read')
     expect(matchFaq('Ich bin müde.', 'de')?.id).toBe('night')
-    expect(matchFaq('Hast du Hunger?', 'de')?.id).toBe('feed')
     expect(matchFaq('Kann ich Spiele spielen', 'de')?.id).toBe('games')
     expect(matchFaq('Wo ändere ich die Sprache', 'de')?.id).toBe('language')
     expect(matchFaq('Wo kaufe ich Plus?', 'de')?.id).toBe('parents')
@@ -176,25 +175,6 @@ describe('picking up and the games across the app', () => {
   })
 })
 
-describe('hunger and the full tummy', () => {
-  it('he is hungry after three hours without food, and half hungry when he has never eaten', () => {
-    const now = 100 * 3600 * 1000
-    expect(hungerOf(0, now)).toBe(0.6)
-    expect(hungerOf(now, now)).toBe(0)
-    expect(hungerOf(now - HUNGER_AFTER_MS, now)).toBe(1)
-    expect(hungerOf(now - HUNGER_AFTER_MS * 5, now)).toBe(1)
-  })
-
-  it('three meals within a quarter of an hour fill him up, and it passes', () => {
-    const now = 100 * 60 * 1000
-    const meals = [now - 60000, now - 30000, now - 1000]
-    expect(meals.length).toBe(FULL_MEALS)
-    expect(isFull(meals, now)).toBe(true)
-    expect(isFull(meals.slice(1), now)).toBe(false)
-    expect(isFull(meals, now + FULL_WINDOW_MS)).toBe(false)
-  })
-})
-
 describe('tips and lines', () => {
   it('a tip is not told again before all the others', () => {
     const told = new Set<string>()
@@ -248,19 +228,6 @@ describe('what the app remembers of him', () => {
     l.setEnabled(false)
     expect(l.enabled.value).toBe(false)
     expect(JSON.parse(localStorage.getItem('lk-lambi-v1')!).enabled).toBe(false)
-  })
-
-  it('feeding counts, and the fourth meal in a quarter of an hour is refused (he is full)', () => {
-    const l = useLambi()
-    const t = Date.now()
-    expect(l.feed(t)).toBe(true)
-    expect(l.feed(t + 1000)).toBe(true)
-    expect(l.feed(t + 2000)).toBe(true)
-    expect(l.isFull(t + 3000)).toBe(true)
-    expect(l.feed(t + 3000)).toBe(false)
-    expect(l.hunger(t + 3000)).toBeLessThan(0.01)
-    // after the quarter of an hour he eats again
-    expect(l.feed(t + FULL_WINDOW_MS + 5000)).toBe(true)
   })
 
   it('he remembers that he has introduced himself, and the place where he was told to stay', () => {

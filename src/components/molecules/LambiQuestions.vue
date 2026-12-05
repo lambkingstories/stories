@@ -59,32 +59,32 @@ button
 .lq-head
   display: flex
   align-items: center
-  gap: 8px
-  margin: 0 0 10px
+  gap: 6px
+  margin: 0 0 8px
 
 .lq-lamb
-  width: 44px
-  height: 44px
+  width: 32px
+  height: 32px
   max-width: none
   object-fit: contain
 
 .lq-h
   margin: 0
-  font-size: 1.08rem
+  font-size: 0.95rem
   font-weight: 800
 
 .lq-areas
   display: flex
   flex-wrap: wrap
   justify-content: center
-  gap: 8px 4px
+  gap: 6px 2px
 
 .lq-area
   display: flex
   flex-direction: column
   align-items: center
-  gap: 4px
-  width: 78px
+  gap: 3px
+  width: 68px
   padding: 0
   border: 0
   background: transparent
@@ -93,21 +93,21 @@ button
 .lq-round
   display: grid
   place-items: center
-  width: 54px
-  height: 54px
+  width: 42px
+  height: 42px
   border-radius: 50%
-  background: #f3eee0
-  transition: box-shadow 160ms ease-out, transform 160ms ease-out
+  background: #f6f2e8
+  transition: box-shadow 160ms ease-out
 
 .lq-img
-  width: 40px
-  height: 40px
+  width: 30px
+  height: 30px
   max-width: none
   object-fit: contain
 
 .lq-name
-  font-size: 0.7rem
-  font-weight: 700
+  font-size: 0.65rem
+  font-weight: 600
   line-height: 1.1
   text-align: center
 
@@ -116,79 +116,76 @@ button
 
   .lq-round
     background: #fff
-    box-shadow: 0 0 0 3px #1f3a5f, 0 6px 14px -6px rgba(31, 58, 95, 0.55)
-    transform: translateY(-2px)
+    box-shadow: 0 0 0 1.5px #1d6a6a
 
 .lq-hint
-  margin: 14px 8px 4px
+  margin: 12px 8px 4px
   text-align: center
   color: var(--lk-muted, #5f6a7a)
-  font-size: 0.9rem
+  font-size: 0.82rem
 
 .lq-list
   display: flex
   flex-direction: column
   align-items: flex-start
-  gap: 7px
-  margin-top: 14px
+  gap: 5px
+  margin-top: 10px
 
 // a question like a little speech bubble
 .lq-q
   max-width: 100%
-  min-height: 42px
-  padding: 8px 16px
-  border: 0
-  border-radius: 20px 20px 20px 6px
-  background: #e8eff8
-  color: #17314f
-  font-size: 0.95rem
-  font-weight: 700
+  min-height: 34px
+  padding: 6px 13px
+  border: 1px solid rgba(31, 58, 95, 0.12)
+  border-radius: 16px 16px 16px 5px
+  background: #f4f7fb
+  color: #24405f
+  font-size: 0.84rem
+  font-weight: 600
   line-height: 1.25
   text-align: left
 
   &:active
-    background: #1f3a5f
-    color: #fff
+    background: #dfe8f3
 
 .lq-foot
   display: flex
   flex-wrap: wrap
   align-items: center
   justify-content: space-between
-  gap: 8px
-  margin-top: 12px
+  gap: 6px
+  margin-top: 10px
 
 .lq-more, .lq-page
   display: inline-flex
   align-items: center
-  gap: 8px
-  min-height: 40px
-  padding: 0 14px
+  gap: 7px
+  min-height: 32px
+  padding: 0 12px
   border: 0
   border-radius: 999px
-  font-size: 0.86rem
-  font-weight: 800
+  font-size: 0.76rem
+  font-weight: 700
 
 .lq-more
-  background: #1f3a5f
-  color: #fff
+  background: #eef2f7
+  color: #24405f
 
 .lq-page
   margin-left: auto
-  background: transparent
-  color: var(--lk-accent, #1d6a6a)
-  text-decoration: underline
+  background: #dff0ec
+  color: #175454
 
 .lq-dots
   display: inline-flex
   gap: 4px
 
   i
-    width: 6px
-    height: 6px
+    width: 5px
+    height: 5px
     border-radius: 50%
-    background: rgba(255, 255, 255, 0.4)
+    background: rgba(36, 64, 95, 0.25)
 
     &.is-on
-      background: #fff
+      background: #24405f
 </style>

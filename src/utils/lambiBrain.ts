@@ -1,6 +1,6 @@
 /**
  * The thinking of Lambi, the lamb that lives in the app: plain functions without screen and without timers, so that they can be tested.
- * Which question belongs to which answer, how hungry he is, which tip comes next, and on which screens he may walk around at all.
+ * Which question belongs to which answer, which tip comes next, and on which screens he may walk around at all.
  */
 import { FAQ, FAQ_FALLBACK, TIPS, type Faq, type LambiLang } from '@/data/lambiTalk'
 
@@ -57,18 +57,6 @@ export function withName(text: string, name: string): string {
   const n = name.trim()
   return text.replace(/(,?)\s?\{name\}/g, (_m, comma: string) => (n ? `${comma} ${n}` : ''))
 }
-
-/** After this time without food he is hungry (the share grows from 0 to 1). */
-export const HUNGER_AFTER_MS = 3 * 60 * 60 * 1000
-/** Three meals within a quarter of an hour fill him up. */
-export const FULL_WINDOW_MS = 15 * 60 * 1000
-export const FULL_MEALS = 3
-
-export const hungerOf = (fedAt: number, now: number): number => (fedAt <= 0 ? 0.6 : Math.max(0, Math.min(1, (now - fedAt) / HUNGER_AFTER_MS)))
-
-/** Meals are kept as time stamps; only the ones of the last quarter of an hour count. */
-export const recentMeals = (meals: number[], now: number): number[] => meals.filter((m) => now - m < FULL_WINDOW_MS)
-export const isFull = (meals: number[], now: number): boolean => recentMeals(meals, now).length >= FULL_MEALS
 
 /** A line from the list, not the one that was said last. */
 export function pickLine(list: readonly string[], last = '', rnd: () => number = Math.random): string {

@@ -6,7 +6,7 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import useLambi from '@/use/useLambi'
-import { hushLambi, lambiMouth, lambiTalking, lambiVolume, speakLambi } from '@/use/useLambiVoice'
+import { hushLambi, lambiMouth, lambiTalking, lambiVolume, soundIsOn, speakLambi, turnSoundOff, turnSoundOn } from '@/use/useLambiVoice'
 import { CORNER_UI } from '@/data/lambiControls'
 import { STALL_UI } from '@/data/lambiStall'
 import { toLang } from '@/utils/lambiBrain'
@@ -38,21 +38,21 @@ function goOrCome() {
   }
 }
 
-const mute = computed(() => lambiVolume() <= 0)
+const mute = computed(() => !soundIsOn())
 const percent = computed(() => Math.round(lambiVolume() * 100))
 /** A sentence of his own, so that one hears how loud he is now. */
 const probe = () => void speakLambi([CORNER_UI[lang.value].right], lang.value)
 function toggleMute() {
   if (mute.value) {
-    lambi.unmute()
+    turnSoundOn()
     probe()
     return
   }
-  hushLambi()
-  lambi.mute()
+  turnSoundOff()
 }
 function onSlide(e: Event) {
   lambi.setVolume(Number((e.target as HTMLInputElement).value) / 100)
+  lambi.setVoiceOn(true)
 }
 </script>
 

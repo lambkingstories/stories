@@ -17,7 +17,7 @@ export const LAMBI_LINES: Record<LambiLang, Lines> = {
       'Meine Krone sitzt schief, oder?',
       'Kitzelt!',
       'Wollen wir etwas entdecken?',
-      'Ich hab ein bisschen Gras gegessen. Nur ein bisschen.'
+      'Ich habe ein bisschen geträumt. Nur ein bisschen.'
     ],
     blick: ['Ich sehe dich!', 'Kuckuck!'],
     winken: ['Hallo, hallo!', 'Winke, winke!'],
@@ -37,7 +37,7 @@ export const LAMBI_LINES: Record<LambiLang, Lines> = {
       'My crown is crooked, isn’t it?',
       'That tickles!',
       'Shall we find something new?',
-      'I ate a little grass. Just a little.'
+      'I was daydreaming a little. Just a little.'
     ],
     blick: ['I can see you!', 'Peekaboo!'],
     winken: ['Hello, hello!', 'Wave, wave!'],
@@ -57,7 +57,7 @@ export const LAMBI_LINES: Record<LambiLang, Lines> = {
       'Mi corona está torcida, ¿verdad?',
       '¡Qué cosquillas!',
       '¿Descubrimos algo?',
-      'Comí un poquito de hierba. Solo un poquito.'
+      'He soñado despierta. Solo un poquito.'
     ],
     blick: ['¡Te veo!', '¡Cu-cú!'],
     winken: ['¡Hola, hola!', '¡Adiós, adiós!'],
