@@ -21,6 +21,7 @@ import { HELP_UI, PAINT_GO, TOGETHER, areaForPage, type AreaId, type Question, t
 import LambiQuestions from '@/components/molecules/LambiQuestions.vue'
 import LambiSound from '@/components/atoms/LambiSound.vue'
 import { storyPlaying } from '@/use/useStoryVoice'
+import useTapAway from '@/use/useTapAway'
 import { newTrip, pageIndex, seenAt, tripDone, tripPosition, type Trip } from '@/utils/lambiTrip'
 import { hushLambi, speakLambi, lambiMouth, lambiTalking, soundIsOn } from '@/use/useLambiVoice'
 import { isEvening, nextVerse } from '@/utils/lambiVerse'
@@ -437,6 +438,20 @@ function hush(finishSentence = false) {
   bubble.value = ''
   chips.value = []
 }
+// a short tap anywhere else: the bubble goes away, and she stops talking
+useTapAway(
+  () => !!bubble.value,
+  () => {
+    // (also in the middle of her introduction: that is enough of it then)
+    if (introducing) {
+      introducing = false
+      lambi.markIntroduced()
+      cancelPlan()
+      pose.value = 'sitzen'
+    }
+    hush()
+  }
+)
 // The bubble is placed by measure: above him, or under him when there is no room up there, and always wholly on the screen (never cut off at an edge, never
 // behind the tab bar; Anton 3.12.2026). The little tail stays pointed at him.
 const bubbleEl = ref<HTMLElement | null>(null)

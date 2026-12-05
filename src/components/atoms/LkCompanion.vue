@@ -10,6 +10,7 @@
  * a child who has asked the phone for less movement). A tap makes him jump and say a short line in a speech bubble (see
  * `lambiLines.ts`). `still` keeps him quiet (windows of the parents, questions).
  */
+import useTapAway from '@/use/useTapAway'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { lambiLine } from '@/data/lambiLines'
@@ -62,6 +63,12 @@ function failed() {
 }
 
 const root = ref<HTMLElement | null>(null)
+// a short tap somewhere else: the words go away
+useTapAway(
+  () => !!line.value,
+  () => (line.value = ''),
+  (target) => !!root.value?.contains(target)
+)
 /** What he does right now besides breathing: `hop`, `tilt`, `wiggle` (by himself) or `bounce` (after a tap). */
 const act = ref<'' | 'hop' | 'tilt' | 'wiggle' | 'bounce'>('')
 const line = ref('')

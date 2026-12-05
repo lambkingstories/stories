@@ -14,6 +14,7 @@ import { ALONG_SAYS, ALONG_UI } from '@/data/lambiAlong'
 import LambiQuestions from '@/components/molecules/LambiQuestions.vue'
 import LambiSound from '@/components/atoms/LambiSound.vue'
 import { storyPlaying } from '@/use/useStoryVoice'
+import useTapAway from '@/use/useTapAway'
 import { HELP_UI, areaForPage, type AreaId, type Question } from '@/data/lambiHelp'
 import { REACT, UI } from '@/data/lambiTalk'
 import { hushLambi, lambiMouth, lambiTalking, soundIsOn, speakLambi } from '@/use/useLambiVoice'
@@ -579,11 +580,13 @@ watch(
   }
 )
 
-/** A finger somewhere else: he steps back. */
+/** A short tap somewhere else: his bubble goes away. */
 const root = ref<HTMLElement | null>(null)
-function away(e: Event) {
-  if ((mode.value === 'menu' || mode.value === 'say') && e.target instanceof Node && !root.value?.contains(e.target)) quiet()
-}
+useTapAway(
+  () => mode.value === 'menu' || mode.value === 'say',
+  () => quiet(),
+  (target) => !!root.value?.contains(target)
+)
 
 // the pictures: the new set where it is there, else the old one
 const broken = ref<Record<string, boolean>>({})
@@ -594,7 +597,6 @@ const cornerPose = computed<NewPose>(() => talking(pose.value))
 const talkPose = computed<NewPose>(() => talking(frame.value ? 'zeigen' : 'winken'))
 
 onMounted(() => {
-  document.addEventListener('pointerdown', away, true)
   tick = setInterval(() => {
     look()
     watchGame()
@@ -603,7 +605,6 @@ onMounted(() => {
 })
 onBeforeUnmount(() => {
   hushLambi()
-  document.removeEventListener('pointerdown', away, true)
   clearInterval(tick)
   clearTimeout(closer)
   clearTimeout(greeter)

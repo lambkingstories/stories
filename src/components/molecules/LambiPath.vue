@@ -4,6 +4,7 @@
  * from a finished stage he hops along the beads to the next one, with the light. A tap on him: go on, or "go on alone". He is part of the
  * painted strip, so he moves with the map.
  */
+import useTapAway from '@/use/useTapAway'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ALONG_UI, MAP_SAYS, type MapMoment } from '@/data/lambiAlong'
@@ -80,6 +81,12 @@ function say(withButtons: boolean) {
   later(keepOnScreen, 700)
   later(keepOnScreen, 2000)
 }
+// a short tap somewhere else on the map: his words go away
+useTapAway(
+  () => !!talk.value,
+  () => close(),
+  (target) => !!target.closest('[data-test="lambi-path"], .lp')
+)
 function tap() {
   if (asks.value) close()
   else say(true)
