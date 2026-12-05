@@ -1,5 +1,5 @@
 /**
- * Anton, 5.12.2026: his newest book ("Der Gast in Simons Boot") is sold in the app, and every picture book costs 3,50.
+ * Anton, 5.12.2026: his newest book ("Der Gast in Simons Boot") is sold in the app, and every picture book costs 3,99 (the same as in the online stores: fixed book price).
  */
 import { existsSync, readdirSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
@@ -8,8 +8,8 @@ import media from '@/data/bookMedia.json'
 import { bookProductId } from '@/data/plusProducts'
 
 describe('the picture books of the app', () => {
-  it('all cost the same, 3,50', () => {
-    expect(digitalBooks().map((b) => b.digital!.price)).toEqual(['3,50 €', '3,50 €', '3,50 €'])
+  it('all cost the same, 3,99', () => {
+    expect(digitalBooks().map((b) => b.digital!.price)).toEqual(['3,99 €', '3,99 €', '3,99 €'])
   })
 
   it('the new book has all its pages, its file, its product and its download pack', () => {

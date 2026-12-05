@@ -64,7 +64,7 @@ describe('the preview of "Zachäus begegnet Jesus"', () => {
     }
     const end = document.body.querySelector('[data-test="book-end-page"]')!
     expect(end.textContent).toContain('Gefällt dir das Buch?')
-    expect(end.querySelector('.bp-digital')!.textContent).toBe('Digital kaufen · 3,50 €')
+    expect(end.querySelector('.bp-digital')!.textContent).toBe('Digital kaufen · 3,99 €')
     // the printed book is in the store
     ;(end.querySelector('.bp-store') as HTMLButtonElement).click()
     expect(openExternal).toHaveBeenCalledWith('https://lambking.store/buch/der-mann-im-baum-zachaeus-begegnet-jesus/')
