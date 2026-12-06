@@ -1176,6 +1176,7 @@ export default {
     customColor: 'Elegir un color',
     minimize: 'Minimizar',
     fullscreen: 'Pantalla completa',
+    askLambi: 'Preguntar a Lambi',
     fullscreenExit: 'Salir de pantalla completa',
     shellNote: 'Las herramientas para colorear llegarán pronto — la imagen está cargada.',
     pdfPending: 'Colorear PDF llegará pronto.',

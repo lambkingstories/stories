@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * Lambi where he does not walk about (Anton 3.12.2026): at the painting sheet, in the adventures, in the reader and on the start screens of the games he sits
- * quietly in a corner, as himself. A tap on him asks what he can do: explain the buttons (the child taps one, or lets him go through all of them; the thing he
+ * quietly in a corner, as himself. At the painting sheet only when the child asks for him (a tile in the menu of the sheet, Anton 6.12.2026). A tap on him asks what he can do: explain the buttons (the child taps one, or lets him go through all of them; the thing he
  * speaks about is framed), say what the task is, or have a painting idea. He cheers when something goes well. He can be pushed to another place with a finger.
  * On the walking screens the roaming Lambi asks this component for the explaining ("explain this page"). Switched off, or in his stall, he is not there.
  */
@@ -40,7 +40,7 @@ const OFFERED = 'lk-lambi-offered'
 /** The corner screen he is on, or null: then he is not in a corner (the roaming Lambi may be there instead). */
 const cornerScene = computed<LambiScene | null>(() => {
   const name = String(route.name ?? '')
-  if (name === 'app-coloring') return lambi.sheet.value && !coloringMenuShown.value ? 'sheet' : null
+  if (name === 'app-coloring') return lambi.sheet.value && !coloringMenuShown.value && (lambi.paintAsked.value || lambi.paintWithMe.value) ? 'sheet' : null
   if (name === 'app-adventure-stage') return 'stage'
   if (name === 'app-reader' || name === 'app-book-read' || name === 'app-book-preview') return 'reader'
   if (name === 'app-big-game' || (name.startsWith('app-family-') && name !== 'app-family')) return 'play'
@@ -222,7 +222,11 @@ function menu() {
   const list: typeof buttons.value = [{ key: 'explain', kind: 'main', label: ui.value.explain, run: startExplain }]
   if (TASKS[s]) list.push({ key: 'task', label: ui.value.task, run: () => void task() })
   list.push({ key: 'ask', label: UI[lang.value].menuAsk!, run: () => openAsk(areaForPage(String(route.name ?? ''))) })
-  if (s === 'sheet') list.push({ key: 'idea', kind: 'together', label: ui.value.idea, run: idea })
+  if (s === 'sheet') {
+    list.push({ key: 'idea', kind: 'together', label: ui.value.idea, run: idea })
+    // asked for, so he can be sent away again
+    list.push({ key: 'bye', label: ui.value.bye, run: () => (quiet(), lambi.sendAwayFromSheet()) })
+  }
   if (s === 'stage')
     list.push(
       lambi.along.value
@@ -506,19 +510,14 @@ function offer() {
   }
   const s = cornerScene.value
   const taken = s === 'sheet' && lambi.paintWithMe.value
-  if (!offered.includes(s) && (s === 'sheet' || s === 'stage')) {
+  // at the sheet he is only there when he was asked: he does not offer anything by himself
+  if (!offered.includes(s) && s === 'stage') {
     try {
       localStorage.setItem(OFFERED, JSON.stringify([...offered, s]))
     } catch {
       /* he offers it again next time */
     }
-    if (s === 'sheet') {
-      pose.value = 'winken'
-      say(ui.value.offer, 12000, [
-        { key: 'yes', label: ui.value.yes, run: startExplain },
-        { key: 'later', label: ui.value.later, run: quiet }
-      ])
-    } else say(ui.value.along, 6000)
+    say(ui.value.along, 6000)
     if (taken) lambi.setPaintWithMe(false)
     return
   }
@@ -553,6 +552,17 @@ function look() {
 }
 
 watch(() => [route.fullPath, cornerScene.value, lambi.sheet.value?.key] as const, () => void nextTick(arrive))
+// asked for at the painting sheet: he comes and opens his small menu
+watch(
+  () => lambi.askRequest.value,
+  () => {
+    if (!on.value) return
+    void nextTick(() => {
+      look()
+      if (cornerScene.value === 'sheet') menu()
+    })
+  }
+)
 watch(
   () => lambi.explainRequest.value,
   () => on.value && startExplain()

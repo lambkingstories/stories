@@ -112,6 +112,7 @@ import { maxPoints, medalFor, pointsOf } from '@/utils/adventureScore'
 import { useActivity } from '@/use/useActivity'
 import type { RewardItem } from '@/types/coloringMenu'
 import { contentLocale } from '@/utils/contentLocale'
+import { newPoseUrl } from '@/utils/lambyPoses'
 import { printedBookUrl } from '@/data/bookPages'
 import {
   type ArtworkMeta,
@@ -1690,6 +1691,10 @@ watchEffect(() =>
   )
 )
 onBeforeUnmount(() => lambiAtSheet.setSheet(null))
+/** The child asks for Lambi: he comes to the sheet and opens his small menu. */
+function askLambi() {
+  lambiAtSheet.askAtSheet()
+}
 
 const navTotal = computed(() => (bookCtx.value ? bookCtx.value.pages.length : pdfDoc ? totalPages.value : 1))
 const navCurrent = computed(() => (bookCtx.value ? bookCtx.value.index + 1 : currentPage.value))
@@ -4704,6 +4709,11 @@ watch(queryBook, (id) => {
             span(class="ac-tile-ico")
               img(:src="LINE_ICONS.fullscreen" alt="" draggable="false")
             span(class="ac-tile-name") {{ t('app.coloring.fullscreen') }}
+          //- Lambi is not at the sheet by himself: he comes when he is asked (Anton 6.12.2026)
+          button(v-if="lambiAtSheet.enabled.value" type="button" role="menuitem" class="ac-tile" data-test="ask-lambi" @click="menuAction(askLambi)")
+            span(class="ac-tile-ico")
+              img(:src="newPoseUrl('winken')" alt="" draggable="false")
+            span(class="ac-tile-name") {{ t('app.coloring.askLambi') }}
         p(class="ac-mg") {{ t('app.coloring.menuSend') }}
         div(class="ac-tiles")
           button(type="button" role="menuitem" class="ac-tile" @click="menuAction(downloadPng)")

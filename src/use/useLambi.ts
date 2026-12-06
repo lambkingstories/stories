@@ -96,6 +96,13 @@ const onWalkScreen = reactive({ value: false })
 /** Lambi has led the child to the painting sheet: there he comes along with an idea (only for this visit, nothing is kept). */
 const paintWithMe = reactive({ value: false })
 
+/**
+ * Lambi at the painting sheet only when the child asks for him (Anton 6.12.2026): he is not there by himself. `paintAsked` is true from the asking until the child sends him
+ * away or leaves the sheet; `askRequest` counts the askings (he opens his small menu at each).
+ */
+const paintAsked = reactive({ value: false })
+const askRequest = ref(0)
+
 /** The painting sheet as it is open right now (for the Lambi in the corner): which picture of a coloring book, or a free sheet. Null while there is none. */
 export interface LambiSheet {
   key: string
@@ -123,6 +130,19 @@ export default function useLambi() {
       const now = sheet.value
       if (now?.key === next?.key && now?.page === next?.page) return
       sheet.value = next
+      // leaving the sheet: he is not asked for any more
+      if (!next) paintAsked.value = false
+    },
+    paintAsked: computed(() => paintAsked.value),
+    askRequest: computed(() => askRequest.value),
+    /** The child asks for him at the painting sheet. */
+    askAtSheet() {
+      paintAsked.value = true
+      askRequest.value++
+    },
+    /** The child sends him away again. */
+    sendAwayFromSheet() {
+      paintAsked.value = false
     },
     explainRequest: computed(() => explainRequest.value),
     askExplain() {
@@ -232,6 +252,8 @@ export default function useLambi() {
       spots.clear()
       onWalkScreen.value = false
       paintWithMe.value = false
+      paintAsked.value = false
+      askRequest.value = 0
       sheet.value = null
       explainRequest.value = 0
       explaining.value = false

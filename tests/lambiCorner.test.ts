@@ -83,13 +83,30 @@ describe('Lambi in the corner', () => {
     w.unmount()
   })
 
-  it('is at the painting sheet only while the sheet is open, with painting ideas', async () => {
+  it('is at the painting sheet only when he is asked for and only while the sheet is open, with painting ideas (Anton 6.12.2026)', async () => {
     const w = await mountAt('/coloring')
     expect(w.find('[data-test="lambi-corner-body"]').exists()).toBe(false)
+    // the sheet is open: he is not there by himself
     useLambi().setSheet({ key: 'free', page: null })
-    await vi.advanceTimersByTimeAsync(100)
-    await w.find('[data-test="lambi-corner-body"]').trigger('click')
+    await vi.advanceTimersByTimeAsync(3000)
+    expect(w.find('[data-test="lambi-corner-body"]').exists()).toBe(false)
+    expect(w.text()).not.toContain(CORNER_UI.de.offer)
+    // asked for: he comes, with his small menu open
+    useLambi().askAtSheet()
+    await vi.advanceTimersByTimeAsync(300)
+    expect(w.find('[data-test="lambi-corner-body"]').exists()).toBe(true)
     expect(w.find('[data-test="corner-idea"]').exists()).toBe(true)
+    // he can be sent away again
+    expect(w.text()).toContain(CORNER_UI.de.bye)
+    await w.find('[data-test="corner-bye"]').trigger('click')
+    await vi.advanceTimersByTimeAsync(100)
+    expect(w.find('[data-test="lambi-corner-body"]').exists()).toBe(false)
+    // leaving the sheet takes the asking away too
+    useLambi().askAtSheet()
+    useLambi().setSheet(null)
+    useLambi().setSheet({ key: 'free2', page: null })
+    await vi.advanceTimersByTimeAsync(300)
+    expect(w.find('[data-test="lambi-corner-body"]').exists()).toBe(false)
     w.unmount()
   })
 
