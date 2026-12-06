@@ -38,10 +38,10 @@ afterEach(() => {
 describe('ColoringSpread', () => {
   it('shows the words on the left and the picture on the right', () => {
     const w = open(1)
-    expect(w.find('.sp-left').text()).toContain('Bild 2')
-    expect(w.find('.sp-left').text()).toContain('1. Mose 2')
-    expect(w.find('.sp-left').text()).toContain('Text 2')
-    expect(w.find('.sp-right img.sp-line').attributes('src')).toBe('p/2.webp')
+    expect(w.find('.pt-layer:not([style*="opacity: 0.01"]) .sp-left').text()).toContain('Bild 2')
+    expect(w.find('.pt-layer:not([style*="opacity: 0.01"]) .sp-left').text()).toContain('1. Mose 2')
+    expect(w.find('.pt-layer:not([style*="opacity: 0.01"]) .sp-left').text()).toContain('Text 2')
+    expect(w.find('.pt-layer:not([style*="opacity: 0.01"]) .sp-right img.sp-line').attributes('src')).toBe('p/2.webp')
   })
 
   it('slides the page over and then asks for the next page', async () => {
@@ -51,7 +51,7 @@ describe('ColoringSpread', () => {
     expect(w.find('.pt-sheet.is-on').classes()).toContain('is-fwd')
     // the sheet is cut out of the old pages; underneath lie the old and the new ones
     expect(w.find('.pt-sheet.is-on').attributes('data-view')).toBe('0')
-    const layers = w.findAll('.pt-layer')
+    const layers = w.findAll('.pt-layer:not([style*="opacity: 0.01"])')
     expect(layers.map((l) => l.find('.sp-right img.sp-line').attributes('src'))).toEqual(['p/1.webp', 'p/2.webp'])
     expect(w.emitted('go')).toBeUndefined()
     await vi.advanceTimersByTimeAsync(1000)
@@ -81,7 +81,7 @@ describe('ColoringSpread', () => {
     expect(w.find('.pt-sheet.is-on').attributes('data-shift')).toBe('-600')
     await vi.advanceTimersByTimeAsync(500)
     await pointer('pointerup', 90)
-    await w.find('.sp-right').trigger('click')
+    await w.find('.pt-layer:not([style*="opacity: 0.01"]) .sp-right').trigger('click')
     expect(w.emitted('paint')).toBeUndefined()
     await vi.advanceTimersByTimeAsync(1000)
     expect(w.emitted('go')).toEqual([[1]])
@@ -105,20 +105,20 @@ describe('ColoringSpread', () => {
     await vi.advanceTimersByTimeAsync(200)
     // one leaf with the words and the picture on it
     expect(w.find('.pt-sheet.is-on').attributes('data-view')).toBe('0')
-    expect(w.find('.pt-layer .sp-left').exists() && w.find('.pt-layer .sp-right').exists()).toBe(true)
+    expect(w.find('.pt-layer:not([style*="opacity: 0.01"]) .sp-left').exists() && w.find('.pt-layer:not([style*="opacity: 0.01"]) .sp-right').exists()).toBe(true)
     await vi.advanceTimersByTimeAsync(1000)
     expect(w.emitted('go')).toEqual([[1]])
   })
 
   it('goes on to painting with a tap on the picture', async () => {
     const w = open(0)
-    await w.find('.sp-right').trigger('click')
+    await w.find('.pt-layer:not([style*="opacity: 0.01"]) .sp-right').trigger('click')
     expect(w.emitted('paint')).toHaveLength(1)
   })
 
   it('shows none of the words of a locked page (no title, no Bible passage, no text), only veiled bars', () => {
     const w = open(1, [1])
-    const left = w.find('.sp-left')
+    const left = w.find('.pt-layer:not([style*="opacity: 0.01"]) .sp-left')
     expect(left.text()).not.toContain('Bild 2')
     expect(left.text()).not.toContain('1. Mose 2')
     expect(left.text()).not.toContain('Text 2')
@@ -127,21 +127,21 @@ describe('ColoringSpread', () => {
     // the number of the page stays, and an open page still shows its words
     expect(left.text()).toContain('2')
     const open1 = open(0, [1])
-    expect(open1.find('.sp-left').text()).toContain('Text 1')
-    expect(open1.find('.sp-left .sp-bar').exists()).toBe(false)
+    expect(open1.find('.pt-layer:not([style*="opacity: 0.01"]) .sp-left').text()).toContain('Text 1')
+    expect(open1.find('.pt-layer:not([style*="opacity: 0.01"]) .sp-left .sp-bar').exists()).toBe(false)
   })
 
   it('lays a bright veil over a locked picture (no grey blur copies)', () => {
     const w = open(1, [1])
-    expect(w.find('.sp-right .sp-veil').exists()).toBe(true)
-    expect(w.findAll('.sp-right img.sp-line')).toHaveLength(1)
-    expect(open(0, [1]).find('.sp-right .sp-veil').exists()).toBe(false)
+    expect(w.find('.pt-layer:not([style*="opacity: 0.01"]) .sp-right .sp-veil').exists()).toBe(true)
+    expect(w.findAll('.pt-layer:not([style*="opacity: 0.01"]) .sp-right img.sp-line')).toHaveLength(1)
+    expect(open(0, [1]).find('.pt-layer:not([style*="opacity: 0.01"]) .sp-right .sp-veil').exists()).toBe(false)
   })
 
   it('marks a locked picture with the Plus sign, not with a lock', () => {
     const w = open(1, [1])
-    expect(w.find('.sp-lock').exists()).toBe(true)
-    expect(w.find('.sp-lock').text()).toContain('Plus')
+    expect(w.find('.pt-layer:not([style*="opacity: 0.01"]) .sp-lock').exists()).toBe(true)
+    expect(w.find('.pt-layer:not([style*="opacity: 0.01"]) .sp-lock').text()).toContain('Plus')
     expect(w.text()).not.toContain('🔒')
   })
 })

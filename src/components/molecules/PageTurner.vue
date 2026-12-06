@@ -144,14 +144,24 @@ function cut([a, b]: Span) {
   return { clipPath: `inset(-60px ${right} -60px ${left})` }
 }
 
+/**
+ * The view that is shown and the ones next to it are all in the page, always, each with a clip (that does not change its kind when a turn begins). The ones
+ * next door lie almost invisible behind the one that is shown, so that they are drawn and ready: a turn that had to build its page first, or give a page a
+ * clip for the first time, left a frame of nothing on some phones.
+ */
+const HIDDEN = 0.01
 const layers = computed(() => {
   const t = turn.value
   const g = geometry.value
-  if (!t || !g) return [{ key: props.view, style: {} }]
-  return [
-    { key: t.from, style: cut(g.old) },
-    { key: t.to, style: cut(g.next) }
-  ]
+  const all = new Set<number>([props.view])
+  for (const v of [props.view + 1, props.view - 1, t?.from ?? -1, t?.to ?? -1]) if (inRange(v)) all.add(v)
+  const whole = cut([0, width.value])
+  return [...all].map((v) => {
+    if (t && g && v === t.from) return { key: v, style: { ...cut(g.old), zIndex: 1, opacity: 1 } }
+    if (t && g && v === t.to) return { key: v, style: { ...cut(g.next), zIndex: 2, opacity: 1 } }
+    if (!t && v === props.view) return { key: v, style: { ...whole, zIndex: 1, opacity: 1 } }
+    return { key: v, style: { ...whole, zIndex: 0, opacity: HIDDEN } }
+  })
 })
 
 // ── the leaf ─────────────────────────────────────────────────────────
@@ -196,7 +206,7 @@ function paintedPage(view: number): HTMLCanvasElement | null {
   ctx.scale(dots(), dots())
   paintDom(layer, ctx)
   painted.set(key, page)
-  while (painted.size > 3) painted.delete(painted.keys().next().value!)
+  while (painted.size > 5) painted.delete(painted.keys().next().value!)
   // a picture that is not loaded yet is painted in as soon as it is there
   for (const img of layer.querySelectorAll('img')) {
     if (img.complete) continue
@@ -219,7 +229,8 @@ function prepare() {
   quiet = setTimeout(() => {
     if (turn.value || reduced()) return
     painted.delete(keyOf(props.view))
-    paintedPage(props.view)
+    // the page that lies there, and the ones next to it
+    for (const v of [props.view, props.view + 1, props.view - 1]) if (inRange(v)) paintedPage(v)
   }, 220)
 }
 onMounted(prepare)
@@ -294,7 +305,6 @@ defineExpose({ turnTo, swipe, dragMove, dragEnd, cancel, turn })
 .pt-layer
   position: absolute
   inset: 0
-  z-index: 1
 
 .pt-sheet
   position: absolute

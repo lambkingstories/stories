@@ -20,7 +20,9 @@ function size(w: number, h: number) {
 const open = () => mount(BookFlip, { global: { plugins: [i18n] }, props: { pages }, attachTo: document.body })
 type Reader = { go: (d: 1 | -1) => void }
 const go = (w: ReturnType<typeof open>, d: 1 | -1) => (w.vm as unknown as Reader).go(d)
-const src = (sel: string) => document.body.querySelector(`${sel} img`)?.getAttribute('src') ?? null
+// only the views that are shown count; the ones next door lie almost invisible behind them
+const SHOWN = '.pt-layer:not([style*=\"opacity: 0.01\"])'
+const src = (sel: string) => document.body.querySelector(`${SHOWN} ${sel} img`)?.getAttribute('src') ?? null
 const turn = (ms = 1000) => vi.advanceTimersByTimeAsync(ms)
 
 beforeEach(() => {
@@ -69,7 +71,7 @@ describe('BookFlip, lying on its side', () => {
     expect(Number(sheet.dataset.shift)).toBeLessThan(0)
     expect(document.body.querySelector('.pt-canvas')).not.toBeNull()
     // underneath: the old spread to the left of the edge, the new one to the right of it
-    const layers = [...document.body.querySelectorAll<HTMLElement>('.pt-layer')]
+    const layers = [...document.body.querySelectorAll<HTMLElement>(SHOWN)]
     expect(layers).toHaveLength(2)
     expect(layers[0]!.querySelector('.bf-left img')?.getAttribute('src')).toBe('p/seite-2.webp')
     expect(layers[1]!.querySelector('.bf-right img')?.getAttribute('src')).toBe('p/seite-5.webp')
@@ -80,7 +82,7 @@ describe('BookFlip, lying on its side', () => {
     await turn()
     expect(src('.bf-left')).toBe('p/seite-4.webp')
     // the view that came is not built anew (that would flash)
-    expect(document.body.querySelector('.pt-layer')).toBe(staying)
+    expect(document.body.querySelector(SHOWN)).toBe(staying)
     // and back
     go(w, -1)
     await turn(200)
@@ -157,7 +159,7 @@ describe('BookFlip, standing upright', () => {
     // the old page slides away to the left, the next one lies underneath
     // painted from the page that is left (view 1)
     expect(document.body.querySelector<HTMLElement>('.pt-sheet.is-on')?.dataset.view).toBe('1')
-    expect([...document.body.querySelectorAll('.pt-layer img')].map((i) => i.getAttribute('src'))).toEqual(['p/seite-2.webp', 'p/seite-3.webp'])
+    expect([...document.body.querySelectorAll(`${SHOWN} img`)].map((i) => i.getAttribute('src'))).toEqual(['p/seite-2.webp', 'p/seite-3.webp'])
     await turn()
     expect(src('.bf-single')).toBe('p/seite-3.webp')
     go(w, -1)

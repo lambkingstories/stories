@@ -83,3 +83,26 @@ describe('lifting the finger', () => {
     expect(turnFinishes(0.01, 2)).toBe(false)
   })
 })
+
+describe('nothing is built when a turn begins (Anton 6.12.2026)', () => {
+  it('keeps the views next door in the page, almost invisible behind the shown one, each with a clip like the one it gets later', async () => {
+    const { mount } = await import('@vue/test-utils')
+    const { h } = await import('vue')
+    const { default: PageTurner } = await import('@/components/molecules/PageTurner.vue')
+    const w = mount(PageTurner, {
+      props: { view: 1, views: 4, pageWidth: 300, pageHeight: 300, double: false },
+      slots: { spread: ({ view }: { view: number }) => h('i', { class: 'p', 'data-n': view }) }
+    })
+    const layers = w.findAll('.pt-layer')
+    expect(layers.map((l) => l.attributes('data-view')).sort()).toEqual(['0', '1', '2'])
+    for (const l of layers) expect(l.attributes('style')).toContain('clip-path')
+    const style = (n: number) => w.find(`.pt-layer[data-view="${n}"]`).attributes('style')
+    expect(style(1)).toContain('opacity: 1')
+    expect(style(0)).toContain('opacity: 0.01')
+    expect(style(2)).toContain('opacity: 0.01')
+    // at the end of the book there is only one neighbour
+    await w.setProps({ view: 3 })
+    expect(w.findAll('.pt-layer').map((l) => l.attributes('data-view')).sort()).toEqual(['2', '3'])
+    w.unmount()
+  })
+})
