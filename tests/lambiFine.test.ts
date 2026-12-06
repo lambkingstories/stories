@@ -1,5 +1,5 @@
 /**
- * Anton, 5.12.2026: Lambi is silent at every start; nothing to look after (no hunger, no food, no water); a finer menu with explaining first; she can be
+ * Anton, 5.12.2026: Lamby is silent at every start; nothing to look after (no hunger, no food, no water); a finer menu with explaining first; she can be
  * stroked, does tricks and can be asked about herself.
  */
 import { existsSync, readFileSync } from 'node:fs'

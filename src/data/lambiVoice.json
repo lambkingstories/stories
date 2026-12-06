@@ -1,6 +1,6 @@
 {
  "de": {
-  "Hallo! Ich bin Lambi.": "0ebeb6ec5521.mp3",
+  "Hallo! Ich bin Lamby.": "0ebeb6ec5521.mp3",
   "Ich wohne in dieser App. Ich laufe herum, und manchmal musst du mich suchen.": "c45d4afe92a8.mp3",
   "Du kannst mich etwas fragen. Tipp mich einfach an.": "c694bad99cd1.mp3",
   "Hast du schon einen Stern gesammelt?": "d5a02e9579f7.mp3",
@@ -19,7 +19,7 @@
   "Schön! Mir geht es auch gut.": "e6a0e1704130.mp3",
   "Dann ruh dich aus. Die Gute-Nacht-Geschichte wartet.": "9fcfb1c44995.mp3",
   "Das tut mir leid. Ich bleibe bei dir. Magst du eine Geschichte hören?": "fcf6f1e1c5ca.mp3",
-  "Ich bin Lambi, das Lamm von LambKing. Ich wohne hier in der App und laufe gern herum.": "e4dec55e28cf.mp3",
+  "Ich bin Lamby, das Lamm von LambKing. Ich wohne hier in der App und laufe gern herum.": "e4dec55e28cf.mp3",
   "Beim Malen findest du Bilder zum Ausmalen. Du kannst auch ganze Malbücher anmalen.": "86ed3c445f04.mp3",
   "In den Abenteuern wanderst du durch Geschichten aus der Bibel: Du hörst oder liest ein Stück, spielst ein Spiel und beantwortest Fragen.": "8519e384c331.mp3",
   "Für Spiele und richtige Antworten bekommst du Sterne. Daraus werden Belohnungen: Medaillen, Pokale und Sammelkarten.": "1443c0cc2cab.mp3",
@@ -438,7 +438,7 @@
   "Für gesammelte Sterne darfst du dir ein großes Spiel aussuchen. Du findest sie unter „Spielen“ bei den Abenteuer-Spielen.": "6d75fcf4466a.mp3",
   "Das steht unter „Spielen“ ganz unten, unter meinem Stall: wer in welchem Spiel wie oft gewonnen hat.": "0f95276bb8fb.mp3",
   "Geh auf „Ich“ und tipp oben auf das Zahnrad. Dort sind die Sprache, die Farben und der Knopf für die Eltern.": "6c6d5107c4f2.mp3",
-  "Im Abenteuer gibt es oben den Ton-Knopf. Wie laut ich bin, stellst du unter „Ich“ bei „Lambi“ ein.": "9194a0b1a409.mp3",
+  "Im Abenteuer gibt es oben den Ton-Knopf. Wie laut ich bin, stellst du unter „Ich“ bei „Lamby“ ein.": "9194a0b1a409.mp3",
   "Tipp mich an und dann auf „Geh zum Stall“. Zurückholen kannst du mich unter „Spielen“, ganz unten in meinem Stall.": "c07229b69563.mp3",
   "Ja! Bei Paare finden, Quiz, Reihenfolge-Rennen und Wortreise tippst du bei den Figuren auf mich. Dann spiele ich gegen dich.": "ebac7b440e51.mp3",
   "Das suchst du aus: leicht, mittel oder stark. Bei „Wie ich“ spiele ich ungefähr so gut wie du.": "f8162bb5a17a.mp3",
@@ -480,10 +480,19 @@
   "Au ja, wir spielen das Quiz!": "46a16ecc1e03.mp3",
   "Au ja, wir spielen das Reihenfolge-Rennen!": "24bff9c9edb1.mp3",
   "Au ja, wir spielen Wortreise!": "1133564b80de.mp3",
-  "Ja! Auf einem leeren Blatt tippst du mich an und dann auf „Mal etwas vor“. Dann male ich ein kleines Bild, und du machst weiter.": "91051f5113ba.mp3"
+  "Ja! Auf einem leeren Blatt tippst du mich an und dann auf „Mal etwas vor“. Dann male ich ein kleines Bild, und du machst weiter.": "91051f5113ba.mp3",
+  "Ich zeige dir, was du hier alles machen kannst. Tipp immer auf „Weiter“.": "b203925c32db.mp3",
+  "Auf „Start“ siehst du, was neu ist. Dort machst du weiter, wo du aufgehört hast.": "f97c4459e1a1.mp3",
+  "Bei „Lesen“ gibt es Geschichten, Bücher, Malbücher und die Gute-Nacht-Geschichte.": "4ef82f64a6fe.mp3",
+  "Bei „Abenteuer“ wanderst du durch die Bibel: zuhören, spielen und Fragen beantworten. Dafür gibt es Sterne.": "902e97e9a918.mp3",
+  "Bei „Malen“ malst du Bilder aus: auf einem leeren Blatt oder in einem Malbuch.": "69a3906c98fc.mp3",
+  "Bei „Spielen“ sind alle deine Spiele. Ganz unten ist mein Stall.": "245894b31597.mp3",
+  "Bei „Ich“ sind deine Belohnungen und dein Dankbuch. Hinter dem Zahnrad sind die Einstellungen.": "4ae248c27b34.mp3",
+  "Und ich? Tipp mich an. Ich erkläre dir jede Seite und beantworte deine Fragen.": "b6a062945bc2.mp3",
+  "Wir können auch zusammen malen, spielen und Abenteuer erleben. Viel Spaß!": "b1f11aea4f01.mp3"
  },
  "en": {
-  "Hello! I am Lambi.": "83033a921848.mp3",
+  "Hello! I am Lamby.": "83033a921848.mp3",
   "I live in this app. I walk around, and sometimes you have to look for me.": "213825645d69.mp3",
   "You can ask me something. Just tap me.": "f5702a052f2f.mp3",
   "Have you collected a star yet?": "a04486942e71.mp3",
@@ -502,7 +511,7 @@
   "Lovely! I am fine, too.": "0ced4715e2f0.mp3",
   "Then have a rest. The good-night story is waiting.": "1ba6d875a7af.mp3",
   "I am sorry. I will stay with you. Would you like to hear a story?": "3ccc1745aeb6.mp3",
-  "I am Lambi, the lamb of LambKing. I live here in the app and I like to walk around.": "30d5f0a93026.mp3",
+  "I am Lamby, the lamb of LambKing. I live here in the app and I like to walk around.": "30d5f0a93026.mp3",
   "In Painting you find pictures to color in. You can also paint whole coloring books.": "7f45abb4ccff.mp3",
   "In the adventures you walk through stories from the Bible: you hear or read a part, play a game and answer questions.": "5e48c3261cb2.mp3",
   "You get stars for games and right answers. They turn into rewards: medals, cups and collector cards.": "8c4f616cc462.mp3",
@@ -924,7 +933,7 @@
   "For the stars you collect you may pick a big game. You find them under “Play” in the adventure games.": "ee9f4562f60c.mp3",
   "You find that under “Play” at the very bottom, below my stall: who has won how often in which game.": "c9f8a7252d42.mp3",
   "Go to “Me” and tap the gear at the top. There you find the language, the colors and the button for parents.": "2001b6c92354.mp3",
-  "In an adventure there is a sound button at the top. How loud I am, you set under “Me” at “Lambi”.": "8373024bdcd7.mp3",
+  "In an adventure there is a sound button at the top. How loud I am, you set under “Me” at “Lamby”.": "8373024bdcd7.mp3",
   "Tap me and then “Go to your stall”. You can call me back under “Play”, at the very bottom in my stall.": "1cbce4c6f638.mp3",
   "Yes! In Find the Pairs, the quiz, the order race and Word Journey, tap me where the figures are. Then I play against you.": "e9dfc2ebaad7.mp3",
   "You choose that: easy, medium or strong. With “Like me” I play about as well as you.": "4a66fd7396da.mp3",
@@ -964,6 +973,15 @@
   "Hooray, let us play the quiz!": "73545dca025e.mp3",
   "Hooray, let us play the order race!": "df155c20d5c2.mp3",
   "Hooray, let us play Word Journey!": "6e9c0f255f2f.mp3",
-  "Yes! On an empty sheet, tap me and then “Draw something”. Then I draw a little picture, and you go on.": "255c114a1a38.mp3"
+  "Yes! On an empty sheet, tap me and then “Draw something”. Then I draw a little picture, and you go on.": "255c114a1a38.mp3",
+  "I will show you everything you can do here. Just keep tapping “Next”.": "776d994e9ab7.mp3",
+  "On “Start” you see what is new. There you go on where you stopped.": "b7d76622b2a4.mp3",
+  "In “Read” there are stories, books, coloring books and the good-night story.": "f2612b58f61a.mp3",
+  "In “Adventures” you travel through the Bible: listen, play and answer questions. You win stars for it.": "72c9f310feba.mp3",
+  "In “Paint” you color pictures: on an empty sheet or in a coloring book.": "24e2beaa37c1.mp3",
+  "In “Play” are all your games. At the very bottom is my stall.": "fe1454a411d5.mp3",
+  "In “Me” are your rewards and your thank-you book. The settings are behind the gear.": "b32948ef1398.mp3",
+  "And me? Tap me. I explain every page and answer your questions.": "2ee68c15478b.mp3",
+  "We can also paint, play and have adventures together. Have fun!": "cb615c8f020c.mp3"
  }
 }

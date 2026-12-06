@@ -1,5 +1,5 @@
 /**
- * The pictures of Lambi. The old ones (`images/maskottchen/<pose>.webp`) show the Bible next to him; Anton wants him without it (2.12.2026), so the new set
+ * The pictures of Lamby. The old ones (`images/maskottchen/<pose>.webp`) show the Bible next to him; Anton wants him without it (2.12.2026), so the new set
  * (`images/maskottchen/neu/<pose>.webp`, made by Codex and cut out by Claude, see `D:\Claude\Lamby-Austausch`) takes over pose by pose as soon as a file exists.
  * Until a new picture is there the old one is shown, so nothing breaks while the set grows.
  */

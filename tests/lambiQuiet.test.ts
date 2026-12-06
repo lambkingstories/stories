@@ -1,5 +1,5 @@
 /**
- * Anton, 5.12.2026: Lambi must not talk over other voices, and is caught three times and found three times. Her words about the shop ask the child for nothing.
+ * Anton, 5.12.2026: Lamby must not talk over other voices, and is caught three times and found three times. Her words about the shop ask the child for nothing.
  */
 import { existsSync, readFileSync } from 'node:fs'
 import { beforeEach, describe, expect, it, vi } from 'vitest'

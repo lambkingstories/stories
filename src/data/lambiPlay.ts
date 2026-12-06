@@ -1,4 +1,4 @@
-/** The words of "Lambi plays along" in the family games, of the statistics on the page "Spielen" and of the parents' switch (German, English, Spanish). */
+/** The words of "Lamby plays along" in the family games, of the statistics on the page "Spielen" and of the parents' switch (German, English, Spanish). */
 import type { BotLevel } from '@/utils/lambiBot'
 import type { LambiMood } from '@/use/useLambiPlayer'
 
@@ -29,67 +29,67 @@ export interface LambiPlayUi {
 
 export const LAMBI_PLAY_UI: Record<PlayLang, LambiPlayUi> = {
   de: {
-    title: 'Lambi spielt mit',
-    how: 'Wie gut spielt Lambi?',
+    title: 'Lamby spielt mit',
+    how: 'Wie gut spielt Lamby?',
     levels: { easy: 'Leicht', medium: 'Mittel', strong: 'Stark', auto: 'Wie ich' },
     hints: {
-      easy: 'Lambi vergisst viel und rät oft.',
-      medium: 'Lambi passt gut auf.',
-      strong: 'Lambi merkt sich fast alles.',
-      auto: 'Lambi spielt ungefähr so gut wie du. Gewinnst du oft, strengt sie sich mehr an.'
+      easy: 'Lamby vergisst viel und rät oft.',
+      medium: 'Lamby passt gut auf.',
+      strong: 'Lamby merkt sich fast alles.',
+      auto: 'Lamby spielt ungefähr so gut wie du. Gewinnst du oft, strengt sie sich mehr an.'
     },
-    turn: 'Lambi ist dran …',
-    tip: 'Lambi, hilf mir',
+    turn: 'Lamby ist dran …',
+    tip: 'Lamby, hilf mir',
     tipLeft: 'Noch {n}',
     winsTitle: 'Wer hat wie oft gewonnen?',
     winsEmpty: 'Noch keine Runde zu zweit gespielt. Nach dem ersten Spiel steht hier, wer gewonnen hat.',
-    parentTitle: 'Lambi als Mitspielerin',
-    parentAllow: 'Lambi darf mitspielen',
-    parentAllowHint: 'Lambi kann in den Familien-Spielen einen eigenen Platz bekommen. Alles wird auf dem Gerät ausgerechnet, nichts geht ins Netz.',
+    parentTitle: 'Lamby als Mitspielerin',
+    parentAllow: 'Lamby darf mitspielen',
+    parentAllowHint: 'Lamby kann in den Familien-Spielen einen eigenen Platz bekommen. Alles wird auf dem Gerät ausgerechnet, nichts geht ins Netz.',
     parentMax: 'Höchste Stufe',
     yes: 'Ja',
     no: 'Nein'
   },
   en: {
-    title: 'Lambi plays along',
-    how: 'How well does Lambi play?',
+    title: 'Lamby plays along',
+    how: 'How well does Lamby play?',
     levels: { easy: 'Easy', medium: 'Medium', strong: 'Strong', auto: 'Like me' },
     hints: {
-      easy: 'Lambi forgets a lot and often guesses.',
-      medium: 'Lambi pays good attention.',
-      strong: 'Lambi remembers almost everything.',
-      auto: 'Lambi plays about as well as you. If you win a lot, she tries harder.'
+      easy: 'Lamby forgets a lot and often guesses.',
+      medium: 'Lamby pays good attention.',
+      strong: 'Lamby remembers almost everything.',
+      auto: 'Lamby plays about as well as you. If you win a lot, she tries harder.'
     },
-    turn: "It is Lambi's turn …",
-    tip: 'Lambi, help me',
+    turn: "It is Lamby's turn …",
+    tip: 'Lamby, help me',
     tipLeft: '{n} left',
     winsTitle: 'Who has won how often?',
     winsEmpty: 'No round for two played yet. After the first game you will see here who won.',
-    parentTitle: 'Lambi as a player',
-    parentAllow: 'Lambi may play along',
-    parentAllowHint: 'Lambi can have a seat of her own in the family games. Everything is worked out on the device, nothing goes online.',
+    parentTitle: 'Lamby as a player',
+    parentAllow: 'Lamby may play along',
+    parentAllowHint: 'Lamby can have a seat of her own in the family games. Everything is worked out on the device, nothing goes online.',
     parentMax: 'Highest level',
     yes: 'Yes',
     no: 'No'
   },
   es: {
-    title: 'Lambi juega contigo',
-    how: '¿Qué tal juega Lambi?',
+    title: 'Lamby juega contigo',
+    how: '¿Qué tal juega Lamby?',
     levels: { easy: 'Fácil', medium: 'Medio', strong: 'Fuerte', auto: 'Como yo' },
     hints: {
-      easy: 'Lambi olvida mucho y adivina a menudo.',
-      medium: 'Lambi presta mucha atención.',
-      strong: 'Lambi se acuerda de casi todo.',
-      auto: 'Lambi juega más o menos como tú. Si ganas mucho, se esfuerza más.'
+      easy: 'Lamby olvida mucho y adivina a menudo.',
+      medium: 'Lamby presta mucha atención.',
+      strong: 'Lamby se acuerda de casi todo.',
+      auto: 'Lamby juega más o menos como tú. Si ganas mucho, se esfuerza más.'
     },
-    turn: 'Le toca a Lambi …',
-    tip: 'Lambi, ayúdame',
+    turn: 'Le toca a Lamby …',
+    tip: 'Lamby, ayúdame',
     tipLeft: 'Quedan {n}',
     winsTitle: '¿Quién ha ganado cuántas veces?',
     winsEmpty: 'Aún no se ha jugado ninguna ronda de dos. Después del primer juego verás aquí quién ganó.',
-    parentTitle: 'Lambi como jugadora',
-    parentAllow: 'Lambi puede jugar',
-    parentAllowHint: 'Lambi puede tener su propio sitio en los juegos de familia. Todo se calcula en el dispositivo, nada sale a internet.',
+    parentTitle: 'Lamby como jugadora',
+    parentAllow: 'Lamby puede jugar',
+    parentAllowHint: 'Lamby puede tener su propio sitio en los juegos de familia. Todo se calcula en el dispositivo, nada sale a internet.',
     parentMax: 'Nivel más alto',
     yes: 'Sí',
     no: 'No'
@@ -98,7 +98,7 @@ export const LAMBI_PLAY_UI: Record<PlayLang, LambiPlayUi> = {
 
 /**
  * What she says at the table (Anton: a voice for playing). A line is only heard, and only then shown, when it has a recording
- * (D:\Claude\Lektorat\Lambi-Stimme, list `spiel-saetze.json`); without one she shows her feeling in silence. No device voice, ever.
+ * (D:\Claude\Lektorat\Lamby-Stimme, list `spiel-saetze.json`); without one she shows her feeling in silence. No device voice, ever.
  */
 export const PLAY_SAYS: Record<Exclude<LambiMood, 'idle'>, Record<PlayLang, string[]>> = {
   think: { de: ['Ich bin dran!'], en: ['My turn!'], es: ['¡Me toca!'] },

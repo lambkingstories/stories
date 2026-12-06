@@ -1,5 +1,5 @@
 /**
- * Lambi comes along on an adventure (Anton 3.12.2026): switched on with "Play → Adventure with Lambi". On the map he stands at the stage
+ * Lamby comes along on an adventure (Anton 3.12.2026): switched on with "Play → Adventure with Lamby". On the map he stands at the stage
  * the child is at, hops on after a finished one and says how far they are; in a game he offers help after a while without success and is
  * glad about the steps in between. What is in a bubble is also what is heard (recordings), the buttons are not spoken.
  */
@@ -28,9 +28,9 @@ export const ALONG_SAYS = {
 } satisfies Record<string, L3>
 
 export const ALONG_UI: Record<LambiLang, { menu: string; go: string; alone: string; join: string; yes: string; no: string; name: string }> = {
-  de: { menu: 'Abenteuer mit Lambi', go: 'Weiter', alone: 'Allein weitermachen', join: 'Komm mit mir', yes: 'Ja, bitte', no: 'Ich schaff das', name: 'Lambi' },
-  en: { menu: 'Adventure with Lambi', go: 'Go on', alone: 'Go on alone', join: 'Come with me', yes: 'Yes, please', no: 'I can do it', name: 'Lambi' },
-  es: { menu: 'Aventura con Lambi', go: 'Seguir', alone: 'Seguir solo', join: 'Ven conmigo', yes: 'Sí, por favor', no: 'Yo puedo', name: 'Lambi' }
+  de: { menu: 'Abenteuer mit Lamby', go: 'Weiter', alone: 'Allein weitermachen', join: 'Komm mit mir', yes: 'Ja, bitte', no: 'Ich schaff das', name: 'Lamby' },
+  en: { menu: 'Adventure with Lamby', go: 'Go on', alone: 'Go on alone', join: 'Come with me', yes: 'Yes, please', no: 'I can do it', name: 'Lamby' },
+  es: { menu: 'Aventura con Lamby', go: 'Seguir', alone: 'Seguir solo', join: 'Ven conmigo', yes: 'Sí, por favor', no: 'Yo puedo', name: 'Lamby' }
 }
 
 /** What he says on the map: `justDone` after a stage that was finished just now, `done` counts the finished stages. */

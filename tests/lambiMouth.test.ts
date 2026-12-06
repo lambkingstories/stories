@@ -1,5 +1,5 @@
 /**
- * Lambi's mouth moves while he is heard (Anton 4.12.2026): every recording has its timing, and only a lamb that sits talks with the mouth.
+ * Lamby's mouth moves while he is heard (Anton 4.12.2026): every recording has its timing, and only a lamb that sits talks with the mouth.
  */
 import { readdirSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
@@ -7,8 +7,8 @@ import beats from '@/data/lambiMouth.json'
 import { mouthAt } from '@/use/useLambiVoice'
 import { speakingPose } from '@/utils/lambyPoses'
 
-describe("Lambi's mouth", () => {
-  // after a new or changed recording: python D:\Claude\Lektorat\Lambi-Stimme\mund.py
+describe("Lamby's mouth", () => {
+  // after a new or changed recording: python D:\Claude\Lektorat\Lamby-Stimme\mund.py
   it('every recording has its timing', () => {
     for (const lang of ['de', 'en']) {
       const missing = readdirSync(`public/audio/lambi/${lang}`).filter((f) => !(beats as Record<string, string>)[`${lang}/${f}`])

@@ -1,5 +1,5 @@
 /**
- * Lambi's food (Anton 6.12.2026): once an hour she gets hungry on her own and goes to her stall to eat. The child does not have to do anything and nothing
+ * Lamby's food (Anton 6.12.2026): once an hour she gets hungry on her own and goes to her stall to eat. The child does not have to do anything and nothing
  * is asked of it: she looks after herself (the old rule "nothing to look after", 5.12.2026, is about that: she never begs). The child may feed her while she
  * is hungry: a carrot (one small round button in the stall; four foods and the water were taken out again the same day, Anton: "die Essens-Buttons
  * sollen weg sein, ein kleines rundes Möhren-Symbol rechts unten im Stall reicht").

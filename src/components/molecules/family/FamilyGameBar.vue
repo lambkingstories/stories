@@ -67,7 +67,7 @@ function onKey(e: KeyboardEvent) {
         MapToken(:index="p.index" :size="players.length > 4 ? 26 : 30" :lit="p.turn")
         span(class="fam-bar-name") {{ p.name }}
         span(class="fam-bar-score") {{ p.score }}
-      //- a tool of the round next to the players (Lambi's tip): up beside the title it would cut the title off on a phone
+      //- a tool of the round next to the players (Lamby's tip): up beside the title it would cut the title off on a phone
       li(v-if="$slots.tools" class="fam-bar-tool")
         slot(name="tools")
 

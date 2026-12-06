@@ -1,4 +1,4 @@
-/** The words of "Lambi's stall" in the settings (read, not spoken). The rows of "how" say what Lambi really does: keep them in step with him. */
+/** The words of "Lamby's stall" in the settings (read, not spoken). The rows of "how" say what Lamby really does: keep them in step with him. */
 import type { LambiLang } from '@/data/lambiTalk'
 
 interface StallWords {
@@ -29,28 +29,28 @@ interface StallWords {
 
 export const STALL_UI: Record<LambiLang, StallWords> = {
   de: {
-    title: 'Lambis Stall',
-    level: 'Wie aktiv ist Lambi?',
+    title: 'Lambys Stall',
+    level: 'Wie aktiv ist Lamby?',
     levels: { active: 'Aktiv', calm: 'Weniger aktiv', off: 'Inaktiv' },
     levelHints: {
       active: 'Sie läuft herum, gibt Tipps und schlägt Spiele vor.',
       calm: 'Sie hüpft selten und spricht selten von sich aus.',
-      off: 'Lambi ist nicht da.'
+      off: 'Lamby ist nicht da.'
     },
     volume: 'Lautstärke',
     mute: 'Stumm',
     unmute: 'Ton an',
     silent: 'Stumm',
-    inside: 'Lambi ist in ihrem Stall.',
-    outside: 'Lambi ist unterwegs.',
-    eating: 'Lambi frisst gerade.',
-    wantsEat: 'Lambi hat Hunger. Gib ihr eine Möhre.',
-    satisfied: 'Lambi ist satt.',
-    coming: 'Lambi kommt gleich zum Stall!',
-    settingsTitle: 'Lambi',
+    inside: 'Lamby ist in ihrem Stall.',
+    outside: 'Lamby ist unterwegs.',
+    eating: 'Lamby frisst gerade.',
+    wantsEat: 'Lamby hat Hunger. Gib ihr eine Möhre.',
+    satisfied: 'Lamby ist satt.',
+    coming: 'Lamby kommt gleich zum Stall!',
+    settingsTitle: 'Lamby',
     comeOut: 'Komm raus',
     goIn: 'Geh zum Stall',
-    howTitle: 'So bedienst du Lambi',
+    howTitle: 'So bedienst du Lamby',
     how: [
       ['Ton', 'Beim Start ist sie still. Tipp sie an und dann auf „Ton an“. Mit „Stumm“ ist sie wieder still.'],
       ['Antippen', 'Drei Knöpfe: Seite erklären, eine Frage stellen oder zusammen etwas machen.'],
@@ -64,28 +64,28 @@ export const STALL_UI: Record<LambiLang, StallWords> = {
     ]
   },
   en: {
-    title: 'Lambi’s stall',
-    level: 'How active is Lambi?',
+    title: 'Lamby’s stall',
+    level: 'How active is Lamby?',
     levels: { active: 'Active', calm: 'Less active', off: 'Inactive' },
     levelHints: {
       active: 'She walks around, gives tips and suggests games.',
       calm: 'She rarely hops about and rarely speaks up by himself.',
-      off: 'Lambi is not there.'
+      off: 'Lamby is not there.'
     },
     volume: 'Volume',
     mute: 'Mute',
     unmute: 'Sound on',
     silent: 'Mute',
-    inside: 'Lambi is in her stall.',
-    outside: 'Lambi is out and about.',
-    eating: 'Lambi is eating.',
-    wantsEat: 'Lambi is hungry. Give her a carrot.',
-    satisfied: 'Lambi is full.',
-    coming: 'Lambi is coming to the stall!',
-    settingsTitle: 'Lambi',
+    inside: 'Lamby is in her stall.',
+    outside: 'Lamby is out and about.',
+    eating: 'Lamby is eating.',
+    wantsEat: 'Lamby is hungry. Give her a carrot.',
+    satisfied: 'Lamby is full.',
+    coming: 'Lamby is coming to the stall!',
+    settingsTitle: 'Lamby',
     comeOut: 'Come out',
     goIn: 'Go to your stall',
-    howTitle: 'How to use Lambi',
+    howTitle: 'How to use Lamby',
     how: [
       ['Sound', 'She is quiet when the app starts. Tap her and then “Sound on”. “Mute” makes her quiet again.'],
       ['Tap her', 'Three buttons: explain the page, ask a question or do something together.'],
@@ -99,28 +99,28 @@ export const STALL_UI: Record<LambiLang, StallWords> = {
     ]
   },
   es: {
-    title: 'El establo de Lambi',
-    level: '¿Cuánto se mueve Lambi?',
+    title: 'El establo de Lamby',
+    level: '¿Cuánto se mueve Lamby?',
     levels: { active: 'Activa', calm: 'Menos activa', off: 'Inactiva' },
     levelHints: {
       active: 'Pasea, da consejos y propone juegos.',
       calm: 'Salta poco y habla poco por su cuenta.',
-      off: 'Lambi no está.'
+      off: 'Lamby no está.'
     },
     volume: 'Volumen',
     mute: 'Silencio',
     unmute: 'Con sonido',
     silent: 'Mudo',
-    inside: 'Lambi está en su establo.',
-    outside: 'Lambi está paseando.',
-    eating: 'Lambi está comiendo.',
-    wantsEat: 'Lambi tiene hambre. Dale una zanahoria.',
-    satisfied: 'Lambi está llena.',
-    coming: '¡Lambi viene enseguida al establo!',
-    settingsTitle: 'Lambi',
+    inside: 'Lamby está en su establo.',
+    outside: 'Lamby está paseando.',
+    eating: 'Lamby está comiendo.',
+    wantsEat: 'Lamby tiene hambre. Dale una zanahoria.',
+    satisfied: 'Lamby está llena.',
+    coming: '¡Lamby viene enseguida al establo!',
+    settingsTitle: 'Lamby',
     comeOut: 'Sal',
     goIn: 'Vete al establo',
-    howTitle: 'Cómo se usa Lambi',
+    howTitle: 'Cómo se usa Lamby',
     how: [
       ['Sonido', 'Al abrir la app está callada. Tócala y luego «Con sonido».'],
       ['Tócala', 'Tres botones: explicar la página, hacer una pregunta o hacer algo juntos.'],

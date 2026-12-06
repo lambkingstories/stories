@@ -1,5 +1,5 @@
 /**
- * What Lambi, the lamb of the app, says when a child taps him. Short, warm, a little funny; he never teaches and never talks about the
+ * What Lamby, the lamb of the app, says when a child taps him. Short, warm, a little funny; he never teaches and never talks about the
  * child's mistakes. Every pose has a few lines of its own (the lamb reads, holds a pencil, has lost the net ...); `any` fits every place.
  * The text that appears is chosen at random, but never the same one twice in a row.
  */
@@ -12,7 +12,7 @@ export const LAMBI_LINES: Record<LambiLang, Lines> = {
   de: {
     any: [
       'Mäh! Schön, dass du da bist.',
-      'Hallo, ich bin Lambi!',
+      'Hallo, ich bin Lamby!',
       'Du hast mich gefunden!',
       'Meine Krone sitzt schief, oder?',
       'Kitzelt!',
@@ -32,7 +32,7 @@ export const LAMBI_LINES: Record<LambiLang, Lines> = {
   en: {
     any: [
       'Baa! Nice to see you.',
-      'Hi, I am Lambi!',
+      'Hi, I am Lamby!',
       'You found me!',
       'My crown is crooked, isn’t it?',
       'That tickles!',
@@ -52,7 +52,7 @@ export const LAMBI_LINES: Record<LambiLang, Lines> = {
   es: {
     any: [
       '¡Bee! Qué bien que estés aquí.',
-      '¡Hola, soy Lambi!',
+      '¡Hola, soy Lamby!',
       '¡Me has encontrado!',
       'Mi corona está torcida, ¿verdad?',
       '¡Qué cosquillas!',

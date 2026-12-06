@@ -11,7 +11,7 @@ import useLambi from '@/use/useLambi'
 // Anton, 3.12.2026: "do you remember?", tired in the evening, a memory verse, quieter, and what he says is heard
 const guide = readFileSync('src/components/molecules/LambiGuide.vue', 'utf8')
 
-describe('the memory verse with Lambi', () => {
+describe('the memory verse with Lamby', () => {
   it('cuts every verse into at most eight pieces that give the verse again', () => {
     for (const v of Object.values(MEMORY_VERSES)) {
       for (const text of [v.de.text, v.en.text]) {
@@ -44,7 +44,7 @@ describe('the memory verse with Lambi', () => {
   })
 })
 
-describe('what Lambi remembers', () => {
+describe('what Lamby remembers', () => {
   beforeEach(() => useLambi().reset())
 
   it('keeps the last place, the verses and the quieter switch', () => {
@@ -61,11 +61,11 @@ describe('what Lambi remembers', () => {
 })
 
 describe('his voice', () => {
-  const files = { de: { 'Hallo! Ich bin Lambi.': 'a.mp3', 'Erwischt!': 'b.mp3' } }
+  const files = { de: { 'Hallo! Ich bin Lamby.': 'a.mp3', 'Erwischt!': 'b.mp3' } }
 
   it('is found without the name of the child', () => {
-    expect(voiceKey('Hallo, {name}! Ich bin Lambi.')).toBe('Hallo! Ich bin Lambi.')
-    expect(clipsFor(['Hallo, {name}! Ich bin Lambi.'], 'de', files)).toEqual(['audio/lambi/de/a.mp3'])
+    expect(voiceKey('Hallo, {name}! Ich bin Lamby.')).toBe('Hallo! Ich bin Lamby.')
+    expect(clipsFor(['Hallo, {name}! Ich bin Lamby.'], 'de', files)).toEqual(['audio/lambi/de/a.mp3'])
   })
 
   it('says nothing at all when a part has no recording', () => {

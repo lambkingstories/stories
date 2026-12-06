@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * The parents' switch for Lambi as a player (Anton 6.12.2026), on the parents' page behind the gate: whether she may play along in the family games
- * at all, and the highest level she may play. Without her as a player there is no card "Lambi plays along", no tip button and no game of the day.
+ * The parents' switch for Lamby as a player (Anton 6.12.2026), on the parents' page behind the gate: whether she may play along in the family games
+ * at all, and the highest level she may play. Without her as a player there is no card "Lamby plays along", no tip button and no game of the day.
  */
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -18,7 +18,7 @@ const ui = computed(() => LAMBI_PLAY_UI[toLang(String(locale.value))])
 </script>
 
 <template lang="pug">
-  //- (not while Lambi is switched off in the whole app: then she plays nowhere)
+  //- (not while Lamby is switched off in the whole app: then she plays nowhere)
   div(v-if="mascot.enabled.value" class="lpc" data-test="lambi-parent")
     h3(class="lpc-h") {{ ui.parentTitle }}
     p(class="lpc-hint") {{ ui.parentAllowHint }}

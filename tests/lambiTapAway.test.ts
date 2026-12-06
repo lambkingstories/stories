@@ -1,5 +1,5 @@
 /**
- * Anton, 5.12.2026: Lambi's words go away with a short tap anywhere else.
+ * Anton, 5.12.2026: Lamby's words go away with a short tap anywhere else.
  */
 import { readFileSync } from 'node:fs'
 import { mount } from '@vue/test-utils'
@@ -10,7 +10,7 @@ import useTapAway from '@/use/useTapAway'
 const tap = (el: Element, detail = 1) => el.dispatchEvent(new MouseEvent('click', { bubbles: true, detail }))
 
 describe('a tap anywhere closes the bubble', () => {
-  it('closes on a tap elsewhere, not on a tap on Lambi, not on a click of the program, and stops listening when she is gone', () => {
+  it('closes on a tap elsewhere, not on a tap on Lamby, not on a click of the program, and stops listening when she is gone', () => {
     const words = ref('Hallo!')
     let closed = 0
     const Host = defineComponent({
@@ -46,7 +46,7 @@ describe('a tap anywhere closes the bubble', () => {
   })
 })
 
-describe('Lambi on her way across a page', () => {
+describe('Lamby on her way across a page', () => {
   it('keeps the height she was seen at, so that a page that is scrolled does not pull her along in jumps (Anton 6.12.2026)', () => {
     const s = readFileSync('src/components/molecules/LambiGuide.vue', 'utf-8')
     expect(s).toContain('if (!onTheWay.value || tripY === null) tripY = window.innerHeight - 112 - layerTop.value')

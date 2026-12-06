@@ -1,5 +1,5 @@
 /**
- * What the app knows about Lambi, the lamb that lives in it: whether he is switched on (the parents can turn him off), whether he has introduced himself, and
+ * What the app knows about Lamby, the lamb that lives in it: whether he is switched on (the parents can turn him off), whether he has introduced himself, and
  * where the child was last. Kept in the memory of the phone. The places where he likes to sit (the pictures of the lamb on the pages) report themselves here too.
  * There is no hunger and nothing to look after: a child must not feel that she depends on it (Anton 5.12.2026).
  */
@@ -15,7 +15,7 @@ interface Saved {
   pinned: { fx: number; fy: number } | null
   /** "Wait here": the screen and the spot (of the page) where he sits and keeps quiet until "walk again". */
   waiting: LambiSpot | null
-  /** The parents' switch "Lambi quieter": he hops and speaks by himself much less often. */
+  /** The parents' switch "Lamby quieter": he hops and speaks by himself much less often. */
   calm: boolean
   /** Where the child was last (so that he can ask on the next opening: "shall we go on?"). */
   last: LambiLast | null
@@ -23,9 +23,9 @@ interface Saved {
   tiredDay: string
   /** The adventures whose memory verse has been practised with him (the newest last). */
   verses: string[]
-  /** "Adventure with Lambi": he comes along on the maps and helps in the games, until the child goes on alone. */
+  /** "Adventure with Lamby": he comes along on the maps and helps in the games, until the child goes on alone. */
   along: boolean
-  /** His loudness from "Lambi's stall" (0 to 1); null as long as nobody has set it: then he is as loud as the reading voice. */
+  /** His loudness from "Lamby's stall" (0 to 1); null as long as nobody has set it: then he is as loud as the reading voice. */
   volume: number | null
   /** Switched mute in the stall: his words stand in the bubble only. */
   muted: boolean
@@ -83,7 +83,7 @@ function save() {
   try {
     localStorage.setItem(KEY, JSON.stringify(state))
   } catch {
-    /* the memory may be full or blocked: Lambi simply forgets */
+    /* the memory may be full or blocked: Lamby simply forgets */
   }
 }
 
@@ -93,11 +93,11 @@ const spots = shallowReactive(new Map<symbol, { el: HTMLElement; pose: string }>
 /** The screen the lamb is on is one where he may walk (set by his own layer in the app). */
 const onWalkScreen = reactive({ value: false })
 
-/** Lambi has led the child to the painting sheet: there he comes along with an idea (only for this visit, nothing is kept). */
+/** Lamby has led the child to the painting sheet: there he comes along with an idea (only for this visit, nothing is kept). */
 const paintWithMe = reactive({ value: false })
 
 /**
- * Lambi at the painting sheet only when the child asks for him (Anton 6.12.2026): he is not there by himself. `paintAsked` is true from the asking until the child sends him
+ * Lamby at the painting sheet only when the child asks for him (Anton 6.12.2026): he is not there by himself. `paintAsked` is true from the asking until the child sends him
  * away or leaves the sheet; `askRequest` counts the askings (he opens his small menu at each).
  */
 const paintAsked = reactive({ value: false })
@@ -106,21 +106,23 @@ const askRequest = ref(0)
 const paintFieldRequest = ref(0)
 /** "Draw something for me" was asked of her at the free sheet (a counter): the painting app lets her draw a little picture with the chosen pen and colour. */
 const drawRequest = ref(0)
-/** She lies down at "Good night" (how many sleepers are on the screen): the Lambi that walks around is not there too. */
+/** She lies down at "Good night" (how many sleepers are on the screen): the Lamby that walks around is not there too. */
 const lyingDown = ref(0)
 
-/** The painting sheet as it is open right now (for the Lambi in the corner): which picture of a coloring book, or a free sheet. Null while there is none. */
+/** The painting sheet as it is open right now (for the Lamby in the corner): which picture of a coloring book, or a free sheet. Null while there is none. */
 export interface LambiSheet {
   key: string
   page: { title: string; text: string; reference: string } | null
 }
 const sheet = shallowRef<LambiSheet | null>(null)
 
-/** "Explain this page" was asked of the roaming Lambi (a counter), and whether Lambi is explaining right now (then the roaming one steps aside). */
+/** "Explain this page" was asked of the roaming Lamby (a counter), and whether Lamby is explaining right now (then the roaming one steps aside). */
 const explainRequest = ref(0)
+/** Her tutorial was asked for (a counter): she goes through the app step by step. */
+const tutorialRequest = ref(0)
 const explaining = ref(false)
 
-/** Something went well (or not): the Lambi in the corner reacts. A counter, so that the same thing twice in a row is noticed. */
+/** Something went well (or not): the Lamby in the corner reacts. A counter, so that the same thing twice in a row is noticed. */
 export type Cheer = 'right' | 'wrong' | 'done' | 'part'
 const cheered = shallowRef<{ n: number; kind: Cheer }>({ n: 0, kind: 'done' })
 
@@ -167,6 +169,10 @@ export default function useLambi() {
       paintAsked.value = false
     },
     explainRequest: computed(() => explainRequest.value),
+    tutorialRequest: computed(() => tutorialRequest.value),
+    askTutorial() {
+      tutorialRequest.value++
+    },
     askExplain() {
       explainRequest.value++
     },
@@ -281,6 +287,7 @@ export default function useLambi() {
       lyingDown.value = 0
       sheet.value = null
       explainRequest.value = 0
+      tutorialRequest.value = 0
       explaining.value = false
     }
   }

@@ -11,8 +11,8 @@ import { clipsFor } from '@/use/useLambiVoice'
 import * as A from '@/data/lambiAlong'
 import * as H from '@/data/lambiHelp'
 
-// Anton, 3.12.2026: what stands in Lambi's speech bubble is heard too. A changed or new line needs a new recording
-// (D:\Claude\Lektorat\Lambi-Stimme\vertonen_lambi.py), else this test names it. A line marked `fresh` waits for its recording: it is not shown and
+// Anton, 3.12.2026: what stands in Lamby's speech bubble is heard too. A changed or new line needs a new recording
+// (D:\Claude\Lektorat\Lamby-Stimme\vertonen_lambi.py), else this test names it. A line marked `fresh` waits for its recording: it is not shown and
 // not said until then (see `utils/lambiFresh` and the second test below).
 function lines(l: 'de' | 'en'): string[] {
   adventureLanguage.value = l
@@ -33,7 +33,7 @@ function lines(l: 'de' | 'en'): string[] {
     out.push(t.arrived[l], ...t.steps.map((s) => s.say[l]), ...(t.mark?.map((m) => m.say[l]) ?? []))
     if (t.pick) out.push(t.pick.ask[l])
   }
-  ;[...Object.values(C.CONTROLS).flat(), ...Object.values(C.TASKS).flat()].forEach((c) => !c!.fresh && !c!.say[l].includes('{text}') && out.push(c!.say[l]))
+  ;[...Object.values(C.CONTROLS).flat(), ...Object.values(C.TASKS).flat(), ...C.TUTORIAL].forEach((c) => !c!.fresh && !c!.say[l].includes('{text}') && out.push(c!.say[l]))
   const u = C.CORNER_UI[l]
   out.push(u.point, u.offer, u.along, u.right, u.wrong, u.finished, C.FALLBACK[l].empty, ...Object.values(C.SAID[l]))
   out.push(P.PAINT_HELLO_SAID[l], ...P.FREE_IDEAS[l], ...P.PICTURE_IDEAS.map((p) => p.idea[l]), ...P.PAGE_IDEAS[l])
@@ -44,7 +44,7 @@ function lines(l: 'de' | 'en'): string[] {
   return out
 }
 
-describe('every line of Lambi has a recording', () => {
+describe('every line of Lamby has a recording', () => {
   it.each(['de', 'en'] as const)('%s', (l) => {
     const missing = lines(l).filter((line) => !clipsFor([line], l).length)
     expect(missing).toEqual([])
@@ -53,7 +53,7 @@ describe('every line of Lambi has a recording', () => {
   })
 })
 
-/** The lines that wait for their recording (the list for the recording run: D:\Claude\Lektorat\Lambi-Stimme\wissen-saetze.json). */
+/** The lines that wait for their recording (the list for the recording run: D:\Claude\Lektorat\Lamby-Stimme\wissen-saetze.json). */
 export function freshLines(l: 'de' | 'en'): string[] {
   const out: string[] = H.HELP.flatMap((area) => area.questions.filter((q) => q.fresh).map((q) => q.a[l]))
   for (const t of Object.values(T.TOURS)) out.push(...t.steps.flatMap((s) => (s.fresh ? [s.fresh[l]] : [])), ...(t.mark ?? []).flatMap((m) => (m.fresh ? [m.fresh[l]] : [])))
@@ -61,7 +61,7 @@ export function freshLines(l: 'de' | 'en'): string[] {
   return [...new Set(out)]
 }
 
-describe('a fresh line of Lambi', () => {
+describe('a fresh line of Lamby', () => {
   it('is not asked, explained or said before it has a recording', () => {
     for (const l of ['de', 'en'] as const) {
       for (const area of H.HELP) for (const q of H.helpQuestions(area, l)) expect(clipsFor([q.a[l]], l).length, q.id).toBeGreaterThan(0)

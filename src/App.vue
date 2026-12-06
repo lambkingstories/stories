@@ -361,7 +361,7 @@ function isCrazyGamesUrl() {
     PremiumSheet
     //- Android: waiting screen while the Google Play pack with the pictures and sounds is still downloading (renders nothing elsewhere).
     MediaPackGate
-    //- Lambi, the lamb that lives in the app: walks, hops, answers, feeds, shows the way (only on the screens where he may be; the parents can turn him off).
+    //- Lamby, the lamb that lives in the app: walks, hops, answers, feeds, shows the way (only on the screens where he may be; the parents can turn him off).
     LambiGuide
     //- where he does not walk about (painting sheet, adventure, reader, games) he sits in a corner
     LambiCorner

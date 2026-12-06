@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * The statistics on the page "Spielen", below Lambi's stall (Anton 6.12.2026: "eine allgemeine Info, wer wie oft in welchem Spiel gewonnen hat,
+ * The statistics on the page "Spielen", below Lamby's stall (Anton 6.12.2026: "eine allgemeine Info, wer wie oft in welchem Spiel gewonnen hat,
  * einfach als Statistik"): one line for every family game that has had a winner, with the names and how often each one has won (the most wins in
  * front). Everything is kept on the device (`useGameWins`).
  */

@@ -372,7 +372,7 @@ onBeforeUnmount(() => {
       p(v-else-if="loading" class="gn-state") {{ t('app.goodnight.loading') }}
       p(v-else-if="minutes === 0" class="gn-state") {{ t('app.goodnight.untilEndNow') }}
       p(v-else class="gn-clock") {{ clock(remainingMs) }}
-      //- Lambi lies down, too: she yawns and then sleeps
+      //- Lamby lies down, too: she yawns and then sleeps
       LambiSleeper(:key="currentTitle")
       div(class="gn-actions")
         button(type="button" class="gn-btn is-main" @click="togglePause") {{ playing ? t('app.goodnight.pause') : t('app.goodnight.resume') }}

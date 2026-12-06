@@ -14,7 +14,7 @@ import { newPoseUrl } from '@/utils/lambyPoses'
  */
 const props = withDefaults(defineProps<{ index: number; size?: number; lit?: boolean; dim?: boolean; raw?: boolean }>(), { size: 56, lit: false, dim: false, raw: false })
 const token = computed(() => (props.raw ? ((props.index % 8) + 8) % 8 : tokenOf(props.index)))
-/** Lambi's own seat (she plays along): her picture instead of one of the eight figures. */
+/** Lamby's own seat (she plays along): her picture instead of one of the eight figures. */
 const isLambi = computed(() => !props.raw && props.index === LAMBI_SEAT)
 // (her small picture shows what she does: she thinks while it is her turn, and is glad or surprised for a moment)
 const lambiPlay = useLambiPlayer()

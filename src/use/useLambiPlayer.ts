@@ -1,5 +1,5 @@
 /**
- * Lambi as a player of the family games (Anton 6.12.2026): whether she plays along (always as an opponent with a seat of her own; the team mode was
+ * Lamby as a player of the family games (Anton 6.12.2026): whether she plays along (always as an opponent with a seat of her own; the team mode was
  * taken out again the same day: "sie soll nur als Gegner spielbar sein"), how well, what the parents allow ("auto": she plays about as well as the
  * child) and how she feels at the table right now. Kept on the device, the same in all games. Who has won how often is kept in `useGameWins`.
  */
@@ -86,7 +86,7 @@ function capped(level: BotLevel): BotLevel {
 }
 
 export default function useLambiPlayer() {
-  // Lambi switched off in the whole app ("Lambi's stall" in the settings): then she does not sit at the table either
+  // Lamby switched off in the whole app ("Lamby's stall" in the settings): then she does not sit at the table either
   const mascot = useLambi()
   const allowed = computed(() => state.allowed && mascot.enabled.value)
   return {

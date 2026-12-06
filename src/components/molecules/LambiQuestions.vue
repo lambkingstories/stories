@@ -3,7 +3,7 @@
  * The questions about the app (Anton 6.12.2026: "man wird vom Menü erschlagen, so viele Symbole" - simple and intuitive): the window opens with a few
  * questions about the page the child is on, as little speech bubbles. "Other topics" shows the parts of the app as a plain list of words (no pictures);
  * a tap on one shows its questions. All buttons, see `lambiHelp.ts`; a question whose answer is not recorded yet is not shown. The same window part
- * serves the roaming Lambi and the Lambi in the corner.
+ * serves the roaming Lamby and the Lamby in the corner.
  */
 import { computed, ref, watch } from 'vue'
 import { HELP, HELP_UI, areaOf, helpQuestions, type AreaId, type Question } from '@/data/lambiHelp'
@@ -13,8 +13,9 @@ import { prependBaseUrl } from '@/utils/function'
 /** How many questions are shown at once. */
 const AT_ONCE = 4
 
-const props = defineProps<{ lang: LambiLang; area: AreaId | null }>()
-const emit = defineEmits<{ 'update:area': [area: AreaId]; ask: [question: Question] }>()
+/** `tutorial`: the button of her tutorial is offered (the roaming Lamby; not in a game or at the sheet, where it would lead away). */
+const props = defineProps<{ lang: LambiLang; area: AreaId | null; tutorial?: boolean }>()
+const emit = defineEmits<{ 'update:area': [area: AreaId]; ask: [question: Question]; tutorial: [] }>()
 
 const ui = computed(() => HELP_UI[props.lang])
 /** The parts of the app that have something to ask. */
@@ -47,6 +48,8 @@ const lamb = prependBaseUrl('images/maskottchen/neu/sitzen.webp')
     div(class="lq-head")
       img(class="lq-lamb" :src="lamb" alt="" draggable="false")
       h2(class="lq-h" data-test="ask-title") {{ showList || !area ? ui.askTitle : areaOf(area).label[lang] }}
+    //- her tutorial: she goes through everything and says in a few words what can be done
+    button(v-if="tutorial" type="button" class="lq-tutorial" data-test="tutorial" @click="emit('tutorial')") {{ ui.tutorial }}
     //- the parts of the app: plain words, one below the other
     div(v-if="showList" class="lq-topics" data-test="ask-topics")
       button(v-for="a in areas" :key="a.id" type="button" class="lq-topic" :data-test="`topic-${a.id}`" @click="pick(a.id)")
@@ -87,6 +90,22 @@ button
   margin: 0
   font-size: 0.95rem
   font-weight: 800
+
+.lq-tutorial
+  display: block
+  width: 100%
+  min-height: 40px
+  margin: 0 0 8px
+  padding: 6px 14px
+  border: 0
+  border-radius: 999px
+  background: #dff0ec
+  color: #175454
+  font-size: 0.88rem
+  font-weight: 800
+
+  &:active
+    background: #c9e6df
 
 // the parts of the app: a plain list of words
 .lq-topics

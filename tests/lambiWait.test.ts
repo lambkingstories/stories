@@ -1,5 +1,5 @@
 /**
- * Anton, 5.12.2026: a tap on Lambi is now and then answered with a bleat; after a change of page he comes without a word; and "wait here" lets him sit exactly
+ * Anton, 5.12.2026: a tap on Lamby is now and then answered with a bleat; after a change of page he comes without a word; and "wait here" lets him sit exactly
  * there and say nothing more.
  */
 import { existsSync, readFileSync } from 'node:fs'

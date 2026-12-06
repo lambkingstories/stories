@@ -1,5 +1,5 @@
 /**
- * Lambi, Anton 6.12.2026: the small menu has no "About you" (it is under the questions), during the game of tag only Lambi can be tapped (a miss shows a ring), and in
+ * Lamby, Anton 6.12.2026: the small menu has no "About you" (it is under the questions), during the game of tag only Lamby can be tapped (a miss shows a ring), and in
  * hide and seek she is not drawn at her old place while the screen where she hides settles.
  */
 import { readFileSync } from 'node:fs'
@@ -21,10 +21,10 @@ describe('the menu of a tap', () => {
 })
 
 describe('the game of tag', () => {
-  it('lies a clear pane over the whole app, so that only Lambi and "Stop" can be tapped', () => {
+  it('lies a clear pane over the whole app, so that only Lamby and "Stop" can be tapped', () => {
     expect(guide).toContain("const blocked = computed(() => game.value === 'tag' && active.value && !modalOpen.value && !tagRoute.value)")
     expect(guide).toContain('div(v-if="blocked" class="lg-blocker" data-test="tag-blocker" :style="{ bottom: `${navRoom}px` }" @pointerdown.prevent="miss" @click.stop.prevent)')
-    // the layer (and Lambi) and the pill with "Stop" lie over the pane
+    // the layer (and Lamby) and the pill with "Stop" lie over the pane
     expect(guide).toMatch(/\.lg-layer\.is-tag\s+z-index: 1400/)
     expect(guide).toMatch(/\.lg-pill\.is-over\s+z-index: 1500/)
     expect(guide).toMatch(/\.lg-blocker\s+position: fixed\s+inset: 0 0 auto 0\s+pointer-events: auto/)
@@ -38,7 +38,7 @@ describe('the game of tag', () => {
     expect(guide).toContain('setTimeout(() => (rings.value = rings.value.filter((r) => r.id !== ring.id)), 600)')
     expect(guide).toMatch(/@keyframes lg-miss[\s\S]*?scale\(1\.25\)/)
   })
-  it('is not there while Lambi has fled to another screen (the bar must be tapped then), and the game ends with "Stop" or when it is won', () => {
+  it('is not there while Lamby has fled to another screen (the bar must be tapped then), and the game ends with "Stop" or when it is won', () => {
     expect(guide).toContain('!tagRoute.value)')
     expect(guide).toContain('button(v-if="game === \'tag\' || game === \'treasure\'" type="button" class="lg-pill-btn" @click="endGame()") {{ ui.stop }}')
   })

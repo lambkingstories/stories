@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Lambi, the companion lamb of the app: one picture per place, in the pose that fits it. The pictures are made as separate
+ * Lamby, the companion lamb of the app: one picture per place, in the pose that fits it. The pictures are made as separate
  * files (transparent WebP in `public/images/maskottchen/<pose>.webp`, the lamb standing or sitting at the bottom edge of the file)
  * and are never cut out of mockups. While a file does not exist the lamb is simply not shown (no broken picture).
  * The poses: blick (looks over the rim of a window), winken (waves), sitzen (sits on the rim of a card), lesen (reads),
@@ -30,7 +30,7 @@ const props = withDefaults(defineProps<{ pose?: CompanionPose; size?: number; fl
 const { locale } = useI18n({ useScope: 'global' })
 
 // The one lamb of the whole app (`LambiGuide`) lives on this screen: the little lamb of the page then leaves its place free (he sits there when he is at home),
-// so that there is only one Lambi. Windows of the parents (`still`) and screens without him keep their picture.
+// so that there is only one Lamby. Windows of the parents (`still`) and screens without him keep their picture.
 const lambi = useLambi()
 const asSpot = computed(() => lambi.here.value && !props.still)
 const spotEl = ref<HTMLElement | null>(null)
@@ -156,7 +156,7 @@ const imgStyle = computed(() => ({ height: props.size + 'px' }))
     aria-hidden="true"
     @click.stop="tap"
   )
-    //- the place of the lamb on this page: empty, as big as he is (the one Lambi of the app sits here when he is at home)
+    //- the place of the lamb on this page: empty, as big as he is (the one Lamby of the app sits here when he is at home)
     span(v-if="asSpot" ref="spotEl" class="lambi-spot" :style="{ height: size + 'px', width: Math.round(size * 0.9) + 'px' }")
     span(v-else class="lambi-anchor")
       span(class="lambi-flip" :class="{ flip }")

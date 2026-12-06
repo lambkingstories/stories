@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Lambi's voice, on or off (Anton 5.12.2026): she is silent at every start of the app; this small button switches her on, and off again.
+ * Lamby's voice, on or off (Anton 5.12.2026): she is silent at every start of the app; this small button switches her on, and off again.
  */
 import { computed } from 'vue'
 import { soundIsOn, turnSoundOff, turnSoundOn } from '@/use/useLambiVoice'

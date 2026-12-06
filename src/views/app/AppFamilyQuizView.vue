@@ -129,13 +129,13 @@ const poolShare = computed(() => (poolTotal.value ? Math.min(1, pool.value.lengt
 const nameOf = (i: number) => names[i]?.trim() || t('app.family.player', { n: i + 1 })
 /** With the round code every person plays alone on their own phone. */
 const count = computed(() => (mode.value === 'code' ? 1 : playerCount.value))
-// Lambi plays along (Anton 6.12.2026; one device, everybody for themselves): she has the seat after the people. Her level in the round that runs (null = she does not play)
+// Lamby plays along (Anton 6.12.2026; one device, everybody for themselves): she has the seat after the people. Her level in the round that runs (null = she does not play)
 const lambiPlay = useLambiPlayer()
 const wins = useGameWins()
 const lambiLevel = ref<BotLevel | null>(null)
 /** On the players page: she would play in the round that is set up now. */
 const lambiLobby = computed(() => mode.value === 'table' && !teams.value && lambiPlay.on.value)
-/** The seats of the round that is set up (the people, and Lambi). */
+/** The seats of the round that is set up (the people, and Lamby). */
 const lobbySeats = computed(() => playerCount.value + (lambiLobby.value ? 1 : 0))
 /** The seats of the round that runs. */
 const seats = computed(() => count.value + (lambiLevel.value ? 1 : 0))
@@ -258,7 +258,7 @@ interface Snap {
   phase: 'ask' | 'reveal'
   roundCode: string
   isDaily: boolean
-  /** Lambi plays along (her level); she has the seat after the people. */
+  /** Lamby plays along (her level); she has the seat after the people. */
   lambi?: BotLevel | null
 }
 const keep = useFamilySave<Snap>('quiz', 1)
@@ -401,7 +401,7 @@ function saveDaily() {
 }
 const dailyDoneToday = computed(() => dailyResult.value?.day === today)
 
-// ── Lambi's turn: she reads the question for a moment and then taps an answer (by her level she knows it or guesses) ────
+// ── Lamby's turn: she reads the question for a moment and then taps an answer (by her level she knows it or guesses) ────
 const lambiTurn = computed(() => !!lambiLevel.value && phase.value === 'ask' && who.value === count.value)
 let botTimer: ReturnType<typeof setTimeout> | undefined
 watch([lambiTurn, index], () => {

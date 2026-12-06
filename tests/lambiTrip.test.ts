@@ -1,5 +1,5 @@
 /**
- * Anton, 5.12.2026: when Lambi changes her place between the pages it takes some seconds, the farther the longer; whoever swipes there sees her on her way; and
+ * Anton, 5.12.2026: when Lamby changes her place between the pages it takes some seconds, the farther the longer; whoever swipes there sees her on her way; and
  * when she has arrived she sits or hops about there.
  */
 import { readFileSync } from 'node:fs'

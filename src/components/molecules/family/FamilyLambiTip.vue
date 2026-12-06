@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * "Lambi, help me" (Anton 6.12.2026): the round button in the bar of a game. Lambi points at something that helps; a round has a few tips (the badge
- * says how many are left). The parents can switch Lambi off as a player: then there is no tip button either.
+ * "Lamby, help me" (Anton 6.12.2026): the round button in the bar of a game. Lamby points at something that helps; a round has a few tips (the badge
+ * says how many are left). The parents can switch Lamby off as a player: then there is no tip button either.
  */
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'

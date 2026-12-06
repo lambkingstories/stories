@@ -1,5 +1,5 @@
 /**
- * What Lambi draws on an empty sheet (Anton 6.12.2026: "Lambi soll auch malen können", she paints something to start with so that the child can go on). Each motif
+ * What Lamby draws on an empty sheet (Anton 6.12.2026: "Lamby soll auch malen können", she paints something to start with so that the child can go on). Each motif
  * is a few strokes in a square from -1 to 1; the painting app lays them on the sheet with the pen and the colour that are chosen. Plain shapes a child can go on
  * with (colour in, add to). Nothing is sent anywhere; the choice only depends on a random number.
  */

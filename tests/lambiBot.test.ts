@@ -1,5 +1,5 @@
 /**
- * Lambi as a player of the family games (Anton 6.12.2026): her game rules (three levels) and her seat in "Find the pairs".
+ * Lamby as a player of the family games (Anton 6.12.2026): her game rules (three levels) and her seat in "Find the pairs".
  */
 import { flushPromises, mount } from '@vue/test-utils'
 import { createI18n } from 'vue-i18n'
@@ -36,7 +36,7 @@ function soloMoves(level: FixedLevel, seed: number, pairs = 10): number {
 }
 const mean = (list: number[]) => list.reduce((x, y) => x + y, 0) / list.length
 
-describe("Lambi's game rules", () => {
+describe("Lamby's game rules", () => {
   it('finds all pairs, and the stronger she is the fewer moves she needs', () => {
     const avg = Object.fromEntries(FIXED_LEVELS.map((l) => [l, mean(Array.from({ length: 60 }, (_, i) => soloMoves(l, 100 + i)))])) as Record<FixedLevel, number>
     expect(avg.easy).toBeLessThan(200)
@@ -137,7 +137,7 @@ describe("Lambi's game rules", () => {
   })
 })
 
-describe('a kept round with Lambi', () => {
+describe('a kept round with Lamby', () => {
   it('pairs: her seat has its own points, and a wrong level is thrown away', () => {
     const cards = buildMemory(MEMORY_SIZES.small.pairs, mulberry32(1))
     const base = { size: 'small', playerCount: 1, names: ['Mia'], cards, open: [], found: [], turn: 1, scores: [0, 0], moves: 0 }
@@ -155,7 +155,7 @@ describe('a kept round with Lambi', () => {
   })
 })
 
-// ── the game of pairs with Lambi at the table ───────────────────────────────────────────────────────────────────
+// ── the game of pairs with Lamby at the table ───────────────────────────────────────────────────────────────────
 vi.mock('@/use/useSfx', () => ({
   default: () => ({ play: vi.fn(), preload: vi.fn(), stopAll: vi.fn(), lengthOf: () => 0, enabled: { value: true }, setEnabled: vi.fn(), toggle: vi.fn(), playedSince: () => true })
 }))
@@ -170,7 +170,7 @@ vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: vi.fn(), 
 const i18n = createI18n({ legacy: false, locale: 'de', fallbackLocale: 'de', messages: withGameTexts(messages) as never, missingWarn: false, fallbackWarn: false })
 const opts = { global: { plugins: [i18n], stubs: { 'router-link': true } }, attachTo: document.body }
 
-describe('Lambi at the table of "Find the pairs"', () => {
+describe('Lamby at the table of "Find the pairs"', () => {
   beforeEach(() => {
     vi.useFakeTimers()
     localStorage.clear()
@@ -194,14 +194,14 @@ describe('Lambi at the table of "Find the pairs"', () => {
     await w.get('[data-test="lambi-level-strong"]').trigger('click')
     expect(useLambiPlayer().on.value).toBe(true)
     expect(useLambiPlayer().level.value).toBe('strong')
-    // one child and Lambi
+    // one child and Lamby
     const one = w.findAll('.fam-lobby-count *').find((b) => b.text().trim() === '1' && b.element.children.length === 0)
     await one?.trigger('click')
     await w.find('.fam-lobby-go button').trigger('click')
     await flushPromises()
     expect(w.find('[data-test="memory-board"]').exists()).toBe(true)
     const chips = w.findAll('.fam-bar-chip')
-    expect(chips.at(-1)!.text()).toContain('Lambi')
+    expect(chips.at(-1)!.text()).toContain('Lamby')
     expect(chips.at(-1)!.find('.mtk.is-lambi').exists()).toBe(true)
 
     // the child turns two cards that are no pair: then it is her turn
@@ -229,7 +229,7 @@ describe('Lambi at the table of "Find the pairs"', () => {
       await vi.advanceTimersByTimeAsync(600)
     }
     expect(w.find('[data-test="memory-board"]').exists()).toBe(false)
-    expect(w.text()).toContain('Lambi')
+    expect(w.text()).toContain('Lamby')
     expect(LAMBI_SEAT).toBe(99)
     w.unmount()
   })

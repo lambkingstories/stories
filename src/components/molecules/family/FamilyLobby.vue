@@ -5,8 +5,8 @@
  * next free figure; two players never have the same one: `useFamilyTokens` swaps) and the name field, the choice "alone / in two teams" (with
  * `team-option`), a slot `settings` for the cards of the settings of the game (questions, time, size ...), and fixed at the bottom the big teal capsule
  * (sticky, safe area kept). The game name never stands in here. `fixed` = no choice of the number (one fixed number of cards, e.g. one person with the
- * round code); `hide-go` = no capsule (the game brings its own buttons in the `settings` slot). `lambi` = the game has a seat for Lambi: her
- * figure stands after the people ("Lambi spielt mit", Anton 6.12.2026: she is picked where the figures are picked); a tap takes her into the round
+ * round code); `hide-go` = no capsule (the game brings its own buttons in the `settings` slot). `lambi` = the game has a seat for Lamby: her
+ * figure stands after the people ("Lamby spielt mit", Anton 6.12.2026: she is picked where the figures are picked); a tap takes her into the round
  * (with one person) or out of it, and only while she plays her window shows the small level buttons. She is not asked for from the start: only when the
  * child came to the game through her menu (`lambiRouteChanged`). The choice is the same in all games (`useLambiPlayer`); the parents can
  * switch her off as a player, then her seat is not there.
@@ -51,7 +51,7 @@ const props = withDefaults(
     canGo?: boolean
     /** No capsule at all. */
     hideGo?: boolean
-    /** The game has a seat for Lambi. */
+    /** The game has a seat for Lamby. */
     lambi?: boolean
   }>(),
   { title: '', min: 1, max: MAP_MAX_PLAYERS, fixed: false, placeholderKey: 'app.family.player', teamOption: false, teams: false, teamOf: (seat: number) => seat % 2, goLabel: '', canGo: true, hideGo: false, lambi: false }
@@ -64,7 +64,7 @@ const { play } = useSfx()
 const heading = computed(() => props.title || t('app.bigGames.familyFlow.whoPlays'))
 const seats = computed(() => Array.from({ length: props.count }, (_, i) => i))
 
-// Lambi's seat (after the people)
+// Lamby's seat (after the people)
 const lambiPlay = useLambiPlayer()
 const lambiUi = computed(() => LAMBI_PLAY_UI[toLang(String(locale.value))])
 const lambiSeat = computed(() => props.lambi && lambiPlay.allowed.value)
@@ -145,7 +145,7 @@ function pickTeams(on: boolean) {
               :aria-label="t(placeholderKey, { n: i + 1 })"
               @input="onInput(i, $event)"
             )
-          //- Lambi's seat, one window: a tap and she plays along (or leaves the round again); while she plays the small level buttons are in it
+          //- Lamby's seat, one window: a tap and she plays along (or leaves the round again); while she plays the small level buttons are in it
           li(v-if="lambiSeat" :class="['fam-lobby-guest', { 'is-on': lambiOn }]" data-test="lambi-guest")
             button(type="button" class="fam-lobby-lambi" :aria-pressed="lambiOn" data-test="lambi-seat" @click="toggleLambi")
               span(class="fam-lobby-fig fam-lobby-lambi-fig")
@@ -328,7 +328,7 @@ function pickTeams(on: boolean) {
     border-bottom: 7px solid var(--fam-on-accent)
     transform: rotate(60deg)
 
-// Lambi's seat: one big button (her figure and "Lambi spielt mit"); pale while she is not in the round
+// Lamby's seat: one big button (her figure and "Lamby spielt mit"); pale while she is not in the round
 .fam-lobby-guest
   padding: 0
   border-style: dashed

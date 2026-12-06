@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Lambi on the map of an adventure while he comes along (`data/lambiAlong.ts`): he stands beside the stage the child is at. Coming back
+ * Lamby on the map of an adventure while he comes along (`data/lambiAlong.ts`): he stands beside the stage the child is at. Coming back
  * from a finished stage he hops along the beads to the next one, with the light. A tap on him: go on, or "go on alone". He is part of the
  * painted strip, so he moves with the map.
  */

@@ -14,7 +14,7 @@ describe('Malen start page: tidy, nothing runs down the page (Anton 3.12.2026)',
   })
 })
 
-describe('Lambi on a page that scrolls inside itself', () => {
+describe('Lamby on a page that scrolls inside itself', () => {
   it('is kept on his tile at every scroll frame, not only at the next tick', () => {
     const at = guide.indexOf('function onScroll()')
     expect(at).toBeGreaterThan(0)

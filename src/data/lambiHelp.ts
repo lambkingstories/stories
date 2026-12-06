@@ -1,6 +1,6 @@
 /**
- * What can be asked of Lambi about the app, and what a child can do together with him (Anton 4.12.2026: "Lambi can explain the whole app, you can ask about every
- * function; the menu has to be easy to understand, and asking and doing something together have to be clearly apart. When something is chosen, Lambi first says
+ * What can be asked of Lamby about the app, and what a child can do together with him (Anton 4.12.2026: "Lamby can explain the whole app, you can ask about every
+ * function; the menu has to be easy to understand, and asking and doing something together have to be clearly apart. When something is chosen, Lamby first says
  * 'okay, let us paint together' and only then goes"). Questions are buttons only, the answers are fixed lines with recordings: nothing is typed, nothing is sent.
  * Every answer says only what the app really does (see the page "What can LambKing do?"): change them together.
  */
@@ -157,7 +157,7 @@ export const HELP: Area[] = [
       q('gear', l('Wo sind die Einstellungen?', 'Where are the settings?', '¿Dónde están los ajustes?'),
         l('Geh auf „Ich“ und tipp oben auf das Zahnrad. Dort sind die Sprache, die Farben und der Knopf für die Eltern.', 'Go to “Me” and tap the gear at the top. There you find the language, the colors and the button for parents.', 'Ve a «Yo» y toca la rueda de arriba. Allí están el idioma, los colores y el botón para los padres.'), { tour: 'einstellungen' }),
       q('sound', l('Wie mache ich den Ton leiser?', 'How do I turn the sound down?', '¿Cómo bajo el sonido?'),
-        l('Im Abenteuer gibt es oben den Ton-Knopf. Wie laut ich bin, stellst du unter „Ich“ bei „Lambi“ ein.', 'In an adventure there is a sound button at the top. How loud I am, you set under “Me” at “Lambi”.', 'En una aventura hay arriba un botón de sonido. Mi volumen se ajusta en «Yo», en «Lambi».'), { tour: 'ich' }),
+        l('Im Abenteuer gibt es oben den Ton-Knopf. Wie laut ich bin, stellst du unter „Ich“ bei „Lamby“ ein.', 'In an adventure there is a sound button at the top. How loud I am, you set under “Me” at “Lamby”.', 'En una aventura hay arriba un botón de sonido. Mi volumen se ajusta en «Yo», en «Lamby».'), { tour: 'ich' }),
       q('journal', l('Was ist das Dankbuch?', 'What is the thank-you book?', '¿Qué es el libro de gratitud?'),
         l('Darin schreibst oder malst du, wofür du dankbar bist. Es bleibt auf deinem Gerät.', 'In it you write or draw what you are thankful for. It stays on your device.', 'En él escribes o dibujas de qué das gracias. Se queda en tu aparato.'), { tour: 'dankbuch' }),
       q('voices', l('Kann Oma mir vorlesen?', 'Can grandma read to me?', '¿Puede leerme la abuela?'),
@@ -185,7 +185,7 @@ export const HELP: Area[] = [
   },
   {
     id: 'lambi',
-    label: l('Über Lambi', 'About Lambi', 'Sobre Lambi'),
+    label: l('Über Lamby', 'About Lamby', 'Sobre Lamby'),
     icon: 'maskottchen/neu/sitzen',
     questions: [
       q('who', l('Wer bist du?', 'Who are you?', '¿Quién eres?'), known('who')),
@@ -256,7 +256,7 @@ export interface Together {
   id: TogetherId
   label: L3<string>
   icon: string
-  /** With Lambi himself (a game with him), a family game in which she sits at the table, or something in the app. */
+  /** With Lamby himself (a game with him), a family game in which she sits at the table, or something in the app. */
   group: 'lambi' | 'games' | 'app'
   say: L3<string>
 }
@@ -298,8 +298,8 @@ export const PAINT_GO: Record<'free' | 'book', L3<string>> = {
   book: l('Super, ein Buch! Komm, wir gehen zusammen hin.', 'Super, a book! Come, we will go there together.', '¡Genial, un libro! Ven, vamos juntos.')
 }
 
-export const HELP_UI: L3<{ greet: string; ask: string; together: string; askTitle: string; togetherTitle: string; withLambi: string; withGames: string; inApp: string; more: string; other: string; waitHere: string; goOn: string; waiting: string }> = {
-  de: { greet: 'Was möchtest du?', ask: 'Ich habe eine Frage', together: 'Zusammen etwas machen', askTitle: 'Was möchtest du wissen?', togetherTitle: 'Was machen wir zusammen?', withLambi: 'Mit Lambi spielen', withGames: 'Familien-Spiele mit Lambi', inApp: 'Zusammen in der App', more: 'Mehr Fragen', other: 'Andere Themen', waitHere: 'Warte hier', goOn: 'Lauf wieder', waiting: 'Ich warte hier.' },
-  en: { greet: 'What would you like?', ask: 'I have a question', together: 'Do something together', askTitle: 'What would you like to know?', togetherTitle: 'What shall we do together?', withLambi: 'Play with Lambi', withGames: 'Family games with Lambi', inApp: 'Together in the app', more: 'More questions', other: 'Other topics', waitHere: 'Wait here', goOn: 'Walk again', waiting: 'I am waiting here.' },
-  es: { greet: '¿Qué te gustaría?', ask: 'Tengo una pregunta', together: 'Hacer algo juntos', askTitle: '¿Qué quieres saber?', togetherTitle: '¿Qué hacemos juntos?', withLambi: 'Jugar con Lambi', withGames: 'Juegos en familia con Lambi', inApp: 'Juntos en la app', more: 'Más preguntas', other: 'Otros temas', waitHere: 'Espera aquí', goOn: 'Vuelve a pasear', waiting: 'Te espero aquí.' }
+export const HELP_UI: L3<{ greet: string; ask: string; together: string; askTitle: string; togetherTitle: string; withLambi: string; withGames: string; inApp: string; more: string; other: string; tutorial: string; waitHere: string; goOn: string; waiting: string }> = {
+  de: { greet: 'Was möchtest du?', ask: 'Ich habe eine Frage', together: 'Zusammen etwas machen', askTitle: 'Was möchtest du wissen?', togetherTitle: 'Was machen wir zusammen?', withLambi: 'Mit Lamby spielen', withGames: 'Familien-Spiele mit Lamby', inApp: 'Zusammen in der App', more: 'Mehr Fragen', other: 'Andere Themen', tutorial: 'Tutorial: Lamby zeigt dir alles', waitHere: 'Warte hier', goOn: 'Lauf wieder', waiting: 'Ich warte hier.' },
+  en: { greet: 'What would you like?', ask: 'I have a question', together: 'Do something together', askTitle: 'What would you like to know?', togetherTitle: 'What shall we do together?', withLambi: 'Play with Lamby', withGames: 'Family games with Lamby', inApp: 'Together in the app', more: 'More questions', other: 'Other topics', tutorial: 'Tutorial: Lamby shows you everything', waitHere: 'Wait here', goOn: 'Walk again', waiting: 'I am waiting here.' },
+  es: { greet: '¿Qué te gustaría?', ask: 'Tengo una pregunta', together: 'Hacer algo juntos', askTitle: '¿Qué quieres saber?', togetherTitle: '¿Qué hacemos juntos?', withLambi: 'Jugar con Lamby', withGames: 'Juegos en familia con Lamby', inApp: 'Juntos en la app', more: 'Más preguntas', other: 'Otros temas', tutorial: 'Tutorial: Lamby te lo enseña todo', waitHere: 'Espera aquí', goOn: 'Vuelve a pasear', waiting: 'Te espero aquí.' }
 }

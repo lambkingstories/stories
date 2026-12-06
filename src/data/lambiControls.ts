@@ -1,6 +1,6 @@
 /**
- * What Lambi can explain (Anton 3.12.2026): the buttons of the screen the child is on. Each entry names the thing on the screen (a selector, or `tab:<name>`
- * for a button of the tab bar) and what it does, in one or two short sentences. Lambi frames it and says the words. Only what the button really does.
+ * What Lamby can explain (Anton 3.12.2026): the buttons of the screen the child is on. Each entry names the thing on the screen (a selector, or `tab:<name>`
+ * for a button of the tab bar) and what it does, in one or two short sentences. Lamby frames it and says the words. Only what the button really does.
  */
 import type { LambiLang } from './lambiTalk'
 
@@ -144,7 +144,23 @@ const TABS: Control[] = [
   c('tab:ich', '„Ich“: deine Sachen und die Sprache.', '“Me”: your things and the language.', '«Yo»: tus cosas y el idioma.')
 ]
 
-/** The kind of screen: where Lambi sits in a corner (`sheet`, `stage`, `reader`, `play`) or walks about (the others). */
+/**
+ * Her tutorial (Anton 6.12.2026: a button under the questions; she goes through everything and says in a few words what can be done): the six buttons of the
+ * tab bar one after the other, then herself. A step with an empty `find` frames nothing: only her words.
+ */
+export const TUTORIAL: Control[] = [
+  c('', 'Ich zeige dir, was du hier alles machen kannst. Tipp immer auf „Weiter“.', 'I will show you everything you can do here. Just keep tapping “Next”.', 'Te enseño todo lo que puedes hacer aquí. Toca siempre «Siguiente».'),
+  c('tab:start', 'Auf „Start“ siehst du, was neu ist. Dort machst du weiter, wo du aufgehört hast.', 'On “Start” you see what is new. There you go on where you stopped.', 'En «Inicio» ves lo nuevo. Allí sigues donde lo dejaste.'),
+  c('tab:lesen', 'Bei „Lesen“ gibt es Geschichten, Bücher, Malbücher und die Gute-Nacht-Geschichte.', 'In “Read” there are stories, books, coloring books and the good-night story.', 'En «Leer» hay historias, libros, libros para colorear y el cuento de buenas noches.'),
+  c('tab:abenteuer', 'Bei „Abenteuer“ wanderst du durch die Bibel: zuhören, spielen und Fragen beantworten. Dafür gibt es Sterne.', 'In “Adventures” you travel through the Bible: listen, play and answer questions. You win stars for it.', 'En «Aventuras» viajas por la Biblia: escuchas, juegas y respondes preguntas. Ganas estrellas.'),
+  c('tab:malen', 'Bei „Malen“ malst du Bilder aus: auf einem leeren Blatt oder in einem Malbuch.', 'In “Paint” you color pictures: on an empty sheet or in a coloring book.', 'En «Pintar» coloreas dibujos: en una hoja en blanco o en un libro para colorear.'),
+  c('tab:spielen', 'Bei „Spielen“ sind alle deine Spiele. Ganz unten ist mein Stall.', 'In “Play” are all your games. At the very bottom is my stall.', 'En «Jugar» están todos tus juegos. Abajo del todo está mi establo.'),
+  c('tab:ich', 'Bei „Ich“ sind deine Belohnungen und dein Dankbuch. Hinter dem Zahnrad sind die Einstellungen.', 'In “Me” are your rewards and your thank-you book. The settings are behind the gear.', 'En «Yo» están tus premios y tu libro de gratitud. Los ajustes están detrás de la rueda.'),
+  c('', 'Und ich? Tipp mich an. Ich erkläre dir jede Seite und beantworte deine Fragen.', 'And me? Tap me. I explain every page and answer your questions.', '¿Y yo? Tócame. Te explico cada página y respondo a tus preguntas.'),
+  c('', 'Wir können auch zusammen malen, spielen und Abenteuer erleben. Viel Spaß!', 'We can also paint, play and have adventures together. Have fun!', 'También podemos pintar, jugar y vivir aventuras juntos. ¡Que te diviertas!')
+]
+
+/** The kind of screen: where Lamby sits in a corner (`sheet`, `stage`, `reader`, `play`) or walks about (the others). */
 export type LambiScene = 'sheet' | 'stage' | 'reader' | 'play' | 'main' | 'read' | 'adventure' | 'coloring' | 'profile' | 'settings' | 'games' | 'other'
 
 export const CONTROLS: Record<LambiScene, Control[]> = {
@@ -180,19 +196,19 @@ export const TASKS: Partial<Record<LambiScene, Control[]>> = {
 
 export const CORNER_UI: L3<Record<'name' | 'explain' | 'task' | 'idea' | 'more' | 'close' | 'point' | 'all' | 'next' | 'done' | 'offer' | 'yes' | 'later' | 'along' | 'right' | 'wrong' | 'finished' | 'bye' | 'paintField' | 'draw' | 'tip', string>> = {
   de: {
-    name: 'Lambi fragen', explain: 'Erklär mir die Knöpfe', task: 'Was muss ich tun?', idea: 'Was soll ich malen?', more: 'Noch eine Idee', close: 'Schließen',
+    name: 'Lamby fragen', explain: 'Erklär mir die Knöpfe', task: 'Was muss ich tun?', idea: 'Was soll ich malen?', more: 'Noch eine Idee', close: 'Schließen',
     point: 'Tipp auf etwas, dann erkläre ich es dir.', all: 'Zeig mir alles', next: 'Weiter', done: 'Fertig',
     offer: 'Soll ich dir die Knöpfe erklären?', yes: 'Ja, gern!', later: 'Später', along: 'Ich bin dabei. Tipp mich an, wenn du Hilfe brauchst.',
     right: 'Ja! Richtig!', wrong: 'Nicht schlimm. Weiter geht’s!', finished: 'Geschafft! Toll gemacht!', bye: 'Bis später', paintField: 'Mal ein Feld für mich', draw: 'Mal etwas vor', tip: 'Gib mir einen Tipp'
   },
   en: {
-    name: 'Ask Lambi', explain: 'Explain the buttons', task: 'What do I have to do?', idea: 'What shall I paint?', more: 'Another idea', close: 'Close',
+    name: 'Ask Lamby', explain: 'Explain the buttons', task: 'What do I have to do?', idea: 'What shall I paint?', more: 'Another idea', close: 'Close',
     point: 'Tap something and I will explain it.', all: 'Show me everything', next: 'Next', done: 'Done',
     offer: 'Shall I explain the buttons to you?', yes: 'Yes, please!', later: 'Later', along: 'I am with you. Tap me when you need help.',
     right: 'Yes! Correct!', wrong: 'Never mind. On we go!', finished: 'You did it! Well done!', bye: 'See you later', paintField: 'Paint a field for me', draw: 'Draw something', tip: 'Give me a tip'
   },
   es: {
-    name: 'Preguntar a Lambi', explain: 'Explícame los botones', task: '¿Qué tengo que hacer?', idea: '¿Qué pinto?', more: 'Otra idea', close: 'Cerrar',
+    name: 'Preguntar a Lamby', explain: 'Explícame los botones', task: '¿Qué tengo que hacer?', idea: '¿Qué pinto?', more: 'Otra idea', close: 'Cerrar',
     point: 'Toca algo y te lo explico.', all: 'Enséñamelo todo', next: 'Siguiente', done: 'Listo',
     offer: '¿Te explico los botones?', yes: '¡Sí, vale!', later: 'Luego', along: 'Estoy contigo. Tócame si necesitas ayuda.',
     right: '¡Sí! ¡Correcto!', wrong: 'No pasa nada. ¡Seguimos!', finished: '¡Lo lograste! ¡Muy bien!', bye: 'Hasta luego', paintField: 'Pinta un campo por mí', draw: 'Dibuja algo', tip: 'Dame una pista'

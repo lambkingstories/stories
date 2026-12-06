@@ -42,7 +42,7 @@ describe('a swipe between the main pages', () => {
     expect(mayStartSwipe(el, 385, 390)).toBe(false)
   })
 
-  it('leaves the finger to windows, sliders, the painting, the tab bar and Lambi', () => {
+  it('leaves the finger to windows, sliders, the painting, the tab bar and Lamby', () => {
     for (const html of [
       '<div role="dialog"><p id="t">x</p></div>',
       '<input id="t" type="range">',

@@ -70,12 +70,12 @@ onMounted(() => {
 })
 
 const nameOfPlayer = (i: number) => names.value[i]?.trim() || t('app.family.player', { n: i + 1 })
-// Lambi plays along (Anton 6.12.2026): she has the seat after the people; her level in the round that runs (null = she does not play)
+// Lamby plays along (Anton 6.12.2026): she has the seat after the people; her level in the round that runs (null = she does not play)
 const lambiPlay = useLambiPlayer()
 const wins = useGameWins()
 const lambiLevel = ref<BotLevel | null>(null)
 const seatCount = computed(() => playerCount.value + (lambiLevel.value ? 1 : 0))
-/** The number of the travel token of a place in the round (Lambi has her own picture). */
+/** The number of the travel token of a place in the round (Lamby has her own picture). */
 const seatOf = (i: number) => (lambiLevel.value && i === playerCount.value ? LAMBI_SEAT : i)
 const players = computed(() => [...Array.from({ length: playerCount.value }, (_, i) => nameOfPlayer(i)), ...(lambiLevel.value ? [LAMBI_NAME] : [])])
 /** The five lines of "How to play". */
@@ -275,9 +275,9 @@ function resume() {
   else if (found.value.length === cards.value.length) endSoon()
 }
 
-// ── Lambi's turn: she turns two cards like everybody else, a little slowly, so that the child sees them ────────────────
+// ── Lamby's turn: she turns two cards like everybody else, a little slowly, so that the child sees them ────────────────
 let mind: MemoryMind | null = null
-/** For her tip ("Lambi, help me"): she watches every card, also in a round she does not play in. */
+/** For her tip ("Lamby, help me"): she watches every card, also in a round she does not play in. */
 let tipMind = new MemoryMind(1)
 const TIPS = 3
 const tips = ref(TIPS)
@@ -319,7 +319,7 @@ watch([lambiTurn, busy, () => open.value.length, () => found.value.length], () =
 
 function flip(c: MemoryCard, byLambi = false) {
   if (phase.value !== 'play' || busy.value || isFace(c)) return
-  // while Lambi is on turn the cards are hers
+  // while Lamby is on turn the cards are hers
   if (lambiTurn.value && !byLambi) return
   play('flip')
   open.value = [...open.value, c.id]
@@ -410,7 +410,7 @@ function hideBroken(e: Event) {
         @leave="leaveGame"
       )
         //- a touch screen: play with the phone turned (full screen)
-        //- "Lambi, help me": she shows a card she is sure about (three times a round)
+        //- "Lamby, help me": she shows a card she is sure about (three times a round)
         template(v-slot:tools)
           FamilyLambiTip(:left="tips" :disabled="lambiTurn || busy" @tip="tip")
         template(v-slot:actions)

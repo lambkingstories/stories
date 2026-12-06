@@ -1,6 +1,6 @@
 {
-  "name": "LambKing",
-  "short_name": "LambKing",
+  "name": "Lamby: Bibelgeschichten",
+  "short_name": "Lamby",
   "description": "Read and listen to stories about biblical figures, together with your kids.",
   "display": "fullscreen",
   "display_override": ["fullscreen", "standalone"],

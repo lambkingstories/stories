@@ -38,7 +38,7 @@ const { t, locale } = useI18n({ useScope: 'global' })
 
 const router = useRouter()
 const route = useRoute()
-/** The same view is "Me" (achievements, Lambi, favourites) and, behind the gear, the page with all the settings. */
+/** The same view is "Me" (achievements, Lamby, favourites) and, behind the gear, the page with all the settings. */
 const settingsPage = computed(() => route.name === 'app-settings')
 const { watchListIds, removeFromWatchList } = useModels()
 const apiBooks = useApiBooks()
@@ -339,7 +339,7 @@ const tileImg = (path: string) => prependBaseUrl(`images/${path}.webp`)
       //- only in the test build of "media outside the program file" (1.3 test): leads to the page that shows whether the media load
       router-link(v-if="settingsPage && MEDIA_TEST_LINK" :to="{ name: 'app-media-test' }" class="lk-btn lk-btn--full" data-test="media-test-link") Medien-Test (nur Test-Fassung)
 
-      //- the settings, and under them Lambi's stall (one column, also on a phone held sideways)
+      //- the settings, and under them Lamby's stall (one column, also on a phone held sideways)
       div(class="settings-col")
         //- ===== Settings (collapsible) =====
         div(

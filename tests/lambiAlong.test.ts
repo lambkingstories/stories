@@ -10,7 +10,7 @@ const base = { total: 12, done: 0, justDone: false, examOpen: false, examDone: f
 const i18n = createI18n({ legacy: false, locale: 'de', messages: { de: {}, en: {} } })
 const spot = { x: 0.2, y: 0.5, d: 0.05 }
 
-describe('what Lambi says on the map', () => {
+describe('what Lamby says on the map', () => {
   it('tells how far the way is', () => {
     expect(mapMoment(base)).toBe('start')
     expect(mapMoment({ ...base, done: 3 })).toBe('back')
@@ -22,7 +22,7 @@ describe('what Lambi says on the map', () => {
   })
 })
 
-describe('Lambi on the map (Anton 3.12.2026: he comes along on the adventure)', () => {
+describe('Lamby on the map (Anton 3.12.2026: he comes along on the adventure)', () => {
   beforeEach(() => {
     vi.useFakeTimers()
     useLambi().reset()
@@ -59,7 +59,7 @@ describe('Lambi on the map (Anton 3.12.2026: he comes along on the adventure)', 
     w.unmount()
   })
 
-  it('is on the map only while he comes along, and the game room of Lambi offers it', () => {
+  it('is on the map only while he comes along, and the game room of Lamby offers it', () => {
     expect(readFileSync('src/views/app/AppAdventureView.vue', 'utf-8')).toContain('v-if="lambiAlong"')
     expect(readFileSync('src/components/molecules/LambiGuide.vue', 'utf-8')).toContain('adventure: startAlong')
     expect(readFileSync('src/views/app/AppAdventureStageView.vue', 'utf-8')).toContain("useLambi().cheer('part')")

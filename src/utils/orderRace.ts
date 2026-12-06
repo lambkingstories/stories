@@ -85,7 +85,7 @@ export interface OrderSnap {
   names: string[]
   turn: number
   scores: number[]
-  /** Lambi plays along (her level); she has the seat after the people, so `scores` has one entry more. */
+  /** Lamby plays along (her level); she has the seat after the people, so `scores` has one entry more. */
   lambi?: BotLevel | null
   round: OrderRound | null
   mixed: string[]

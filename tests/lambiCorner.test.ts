@@ -28,7 +28,7 @@ async function mountAt(path: string) {
   return w
 }
 
-describe('Lambi explains every screen (Anton 3.12.2026)', () => {
+describe('Lamby explains every screen (Anton 3.12.2026)', () => {
   it('says what each thing does in all three languages', () => {
     for (const list of [...Object.values(CONTROLS), ...Object.values(TASKS)])
       for (const c of list!) for (const l of LANGS) if (c.find !== '.gib-task') expect(c.say[l].length, `${c.find} ${l}`).toBeGreaterThan(8)
@@ -44,7 +44,7 @@ describe('Lambi explains every screen (Anton 3.12.2026)', () => {
     expect(bar).toContain('`tb-${tl.id}`')
     const view = readFileSync('src/views/app/AppColoringView.vue', 'utf8')
     expect(view).toContain('data-guide="paint-more"')
-    // a tap on Lambi must not fold the tool bar away while he explains it
+    // a tap on Lamby must not fold the tool bar away while he explains it
     expect(view).toContain('.ac-confirm-overlay, .lc')
   })
 
@@ -57,7 +57,7 @@ describe('Lambi explains every screen (Anton 3.12.2026)', () => {
   })
 })
 
-describe('Lambi in the corner', () => {
+describe('Lamby in the corner', () => {
   beforeEach(() => {
     vi.useFakeTimers()
     localStorage.clear()

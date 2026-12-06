@@ -84,7 +84,7 @@ function pause() {
 onMounted(() => {
   if (props.slides.length < 2) return
   timer = window.setInterval(() => {
-    // while Lambi explains a slide it stays
+    // while Lamby explains a slide it stays
     if (Date.now() < pausedUntil || document.hidden || lambi.explaining.value) return
     goTo(index.value + 1)
   }, props.intervalMs)

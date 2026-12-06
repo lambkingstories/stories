@@ -13,7 +13,7 @@ const { t } = useI18n({ useScope: 'global' })
 // the game is over: the stage page stops offering "go on with one star for what you did"
 useTaskProgress().finish()
 
-// the Lambi in the corner is glad with the child
+// the Lamby in the corner is glad with the child
 onMounted(() => useLambi().cheer('done'))
 </script>
 

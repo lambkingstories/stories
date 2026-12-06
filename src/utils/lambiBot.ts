@@ -1,5 +1,5 @@
 /**
- * Lambi as a player in the games (Anton 6.12.2026): she takes a seat of her own and plays by rules that are worked out on the device. Nothing is
+ * Lamby as a player in the games (Anton 6.12.2026): she takes a seat of her own and plays by rules that are worked out on the device. Nothing is
  * sent anywhere and nothing is "asked": these are plain game rules with three levels (easy, medium, strong), so that she is a fair opponent
  * for a small child and a real one for a big child. All parts here are pure (the chance comes in as `rand`), so they can be tested.
  */
@@ -30,9 +30,9 @@ const curve = (t: Record<FixedLevel, number>, skill: number): number => {
 const isEasy = (skill: number) => skill < 0.25
 const isStrong = (skill: number) => skill > 0.75
 
-/** The seat number of Lambi for the pictures (a travel token with this number shows her instead of one of the eight figures). */
+/** The seat number of Lamby for the pictures (a travel token with this number shows her instead of one of the eight figures). */
 export const LAMBI_SEAT = 99
-export const LAMBI_NAME = 'Lambi'
+export const LAMBI_NAME = 'Lamby'
 
 /** How long she "thinks" before a move (ms): never at once, so that the child can follow what she does. */
 export const BOT_THINK_MS = 950
@@ -50,7 +50,7 @@ export interface BotCard {
 }
 
 /**
- * What Lambi keeps in mind of the cards that were turned over, and which card she turns next. She only knows what everybody at the table could
+ * What Lamby keeps in mind of the cards that were turned over, and which card she turns next. She only knows what everybody at the table could
  * see: a card is known to her only after it lay face up (she never looks under the cards).
  */
 export class MemoryMind {

@@ -77,7 +77,7 @@ describe('the start page', () => {
     await flushPromises()
     // the welcome (a short greeting) and the shop
     expect(wrapper.findAll('.hero-slide')).toHaveLength(2)
-    expect(wrapper.find('.hero-slide').text()).toContain('Willkommen bei LambKing')
+    expect(wrapper.find('.hero-slide').text()).toContain('Willkommen bei Lamby')
     expect(wrapper.html()).not.toMatch(/paypal|ko-?fi/i)
     expect(wrapper.find('.home-body > *:first-child').classes()).toContain('hero')
     expect(wrapper.text()).not.toMatch(/Reach/i)

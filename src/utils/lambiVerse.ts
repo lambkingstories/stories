@@ -1,5 +1,5 @@
 /**
- * "A verse with Lambi" (Anton 3.12.2026): the memory verse of a finished adventure is practised word by word. Long verses are cut into
+ * "A verse with Lamby" (Anton 3.12.2026): the memory verse of a finished adventure is practised word by word. Long verses are cut into
  * small pieces of words, so that there are never more than eight pieces to tap.
  */
 export const MAX_PIECES = 8
@@ -37,5 +37,5 @@ export function nextVerse(finished: readonly string[], practised: readonly strin
   return practised.find((id) => finished.includes(id)) ?? finished[0]!
 }
 
-/** Evening for Lambi: from seven in the evening until six in the morning. */
+/** Evening for Lamby: from seven in the evening until six in the morning. */
 export const isEvening = (date: Date = new Date()): boolean => date.getHours() >= 19 || date.getHours() < 6

@@ -1,14 +1,14 @@
 <script setup lang="ts">
 /**
- * Lambi where he does not walk about (Anton 3.12.2026): at the painting sheet, in the adventures, in the reader and on the start screens of the games he sits
+ * Lamby where he does not walk about (Anton 3.12.2026): at the painting sheet, in the adventures, in the reader and on the start screens of the games he sits
  * quietly in a corner, as himself. At the painting sheet only when the child asks for him (a tile in the menu of the sheet, Anton 6.12.2026). A tap on him asks what he can do: explain the buttons (the child taps one, or lets him go through all of them; the thing he
  * speaks about is framed), say what the task is, or have a painting idea. He cheers when something goes well. He can be pushed to another place with a finger.
- * On the walking screens the roaming Lambi asks this component for the explaining ("explain this page"). Switched off, or in his stall, he is not there.
+ * On the walking screens the roaming Lamby asks this component for the explaining ("explain this page"). Switched off, or in his stall, he is not there.
  */
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
-import { CONTROLS, CORNER_UI, FALLBACK, SAID, TASKS, type Control, type LambiScene } from '@/data/lambiControls'
+import { CONTROLS, CORNER_UI, FALLBACK, SAID, TASKS, TUTORIAL, type Control, type LambiScene } from '@/data/lambiControls'
 import { paintLines, PAINT_HELLO_SAID, PAINT_UI } from '@/data/lambiPaint'
 import { ALONG_SAYS, ALONG_UI } from '@/data/lambiAlong'
 import LambiQuestions from '@/components/molecules/LambiQuestions.vue'
@@ -39,7 +39,7 @@ const SIZE = typeof window !== 'undefined' && Math.min(window.innerWidth, window
 const STORE = 'lk-lambi-corner'
 const OFFERED = 'lk-lambi-offered'
 
-/** The corner screen he is on, or null: then he is not in a corner (the roaming Lambi may be there instead). */
+/** The corner screen he is on, or null: then he is not in a corner (the roaming Lamby may be there instead). */
 const cornerScene = computed<LambiScene | null>(() => {
   const name = String(route.name ?? '')
   if (name === 'app-coloring') return lambi.sheet.value && !coloringMenuShown.value && (lambi.paintAsked.value || lambi.paintWithMe.value) ? 'sheet' : null
@@ -273,7 +273,7 @@ function menu() {
     list.push({ key: 'idea', kind: 'together', label: ui.value.idea, run: idea })
     // she paints one empty field in the colour that is chosen (the painting app does it); only in a picture of a coloring book: a free sheet has no fields
     if (lambi.sheet.value?.page) list.push({ key: 'paint-field', kind: 'together', label: ui.value.paintField, run: paintField })
-    // on an empty sheet she draws something to start with (Anton 6.12.2026: "Lambi soll auch malen können")
+    // on an empty sheet she draws something to start with (Anton 6.12.2026: "Lamby soll auch malen können")
     else list.push({ key: 'draw', kind: 'together', label: ui.value.draw, run: draw })
     // asked for, so he can be sent away again
     list.push({ key: 'bye', label: ui.value.bye, run: () => (quiet(), lambi.sendAwayFromSheet()) })
@@ -418,6 +418,13 @@ async function point(c: Control): Promise<boolean> {
       opener.click()
       await pause(450)
     }
+  }
+  // a step of her tutorial without a thing on the screen: only her words
+  if (!c.find) {
+    frame.value = null
+    talkTop.value = false
+    explain(c.say[lang.value])
+    return true
   }
   const el = seen(c.find)
   if (!el || mine !== turn || mode.value !== 'explain') return false
@@ -618,6 +625,16 @@ watch(
   () => lambi.explainRequest.value,
   () => on.value && startExplain()
 )
+// her tutorial: the same window, but the steps are fixed (the tab bar, then herself)
+watch(
+  () => lambi.tutorialRequest.value,
+  () => {
+    if (!on.value) return
+    openExplain()
+    tour.value = [...TUTORIAL]
+    void step()
+  }
+)
 watch(on, (v) => {
   if (!v) {
     endExplain()
@@ -699,11 +716,11 @@ onBeforeUnmount(() => {
           button(v-for="b in buttons" :key="b.key" type="button" class="lc-btn" :class="b.kind ? `is-${b.kind}` : ''" :data-test="`corner-${b.key}`" @click="b.run()") {{ b.label }}
         div(v-if="!passing && (mode === 'menu' || !soundIsOn())" class="lc-foot")
           LambiSound(:lang="lang" @on="sayNow")
-    //- the questions about the app (the same list as in the window of the roaming Lambi)
+    //- the questions about the app (the same list as in the window of the roaming Lamby)
     div(v-if="mode === 'ask'" class="lc-sheet" role="dialog" :aria-label="HELP_UI[lang].ask" data-test="lambi-corner-ask")
       button(type="button" class="lc-sheet-close" :aria-label="ui.close" data-test="corner-ask-close" @click="quiet") ✕
       LambiQuestions(:lang="lang" :area="area" @update:area="area = $event" @ask="answer")
-    //- explaining: a clear pane over the screen (nothing is pressed or painted by accident), the frame, and Lambi with his words
+    //- explaining: a clear pane over the screen (nothing is pressed or painted by accident), the frame, and Lamby with his words
     div(v-if="mode === 'explain'" class="lc-explain" data-test="lambi-explain")
       div(class="lc-pane" :class="{ 'is-dim': !frame }" data-test="lambi-pane" @click="pick")
       div(v-if="frame" class="lc-frame" :style="{ left: frame.left + 'px', top: frame.top + 'px', width: frame.width + 'px', height: frame.height + 'px' }" aria-hidden="true")

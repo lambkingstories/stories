@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Lambi at the table (Anton 6.12.2026): she shows how she feels. Her small picture in the bar of the game thinks while it is her turn (MapToken);
+ * Lamby at the table (Anton 6.12.2026): she shows how she feels. Her small picture in the bar of the game thinks while it is her turn (MapToken);
  * here she pops up big for a moment when something happens: glad about her own point (she hops), surprised by her miss, cheering for the child.
  * Nothing can be tapped here and nothing is covered for long. A line is heard only when it has a recording (else she is silent, no device voice).
  */

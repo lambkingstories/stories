@@ -129,7 +129,7 @@ function toJourneys() {
   void router.push({ name: 'app-adventure' })
 }
 
-// ── Lambi comes along ("Adventure with Lambi") ---------------------------------------------
+// ── Lamby comes along ("Adventure with Lamby") ---------------------------------------------
 const lambi = useLambi()
 const lambiAlong = computed(() => lambi.enabled.value && lambi.along.value && hasMap.value)
 const lambiSpot = computed(() => (next.value !== null ? spotOf(next.value) : journey.value.map.exam))

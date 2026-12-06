@@ -1,5 +1,5 @@
 /**
- * Ideas for Lambi (Anton 6.12.2026): she plays along as an opponent with a seat of her own on the players page, "like me", the parents' switch, the
+ * Ideas for Lamby (Anton 6.12.2026): she plays along as an opponent with a seat of her own on the players page, "like me", the parents' switch, the
  * statistics below her stall (who has won how often), her sleep at "Good night", the field she paints, and her words that stay silent without a
  * recording. The game of the day, the trophy shelf, the things for the stall and the team mode were taken out again the same day.
  */
@@ -43,7 +43,7 @@ afterEach(() => {
   document.body.innerHTML = ''
 })
 
-describe('what is kept about Lambi as a player', () => {
+describe('what is kept about Lamby as a player', () => {
   it('reads the older versions (on, three levels; a team mode) and anything broken without a fuss', () => {
     expect(readLambiPlayer(JSON.stringify({ on: true, level: 'strong' }))).toMatchObject({ mode: 'versus', level: 'strong', allowed: true, maxLevel: 'strong' })
     expect(readLambiPlayer('{nonsense')).toMatchObject({ mode: 'off', level: 'auto', skill: AUTO_START })
@@ -76,7 +76,7 @@ describe('what is kept about Lambi as a player', () => {
     expect(player.mode.value).toBe('off')
   })
 
-  it('does not sit at the table while Lambi is switched off in the whole app', () => {
+  it('does not sit at the table while Lamby is switched off in the whole app', () => {
     player.setOn(true)
     expect(player.on.value).toBe(true)
     useLambi().setEnabled(false)
@@ -99,12 +99,12 @@ describe('what is kept about Lambi as a player', () => {
   })
 })
 
-describe('Lambi on the players page', () => {
+describe('Lamby on the players page', () => {
   it('is picked where the figures are: one window with her figure, a tap takes her in (with one person), the small level buttons are inside it', async () => {
     const { default: Lobby } = await import('@/components/molecules/family/FamilyLobby.vue')
     const w = mount(Lobby, { ...opts, props: { game: 'memory', count: 2, names: ['', ''], lambi: true } })
     const seat = w.get('[data-test="lambi-seat"]')
-    expect(seat.text()).toBe('Lambi spielt mit')
+    expect(seat.text()).toBe('Lamby spielt mit')
     expect(seat.attributes('aria-pressed')).toBe('false')
     expect(w.find('[data-test="lambi-levels"]').exists()).toBe(false)
     // her seat stands after the seats of the people, and is not one of them
@@ -197,14 +197,14 @@ describe('who has won how often', () => {
   it('counts a win under the name of the players page, for every game by itself', () => {
     const wins = useGameWins()
     wins.record('memory', ['Mia'])
-    wins.record('memory', ['Lambi'])
+    wins.record('memory', ['Lamby'])
     wins.record('memory', ['Mia'])
     wins.record('quiz', ['Papa', 'Mia'])
     expect(wins.rows.value).toEqual([
-      { game: 'memory', players: [{ name: 'Mia', wins: 2 }, { name: 'Lambi', wins: 1 }] },
+      { game: 'memory', players: [{ name: 'Mia', wins: 2 }, { name: 'Lamby', wins: 1 }] },
       { game: 'quiz', players: [{ name: 'Mia', wins: 1 }, { name: 'Papa', wins: 1 }] }
     ])
-    expect(readGameWins(localStorage.getItem('lk-game-wins-v1')).memory).toEqual({ Mia: 2, Lambi: 1 })
+    expect(readGameWins(localStorage.getItem('lk-game-wins-v1')).memory).toEqual({ Mia: 2, Lamby: 1 })
   })
 
   it('reads anything broken without a fuss and keeps only a few names for a game', () => {
@@ -225,11 +225,11 @@ describe('who has won how often', () => {
     expect(w.find('[data-test="wins-empty"]').exists()).toBe(true)
     useGameWins().record('order', ['Mia'])
     useGameWins().record('order', ['Mia'])
-    useGameWins().record('order', ['Lambi'])
+    useGameWins().record('order', ['Lamby'])
     await flushPromises()
     expect(w.find('[data-test="wins-empty"]').exists()).toBe(false)
     expect(w.get('[data-test="wins-order"] .gw-name').text()).toBe('Reihenfolge-Rennen')
-    expect(w.findAll('[data-test="wins-order"] .gw-player').map((p) => p.text())).toEqual(['Mia2', 'Lambi1'])
+    expect(w.findAll('[data-test="wins-order"] .gw-player').map((p) => p.text())).toEqual(['Mia2', 'Lamby1'])
     w.unmount()
     const room = readFileSync('src/views/app/AppGameRoomView.vue', 'utf-8')
     // the games first, her stall at the very bottom, the statistics below it
@@ -261,7 +261,7 @@ describe('the parents\' switch', () => {
   })
 })
 
-describe('Lambi at "Good night"', () => {
+describe('Lamby at "Good night"', () => {
   it('yawns first and is asleep after a while; at the end she sleeps at once', async () => {
     vi.useFakeTimers()
     const { default: Sleeper } = await import('@/components/molecules/LambiSleeper.vue')
@@ -274,7 +274,7 @@ describe('Lambi at "Good night"', () => {
     expect(w.get('[data-test="lambi-sleeper"]').attributes('src')).toContain('schlafen')
     const deep = mount(Sleeper, { ...opts, props: { deep: true } })
     expect(deep.get('[data-test="lambi-sleeper"]').classes()).toContain('is-asleep')
-    // while she lies here the Lambi that walks around the app stays away (never two of her on one screen)
+    // while she lies here the Lamby that walks around the app stays away (never two of her on one screen)
     expect(useLambi().lyingDown.value).toBe(true)
     w.unmount()
     expect(useLambi().lyingDown.value).toBe(true)
@@ -290,7 +290,7 @@ describe('Lambi at "Good night"', () => {
   })
 })
 
-describe('the field Lambi paints', () => {
+describe('the field Lamby paints', () => {
   // 20 x 10: an outline down the middle column 9 and one across row 5 on the right; left field 90 px, right upper 50, right lower 40
   const W = 20, H = 10
   const labels = new Int32Array(W * H)

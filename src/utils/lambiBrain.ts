@@ -1,5 +1,5 @@
 /**
- * The thinking of Lambi, the lamb that lives in the app: plain functions without screen and without timers, so that they can be tested.
+ * The thinking of Lamby, the lamb that lives in the app: plain functions without screen and without timers, so that they can be tested.
  * Which question belongs to which answer, which tip comes next, and on which screens he may walk around at all.
  */
 import { FAQ, FAQ_FALLBACK, TIPS, type Faq, type LambiLang } from '@/data/lambiTalk'
@@ -85,7 +85,7 @@ export function nextTip(route: string, lang: LambiLang, told: Set<string>, rnd: 
 const WALK_ROUTES = new Set([
   'app-main', 'app-read', 'app-books', 'app-coloring-books', 'app-coloring-book', 'app-all-books', 'app-all-new-books', 'app-series', 'app-book',
   'app-profile', 'app-adventure', 'app-adventure-map', 'app-adventure-stats', 'app-collection', 'app-gameroom', 'app-games-adventure', 'app-games-stage',
-  'app-family', 'app-journal', 'app-voices', 'app-jesus', 'app-goodnight', 'app-awards'
+  'app-family', 'app-journal', 'app-voices', 'app-jesus', 'app-goodnight', 'app-awards', 'app-settings'
 ])
 export function lambiMayWalkOn(routeName: unknown, coloringMenuShown: boolean): boolean {
   const name = String(routeName ?? '')

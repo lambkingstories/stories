@@ -10,7 +10,7 @@ const pages = [
   'views/app/AppGameRoomView.vue', 'views/app/AppBooksView.vue', 'views/app/AppColoringBooksView.vue', 'views/app/AppAdventureHomeView.vue'
 ].map(read).join('\n')
 
-describe('the ways Lambi shows (Anton 3.12.2026: the child taps every button itself)', () => {
+describe('the ways Lamby shows (Anton 3.12.2026: the child taps every button itself)', () => {
   it('"Show me" offers only places that are not on the tab bar', () => {
     for (const id of SHOW_LIST) {
       expect(TOURS[id], id).toBeDefined()
@@ -46,7 +46,7 @@ describe('the ways Lambi shows (Anton 3.12.2026: the child taps every button its
   })
 })
 
-describe('Lambi at the painting sheet', () => {
+describe('Lamby at the painting sheet', () => {
   it('names the picture of the book first and offers color ideas for what its words name', () => {
     const lines = paintLines({ title: 'Die Arche auf dem Wasser', text: 'Noah schaut zum Himmel.', reference: '1. Mose 7' }, 'de')
     expect(lines[0]).toBe('Oh, das ist „Die Arche auf dem Wasser“! Die Geschichte steht in 1. Mose 7.')

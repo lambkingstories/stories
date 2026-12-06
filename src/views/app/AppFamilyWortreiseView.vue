@@ -74,7 +74,7 @@ interface Snap {
   names: string[]
   level: WrLevel
   circle: string[]
-  /** Lambi plays along (her level); she has the last seat of the game. */
+  /** Lamby plays along (her level); she has the last seat of the game. */
   lambi?: BotLevel | null
 }
 const save = useFamilySave<Snap>('wortreise', 1)
@@ -110,7 +110,7 @@ onMounted(() => {
 })
 
 const nameOf = (i: number) => names.value[i]?.trim() || t('app.family.player', { n: i + 1 })
-// Lambi plays along (Anton 6.12.2026): she has the seat after the people; her level in the game that runs (null = she does not play)
+// Lamby plays along (Anton 6.12.2026): she has the seat after the people; her level in the game that runs (null = she does not play)
 const lambiPlay = useLambiPlayer()
 const wins = useGameWins()
 const lambiLevel = ref<BotLevel | null>(null)
@@ -302,7 +302,7 @@ function newCells(before: Set<string>, after: WrGame): string[] {
 }
 
 /** A word was drawn on the circle. */
-// ── Lambi's turn: she starts by herself, looks at the letters for a while and draws a word of the grid (by her level) or passes ──
+// ── Lamby's turn: she starts by herself, looks at the letters for a while and draws a word of the grid (by her level) or passes ──
 const lambiTurn = computed(() => !!lambiLevel.value && (phase.value === 'handover' || phase.value === 'play') && who.value === playerCount.value)
 let botTimer: ReturnType<typeof setTimeout> | undefined
 watch([lambiTurn, phase, turnDone], () => {

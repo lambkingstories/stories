@@ -1,5 +1,5 @@
 /**
- * Lambi's way from one page to another (Anton 5.12.2026): she is not there at once. The way takes some seconds, the longer the farther; whoever swipes to a page
+ * Lamby's way from one page to another (Anton 5.12.2026): she is not there at once. The way takes some seconds, the longer the farther; whoever swipes to a page
  * on the way sees her walking across it, and when she has arrived she sits and hops about there. Plain functions without screen and timers.
  * The five main pages lie side by side in the order of the tab bar; a place between them is a number between their positions.
  */

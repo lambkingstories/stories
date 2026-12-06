@@ -1681,9 +1681,9 @@ const pageInfo = computed(() => {
   return p && (p.text || p.reference) ? p : null
 })
 const textOpen = ref(false)
-/** The picture of the book that is open, for Lambi at the sheet (a free sheet or an own picture: null). */
+/** The picture of the book that is open, for Lamby at the sheet (a free sheet or an own picture: null). */
 const lambiPage = computed(() => bookCtx.value?.pages[bookCtx.value.index] ?? null)
-// the Lambi in the corner of the sheet (App.vue): not in a family game (it runs against the clock), not in full screen, not while the text card is open
+// the Lamby in the corner of the sheet (App.vue): not in a family game (it runs against the clock), not in full screen, not while the text card is open
 const lambiAtSheet = useLambi()
 watchEffect(() =>
   lambiAtSheet.setSheet(
@@ -1693,11 +1693,11 @@ watchEffect(() =>
   )
 )
 onBeforeUnmount(() => lambiAtSheet.setSheet(null))
-/** The child asks for Lambi: he comes to the sheet and opens his small menu. */
+/** The child asks for Lamby: he comes to the sheet and opens his small menu. */
 function askLambi() {
   lambiAtSheet.askAtSheet()
 }
-/** "Paint a field for me" (the menu of the Lambi at the sheet): she fills one field that is still empty, in the colour that is chosen; it can be undone like a fill of the child. */
+/** "Paint a field for me" (the menu of the Lamby at the sheet): she fills one field that is still empty, in the colour that is chosen; it can be undone like a fill of the child. */
 function lambiPaintsField() {
   const dc = drawCanvas.value
   const map = ensureRegionMap()
@@ -1718,7 +1718,7 @@ watch(
     if (n > before) lambiPaintsField()
   }
 )
-/** "Draw something for me" (the menu of the Lambi at an empty sheet): she draws a little picture stroke by stroke with the pen and the colour that are chosen (the same strokes
+/** "Draw something for me" (the menu of the Lamby at an empty sheet): she draws a little picture stroke by stroke with the pen and the colour that are chosen (the same strokes
  * as the child's: each one can be undone). Meanwhile the sheet is hers: nothing is painted by accident. */
 let lambiDrawing = false
 const sleepMs = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))
@@ -3966,7 +3966,7 @@ function finishStroke() {
   // a stamp that was just placed stays editable: its step of the history comes when it is final (`commitStamp`)
   if (!(strokeTool === 'stamp' && live.value)) commitHistory(strokeBounds, strokeTool)
   if (shapeHold) addAnchors(anchorsOf(shapeHold.shape))
-  else if (makesShapes(strokeTool) && strokePts.length > 6) noteFreeStroke()
+  else if (makesShapes(strokeTool) && strokePts.length > 6 && !lambiDrawing) noteFreeStroke()
   shapeHold = null
   strokePts = []
   stampLast = null
@@ -4278,7 +4278,7 @@ function onAnyPointerDown(e: PointerEvent) {
   const el = e.target instanceof Element ? e.target : null
   // a mouse or pen that is pressed on the table beside the paper can still be led onto it
   edgePress = e.pointerType !== 'touch' && !!el?.closest('.ac-main') && !el.closest('.ac-canvas-wrap, button, a, input, select, textarea, [role="dialog"], .tb, .sh, .cp, .ac-menu')
-  // (nor is Lambi in the corner: while he explains the tools the bar has to stay open)
+  // (nor is Lamby in the corner: while he explains the tools the bar has to stay open)
   if (el?.closest('.tb, .sh, .cp, .ac-menu, .ac-confirm-overlay, .lc')) return
   let closed = false
   if (toolbarOpen.value) {
@@ -4783,7 +4783,7 @@ watch(queryBook, (id) => {
             span(class="ac-tile-ico")
               img(:src="LINE_ICONS.fullscreen" alt="" draggable="false")
             span(class="ac-tile-name") {{ t('app.coloring.fullscreen') }}
-          //- Lambi is not at the sheet by himself: he comes when he is asked (Anton 6.12.2026)
+          //- Lamby is not at the sheet by himself: he comes when he is asked (Anton 6.12.2026)
           button(v-if="lambiAtSheet.enabled.value" type="button" role="menuitem" class="ac-tile" data-test="ask-lambi" @click="menuAction(askLambi)")
             span(class="ac-tile-ico")
               img(:src="newPoseUrl('winken')" alt="" draggable="false")

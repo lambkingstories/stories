@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * Lambi in "Good night" (Anton 6.12.2026): she lies down with the child. First she yawns, after a while she sleeps (with `deep` she sleeps from the
- * start: the story is over). She says nothing and nothing can be tapped. Not there when Lambi is switched off.
+ * Lamby in "Good night" (Anton 6.12.2026): she lies down with the child. First she yawns, after a while she sleeps (with `deep` she sleeps from the
+ * start: the story is over). She says nothing and nothing can be tapped. Not there when Lamby is switched off.
  */
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import useLambi from '@/use/useLambi'
@@ -14,7 +14,7 @@ const YAWN_MS = 25000
 const asleep = ref(props.deep)
 let timer: ReturnType<typeof setTimeout> | undefined
 onMounted(() => {
-  // she is here now: the Lambi that walks around the app is not on this page as well
+  // she is here now: the Lamby that walks around the app is not on this page as well
   lambi.lieDown(true)
   if (!asleep.value) timer = setTimeout(() => (asleep.value = true), YAWN_MS)
 })

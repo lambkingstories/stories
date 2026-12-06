@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * "Lambi's stall" in the settings (Anton 3.12.2026): how busy he is (active, less active, not there), how loud he speaks or whether he is mute, and in a few
+ * "Lamby's stall" in the settings (Anton 3.12.2026): how busy he is (active, less active, not there), how loud he speaks or whether he is mute, and in a few
  * words how he is used. His loudness is his own; as long as nobody has touched it he is as loud as the reading voice.
  */
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
@@ -15,7 +15,7 @@ import { prependBaseUrl } from '@/utils/function'
 import { newPoseUrl, speakingPose } from '@/utils/lambyPoses'
 
 /**
- * `part`: the whole stall (default), only the painted stall with the feeding (the page "Spielen", Lambi's own place), or only her settings ("Me").
+ * `part`: the whole stall (default), only the painted stall with the feeding (the page "Spielen", Lamby's own place), or only her settings ("Me").
  */
 const props = withDefaults(defineProps<{ part?: 'all' | 'scene' | 'settings' }>(), { part: 'all' })
 const showScene = computed(() => props.part !== 'settings')
@@ -33,7 +33,7 @@ function setLevel(next: Level) {
   lambi.setEnabled(next !== 'off')
 }
 
-// his stall: the painted house (when its picture is there) and Lambi in it while he is at home
+// his stall: the painted house (when its picture is there) and Lamby in it while he is at home
 const home = computed(() => !!lambi.pinned.value)
 const house = ref(true)
 function goOrCome() {
@@ -106,7 +106,7 @@ function onSlide(e: Event) {
 </script>
 
 <template lang="pug">
-  //- (the stall alone, on the page "Spielen", is not shown while Lambi is switched off: it would be an empty card)
+  //- (the stall alone, on the page "Spielen", is not shown while Lamby is switched off: it would be an empty card)
   section(v-if="showSettings || level !== 'off'" class="stall" data-test="lambi-stall" aria-labelledby="stall-title")
     h3(id="stall-title" class="stall-title") {{ part === 'settings' ? ui.settingsTitle : ui.title }}
 
@@ -218,7 +218,7 @@ function onSlide(e: Event) {
     background: var(--lk-accent)
     color: var(--lk-on-accent)
 
-// the little house, and Lambi sitting on the straw in front of it (the picture leaves that place free)
+// the little house, and Lamby sitting on the straw in front of it (the picture leaves that place free)
 .stall-scene
   position: relative
   display: flex

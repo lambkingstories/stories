@@ -1,6 +1,6 @@
 /**
- * "Treasure hunt" with Lambi (Anton 3.12.2026): he has lost something, it lies on a tile of one of the five screens of the app, and the child looks
- * for it. Lambi says how close it is: cold (another screen), warm (this screen, further up or down) or hot (it can be seen).
+ * "Treasure hunt" with Lamby (Anton 3.12.2026): he has lost something, it lies on a tile of one of the five screens of the app, and the child looks
+ * for it. Lamby says how close it is: cold (another screen), warm (this screen, further up or down) or hot (it can be seen).
  */
 export type TreasureId = 'gloeckchen' | 'ball' | 'laterne' | 'floete' | 'schluessel' | 'schleife'
 export const TREASURES: readonly TreasureId[] = ['gloeckchen', 'ball', 'laterne', 'floete', 'schluessel', 'schleife']

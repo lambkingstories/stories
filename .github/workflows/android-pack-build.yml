@@ -33,7 +33,7 @@ jobs:
       VITE_APP_FPS_CAP: "60"
       VITE_APP_DEBUG: "false"
       VITE_DEBUG_CONSOLE: "false"
-      VITE_APP_TITLE: LambKing Stories
+      VITE_APP_TITLE: Lamby
       # Release 1.1 (2026-11-04): exactly these adventures are public and in the app: Josef (always) + Adam und Eva, Noah, Babel, Abraham, Jakob, Mose.
       # Every adventure adds about 17 MB; Apple allows 500 MB for the executable, Google about 200 MB per download. Do not add more without measuring (vite build, du -sm dist).
       # Release 1.2 (2026-11-04): purchases on (LambKing Plus). Free: Josef, Adam und Eva, Noah, Babel, Abraham, Jakob (FREE_JOURNEYS); Mose is Plus.

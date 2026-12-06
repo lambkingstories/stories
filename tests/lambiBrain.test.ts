@@ -1,5 +1,5 @@
 /**
- * The thinking of Lambi, the lamb that lives in the app: which answer belongs to a question (in three languages), how the tips are
+ * The thinking of Lamby, the lamb that lives in the app: which answer belongs to a question (in three languages), how the tips are
  * counted, which tip comes next, where he may walk, and what the app remembers of him.
  */
 import { mount } from '@vue/test-utils'
@@ -97,9 +97,9 @@ describe('his texts', () => {
 
 describe('the name of the child', () => {
   it('stands in the line where the line has a place for it, and the place is left out cleanly without a name', () => {
-    expect(withName('Hallo, {name}! Ich bin Lambi.', 'Anna')).toBe('Hallo, Anna! Ich bin Lambi.')
-    expect(withName('Hallo, {name}! Ich bin Lambi.', '')).toBe('Hallo! Ich bin Lambi.')
-    expect(withName('Hallo, {name}! Ich bin Lambi.', '   ')).toBe('Hallo! Ich bin Lambi.')
+    expect(withName('Hallo, {name}! Ich bin Lamby.', 'Anna')).toBe('Hallo, Anna! Ich bin Lamby.')
+    expect(withName('Hallo, {name}! Ich bin Lamby.', '')).toBe('Hallo! Ich bin Lamby.')
+    expect(withName('Hallo, {name}! Ich bin Lamby.', '   ')).toBe('Hallo! Ich bin Lamby.')
     expect(withName('Wie geht es dir heute, {name}?', 'Ben')).toBe('Wie geht es dir heute, Ben?')
     expect(withName('Wie geht es dir heute, {name}?', '')).toBe('Wie geht es dir heute?')
     expect(withName('Kein Platz für einen Namen.', 'Anna')).toBe('Kein Platz für einen Namen.')
@@ -244,7 +244,7 @@ describe('what the app remembers of him', () => {
   })
 })
 
-describe('the lamb of a page makes room for the one Lambi', () => {
+describe('the lamb of a page makes room for the one Lamby', () => {
   const i18n = createI18n({ legacy: false, locale: 'de', messages: { de: {} } })
   beforeEach(() => {
     localStorage.clear()

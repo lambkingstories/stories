@@ -1,7 +1,7 @@
 /**
- * Lambi's voice (Anton 3.12.2026: what stands in his speech bubble is heard too). Only real recordings are played, never the voice of the device:
+ * Lamby's voice (Anton 3.12.2026: what stands in his speech bubble is heard too). Only real recordings are played, never the voice of the device:
  * a line without a recording stays silent. The recordings are made without the name of the child (it is in the bubble only). `lambiVoice.json`
- * says which file belongs to which line; his loudness is set in "Lambi's stall" (until then it is the one of the reading voice; 0 = off).
+ * says which file belongs to which line; his loudness is set in "Lamby's stall" (until then it is the one of the reading voice; 0 = off).
  * While a recording is heard his mouth moves: `lambiMouth.json` holds for every file how far the mouth is open, one sign per 80 ms.
  */
 import { ref } from 'vue'
@@ -115,7 +115,7 @@ export function lambiVolume(): number {
   return lambi.muted.value ? 0 : (lambi.volume.value ?? useSoundSettings().voiceVolume.value)
 }
 
-// iPhone and iPad do not let a page set the volume of a recording: there a quieter Lambi goes through the little amplifier of the browser.
+// iPhone and iPad do not let a page set the volume of a recording: there a quieter Lamby goes through the little amplifier of the browser.
 let amp: { context: AudioContext; gain: GainNode } | null = null
 function setLoudness(el: HTMLAudioElement, volume: number) {
   el.volume = volume

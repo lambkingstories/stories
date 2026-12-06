@@ -34,7 +34,7 @@ export function routeToNav(name: string, query?: Record<string, unknown>): AppNa
     || name === 'app-all-new-books'
   ) return 'series'
   if (name === 'app-adventure' || name === 'app-adventure-map' || name === 'app-adventure-stage' || name === 'app-adventure-stats') return 'abenteuer'
-  // the games are Lambi's own place (Anton 6.12.2026): the game room, its lists and all the family games
+  // the games are Lamby's own place (Anton 6.12.2026): the game room, its lists and all the family games
   if (name === 'app-gameroom' || name === 'app-games-adventure' || name === 'app-games-stage' || name === 'app-family' || name === 'app-family-quiz' || name === 'app-family-activity' || name === 'app-family-who' || name === 'app-family-order' || name === 'app-family-bingo' || name === 'app-family-memory' || name === 'app-family-wortreise') return 'spielen'
   // the good-night stories belong to "Lesen"
   if (name === 'app-goodnight') return 'series'

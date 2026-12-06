@@ -1,10 +1,10 @@
 <script setup lang="ts">
 /**
- * "Spielen": a main page of the tab bar and Lambi's own place (Anton 6.12.2026). At the top the games of the child (Anton, 17.11.2026), three big picture cards, each one leads to a page of its own:
+ * "Spielen": a main page of the tab bar and Lamby's own place (Anton 6.12.2026). At the top the games of the child (Anton, 17.11.2026), three big picture cards, each one leads to a page of its own:
  *  - the adventure games (the big reward games; a free wish for one shows on the card),
  *  - the stage games (the small games of the stages; one opens with the three stars of its stage),
  *  - the family games (quiz, activity, memory and the others; nothing of them changed).
- * At the very bottom Lambi's stall (with her small carrot) and below it the statistics: who has won how often in which family game (Anton 6.12.2026).
+ * At the very bottom Lamby's stall (with her small carrot) and below it the statistics: who has won how often in which family game (Anton 6.12.2026).
  * Nothing lies one below the other any more (the old single page was eight thousand pixels long). The old names "Minispiele", "Bonusspiele" and
  * "Spielzimmer" are gone. This page is the tab "Spielen" (it was reached from "Me" before) and is reached from the games card of the start page.
  * The route name is still `app-gameroom` (so every old link arrives), the address is `/app/spiele`.
@@ -95,7 +95,7 @@ const rooms = computed<Room[]>(() => [
             span {{ t('app.bigGames.wishes', { n: wish.wishes.value.free }, wish.wishes.value.free) }}
           span(v-else-if="r.count" class="gr-count") {{ r.count }}
         span(class="gr-go" aria-hidden="true") ›
-      //- Lambi's stall at the very bottom (her carrot is in it), and below it who has won how often
+      //- Lamby's stall at the very bottom (her carrot is in it), and below it who has won how often
       LambiStall(part="scene" class="gr-stall" data-guide="games-stall")
       GameWinsCard(data-guide="games-wins")
 </template>

@@ -1,5 +1,5 @@
 /**
- * The pictures of Lambi (without the Bible, made by Codex, 2.12.2026): every pose of the set has its file, the old poses lead to a new one, the series (walking,
+ * The pictures of Lamby (without the Bible, made by Codex, 2.12.2026): every pose of the set has its file, the old poses lead to a new one, the series (walking,
  * hopping, eating) are complete, and the pictures are small and transparent.
  */
 import { existsSync, statSync } from 'node:fs'
@@ -8,7 +8,7 @@ import { NEW_POSES, newPoseOf, oldPoseOf, type OldPose } from '@/utils/lambyPose
 
 const DIR = 'public/images/maskottchen/neu'
 
-describe('the pictures of Lambi', () => {
+describe('the pictures of Lamby', () => {
   it('every pose of the set has its file, and no file is bigger than 80 KB', () => {
     for (const p of NEW_POSES) {
       expect(existsSync(`${DIR}/${p}.webp`), p).toBe(true)

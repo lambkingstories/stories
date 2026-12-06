@@ -1,6 +1,6 @@
 /**
  * Swiping between the six main pages (Anton 4.12.2026): a finger drawn to the left opens the next page of the tab bar, to the right the one before.
- * Only on the main pages themselves. Whatever moves sideways by its own right keeps the finger: rows of pictures, sliders, Lambi, the tile that is being
+ * Only on the main pages themselves. Whatever moves sideways by its own right keeps the finger: rows of pictures, sliders, Lamby, the tile that is being
  * sorted, windows and sheets, the painting.
  */
 import { onMounted, onUnmounted } from 'vue'
@@ -39,7 +39,7 @@ export function neighbourTab(routeName: string, direction: SwipeDirection): AppN
   return TAB_ORDER[TAB_ORDER.indexOf(tab) + (direction === 'next' ? 1 : -1)] ?? null
 }
 
-// (`.lg` and `.lc` are Lambi, walking about and in his corner; only the tab bar itself is left out, the pages use `nav` for their big tiles too)
+// (`.lg` and `.lc` are Lamby, walking about and in his corner; only the tab bar itself is left out, the pages use `nav` for their big tiles too)
 const OWN_TOUCH =
   '.z-bottom-nav, canvas, input, textarea, select, [contenteditable="true"], [role="dialog"], [role="alertdialog"], [role="slider"], [data-no-swipe], .lg, .lc, .ac-menu, .ac-menu-shade'
 const OPEN_WINDOW = '[role="dialog"][aria-modal="true"], [role="alertdialog"][aria-modal="true"], .ac-menu'

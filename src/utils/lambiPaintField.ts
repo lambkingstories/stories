@@ -1,5 +1,5 @@
 /**
- * "Lambi paints a field" (Anton 6.12.2026): on the painting sheet she fills one field of the line art that is still empty, in the colour the child has
+ * "Lamby paints a field" (Anton 6.12.2026): on the painting sheet she fills one field of the line art that is still empty, in the colour the child has
  * chosen; the child goes on from there. This part chooses the field (pure, so it can be tested): not a tiny one (it would not be seen), not a big
  * one (the sky, the meadow, the whole background are the child's; in the browser test of 6.12.2026 a red sky looked rough), and one that has no paint in it yet.
  */

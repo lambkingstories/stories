@@ -1,4 +1,4 @@
-/** "Lambi's stall" in the settings: how busy he is, how loud, mute, and the few words on how he is used. */
+/** "Lamby's stall" in the settings: how busy he is, how loud, mute, and the few words on how he is used. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { createI18n } from 'vue-i18n'
@@ -29,7 +29,7 @@ beforeEach(() => {
 })
 afterEach(() => vi.unstubAllGlobals())
 
-describe('Lambi’s stall', () => {
+describe('Lamby’s stall', () => {
   it('switches between active, less active and not there', async () => {
     const w = show()
     const lambi = useLambi()

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { HUNT_SIZE, TREASURES, pickScreen, pickTreasures, warmthOf } from '@/utils/lambiTreasure'
 import { REACT, UI } from '@/data/lambiTalk'
 
-// Anton, 3.12.2026: a new game with Lambi, the treasure hunt through the app with "warm" and "cold"
+// Anton, 3.12.2026: a new game with Lamby, the treasure hunt through the app with "warm" and "cold"
 describe('the treasure hunt', () => {
   it('loses three different things', () => {
     for (let i = 0; i < 20; i++) {

@@ -1,5 +1,5 @@
 /**
- * What Lambi says in the painting program (Anton 3.12.2026): he knows which picture of a coloring book is open (its title, text and Bible passage come with
+ * What Lamby says in the painting program (Anton 3.12.2026): he knows which picture of a coloring book is open (its title, text and Bible passage come with
  * the book) and has ideas for the colors; on a free sheet he suggests what could be painted. Short, warm, nothing is claimed that the picture does not say.
  */
 import type { LambiLang } from './lambiTalk'
@@ -7,9 +7,9 @@ import type { LambiLang } from './lambiTalk'
 type L3<T> = Record<LambiLang, T>
 
 export const PAINT_UI: L3<{ name: string; another: string; close: string; hello: string; ref: string }> = {
-  de: { name: 'Lambi fragen', another: 'Noch eine Idee', close: 'Schließen', hello: 'Oh, das ist „{title}“!', ref: 'Die Geschichte steht in {ref}.' },
-  en: { name: 'Ask Lambi', another: 'Another idea', close: 'Close', hello: 'Oh, this is “{title}”!', ref: 'You find the story in {ref}.' },
-  es: { name: 'Preguntar a Lambi', another: 'Otra idea', close: 'Cerrar', hello: '¡Oh, esto es «{title}»!', ref: 'La historia está en {ref}.' }
+  de: { name: 'Lamby fragen', another: 'Noch eine Idee', close: 'Schließen', hello: 'Oh, das ist „{title}“!', ref: 'Die Geschichte steht in {ref}.' },
+  en: { name: 'Ask Lamby', another: 'Another idea', close: 'Close', hello: 'Oh, this is “{title}”!', ref: 'You find the story in {ref}.' },
+  es: { name: 'Preguntar a Lamby', another: 'Otra idea', close: 'Cerrar', hello: '¡Oh, esto es «{title}»!', ref: 'La historia está en {ref}.' }
 }
 
 /** What is heard for the greeting of a picture: its title and its Bible passage come from the book and cannot be recorded. */
@@ -90,7 +90,7 @@ export interface PaintPage {
   reference: string
 }
 
-/** Everything Lambi can say about this sheet, in the order he says it. With a page of a book he first names the picture, then the ideas that fit its words. */
+/** Everything Lamby can say about this sheet, in the order he says it. With a page of a book he first names the picture, then the ideas that fit its words. */
 export function paintLines(page: PaintPage | null, lang: LambiLang): string[] {
   if (!page || !page.title) return [...FREE_IDEAS[lang]]
   const ui = PAINT_UI[lang]

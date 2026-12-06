@@ -615,7 +615,7 @@ function playAgainFree() {
 // what the child did in the game: the share of the task that was done gives the stars of the button that goes on (two thirds 2 stars, 30 % one star);
 // below that the game can only be skipped, and skipping earns no star
 const progress = useTaskProgress()
-// Lambi in the corner is glad about the steps in between (only while he comes along)
+// Lamby in the corner is glad about the steps in between (only while he comes along)
 watch(
   () => progress.parts.value,
   (now, before) => now > before && useLambi().cheer('part')

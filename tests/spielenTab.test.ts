@@ -1,5 +1,5 @@
 /**
- * The tab "Spielen" (Anton 6.12.2026): the sixth tab, Lambi's stall on top with the feeding buttons, "Me" shows only the achievements and a gear
+ * The tab "Spielen" (Anton 6.12.2026): the sixth tab, Lamby's stall on top with the feeding buttons, "Me" shows only the achievements and a gear
  * that opens the settings page.
  */
 import { flushPromises, mount } from '@vue/test-utils'
@@ -44,7 +44,7 @@ describe('the tab Spielen', () => {
     expect(routeToNav('app-settings')).toBe('profile')
   })
 
-  it('shows Lambi\'s stall at the very bottom, below the games, with one small carrot that is off while she is not hungry', async () => {
+  it('shows Lamby\'s stall at the very bottom, below the games, with one small carrot that is off while she is not hungry', async () => {
     route.name = 'app-gameroom'
     const { default: Room } = await import('@/views/app/AppGameRoomView.vue')
     const w = mount(Room, opts)
@@ -58,7 +58,7 @@ describe('the tab Spielen', () => {
     // one carrot, no row of food buttons, no water, no game of the day, no trophy shelf, no things for the stall (Anton 6.12.2026)
     const carrot = w.get('[data-test="stall-carrot"]')
     expect(carrot.attributes('disabled')).toBeDefined()
-    expect(carrot.attributes('aria-label')).toBe('Lambi ist satt.')
+    expect(carrot.attributes('aria-label')).toBe('Lamby ist satt.')
     expect(carrot.get('img').attributes('src')).toContain('images/maskottchen/futter/karotte.webp')
     expect(carrot.text()).toBe('')
     expect(w.findAll('[data-test^="feed-"]')).toHaveLength(0)
@@ -77,8 +77,8 @@ describe('the tab Spielen', () => {
     const carrot = w.get('[data-test="stall-carrot"]')
     expect(carrot.attributes('disabled')).toBeUndefined()
     expect(carrot.classes()).toContain('is-hungry')
-    expect(carrot.attributes('aria-label')).toBe('Lambi hat Hunger. Gib ihr eine Möhre.')
-    expect(w.get('[data-test="stall-state"]').text()).toBe('Lambi hat Hunger. Gib ihr eine Möhre.')
+    expect(carrot.attributes('aria-label')).toBe('Lamby hat Hunger. Gib ihr eine Möhre.')
+    expect(w.get('[data-test="stall-state"]').text()).toBe('Lamby hat Hunger. Gib ihr eine Möhre.')
     const before = useLambiNeeds().fed.value.n
     await carrot.trigger('click')
     expect(useLambiNeeds().fed.value.n).toBe(before + 1)

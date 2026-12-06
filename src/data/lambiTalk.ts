@@ -1,5 +1,5 @@
 /**
- * What Lambi, the lamb that lives in the app, says: his introduction, his tips, the question "How are you?", the answers to what a child asks him
+ * What Lamby, the lamb that lives in the app, says: his introduction, his tips, the question "How are you?", the answers to what a child asks him
  * (a fixed list of topics found by key words, nothing is sent anywhere) and the places he takes a child to ("Come with me!").
  * Short, warm, a little funny; he never teaches, never scolds and says only what is true about the app. German, English, Spanish.
  */
@@ -7,7 +7,7 @@ export type LambiLang = 'de' | 'en' | 'es'
 type L3<T> = Record<LambiLang, T>
 
 /**
- * The places Lambi can lead a child to (Anton 3.12.2026): he does not carry the child there. He sits down on the next button that has to be tapped,
+ * The places Lamby can lead a child to (Anton 3.12.2026): he does not carry the child there. He sits down on the next button that has to be tapped,
  * frames it, and the child taps it itself; at the end the thing that was looked for is framed for a moment.
  */
 export type TourId =
@@ -29,7 +29,7 @@ export interface TourMark {
   fresh?: L3<string>
   /** A tap on it leads on to another way. */
   then?: TourId
-  /** A tap on it opens the painting sheet: Lambi comes along and has ideas there. */
+  /** A tap on it opens the painting sheet: Lamby comes along and has ideas there. */
   paints?: boolean
 }
 export interface Tour {
@@ -176,7 +176,7 @@ export const TOURS: Record<TourId, Tour> = {
   },
   stall: {
     route: 'app-gameroom',
-    label: { de: 'Lambis Stall', en: 'Lambi’s stall', es: 'El establo de Lambi' },
+    label: { de: 'Lambys Stall', en: 'Lamby’s stall', es: 'El establo de Lamby' },
     arrived: HERE,
     steps: [MY_GAMES],
     mark: [{ find: '[data-guide="games-stall"]', say: { de: 'Das ist mein Stall.', en: 'This is my stall.', es: 'Este es mi establo.' } }]
@@ -208,7 +208,7 @@ export const FAQ: Faq[] = [
   {
     id: 'who',
     keys: { de: ['wer bist', 'dein name', 'wie heisst', 'lambi', 'lamby', 'lamm'], en: ['who are you', 'your name', 'lambi', 'lamby', 'lamb'], es: ['quien eres', 'tu nombre', 'como te llamas', 'lambi', 'cordero'] },
-    answer: { de: 'Ich bin Lambi, das Lamm von LambKing. Ich wohne hier in der App und laufe gern herum.', en: 'I am Lambi, the lamb of LambKing. I live here in the app and I like to walk around.', es: 'Soy Lambi, el corderito de LambKing. Vivo aquí en la app y me gusta pasear.' }
+    answer: { de: 'Ich bin Lamby, das Lamm von LambKing. Ich wohne hier in der App und laufe gern herum.', en: 'I am Lamby, the lamb of LambKing. I live here in the app and I like to walk around.', es: 'Soy Lamby, el corderito de LambKing. Vivo aquí en la app y me gusta pasear.' }
   },
   {
     id: 'paint',
@@ -302,9 +302,9 @@ export const SUGGESTIONS: L3<string[]> = {
 
 /** His introduction on the first day (three bubbles one after the other). */
 export const INTRO: L3<string[]> = {
-  de: ['Hallo, {name}! Ich bin Lambi.', 'Ich wohne in dieser App. Ich laufe herum, und manchmal musst du mich suchen.', 'Tipp mich an: Ich erkläre dir die Seite, und wir können zusammen spielen.', 'Wenn du mich hören willst, tipp auf „Ton an“.'],
-  en: ['Hello, {name}! I am Lambi.', 'I live in this app. I walk around, and sometimes you have to look for me.', 'Tap me: I explain the page to you, and we can play together.', 'If you want to hear me, tap “Sound on”.'],
-  es: ['¡Hola, {name}! Soy Lambi.', 'Vivo en esta app. Paseo por ahí, y a veces tienes que buscarme.', 'Tócame: te explico la página y podemos jugar juntos.', 'Si quieres oírme, toca «Con sonido».']
+  de: ['Hallo, {name}! Ich bin Lamby.', 'Ich wohne in dieser App. Ich laufe herum, und manchmal musst du mich suchen.', 'Tipp mich an: Ich erkläre dir die Seite, und wir können zusammen spielen.', 'Wenn du mich hören willst, tipp auf „Ton an“.'],
+  en: ['Hello, {name}! I am Lamby.', 'I live in this app. I walk around, and sometimes you have to look for me.', 'Tap me: I explain the page to you, and we can play together.', 'If you want to hear me, tap “Sound on”.'],
+  es: ['¡Hola, {name}! Soy Lamby.', 'Vivo en esta app. Paseo por ahí, y a veces tienes que buscarme.', 'Tócame: te explico la página y podemos jugar juntos.', 'Si quieres oírme, toca «Con sonido».']
 }
 
 /** Tips, by the screen he is on (the screen's name in the router, or `any`). Short; a tip is told again only after the others. */
@@ -429,9 +429,9 @@ export const PAGE_NAMES: Record<string, L3<string>> = {
 }
 
 export const UI: L3<Record<string, string>> = {
-  de: { menuAsk: 'Fragen', trick: 'Kunststück', trickAgain: 'Noch eins', about: 'Über dich', ask: 'Frag mich', explainPage: 'Erklär mir diese Seite', toTopics: 'Zurück', stay: 'Geh zum Stall', close: 'Schließen', title: 'Was möchtest du wissen?', paintTitle: 'Was möchtest du malen?', paintFree: 'Frei malen', paintBook: 'Ein Buch ausmalen', guiding: 'Lambi zeigt dir den Weg', here: 'Hier ist es!', go: 'Zeig mir den Weg', play: 'Spielen', playTitle: 'Was machen wir?', tag: 'Fangen', hide: 'Verstecken', paint: 'Ein Bild malen', adventure: 'Ein Abenteuer', stories: 'Geschichten', stop: 'Stopp', tagAway: 'Lambi ist bei „{page}“!', hint: 'Tipp', giveUp: 'Zeig dich', yes: 'Ja, gern!', later: 'Nicht jetzt', another: 'Noch eine Frage', caught: 'Gefangen: {n} von {total}', treasure: 'Schatzsuche', pill_cold: 'Kalt!', pill_up: 'Warm ↑', pill_down: 'Warm ↓', pill_hot: 'Heiß!', verse: 'Merkvers', verseFrom: 'Aus dem Abenteuer', verseRead: 'Lies den Vers. Dann üben wir ihn.', verseStart: 'Jetzt üben', verseTap: 'Tipp die Wörter der Reihe nach an.', verseDone: 'Geschafft!', verseHear: 'Anhören', verseAgain: 'Noch einmal', seek: 'Such Lambi!', seekAway: 'Lambi hat sich in der App versteckt. Such ihn!', name: 'Lambi' },
-  en: { menuAsk: 'Questions', trick: 'Trick', trickAgain: 'One more', about: 'About you', ask: 'Ask me', explainPage: 'Explain this page', toTopics: 'Back', stay: 'Go to your stall', close: 'Close', title: 'What would you like to know?', paintTitle: 'What would you like to paint?', paintFree: 'Paint freely', paintBook: 'Color in a book', guiding: 'Lambi shows you the way', here: 'Here it is!', go: 'Show me the way', play: 'Play', playTitle: 'What shall we do?', tag: 'Tag', hide: 'Hide and seek', paint: 'Paint a picture', adventure: 'An adventure', stories: 'Stories', stop: 'Stop', tagAway: 'Lambi is at “{page}”!', hint: 'Hint', giveUp: 'Show yourself', yes: 'Yes, please!', later: 'Not now', another: 'Another question', caught: 'Caught: {n} of {total}', treasure: 'Treasure hunt', pill_cold: 'Cold!', pill_up: 'Warm ↑', pill_down: 'Warm ↓', pill_hot: 'Hot!', verse: 'Memory verse', verseFrom: 'From the adventure', verseRead: 'Read the verse. Then we practise it.', verseStart: 'Practise now', verseTap: 'Tap the words in the right order.', verseDone: 'You did it!', verseHear: 'Listen', verseAgain: 'Once more', seek: 'Find Lambi!', seekAway: 'Lambi is hiding somewhere in the app. Find him!', name: 'Lambi' },
-  es: { menuAsk: 'Preguntas', trick: 'Truco', trickAgain: 'Otro', about: 'Sobre ti', ask: 'Pregúntame', explainPage: 'Explícame esta página', toTopics: 'Atrás', stay: 'Vete al establo', close: 'Cerrar', title: '¿Qué quieres saber?', paintTitle: '¿Qué quieres pintar?', paintFree: 'Pintar libre', paintBook: 'Colorear un libro', guiding: 'Lambi te enseña el camino', here: '¡Aquí está!', go: 'Enséñame el camino', play: 'Jugar', playTitle: '¿Qué hacemos?', tag: 'Pillar', hide: 'Escondite', paint: 'Pintar un dibujo', adventure: 'Una aventura', stories: 'Historias', stop: 'Parar', tagAway: '¡Lambi está en «{page}»!', hint: 'Pista', giveUp: 'Sal ya', yes: '¡Sí, vale!', later: 'Ahora no', another: 'Otra pregunta', caught: 'Pillado: {n} de {total}', treasure: 'Búsqueda del tesoro', pill_cold: '¡Frío!', pill_up: 'Templado ↑', pill_down: 'Templado ↓', pill_hot: '¡Caliente!', verse: 'Versículo', verseFrom: 'De la aventura', verseRead: 'Lee el versículo. Luego lo practicamos.', verseStart: 'Practicar', verseTap: 'Toca las palabras en orden.', verseDone: '¡Conseguido!', verseHear: 'Escuchar', verseAgain: 'Otra vez', seek: '¡Busca a Lambi!', seekAway: 'Lambi se esconde en la app. ¡Búscalo!', name: 'Lambi' }
+  de: { menuAsk: 'Fragen', trick: 'Kunststück', trickAgain: 'Noch eins', about: 'Über dich', ask: 'Frag mich', explainPage: 'Erklär mir diese Seite', toTopics: 'Zurück', stay: 'Geh zum Stall', close: 'Schließen', title: 'Was möchtest du wissen?', paintTitle: 'Was möchtest du malen?', paintFree: 'Frei malen', paintBook: 'Ein Buch ausmalen', guiding: 'Lamby zeigt dir den Weg', here: 'Hier ist es!', go: 'Zeig mir den Weg', play: 'Spielen', playTitle: 'Was machen wir?', tag: 'Fangen', hide: 'Verstecken', paint: 'Ein Bild malen', adventure: 'Ein Abenteuer', stories: 'Geschichten', stop: 'Stopp', tagAway: 'Lamby ist bei „{page}“!', hint: 'Tipp', giveUp: 'Zeig dich', yes: 'Ja, gern!', later: 'Nicht jetzt', another: 'Noch eine Frage', caught: 'Gefangen: {n} von {total}', treasure: 'Schatzsuche', pill_cold: 'Kalt!', pill_up: 'Warm ↑', pill_down: 'Warm ↓', pill_hot: 'Heiß!', verse: 'Merkvers', verseFrom: 'Aus dem Abenteuer', verseRead: 'Lies den Vers. Dann üben wir ihn.', verseStart: 'Jetzt üben', verseTap: 'Tipp die Wörter der Reihe nach an.', verseDone: 'Geschafft!', verseHear: 'Anhören', verseAgain: 'Noch einmal', seek: 'Such Lamby!', seekAway: 'Lamby hat sich in der App versteckt. Such ihn!', name: 'Lamby' },
+  en: { menuAsk: 'Questions', trick: 'Trick', trickAgain: 'One more', about: 'About you', ask: 'Ask me', explainPage: 'Explain this page', toTopics: 'Back', stay: 'Go to your stall', close: 'Close', title: 'What would you like to know?', paintTitle: 'What would you like to paint?', paintFree: 'Paint freely', paintBook: 'Color in a book', guiding: 'Lamby shows you the way', here: 'Here it is!', go: 'Show me the way', play: 'Play', playTitle: 'What shall we do?', tag: 'Tag', hide: 'Hide and seek', paint: 'Paint a picture', adventure: 'An adventure', stories: 'Stories', stop: 'Stop', tagAway: 'Lamby is at “{page}”!', hint: 'Hint', giveUp: 'Show yourself', yes: 'Yes, please!', later: 'Not now', another: 'Another question', caught: 'Caught: {n} of {total}', treasure: 'Treasure hunt', pill_cold: 'Cold!', pill_up: 'Warm ↑', pill_down: 'Warm ↓', pill_hot: 'Hot!', verse: 'Memory verse', verseFrom: 'From the adventure', verseRead: 'Read the verse. Then we practise it.', verseStart: 'Practise now', verseTap: 'Tap the words in the right order.', verseDone: 'You did it!', verseHear: 'Listen', verseAgain: 'Once more', seek: 'Find Lamby!', seekAway: 'Lamby is hiding somewhere in the app. Find him!', name: 'Lamby' },
+  es: { menuAsk: 'Preguntas', trick: 'Truco', trickAgain: 'Otro', about: 'Sobre ti', ask: 'Pregúntame', explainPage: 'Explícame esta página', toTopics: 'Atrás', stay: 'Vete al establo', close: 'Cerrar', title: '¿Qué quieres saber?', paintTitle: '¿Qué quieres pintar?', paintFree: 'Pintar libre', paintBook: 'Colorear un libro', guiding: 'Lamby te enseña el camino', here: '¡Aquí está!', go: 'Enséñame el camino', play: 'Jugar', playTitle: '¿Qué hacemos?', tag: 'Pillar', hide: 'Escondite', paint: 'Pintar un dibujo', adventure: 'Una aventura', stories: 'Historias', stop: 'Parar', tagAway: '¡Lamby está en «{page}»!', hint: 'Pista', giveUp: 'Sal ya', yes: '¡Sí, vale!', later: 'Ahora no', another: 'Otra pregunta', caught: 'Pillado: {n} de {total}', treasure: 'Búsqueda del tesoro', pill_cold: '¡Frío!', pill_up: 'Templado ↑', pill_down: 'Templado ↓', pill_hot: '¡Caliente!', verse: 'Versículo', verseFrom: 'De la aventura', verseRead: 'Lee el versículo. Luego lo practicamos.', verseStart: 'Practicar', verseTap: 'Toca las palabras en orden.', verseDone: '¡Conseguido!', verseHear: 'Escuchar', verseAgain: 'Otra vez', seek: '¡Busca a Lamby!', seekAway: 'Lamby se esconde en la app. ¡Búscalo!', name: 'Lamby' }
 }
 
 /** What he suggests now and then (rarely, and a child can say "not now"): the id says what happens when the child says yes. */

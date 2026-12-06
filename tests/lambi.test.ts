@@ -1,5 +1,5 @@
 /**
- * Lambi, the lamb of the app, is alive: a tap makes him say a short line (in the language of the app), a quiet lamb (`still`, the windows of
+ * Lamby, the lamb of the app, is alive: a tap makes him say a short line (in the language of the app), a quiet lamb (`still`, the windows of
  * the parents) says nothing, and the line is never the same twice in a row.
  */
 import { mount } from '@vue/test-utils'
@@ -11,7 +11,7 @@ import { LAMBI_LINES, lambiLine } from '@/data/lambiLines'
 const POSES = ['blick', 'winken', 'sitzen', 'lesen', 'stift', 'buch', 'kompass', 'leer', 'offline'] as const
 const i18n = (locale: string) => createI18n({ legacy: false, locale, fallbackLocale: 'de', messages: { de: {}, en: {}, es: {} } })
 
-describe('the lines of Lambi', () => {
+describe('the lines of Lamby', () => {
   it('every language has lines for every pose and for every place, none of them long', () => {
     for (const lang of ['de', 'en', 'es'] as const) {
       expect(LAMBI_LINES[lang].any.length).toBeGreaterThanOrEqual(5)

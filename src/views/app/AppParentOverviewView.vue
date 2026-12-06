@@ -103,7 +103,7 @@ function clearAll() {
             span(class="po-did-n") {{ totals.pictures }}
             span(class="po-did-t") {{ t('app.parents.pictures', totals.pictures) }}
 
-      //- Lambi as a player of the family games: allowed or not, and her highest level
+      //- Lamby as a player of the family games: allowed or not, and her highest level
       LambiParentCard
 
       p(class="po-note") {{ t('app.parents.note') }}

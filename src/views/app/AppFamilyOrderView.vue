@@ -108,7 +108,7 @@ function setNames(next: string[]) {
 }
 
 const nameOf = (i: number) => names.value[i]?.trim() || t('app.family.player', { n: i + 1 })
-// Lambi plays along (Anton 6.12.2026): she has the seat after the people; her level in the round that runs (null = she does not play)
+// Lamby plays along (Anton 6.12.2026): she has the seat after the people; her level in the round that runs (null = she does not play)
 const lambiPlay = useLambiPlayer()
 const wins = useGameWins()
 const lambiLevel = ref<BotLevel | null>(null)
@@ -278,7 +278,7 @@ function finish() {
   if (lambiLevel.value && result.value.all) lambiPlay.feel(lambiTurn.value ? 'glad' : 'cheer', 1800)
 }
 
-// ── Lambi's turn: she starts her row by herself and taps one card after the other (by her level she knows the next one or guesses) ──
+// ── Lamby's turn: she starts her row by herself and taps one card after the other (by her level she knows the next one or guesses) ──
 const lambiTurn = computed(() => !!lambiLevel.value && playing.value && who.value === playerCount.value)
 let botTimer: ReturnType<typeof setTimeout> | undefined
 watch([lambiTurn, phase, () => picked.value.length, () => tried.value.length, done], () => {
@@ -306,7 +306,7 @@ onBeforeUnmount(() => {
   lambiPlay.calm()
 })
 
-// "Lambi, help me": she shows the card that comes next (three times a game); that place gives no point, as after a wrong try
+// "Lamby, help me": she shows the card that comes next (three times a game); that place gives no point, as after a wrong try
 const TIPS = 3
 const tips = ref(TIPS)
 const tipTitle = ref<string | null>(null)
@@ -532,7 +532,7 @@ function hide(e: Event) {
 </template>
 
 <style scoped lang="sass">
-// the card Lambi points at (her tip): a golden edge, and it grows a little where motion is welcome
+// the card Lamby points at (her tip): a golden edge, and it grows a little where motion is welcome
 .fo-card.is-tip
   outline: 4px solid var(--fam-gold)
   outline-offset: 2px

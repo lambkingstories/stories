@@ -1,5 +1,5 @@
 /**
- * Lambi explains the whole app and has a menu in two clear halves (Anton 4.12.2026): asking and doing something together. What is chosen he first says he is
+ * Lamby explains the whole app and has a menu in two clear halves (Anton 4.12.2026): asking and doing something together. What is chosen he first says he is
  * glad to, and only then it begins.
  */
 import { existsSync, readFileSync } from 'node:fs'
@@ -61,7 +61,7 @@ describe('doing something together', () => {
 describe('he can be asked everywhere', () => {
   const corner = readFileSync('src/components/molecules/LambiCorner.vue', 'utf-8')
 
-  it('the Lambi in the corner offers the same questions as the roaming one', () => {
+  it('the Lamby in the corner offers the same questions as the roaming one', () => {
     expect(guide).toContain('LambiQuestions(')
     expect(corner).toContain('LambiQuestions(')
     expect(corner).toContain("key: 'ask', label:")

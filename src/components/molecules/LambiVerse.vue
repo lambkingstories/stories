@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * "A verse with Lambi" (Anton 3.12.2026): the memory verse of an adventure the child has finished. First it is read (and heard), then the pieces
+ * "A verse with Lamby" (Anton 3.12.2026): the memory verse of an adventure the child has finished. First it is read (and heard), then the pieces
  * of the verse are tapped in their order. Nothing is lost by a wrong tap: the piece just shakes.
  */
 import { computed, onBeforeUnmount, ref } from 'vue'

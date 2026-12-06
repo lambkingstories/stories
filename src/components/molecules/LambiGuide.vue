@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Lambi, the lamb that lives in the app (Anton, 1.12./2.12.2026): one lamb for the whole app, with a life of his own. He lives on the tiles of the page: he sits
+ * Lamby, the lamb that lives in the app (Anton, 1.12./2.12.2026): one lamb for the whole app, with a life of his own. He lives on the tiles of the page: he sits
  * on the upper edge of a tile, hops from tile to tile, strolls a little along a tile, sits and looks around,
  * and says a tip. She never asks to be looked after (no hunger, nothing to feed; Anton 5.12.2026), and she is silent until the child switches her voice on. He is part of the page: when the page is scrolled he goes with his tile (he never follows the screen), so a child may have to look for him.
  * He is not busy while the page is being scrolled. A tap opens her small menu: explain this page, questions (buttons, nothing is typed), play (also her tricks), about her, and "go to your stall",
@@ -73,7 +73,7 @@ const childName = computed(() => (hasCustomName.value ? userName.value.trim() : 
 const lang = computed(() => toLang(String(locale.value)))
 const ui = computed(() => UI[lang.value])
 
-/** His size on the screen (px high): bigger on a tablet (Anton 3.12.2026: "make Lambi a bit bigger"). */
+/** His size on the screen (px high): bigger on a tablet (Anton 3.12.2026: "make Lamby a bit bigger"). */
 const SIZE = typeof window !== 'undefined' && Math.min(window.innerWidth, window.innerHeight) >= 600 ? 120 : 96
 const TAB_INDEX: Record<string, number> = { start: 0, lesen: 1, abenteuer: 2, malen: 3, spielen: 4, ich: 5 }
 /** The least room above his feet: below this his head would be cut off at the top of the screen. */
@@ -130,7 +130,7 @@ const walkedOff = ref(false)
  * the place she had on the screen before and then slipped away below).
  */
 const settling = ref(false)
-/** The start screen: the home of Lambi. After he has shown the way somewhere he walks back there. */
+/** The start screen: the home of Lamby. After he has shown the way somewhere he walks back there. */
 const HOME_ROUTE = 'app-main'
 let returnTimer: ReturnType<typeof setTimeout> | undefined
 let returnPending = false
@@ -518,7 +518,7 @@ const toldTips = new Set<string>()
 const busy = () => lambiTalking.value || !!trip.value || act.value === 'walk' || act.value === 'hop' || act.value === 'pet' || petting.value || !!trick.value || !!bubble.value || !!panel.value || !!game.value || !!guide.value || holding.value || dropped.value
 
 async function randomAction() {
-  // "Lambi quieter" (the parents' switch): much longer rests, no jumping off to another page
+  // "Lamby quieter" (the parents' switch): much longer rests, no jumping off to another page
   nextAction = Date.now() + (lambi.calm.value ? 30000 + Math.random() * 20000 : 9000 + Math.random() * 9000)
   // only what the child can see: a lamb that is somewhere else on the page keeps quiet until the page is scrolled to him
   if (!onScreen()) return
@@ -610,7 +610,7 @@ function acceptInvite(inv: Invite) {
   else choose(inv.act.game)
 }
 
-// ── "Adventure with Lambi": he comes along (on the map and in the games, see `data/lambiAlong.ts`)
+// ── "Adventure with Lamby": he comes along (on the map and in the games, see `data/lambiAlong.ts`)
 function startAlong() {
   lambi.setAlong(true)
   lambi.unpin()
@@ -1147,7 +1147,18 @@ const togetherGroups = computed(() => [
   { id: 'games', title: helpUi.value.withGames, items: together.value.filter((t) => t.group === 'games') },
   { id: 'lambi', title: helpUi.value.withLambi, items: together.value.filter((t) => t.group === 'lambi') }
 ])
-/** "Explain this page": he steps aside and the corner Lambi points at the things of the screen (see `LambiCorner`). */
+/** Her tutorial: on the start page (the tab bar is there) she steps aside and the corner Lamby goes through the app (see `LambiCorner`). */
+async function startTutorial() {
+  closePanel()
+  cancelPlan()
+  hush()
+  if (String(route.name ?? '') !== 'app-main') {
+    await router.push({ name: 'app-main' })
+    await wait(500)
+  }
+  lambi.askTutorial()
+}
+/** "Explain this page": he steps aside and the corner Lamby points at the things of the screen (see `LambiCorner`). */
 function explainPage() {
   closePanel()
   cancelPlan()
@@ -1358,7 +1369,7 @@ function endMeal(kind: Need) {
     lambi.unpin()
   }
 }
-// the child has given her something to eat: she goes to the stall and eats (at home she does it where she is; with Lambi switched off nothing is seen, the time just counts)
+// the child has given her something to eat: she goes to the stall and eats (at home she does it where she is; with Lamby switched off nothing is seen, the time just counts)
 watch(
   () => needs.fed.value.n,
   () => {
@@ -1847,7 +1858,7 @@ async function takeSeat() {
 }
 
 /**
- * While the game of tag is on, a clear pane lies over the app, except the bar of the screens at the foot (Anton 6.12.2026): the child can only tap Lambi (and "Stop") and the bar, and a tap
+ * While the game of tag is on, a clear pane lies over the app, except the bar of the screens at the foot (Anton 6.12.2026): the child can only tap Lamby (and "Stop") and the bar, and a tap
  * that misses shows a small ring. It is not there while he has fled to another screen, and not when a window is open.
  */
 const blocked = computed(() => game.value === 'tag' && active.value && !modalOpen.value && !tagRoute.value)
@@ -2533,7 +2544,7 @@ const pillText = computed(() => {
 <template lang="pug">
   //- the layer is part of the page (it scrolls with it); it is always there, and he is shown in it
   div(ref="layerEl" class="lg-layer" :class="{ 'is-tag': blocked }" data-test="lambi-layer")
-    //- the clear pane of the game of tag: nothing but Lambi can be tapped; a tap beside him shows a ring
+    //- the clear pane of the game of tag: nothing but Lamby can be tapped; a tap beside him shows a ring
     div(v-if="blocked" class="lg-blocker" data-test="tag-blocker" :style="{ bottom: `${navRoom}px` }" @pointerdown.prevent="miss" @click.stop.prevent)
       span(v-for="r in rings" :key="r.id" class="lg-miss" :style="{ left: `${r.x}px`, top: `${r.y}px` }" aria-hidden="true")
     //- the lost thing of the treasure hunt: it lies on a tile of the page and is tapped
@@ -2586,7 +2597,7 @@ const pillText = computed(() => {
     button(type="button" class="lg-close" :aria-label="ui.close" @click="panel === 'pick' ? endGuide(false) : closePanel()") ✕
     //- asking and doing something together are two windows of their own, each with its own button in her menu (Anton 6.12.2026: simple, not
     //- two things in one window)
-    LambiQuestions(v-if="panel === 'ask'" :lang="lang" :area="topic" @update:area="openTopic" @ask="ask")
+    LambiQuestions(v-if="panel === 'ask'" :lang="lang" :area="topic" tutorial @update:area="openTopic" @ask="ask" @tutorial="startTutorial")
     template(v-if="panel === 'together'")
       h2(class="lg-h") {{ helpUi.togetherTitle }}
       template(v-for="g in togetherGroups" :key="g.id")
@@ -2908,7 +2919,7 @@ const pillText = computed(() => {
   clip-path: inset(0 0 50% 0)
 
 // the game pill: on the screen, under the header
-// during the game of tag the layer (and Lambi with it) lies over the whole app, and the pane in it takes every tap that is not his
+// during the game of tag the layer (and Lamby with it) lies over the whole app, and the pane in it takes every tap that is not his
 .lg-layer.is-tag
   z-index: 1400
 

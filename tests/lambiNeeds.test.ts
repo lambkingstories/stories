@@ -1,5 +1,5 @@
 /**
- * Lambi's hunger (Anton 6.12.2026): once an hour she goes to her stall, where one can see her eat. (The water was taken out again the same day.)
+ * Lamby's hunger (Anton 6.12.2026): once an hour she goes to her stall, where one can see her eat. (The water was taken out again the same day.)
  */
 import { readFileSync } from 'node:fs'
 import { mount } from '@vue/test-utils'
@@ -109,7 +109,7 @@ describe('in the stall', () => {
   })
 })
 
-describe('Lambi on the pages', () => {
+describe('Lamby on the pages', () => {
   const guide = read('src/components/molecules/LambiGuide.vue')
   it('goes to the stall by herself when she is hungry, without a line that would need a recording', () => {
     expect(guide).toContain('async function goToStall(need: Need | null = null)')

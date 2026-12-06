@@ -4,7 +4,7 @@ import { REACT, UI } from '@/data/lambiTalk'
 
 const read = (p: string) => readFileSync(`src/${p}`, 'utf-8')
 
-describe('Lambi: bubbles never cut off, a harder game of tag, jumps of his own (Anton 3.12.2026)', () => {
+describe('Lamby: bubbles never cut off, a harder game of tag, jumps of his own (Anton 3.12.2026)', () => {
   it('both lambs place their bubble by measure, wholly on the screen', () => {
     for (const file of ['components/molecules/LambiGuide.vue', 'components/atoms/LkCompanion.vue']) {
       const s = read(file)

@@ -1,6 +1,6 @@
 /**
  * Who has won how often in which family game (Anton 6.12.2026: "eine allgemeine Info, wer wie oft in welchem Spiel gewonnen hat, einfach als
- * Statistik"). Counted under the name on the players page (Lambi under her own name), only for rounds with at least two seats, kept on the device
+ * Statistik"). Counted under the name on the players page (Lamby under her own name), only for rounds with at least two seats, kept on the device
  * only. A round that ends even counts for everybody in front.
  */
 import { computed, reactive } from 'vue'
