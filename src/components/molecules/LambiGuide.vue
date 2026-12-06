@@ -1649,6 +1649,11 @@ let seatNeeded = false
 let tripThen: (() => void) | undefined
 let tripTimer: ReturnType<typeof setInterval> | undefined
 const TRIP_TICK = 100
+/**
+ * The height of the page she walks along, fixed when she comes into sight. It used to be worked out again at every step from the screen, so a page that was
+ * scrolled pulled her along in jumps (Anton 6.12.2026): she stays with the page now, like when she stands.
+ */
+let tripY: number | null = null
 function sendTo(target: string, then?: () => void) {
   const now = Date.now()
   const from = trip.value ? tripPosition(trip.value, now) : pageIndex(homeRoute.value || String(route.name ?? ''))
@@ -1659,6 +1664,7 @@ function sendTo(target: string, then?: () => void) {
   lingering.value = false
   walkedOff.value = false
   tripThen = then
+  tripY = null
   trip.value = newTrip(from, target, now)
   homeRoute.value = ''
   onTheWay.value = false
@@ -1671,6 +1677,7 @@ function stopTrip() {
   if (!trip.value) return
   clearInterval(tripTimer)
   const seen = onTheWay.value
+  tripY = null
   trip.value = null
   tripThen = undefined
   // whatever began now, she is not on her way into the stall any more
@@ -1693,11 +1700,13 @@ function tripStep() {
   const share = active.value ? seenAt(way, pageIndex(here), now) : null
   if (share === null) {
     onTheWay.value = false
+    tripY = null
     return
   }
   layerTop.value = layerOrigin().top
-  // along the foot of the screen, above the tab bar, from one edge to the other
-  const next = { x: share * (window.innerWidth + SIZE) - SIZE / 2, y: window.innerHeight - 112 - layerTop.value }
+  // along the foot of the screen, above the tab bar, from one edge to the other (the height is taken once)
+  if (!onTheWay.value || tripY === null) tripY = window.innerHeight - 112 - layerTop.value
+  const next = { x: share * (window.innerWidth + SIZE) - SIZE / 2, y: tripY }
   moveStyle.value = onTheWay.value ? `transform ${TRIP_TICK + 20}ms linear` : 'none'
   pos.value = next
   facing.value = way.to >= way.from ? 1 : -1
@@ -1708,6 +1717,7 @@ function tripStep() {
 }
 function arriveFromTrip(way: Trip, here: string) {
   clearInterval(tripTimer)
+  tripY = null
   const then = tripThen
   tripThen = undefined
   trip.value = null

@@ -81,6 +81,36 @@ const backdrop = computed(() => {
 /** The cover stands alone on the right: the book moves to the left so that it is in the middle. */
 const offsetOf = (v: number) => (double.value && v === 0 ? -pw.value / 2 : 0)
 
+// the blurred ground changes softly: a new picture is loaded first and then comes in over the old one, however fast the pages are turned (Anton 6.12.2026)
+interface Ground {
+  id: number
+  url: string
+  shown: boolean
+}
+const grounds = ref<Ground[]>([])
+let groundId = 0
+const GROUND_MS = 900
+function addGround(url: string) {
+  const ground: Ground = reactive({ id: ++groundId, url, shown: grounds.value.length === 0 })
+  grounds.value = [...grounds.value, ground].slice(-4)
+  if (ground.shown) return
+  const show = () => {
+    // two frames after it is there, so that the fade starts from nothing
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        ground.shown = true
+        // what lies beneath is not needed any more when the fade is over
+        setTimeout(() => (grounds.value = grounds.value.filter((g) => g.id >= ground.id)), GROUND_MS + 150)
+      })
+    )
+  }
+  const img = new Image()
+  img.src = url
+  if (typeof img.decode === 'function') img.decode().then(show, show)
+  else show()
+}
+watch(backdrop, (url) => url && url !== grounds.value[grounds.value.length - 1]?.url && addGround(url), { immediate: true })
+
 // ── the magnifier ───────────────────────────────────────────────────
 const zoom = reactive<Zoom>({ s: 1, x: 0, y: 0 })
 const zoomed = computed(() => zoom.s > 1.01)
@@ -133,6 +163,13 @@ function preload() {
 function measure() {
   w.value = window.innerWidth
   h.value = window.innerHeight
+}
+/** A phone that is turned tells its new size late on some devices: it is asked again a moment later. */
+let remeasure: ReturnType<typeof setTimeout>[] = []
+function turnedPhone() {
+  measure()
+  for (const t of remeasure) clearTimeout(t)
+  remeasure = [120, 350, 800].map((ms) => setTimeout(measure, ms))
 }
 
 // one finger pulls the page over; two fingers enlarge it; one finger moves an enlarged page
@@ -256,8 +293,10 @@ function onKeydown(e: KeyboardEvent) {
 }
 
 onMounted(() => {
-  window.addEventListener('resize', measure)
-  window.addEventListener('orientationchange', measure)
+  window.addEventListener('resize', turnedPhone)
+  window.addEventListener('orientationchange', turnedPhone)
+  window.visualViewport?.addEventListener('resize', turnedPhone)
+  screen.orientation?.addEventListener?.('change', turnedPhone)
   window.addEventListener('keydown', onKeydown)
   measure()
   preload()
@@ -269,8 +308,11 @@ onMounted(() => {
   }
 })
 onBeforeUnmount(() => {
-  window.removeEventListener('resize', measure)
-  window.removeEventListener('orientationchange', measure)
+  for (const t of remeasure) clearTimeout(t)
+  window.removeEventListener('resize', turnedPhone)
+  window.removeEventListener('orientationchange', turnedPhone)
+  window.visualViewport?.removeEventListener('resize', turnedPhone)
+  screen.orientation?.removeEventListener?.('change', turnedPhone)
   window.removeEventListener('keydown', onKeydown)
   try {
     if (document.fullscreenElement) void document.exitFullscreen?.().catch(() => undefined)
@@ -284,7 +326,7 @@ defineExpose({ go, page, double, zoom, toggleZoom, turner })
 
 <template lang="pug">
   div(class="bf-root" role="group" :aria-label="t('app.read.digitalReading')" @touchstart.passive="onTouchStart" @touchmove.passive="onTouchMove" @touchend.passive="onTouchEnd" @touchcancel.passive="onTouchEnd" @click="onTap")
-    div(class="bf-bg" :style="{ backgroundImage: backdrop ? `url(${backdrop})` : 'none' }")
+    div(v-for="g in grounds" :key="g.id" class="bf-bg" :class="{ 'is-in': g.shown }" :style="{ backgroundImage: `url(${g.url})` }")
     button(type="button" class="bf-back" :aria-label="t('app.read.back')" @click.stop="emit('close')")
       ZIconography(name="chevron-left" :size="26")
 
@@ -324,7 +366,11 @@ defineExpose({ go, page, double, zoom, toggleZoom, turner })
   background-size: cover
   background-position: center
   filter: blur(34px) brightness(0.42) saturate(1.15)
-  transition: background-image 300ms
+  opacity: 0
+  transition: opacity 900ms ease-in-out
+
+  &.is-in
+    opacity: 1
 
 // the layer that is enlarged and moved by the magnifier (the book itself keeps its own place and turns inside it)
 .bf-zoom

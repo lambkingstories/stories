@@ -45,3 +45,11 @@ describe('a tap anywhere closes the bubble', () => {
     }
   })
 })
+
+describe('Lambi on her way across a page', () => {
+  it('keeps the height she was seen at, so that a page that is scrolled does not pull her along in jumps (Anton 6.12.2026)', () => {
+    const s = readFileSync('src/components/molecules/LambiGuide.vue', 'utf-8')
+    expect(s).toContain('if (!onTheWay.value || tripY === null) tripY = window.innerHeight - 112 - layerTop.value')
+    expect(s).toContain('const next = { x: share * (window.innerWidth + SIZE) - SIZE / 2, y: tripY }')
+  })
+})

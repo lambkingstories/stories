@@ -255,7 +255,51 @@ describe('BookFlip with pages of words (reading a coloring book, Anton 22.11.202
     const w = openMixed()
     go(w, 1)
     await turn()
-    expect(document.body.querySelector<HTMLElement>('.bf-bg')?.style.backgroundImage).toContain('bild-1.webp')
+    // the newest ground lies on top; it comes in softly
+    await turn(200)
+    const grounds = [...document.body.querySelectorAll<HTMLElement>('.bf-bg')]
+    expect(grounds[grounds.length - 1]!.style.backgroundImage).toContain('bild-1.webp')
+    w.unmount()
+  })
+})
+
+describe('BookFlip, the ground and turning the phone (Anton 6.12.2026)', () => {
+  it('the blurred ground changes softly: the new picture comes in over the old one, which goes when it is over', async () => {
+    const w = open()
+    expect(document.body.querySelectorAll('.bf-bg')).toHaveLength(1)
+    go(w, 1)
+    await turn(700)
+    // the new one lies on top and fades in, the old one is still there under it
+    expect(document.body.querySelectorAll('.bf-bg').length).toBeGreaterThanOrEqual(2)
+    await turn(2000)
+    const grounds = document.body.querySelectorAll<HTMLElement>('.bf-bg')
+    expect(grounds).toHaveLength(1)
+    expect(grounds[0]!.classList.contains('is-in')).toBe(true)
+    w.unmount()
+  })
+
+  it('turned quickly page after page the ground never goes away and no more than four lie there', async () => {
+    const w = open()
+    for (let i = 0; i < 3; i++) {
+      go(w, 1)
+      await turn(700)
+    }
+    expect(document.body.querySelectorAll('.bf-bg').length).toBeLessThanOrEqual(4)
+    expect(document.body.querySelectorAll('.bf-bg.is-in').length).toBeGreaterThanOrEqual(1)
+    w.unmount()
+  })
+
+  it('finds out that the phone has been turned, also when it reports the new size late', async () => {
+    size(400, 900)
+    const w = open()
+    expect(document.body.querySelector('.bf-single')).not.toBeNull()
+    // the phone is turned: first only the signal comes, the size a moment later
+    window.dispatchEvent(new Event('orientationchange'))
+    Object.defineProperty(window, 'innerWidth', { value: 900, configurable: true })
+    Object.defineProperty(window, 'innerHeight', { value: 400, configurable: true })
+    await turn(1000)
+    expect(document.body.querySelector('.bf-single')).toBeNull()
+    expect(document.body.querySelector('.bf-book.is-double')).not.toBeNull()
     w.unmount()
   })
 })
