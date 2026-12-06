@@ -5,6 +5,8 @@ import { prependBaseUrl } from '@/utils/function'
 import { TOKEN_COLORS } from './tokenColors'
 import { tokenOf } from '@/use/useFamilyTokens'
 import { LAMBI_SEAT } from '@/utils/lambiBot'
+import useLambiPlayer from '@/use/useLambiPlayer'
+import { newPoseUrl } from '@/utils/lambyPoses'
 
 /**
  * `index` is the SEAT of a player (0 for the first one): the token that seat has chosen is shown (see useFamilyTokens). With `raw` the index
@@ -14,7 +16,10 @@ const props = withDefaults(defineProps<{ index: number; size?: number; lit?: boo
 const token = computed(() => (props.raw ? ((props.index % 8) + 8) % 8 : tokenOf(props.index)))
 /** Lambi's own seat (she plays along): her picture instead of one of the eight figures. */
 const isLambi = computed(() => !props.raw && props.index === LAMBI_SEAT)
-const src = computed(() => (isLambi.value ? prependBaseUrl('images/maskottchen/sitzen.webp') : prependBaseUrl(`images/familie/figuren/figur-${token.value + 1}.webp`)))
+// (her small picture shows what she does: she thinks while it is her turn, and is glad or surprised for a moment)
+const lambiPlay = useLambiPlayer()
+const LAMBI_POSE = { idle: 'sitzen', think: 'denken', glad: 'freuen', oops: 'staunen', cheer: 'freuen' } as const
+const src = computed(() => (isLambi.value ? newPoseUrl(LAMBI_POSE[lambiPlay.mood.value]) : prependBaseUrl(`images/familie/figuren/figur-${token.value + 1}.webp`)))
 const color = computed(() => (isLambi.value ? '#1d666a' : TOKEN_COLORS[token.value]))
 /** The picture is missing: a colored disc stands in. */
 const failed = ref(false)

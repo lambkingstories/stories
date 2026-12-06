@@ -45,9 +45,13 @@ import {
 
 import FamilyLambiCard from '@/components/molecules/family/FamilyLambiCard.vue'
 import useLambiPlayer from '@/use/useLambiPlayer'
-import { BOT_THINK_MS, LAMBI_NAME, LAMBI_SEAT, botOrderPick, type BotLevel } from '@/utils/lambiBot'
+import FamilyLambiMate from '@/components/molecules/family/FamilyLambiMate.vue'
+import FamilyLambiTip from '@/components/molecules/family/FamilyLambiTip.vue'
+import { LAMBI_PLAY_UI } from '@/data/lambiPlay'
+import { toLang } from '@/utils/lambiBrain'
+import { BOT_THINK_MS, LAMBI_NAME, LAMBI_SEAT, botOrderPick, roundWinner, type BotLevel } from '@/utils/lambiBot'
 
-const { t } = useI18n({ useScope: 'global' })
+const { t, locale } = useI18n({ useScope: 'global' })
 const router = useRouter()
 const { displayName, hasCustomName } = useUserName()
 const { play } = useSfx()
@@ -68,6 +72,7 @@ function goBack() {
 function toStart() {
   clearTimeout(wobbleTimer)
   clearTimeout(botTimer)
+  lambiPlay.calm()
   wobble.value = null
   phase.value = 'start'
 }
@@ -108,6 +113,10 @@ const nameOf = (i: number) => names.value[i]?.trim() || t('app.family.player', {
 // Lambi plays along (Anton 6.12.2026): she has the seat after the people; her level in the round that runs (null = she does not play)
 const lambiPlay = useLambiPlayer()
 const lambiLevel = ref<BotLevel | null>(null)
+/** She and the people are one team in this round (no winner, the points are counted together). */
+const together = ref(false)
+const lambiUi = computed(() => LAMBI_PLAY_UI[toLang(String(locale.value))])
+const teamPoints = computed(() => scores.value.reduce((a, b) => a + b, 0))
 const seatCount = computed(() => playerCount.value + (lambiLevel.value ? 1 : 0))
 const seatOf = (i: number) => (lambiLevel.value && i === playerCount.value ? LAMBI_SEAT : i)
 const players = computed(() => [...Array.from({ length: playerCount.value }, (_, i) => nameOf(i)), ...(lambiLevel.value ? [LAMBI_NAME] : [])])
@@ -151,7 +160,10 @@ const done = computed(() => !!round.value && picked.value.length === round.value
 const routeMax = computed(() => rounds.value * (count.value + ORDER_BONUS))
 
 /** The chips in the bar of the game: figure, name and points of everybody; the one on turn shines. */
-const barPlayers = computed(() => players.value.map((name, i) => ({ name, score: scores.value[i] ?? 0, index: seatOf(i), turn: i === who.value })))
+const barPlayers = computed(() =>
+  together.value
+    ? [{ name: lambiUi.value.team, score: teamPoints.value, index: seatOf(who.value), turn: true }]
+    : players.value.map((name, i) => ({ name, score: scores.value[i] ?? 0, index: seatOf(i), turn: i === who.value })))
 const routePlayers = computed(() => players.value.map((name, i) => ({ name, value: scores.value[i] ?? 0, index: seatOf(i), turn: i === who.value })))
 
 /** The ranking with the number of the token of each person. */
@@ -165,13 +177,15 @@ const placing = computed(() => {
 })
 const winners = computed(() => placing.value.filter((p) => p.rank === 1))
 const headline = computed(() =>
-  seatCount.value === 1
+  together.value
+    ? lambiUi.value.togetherEnd.replace('{n}', t('app.family.points', teamPoints.value))
+    : seatCount.value === 1
     ? t('app.order.soloEnd', { points: t('app.family.points', scores.value[0] ?? 0) })
     : winners.value.length > 1
       ? t('app.family.winners', { names: winners.value.map((w) => w.name).join(' & ') })
       : t('app.family.winner', { name: winners.value[0]?.name ?? '' })
 )
-const rows = computed<FamilyPodiumRow[]>(() => placing.value.map((p) => ({ rank: p.rank, name: p.name, score: t('app.family.points', p.score), index: p.index })))
+const rows = computed<FamilyPodiumRow[]>(() => (together.value ? [] : placing.value.map((p) => ({ rank: p.rank, name: p.name, score: t('app.family.points', p.score), index: p.index }))))
 /** The lines of "How to play": what the race does anyway. */
 const rules = computed(() => [t('app.bigGames.orderFlow.ruleMix'), t('app.order.task'), t('app.bigGames.orderFlow.ruleWrong'), t('app.order.rule'), t('app.bigGames.orderFlow.ruleTurns')])
 
@@ -193,6 +207,7 @@ function persist() {
     phase: phase.value,
     playerCount: playerCount.value,
     lambi: lambiLevel.value,
+    together: together.value,
     rounds: rounds.value,
     count: count.value,
     only: only.value,
@@ -221,6 +236,8 @@ function resume() {
   clearTimeout(wobbleTimer)
   playerCount.value = s.playerCount
   lambiLevel.value = s.lambi ?? null
+  together.value = !!s.lambi && s.together === true
+  tips.value = TIPS
   rounds.value = s.rounds
   count.value = s.count
   only.value = s.only
@@ -246,6 +263,8 @@ function start() {
   }
   if (!canStart.value) return
   lambiLevel.value = lambiPlay.on.value ? lambiPlay.level.value : null
+  together.value = !!lambiLevel.value && lambiPlay.together.value
+  tips.value = TIPS
   scores.value = Array.from({ length: seatCount.value }, () => 0)
   turn.value = 0
   phase.value = 'handover'
@@ -268,6 +287,7 @@ function finish() {
   result.value = scoreFromMissed(r.titles, missed.value)
   scores.value[who.value] = (scores.value[who.value] ?? 0) + result.value.points
   play(result.value.all ? 'fanfare' : 'star')
+  if (lambiLevel.value && result.value.all) lambiPlay.feel(lambiTurn.value ? 'glad' : 'cheer', 1800)
 }
 
 // ── Lambi's turn: she starts her row by herself and taps one card after the other (by her level she knows the next one or guesses) ──
@@ -287,10 +307,33 @@ watch([lambiTurn, phase, () => picked.value.length, () => tried.value.length, do
     // a card that was wrong for this place is not tapped a second time
     const open = left.value.filter((x) => !tried.value.includes(x))
     const right = r.titles[picked.value.length]!
-    pick(botOrderPick(right, open.includes(right) ? open : [right], lambiLevel.value), true)
+    pick(botOrderPick(right, open.includes(right) ? open : [right], lambiPlay.skillOf(lambiLevel.value)), true)
   }, phase.value === 'handover' ? BOT_THINK_MS * 1.6 : BOT_THINK_MS)
 })
-onBeforeUnmount(() => clearTimeout(botTimer))
+watch(lambiTurn, (on) => lambiPlay.setThinking(on))
+onBeforeUnmount(() => {
+  clearTimeout(botTimer)
+  clearTimeout(tipTimer)
+  lambiPlay.calm()
+})
+
+// "Lambi, help me": she shows the card that comes next (three times a game); that place gives no point, as after a wrong try
+const TIPS = 3
+const tips = ref(TIPS)
+const tipTitle = ref<string | null>(null)
+let tipTimer: ReturnType<typeof setTimeout> | undefined
+function tip() {
+  const r = round.value
+  if (phase.value !== 'play' || !r || done.value || lambiTurn.value || tips.value <= 0) return
+  const k = picked.value.length
+  tips.value--
+  missed.value[k] = true
+  tipTitle.value = r.titles[k] ?? null
+  play('tap')
+  clearTimeout(tipTimer)
+  tipTimer = setTimeout(() => (tipTitle.value = null), 2400)
+  persist()
+}
 
 function pick(title: string, byLambi = false) {
   const r = round.value
@@ -299,6 +342,7 @@ function pick(title: string, byLambi = false) {
   if (lambiTurn.value && !byLambi) return
   const k = picked.value.length
   if (title === r.titles[k]) {
+    tipTitle.value = null
     picked.value = [...picked.value, title]
     tried.value = []
     play('familyRight')
@@ -306,6 +350,7 @@ function pick(title: string, byLambi = false) {
     persist()
     return
   }
+  if (byLambi) lambiPlay.feel('oops', 900)
   missed.value[k] = true
   if (!tried.value.includes(title)) tried.value = [...tried.value, title]
   wobble.value = title
@@ -321,6 +366,12 @@ function next() {
     play('familyResult')
     phase.value = 'result'
     save.clear()
+    // her trophy shelf, and "like me": she gets a little better or eases off
+    if (lambiLevel.value) {
+      const won = together.value ? 'together' : roundWinner(scores.value)
+      lambiPlay.finish(won, lambiLevel.value)
+      lambiPlay.feel(won === 'lambi' ? 'glad' : 'cheer', 2200)
+    }
     return
   }
   play('tap')
@@ -376,7 +427,10 @@ function hide(e: Event) {
         :leave-text="t('app.bigGames.familyFlow.leaveKept')"
         @leave="toStart"
       )
+        template(v-if="phase === 'play'" v-slot:actions)
+          FamilyLambiTip(:left="tips" :disabled="lambiTurn || done" @tip="tip")
 
+    FamilyLambiMate(v-if="playing || phase === 'result'")
     div(class="fo")
       //- ===== 1. the title screen (without Plus: "Play" opens the sheet of Plus, the note says why) =====
       FamilyStart(
@@ -463,7 +517,7 @@ function hide(e: Event) {
                 v-for="x in left"
                 :key="x"
                 type="button"
-                :class="['fo-card', { 'is-wobble': wobble === x, 'is-tried': tried.includes(x), 'has-pic': !!thumb(x) }]"
+                :class="['fo-card', { 'is-wobble': wobble === x, 'is-tried': tried.includes(x), 'has-pic': !!thumb(x), 'is-tip': tipTitle === x }]"
                 @click="pick(x)"
               )
                 img(v-if="thumb(x)" :src="thumb(x)" alt="" class="fo-thumb" loading="lazy" draggable="false" @error="hide")
@@ -487,6 +541,21 @@ function hide(e: Event) {
 </template>
 
 <style scoped lang="sass">
+// the card Lambi points at (her tip): a golden edge, and it grows a little where motion is welcome
+.fo-card.is-tip
+  outline: 4px solid var(--fam-gold)
+  outline-offset: 2px
+
+@media (prefers-reduced-motion: no-preference)
+  .fo-card.is-tip
+    animation: fo-tip 0.55s ease-in-out 4
+
+@keyframes fo-tip
+  0%, 100%
+    transform: scale(1)
+  50%
+    transform: scale(1.04)
+
 .fo
   display: flex
   flex-direction: column

@@ -1,49 +1,149 @@
 /**
- * Lambi as a player of the family games: whether she plays along and how well (kept on the device, the same in all games).
+ * Lambi as a player of the family games (Anton 6.12.2026): whether she plays along (against the child, or together with it as one team), how well,
+ * what the parents allow, how the rounds with her ended (her trophy shelf, and "auto": she plays about as well as the child) and how she feels at the
+ * table right now. Kept on the device, the same in all games.
  */
-import { ref } from 'vue'
-import { isBotLevel, type BotLevel } from '@/utils/lambiBot'
+import { computed, reactive, ref } from 'vue'
+import { AUTO_START, FIXED_LEVELS, LEVEL_SKILL, isBotLevel, nextSkill, skillOf, type BotLevel, type FixedLevel } from '@/utils/lambiBot'
 
 const KEY = 'lk-lambi-player-v1'
 
-function load(): { on: boolean; level: BotLevel } {
-  try {
-    const raw = JSON.parse(localStorage.getItem(KEY) ?? 'null') as { on?: unknown; level?: unknown } | null
-    if (raw && typeof raw.on === 'boolean' && isBotLevel(raw.level)) return { on: raw.on, level: raw.level }
-  } catch {
-    // the standard
-  }
-  return { on: false, level: 'easy' }
+export type LambiPlayMode = 'off' | 'versus' | 'together'
+const MODES: readonly LambiPlayMode[] = ['off', 'versus', 'together']
+/** How she feels at the table: nothing special, thinking (her turn), glad (her point), surprised (her miss), cheering (the child's point). */
+export type LambiMood = 'idle' | 'think' | 'glad' | 'oops' | 'cheer'
+
+export interface LambiStats {
+  /** Rounds the child (or another person) has won against her, she has won, that ended even, and that were played together. */
+  child: number
+  lambi: number
+  tie: number
+  together: number
 }
 
-const first = load()
-const on = ref(first.on)
-const level = ref<BotLevel>(first.level)
+interface Saved {
+  mode: LambiPlayMode
+  level: BotLevel
+  /** Where "auto" stands (0 easy to 1 strong). */
+  skill: number
+  stats: LambiStats
+  /** The parents: she may play along, and the highest level she may play. */
+  allowed: boolean
+  maxLevel: FixedLevel
+}
+
+const fresh = (): Saved => ({ mode: 'off', level: 'auto', skill: AUTO_START, stats: { child: 0, lambi: 0, tie: 0, together: 0 }, allowed: true, maxLevel: 'strong' })
+const count = (v: unknown): number => (typeof v === 'number' && Number.isInteger(v) && v >= 0 && v < 1e6 ? v : 0)
+
+export function readLambiPlayer(raw: string | null): Saved {
+  const f = fresh()
+  try {
+    const v = JSON.parse(raw ?? 'null') as (Partial<Saved> & { on?: unknown }) | null
+    if (!v || typeof v !== 'object') return f
+    // (the first version only knew "on" and three levels)
+    const mode = MODES.includes(v.mode as LambiPlayMode) ? (v.mode as LambiPlayMode) : v.on === true ? 'versus' : 'off'
+    const st = (v.stats ?? {}) as Partial<LambiStats>
+    return {
+      mode,
+      level: isBotLevel(v.level) ? v.level : f.level,
+      skill: typeof v.skill === 'number' && v.skill >= 0 && v.skill <= 1 ? v.skill : f.skill,
+      stats: { child: count(st.child), lambi: count(st.lambi), tie: count(st.tie), together: count(st.together) },
+      allowed: v.allowed !== false,
+      maxLevel: (FIXED_LEVELS as readonly unknown[]).includes(v.maxLevel) ? (v.maxLevel as FixedLevel) : f.maxLevel
+    }
+  } catch {
+    return f
+  }
+}
+
+const state = reactive<Saved>(readLambiPlayer(typeof localStorage === 'undefined' ? null : localStorage.getItem(KEY)))
+const mood = ref<LambiMood>('idle')
+/** A feeling that was shown just now (a counter, so that the same one twice in a row is noticed). */
+const felt = ref<{ n: number; mood: LambiMood }>({ n: 0, mood: 'idle' })
+let moodTimer: ReturnType<typeof setTimeout> | undefined
+let thinking = false
 
 function keep() {
   try {
-    localStorage.setItem(KEY, JSON.stringify({ on: on.value, level: level.value }))
+    localStorage.setItem(KEY, JSON.stringify(state))
   } catch {
     // only until the app is closed
   }
 }
 
+/** The level she really plays: never above what the parents allow. */
+function capped(level: BotLevel): BotLevel {
+  if (level === 'auto') return level
+  return LEVEL_SKILL[level] > LEVEL_SKILL[state.maxLevel] ? state.maxLevel : level
+}
+
 export default function useLambiPlayer() {
   return {
-    on,
-    level,
+    mode: computed(() => (state.allowed ? state.mode : 'off')),
+    /** She plays along (against the child or together with it). */
+    on: computed(() => state.allowed && state.mode !== 'off'),
+    together: computed(() => state.allowed && state.mode === 'together'),
+    level: computed(() => capped(state.level)),
+    stats: computed(() => state.stats),
+    rounds: computed(() => state.stats.child + state.stats.lambi + state.stats.tie + state.stats.together),
+    allowed: computed(() => state.allowed),
+    maxLevel: computed(() => state.maxLevel),
+    /** The levels the child can pick (the parents may have taken the upper ones away). */
+    levels: computed<BotLevel[]>(() => [...FIXED_LEVELS.filter((l) => LEVEL_SKILL[l] <= LEVEL_SKILL[state.maxLevel]), 'auto']),
+    mood: computed(() => mood.value),
+    felt: computed(() => felt.value),
+    setMode(m: LambiPlayMode) {
+      state.mode = m
+      keep()
+    },
     setOn(v: boolean) {
-      on.value = v
+      state.mode = v ? 'versus' : 'off'
       keep()
     },
     setLevel(v: BotLevel) {
-      level.value = v
+      state.level = v
       keep()
+    },
+    setAllowed(v: boolean) {
+      state.allowed = v
+      keep()
+    },
+    setMaxLevel(v: FixedLevel) {
+      state.maxLevel = v
+      keep()
+    },
+    /** How well she plays right now (0 to 1) at this level; "auto" never above what the parents allow. */
+    skillOf: (level: BotLevel): number => Math.min(skillOf(level, state.skill), LEVEL_SKILL[state.maxLevel]),
+    /** A round with her is over. */
+    finish(result: 'child' | 'lambi' | 'tie' | 'together', level: BotLevel | null = null) {
+      state.stats[result]++
+      if (level === 'auto' && result !== 'together') state.skill = nextSkill(state.skill, result)
+      keep()
+    },
+    /** It is her turn (she thinks) or not. */
+    setThinking(on: boolean) {
+      thinking = on
+      if (mood.value === 'idle' || mood.value === 'think') mood.value = on ? 'think' : 'idle'
+    },
+    /** She shows a feeling for a moment. */
+    feel(m: Exclude<LambiMood, 'idle' | 'think'>, ms = 1500) {
+      clearTimeout(moodTimer)
+      mood.value = m
+      felt.value = { n: felt.value.n + 1, mood: m }
+      moodTimer = setTimeout(() => (mood.value = thinking ? 'think' : 'idle'), ms)
+    },
+    /** The round is left: nothing of it stays on her face. */
+    calm() {
+      clearTimeout(moodTimer)
+      thinking = false
+      mood.value = 'idle'
     },
     /** For the tests. */
     reset() {
-      on.value = false
-      level.value = 'easy'
+      Object.assign(state, fresh())
+      clearTimeout(moodTimer)
+      thinking = false
+      mood.value = 'idle'
     }
   }
 }

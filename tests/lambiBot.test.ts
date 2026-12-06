@@ -6,7 +6,7 @@ import { createI18n } from 'vue-i18n'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import messages from '@/i18n/app'
 import { withGameTexts } from '@/i18n/bigGames'
-import { BOT_LEVELS, BOT_THINK_MS, LAMBI_SEAT, MemoryMind, botAnswer, botOrderPick, botWord, type BotLevel } from '@/utils/lambiBot'
+import { AUTO_START, BOT_LEVELS, BOT_THINK_MS, FIXED_LEVELS, LAMBI_SEAT, LEVEL_SKILL, MemoryMind, botAnswer, botOrderPick, botWord, nextSkill, roundWinner, skillOf, type FixedLevel } from '@/utils/lambiBot'
 import { buildMemory, isMatch, parseMemorySnap, MEMORY_SIZES } from '@/utils/memoryGame'
 import { parseOrderSnap } from '@/utils/orderRace'
 import { mulberry32 } from '@/utils/familyCode'
@@ -14,10 +14,10 @@ import useLambiPlayer from '@/use/useLambiPlayer'
 import { LAMBI_PLAY_UI } from '@/data/lambiPlay'
 
 /** Plays a whole game of pairs alone and counts the moves. */
-function soloMoves(level: BotLevel, seed: number, pairs = 10): number {
+function soloMoves(level: FixedLevel, seed: number, pairs = 10): number {
   const rand = mulberry32(seed)
   const cards = buildMemory(pairs, rand, 30)
-  const mind = new MemoryMind(level, rand)
+  const mind = new MemoryMind(LEVEL_SKILL[level], rand)
   const found: number[] = []
   let moves = 0
   while (found.length < cards.length && moves < 1000) {
@@ -37,7 +37,7 @@ const mean = (list: number[]) => list.reduce((x, y) => x + y, 0) / list.length
 
 describe("Lambi's game rules", () => {
   it('finds all pairs, and the stronger she is the fewer moves she needs', () => {
-    const avg = Object.fromEntries(BOT_LEVELS.map((l) => [l, mean(Array.from({ length: 60 }, (_, i) => soloMoves(l, 100 + i)))])) as Record<BotLevel, number>
+    const avg = Object.fromEntries(FIXED_LEVELS.map((l) => [l, mean(Array.from({ length: 60 }, (_, i) => soloMoves(l, 100 + i)))])) as Record<FixedLevel, number>
     expect(avg.easy).toBeLessThan(200)
     expect(avg.strong).toBeLessThan(avg.medium)
     expect(avg.medium).toBeLessThan(avg.easy)
@@ -48,7 +48,7 @@ describe("Lambi's game rules", () => {
   it('never turns a card that lies face up or is gone, and never the same card twice in a move', () => {
     const rand = mulberry32(7)
     const cards = buildMemory(6, rand, 30)
-    const mind = new MemoryMind('medium', rand)
+    const mind = new MemoryMind(0.5, rand)
     const found = [cards[0]!.id, cards.find((c) => c.id !== 0 && c.scene === cards[0]!.scene)!.id]
     for (let i = 0; i < 200; i++) {
       const a = mind.pick(cards, [], found)!
@@ -62,7 +62,7 @@ describe("Lambi's game rules", () => {
 
   it('only knows what was turned over: with a perfect memory she takes a pair she has seen, and the partner of an open card', () => {
     const cards = [0, 1, 0, 1, 2, 2].map((scene, id) => ({ id, scene }))
-    const mind = new MemoryMind('strong', () => 0)
+    const mind = new MemoryMind(1, () => 0)
     expect(mind.knows(0)).toBe(false)
     mind.see(0, 0)
     mind.see(2, 0)
@@ -77,28 +77,58 @@ describe("Lambi's game rules", () => {
 
   it('answers quiz questions by her level, and a wrong answer is never the right one', () => {
     const rand = mulberry32(3)
-    const share = (l: BotLevel) => Array.from({ length: 2000 }, () => botAnswer(2, 4, l, rand)).filter((a) => a === 2).length / 2000
+    const share = (l: FixedLevel) => Array.from({ length: 2000 }, () => botAnswer(2, 4, LEVEL_SKILL[l], rand)).filter((a) => a === 2).length / 2000
     const s = { easy: share('easy'), medium: share('medium'), strong: share('strong') }
     expect(s.easy).toBeGreaterThan(0.35)
     expect(s.easy).toBeLessThan(0.55)
     expect(s.medium).toBeGreaterThan(s.easy)
     expect(s.strong).toBeGreaterThan(0.85)
-    expect(botAnswer(1, 3, 'easy', () => 0.99)).not.toBe(1)
-    for (let i = 0; i < 50; i++) expect([0, 1, 2, 3]).toContain(botAnswer(0, 4, 'easy', rand))
+    expect(botAnswer(1, 3, 0, () => 0.99)).not.toBe(1)
+    for (let i = 0; i < 50; i++) expect([0, 1, 2, 3]).toContain(botAnswer(0, 4, 0, rand))
   })
 
   it('in the order race she taps the next card or (by her level) another one that lies there', () => {
-    expect(botOrderPick('b', ['a', 'b', 'c'], 'strong', () => 0)).toBe('b')
-    expect(['a', 'c']).toContain(botOrderPick('b', ['a', 'b', 'c'], 'easy', () => 0.99))
+    expect(botOrderPick('b', ['a', 'b', 'c'], 1, () => 0)).toBe('b')
+    expect(['a', 'c']).toContain(botOrderPick('b', ['a', 'b', 'c'], 0, () => 0.99))
     // the last card is always right
-    expect(botOrderPick('b', ['b'], 'easy', () => 0.99)).toBe('b')
+    expect(botOrderPick('b', ['b'], 0, () => 0.99)).toBe('b')
   })
 
   it('in the Wortreise she draws a word of the grid or passes', () => {
-    expect(botWord([], 'strong', () => 0)).toBeNull()
-    expect(botWord(['ARCHE', 'NOAH', 'TAUBE'], 'easy', () => 0)).toBe('NOAH')
-    expect(botWord(['ARCHE', 'NOAH', 'REGENBOGEN'], 'strong', () => 0)).toBe('REGENBOGEN')
-    expect(botWord(['ARCHE', 'NOAH'], 'easy', () => 0.99)).toBeNull()
+    expect(botWord([], 1, () => 0)).toBeNull()
+    expect(botWord(['ARCHE', 'NOAH', 'TAUBE'], 0, () => 0)).toBe('NOAH')
+    expect(botWord(['ARCHE', 'NOAH', 'REGENBOGEN'], 1, () => 0)).toBe('REGENBOGEN')
+    expect(botWord(['ARCHE', 'NOAH'], 0, () => 0.99)).toBeNull()
+  })
+
+  it('"like me": she gets better when the child wins and eases off when she wins, between easy and strong', () => {
+    expect(skillOf('auto', AUTO_START)).toBe(AUTO_START)
+    expect(skillOf('strong', 0)).toBe(1)
+    let s = AUTO_START
+    for (let i = 0; i < 20; i++) s = nextSkill(s, 'child')
+    expect(s).toBe(1)
+    for (let i = 0; i < 20; i++) s = nextSkill(s, 'lambi')
+    expect(s).toBe(0)
+    expect(nextSkill(0.4, 'tie')).toBe(0.4)
+    // a skill between two levels plays between them
+    const rand = mulberry32(11)
+    const share = (k: number) => Array.from({ length: 3000 }, () => botAnswer(1, 4, k, rand)).filter((a) => a === 1).length / 3000
+    expect(share(0.25)).toBeGreaterThan(share(0) - 0.03)
+    expect(share(0.25)).toBeLessThan(share(0.5) + 0.03)
+    expect(roundWinner([3, 5])).toBe('lambi')
+    expect(roundWinner([6, 2, 5])).toBe('child')
+    expect(roundWinner([4, 4])).toBe('tie')
+  })
+
+  it('her tip names only a card she is sure about', () => {
+    const cards = [0, 1, 0, 1].map((scene, id) => ({ id, scene }))
+    const mind = new MemoryMind(1, () => 0)
+    expect(mind.sure(cards, [], [])).toBeNull()
+    mind.see(2, 0)
+    expect(mind.sure(cards, [0], [])).toBe(2)
+    expect(mind.sure(cards, [1], [])).toBeNull()
+    mind.see(0, 0)
+    expect([0, 2]).toContain(mind.sure(cards, [], []))
   })
 
   it('has her words in three languages, for every level', () => {
@@ -158,7 +188,7 @@ describe('Lambi at the table of "Find the pairs"', () => {
     await flushPromises()
     expect(w.find('[data-test="lambi-play"]').exists()).toBe(true)
     expect(w.find('[data-test="lambi-level-easy"]').exists()).toBe(false)
-    await w.get('[data-test="lambi-play-on"]').trigger('click')
+    await w.get('[data-test="lambi-play-versus"]').trigger('click')
     await w.get('[data-test="lambi-level-strong"]').trigger('click')
     expect(useLambiPlayer().on.value).toBe(true)
     expect(useLambiPlayer().level.value).toBe('strong')

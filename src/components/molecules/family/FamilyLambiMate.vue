@@ -1,0 +1,124 @@
+<script setup lang="ts">
+/**
+ * Lambi at the table (Anton 6.12.2026): she shows how she feels. Her small picture in the bar of the game thinks while it is her turn (MapToken);
+ * here she pops up big for a moment when something happens: glad about her own point (she hops), surprised by her miss, cheering for the child.
+ * Nothing can be tapped here and nothing is covered for long. A line is heard only when it has a recording (else she is silent, no device voice).
+ */
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import useLambiPlayer, { type LambiMood } from '@/use/useLambiPlayer'
+import { PLAY_SAYS } from '@/data/lambiPlay'
+import { clipsFor, speakLambi } from '@/use/useLambiVoice'
+import { toLang } from '@/utils/lambiBrain'
+import { newPoseUrl, type NewPose } from '@/utils/lambyPoses'
+
+const POSE: Record<LambiMood, NewPose> = { idle: 'sitzen', think: 'denken', glad: 'huepf-2', oops: 'staunen', cheer: 'freuen' }
+const { locale } = useI18n({ useScope: 'global' })
+const lambi = useLambiPlayer()
+const shown = ref<LambiMood | null>(null)
+const line = ref('')
+let timer: ReturnType<typeof setTimeout> | undefined
+let turn = 0
+
+watch(
+  () => lambi.felt.value.n,
+  () => {
+    const m = lambi.felt.value.mood
+    if (m === 'idle' || m === 'think') return
+    shown.value = m
+    // her words: only with a recording (then they stand in a bubble, too)
+    const lang = toLang(String(locale.value))
+    const lines = PLAY_SAYS[m][lang]
+    const text = lines[turn++ % lines.length]!
+    const heard = clipsFor([text], lang).length > 0 && speakLambi([text], lang) > 0
+    line.value = heard ? text : ''
+    clearTimeout(timer)
+    timer = setTimeout(() => (shown.value = null), 1500)
+  }
+)
+onBeforeUnmount(() => {
+  clearTimeout(timer)
+  lambi.calm()
+})
+const src = computed(() => (shown.value ? newPoseUrl(POSE[shown.value]) : ''))
+</script>
+
+<template lang="pug">
+  Transition(name="flm")
+    div(v-if="shown" :key="lambi.felt.value.n" :class="['flm', 'is-' + shown]" data-test="lambi-mate" aria-hidden="true")
+      span(v-if="line" class="flm-say") {{ line }}
+      img(class="flm-pic" :src="src" alt="" draggable="false")
+</template>
+
+<style scoped lang="sass">
+.flm
+  position: fixed
+  left: 50%
+  bottom: calc(18px + env(safe-area-inset-bottom, 0px))
+  z-index: 60
+  display: flex
+  flex-direction: column
+  align-items: center
+  gap: 4px
+  transform: translateX(-50%)
+  pointer-events: none
+
+.flm-pic
+  width: 124px
+  height: 124px
+  object-fit: contain
+  filter: drop-shadow(0 6px 10px rgba(10, 30, 30, 0.35))
+
+.flm-say
+  max-width: 240px
+  padding: 8px 14px
+  border-radius: 16px
+  background: var(--fam-card, white)
+  color: var(--fam-ink, black)
+  font-weight: 700
+  font-size: 15px
+  text-align: center
+  box-shadow: 0 4px 14px rgba(10, 30, 30, 0.22)
+
+@media (prefers-reduced-motion: no-preference)
+  .flm.is-glad .flm-pic
+    animation: flm-hop 0.5s ease-out 2
+
+  .flm.is-cheer .flm-pic
+    animation: flm-sway 0.45s ease-in-out 3
+
+  .flm.is-oops .flm-pic
+    animation: flm-shake 0.4s ease-in-out 1
+
+.flm-enter-active
+  transition: opacity 0.18s, transform 0.22s cubic-bezier(0.2, 1.4, 0.4, 1)
+
+.flm-leave-active
+  transition: opacity 0.3s, transform 0.3s
+
+.flm-enter-from, .flm-leave-to
+  opacity: 0
+  transform: translateX(-50%) translateY(40px) scale(0.7)
+
+@keyframes flm-hop
+  0%, 100%
+    transform: translateY(0)
+  50%
+    transform: translateY(-22px)
+
+@keyframes flm-sway
+  0%, 100%
+    transform: rotate(0)
+  30%
+    transform: rotate(-7deg)
+  70%
+    transform: rotate(7deg)
+
+@keyframes flm-shake
+  0%, 100%
+    transform: translateX(0)
+  30%
+    transform: translateX(-6px)
+  70%
+    transform: translateX(6px)
+</style>

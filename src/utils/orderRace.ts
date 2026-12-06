@@ -87,6 +87,8 @@ export interface OrderSnap {
   scores: number[]
   /** Lambi plays along (her level); she has the seat after the people, so `scores` has one entry more. */
   lambi?: BotLevel | null
+  /** With her as one team (no winner, the points are counted together). */
+  together?: boolean
   round: OrderRound | null
   mixed: string[]
   picked: string[]
@@ -110,7 +112,7 @@ export function parseOrderSnap(raw: unknown): OrderSnap | null {
   const seats = s.playerCount + (lambi ? 1 : 0)
   if (typeof s.only !== 'string' || !isTexts(s.names, MAX_PLAYERS) || !isInt(s.turn, 0, seats * s.rounds - 1)) return null
   if (!Array.isArray(s.scores) || s.scores.length !== seats || !s.scores.every((x) => isInt(x, 0, 100000))) return null
-  const base = { phase, playerCount: s.playerCount, rounds: s.rounds, count: s.count, only: s.only, names: s.names, turn: s.turn, scores: s.scores as number[], ...(lambi ? { lambi } : {}) }
+  const base = { phase, playerCount: s.playerCount, rounds: s.rounds, count: s.count, only: s.only, names: s.names, turn: s.turn, scores: s.scores as number[], ...(lambi ? { lambi, ...(s.together === true ? { together: true } : {}) } : {}) }
 
   const r = s.round as Record<string, unknown> | null | undefined
   if (phase === 'handover') return { ...base, round: null, mixed: [], picked: [], missed: [], tried: [] }

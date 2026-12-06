@@ -31,7 +31,11 @@ import { MEMORY_MAX_PLAYERS, MEMORY_SIZES, MEMORY_SIZE_LIST, bestColumns, buildM
 import useLandscapePlay from '@/use/useLandscapePlay'
 import FamilyLambiCard from '@/components/molecules/family/FamilyLambiCard.vue'
 import useLambiPlayer from '@/use/useLambiPlayer'
-import { BOT_THINK_MS, LAMBI_NAME, LAMBI_SEAT, MemoryMind, type BotLevel } from '@/utils/lambiBot'
+import FamilyLambiMate from '@/components/molecules/family/FamilyLambiMate.vue'
+import { LAMBI_PLAY_UI } from '@/data/lambiPlay'
+import { toLang } from '@/utils/lambiBrain'
+import FamilyLambiTip from '@/components/molecules/family/FamilyLambiTip.vue'
+import { BOT_THINK_MS, LAMBI_NAME, LAMBI_SEAT, MemoryMind, roundWinner, type BotLevel } from '@/utils/lambiBot'
 import { prependBaseUrl } from '@/utils/function'
 
 const { t, locale } = useI18n({ useScope: 'global' })
@@ -71,6 +75,9 @@ const nameOfPlayer = (i: number) => names.value[i]?.trim() || t('app.family.play
 // Lambi plays along (Anton 6.12.2026): she has the seat after the people; her level in the round that runs (null = she does not play)
 const lambiPlay = useLambiPlayer()
 const lambiLevel = ref<BotLevel | null>(null)
+/** She and the people are one team in this round (no winner, the moves count). */
+const together = ref(false)
+const lambiUi = computed(() => LAMBI_PLAY_UI[toLang(String(locale.value))])
 const seatCount = computed(() => playerCount.value + (lambiLevel.value ? 1 : 0))
 /** The number of the travel token of a place in the round (Lambi has her own picture). */
 const seatOf = (i: number) => (lambiLevel.value && i === playerCount.value ? LAMBI_SEAT : i)
@@ -146,9 +153,11 @@ const boardStyle = computed(() => ({ '--fm-cols': board.value.cols, '--fm-w': `$
 
 /** The chips in the bar of the game: the figure, the name and the pairs of everybody (alone: the moves); the person on turn shines. */
 const barPlayers = computed(() =>
-  seatCount.value > 1
-    ? players.value.map((name, i) => ({ name, score: scores.value[i] ?? 0, index: seatOf(i), turn: i === turn.value }))
-    : [{ name: t('app.memory.moves'), score: moves.value, index: 0, turn: false }]
+  together.value
+    ? [{ name: lambiUi.value.team, score: pairsFound.value, index: seatOf(turn.value), turn: true }]
+    : seatCount.value > 1
+      ? players.value.map((name, i) => ({ name, score: scores.value[i] ?? 0, index: seatOf(i), turn: i === turn.value }))
+      : [{ name: t('app.memory.moves'), score: moves.value, index: 0, turn: false }]
 )
 const barSub = computed(() => `${t('app.memory.pairsFound')} ${pairsFound.value}/${pairsTotal.value}`)
 
@@ -163,14 +172,16 @@ const placing = computed(() => {
 })
 const winners = computed(() => placing.value.filter((p) => p.rank === 1))
 const headline = computed(() =>
-  seatCount.value === 1
+  together.value
+    ? lambiUi.value.togetherMoves.replace('{n}', String(moves.value))
+    : seatCount.value === 1
     ? t('app.memory.soloEnd', { moves: moves.value })
     : winners.value.length > 1
       ? t('app.family.winners', { names: winners.value.map((w) => w.name).join(' & ') })
       : t('app.family.winner', { name: winners.value[0]?.name ?? '' })
 )
 /** The podium: the people by their pairs; one person alone gets the golden disc and the moves in the headline. */
-const rows = computed(() => (seatCount.value === 1 ? [] : placing.value.map((p) => ({ rank: p.rank, name: p.name, score: t('app.memory.pairsOf', p.score), index: p.index }))))
+const rows = computed(() => (seatCount.value === 1 || together.value ? [] : placing.value.map((p) => ({ rank: p.rank, name: p.name, score: t('app.memory.pairsOf', p.score), index: p.index }))))
 
 function start() {
   try {
@@ -181,7 +192,8 @@ function start() {
   clearTimeout(hideTimer)
   clearTimeout(botTimer)
   lambiLevel.value = lambiPlay.on.value ? lambiPlay.level.value : null
-  mind = lambiLevel.value ? new MemoryMind(lambiLevel.value) : null
+  together.value = !!lambiLevel.value && lambiPlay.together.value
+  newMinds()
   cards.value = buildMemory(pairsTotal.value)
   open.value = []
   found.value = []
@@ -207,7 +219,8 @@ function persist() {
     turn: turn.value,
     scores: [...scores.value],
     moves: moves.value,
-    lambi: lambiLevel.value
+    lambi: lambiLevel.value,
+    together: together.value
   })
 }
 
@@ -234,6 +247,12 @@ function endSoon() {
     phase.value = 'done'
     save.clear()
     play('familyResult')
+    // her trophy shelf, and "like me": she gets a little better or eases off
+    if (lambiLevel.value) {
+      const won = together.value ? 'together' : roundWinner(scores.value)
+      lambiPlay.finish(won, lambiLevel.value)
+      lambiPlay.feel(won === 'lambi' ? 'glad' : 'cheer', 2200)
+    }
   }, 1100)
 }
 
@@ -249,8 +268,9 @@ function resume() {
   size.value = s.size
   playerCount.value = s.playerCount
   lambiLevel.value = s.lambi ?? null
+  together.value = !!s.lambi && s.together === true
   // (what she had in mind is gone with the pause: she starts afresh, like somebody who comes back to the table)
-  mind = lambiLevel.value ? new MemoryMind(lambiLevel.value) : null
+  newMinds()
   names.value = Array.from({ length: MEMORY_MAX_PLAYERS }, (_, i) => s.names[i] ?? '')
   cards.value = s.cards.map((c) => ({ ...c }))
   open.value = [...s.open]
@@ -266,8 +286,35 @@ function resume() {
 
 // ── Lambi's turn: she turns two cards like everybody else, a little slowly, so that the child sees them ────────────────
 let mind: MemoryMind | null = null
+/** For her tip ("Lambi, help me"): she watches every card, also in a round she does not play in. */
+let tipMind = new MemoryMind(1)
+const TIPS = 3
+const tips = ref(TIPS)
+const tipCard = ref<number | null>(null)
+let tipTimer: ReturnType<typeof setTimeout> | undefined
+function newMinds() {
+  mind = lambiLevel.value ? new MemoryMind(lambiPlay.skillOf(lambiLevel.value)) : null
+  tipMind = new MemoryMind(1)
+  tips.value = TIPS
+  tipCard.value = null
+}
+/** She shows a card she is sure about (the partner of the open one, or one of a pair that was seen); when she knows nothing, she shrugs and the tip is kept. */
+function tip() {
+  if (phase.value !== 'play' || busy.value || lambiTurn.value || tips.value <= 0) return
+  const id = tipMind.sure(cards.value, open.value, found.value)
+  if (id === null) {
+    lambiPlay.feel('oops', 1200)
+    return
+  }
+  tips.value--
+  tipCard.value = id
+  play('tap')
+  clearTimeout(tipTimer)
+  tipTimer = setTimeout(() => (tipCard.value = null), 2200)
+}
 let botTimer: ReturnType<typeof setTimeout> | undefined
 const lambiTurn = computed(() => !!lambiLevel.value && phase.value === 'play' && turn.value === playerCount.value)
+watch(lambiTurn, (on) => lambiPlay.setThinking(on))
 watch([lambiTurn, busy, () => open.value.length, () => found.value.length], () => {
   clearTimeout(botTimer)
   if (!lambiTurn.value || busy.value || found.value.length === cards.value.length) return
@@ -287,6 +334,8 @@ function flip(c: MemoryCard, byLambi = false) {
   open.value = [...open.value, c.id]
   // she sees every card that is turned over, as everybody at the table does
   mind?.see(c.id, c.scene)
+  tipMind.see(c.id, c.scene)
+  if (tipCard.value === c.id) tipCard.value = null
   if (open.value.length < 2) {
     persist()
     return
@@ -296,6 +345,8 @@ function flip(c: MemoryCard, byLambi = false) {
   if (isMatch(a, b)) {
     found.value = [...found.value, a.id, b.id]
     mind?.forget([a.id, b.id])
+    tipMind.forget([a.id, b.id])
+    if (lambiLevel.value) lambiPlay.feel(byLambi ? 'glad' : 'cheer')
     scores.value[turn.value] = (scores.value[turn.value] ?? 0) + 1
     open.value = []
     persist()
@@ -303,12 +354,15 @@ function flip(c: MemoryCard, byLambi = false) {
     if (found.value.length === cards.value.length) endSoon()
     return
   }
+  if (byLambi) lambiPlay.feel('oops', 1000)
   persist()
   hideSoon()
 }
 onBeforeUnmount(() => {
   clearTimeout(hideTimer)
   clearTimeout(botTimer)
+  clearTimeout(tipTimer)
+  lambiPlay.calm()
   ro?.disconnect()
 })
 
@@ -317,6 +371,7 @@ function leaveGame() {
   // nothing may still turn cards or end the round while the title screen is shown: the kept state has all of it
   clearTimeout(hideTimer)
   clearTimeout(botTimer)
+  lambiPlay.calm()
   busy.value = false
   phase.value = 'start'
 }
@@ -365,6 +420,8 @@ function hideBroken(e: Event) {
       )
         //- a touch screen: play with the phone turned (full screen)
         template(v-slot:actions)
+          //- "Lambi, help me": she shows a card she is sure about (three times a round)
+          FamilyLambiTip(:left="tips" :disabled="lambiTurn || busy" @tip="tip")
           button(v-if="canTurn" type="button" class="fm-rotate" :aria-label="full ? t('app.family.rotateBack') : t('app.family.rotate')" :title="full ? t('app.family.rotateBack') : t('app.family.rotate')" @click="toggle")
             svg(viewBox="0 0 24 24" width="24" height="24" aria-hidden="true")
               rect(x="7" y="3" width="10" height="18" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.8")
@@ -378,7 +435,7 @@ function hideBroken(e: Event) {
           v-for="c in cards"
           :key="c.id"
           type="button"
-          :class="['fm-card', { 'is-face': isFace(c), 'is-found': found.includes(c.id) }]"
+          :class="['fm-card', { 'is-face': isFace(c), 'is-found': found.includes(c.id), 'is-tip': tipCard === c.id }]"
           :aria-label="isFace(c) ? nameOf(c.scene) : t('app.memory.hidden')"
           @click="flip(c)"
         )
@@ -388,7 +445,8 @@ function hideBroken(e: Event) {
               img(:src="picture(c.scene)" alt="" draggable="false" @error="hideBroken")
               span(class="fm-band") {{ nameOf(c.scene) }}
 
-    div(v-else class="fm")
+    FamilyLambiMate(v-if="!locked && (playing || phase === 'done')")
+    div(v-if="!(playing && !locked)" class="fm")
       //- ===== Plus: the title screen with the lock =====
       FamilyStart(
         v-if="locked"
@@ -440,7 +498,7 @@ function hideBroken(e: Event) {
         game="memory"
         :headline="headline"
         :rows="rows"
-        :winner-index="winners[0]?.index ?? 0"
+        :winner-index="together ? 0 : (winners[0]?.index ?? 0)"
         @again="again"
         @change="phase = 'lobby'"
         @exit="toGames"
@@ -533,6 +591,22 @@ function hideBroken(e: Event) {
   &:focus-visible
     outline: 3px solid var(--fam-focus)
     outline-offset: 2px
+
+// the card she points at (her tip): a golden edge, and it grows a little where motion is welcome
+.fm-card.is-tip
+  outline: 4px solid var(--fam-gold)
+  outline-offset: 2px
+  border-radius: 14px
+
+@media (prefers-reduced-motion: no-preference)
+  .fm-card.is-tip
+    animation: fm-tip 0.55s ease-in-out 4
+
+@keyframes fm-tip
+  0%, 100%
+    transform: scale(1)
+  50%
+    transform: scale(1.07)
 
 // ── the game: the board fills the screen under the bar, the cards are as big as it allows ──
 .fm-play

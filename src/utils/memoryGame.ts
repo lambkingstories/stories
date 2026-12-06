@@ -50,6 +50,8 @@ export interface MemorySnap {
   moves: number
   /** Lambi plays along (her level); she has the seat after the people, so `scores` has one entry more. */
   lambi?: BotLevel | null
+  /** With her as one team (no winner, the moves count). */
+  together?: boolean
 }
 
 const isInt = (v: unknown, min: number, max: number): v is number => typeof v === 'number' && Number.isInteger(v) && v >= min && v <= max
@@ -88,7 +90,7 @@ export function parseMemorySnap(raw: unknown, scenes: number = MEMORY_SCENES.len
   if (!isInt(s.turn, 0, seats - 1) || !isInt(s.moves, 0, 100000)) return null
   if (!Array.isArray(s.scores) || s.scores.length !== seats || !s.scores.every((x) => isInt(x, 0, total))) return null
   if ((s.scores as number[]).reduce((a, b) => a + b, 0) !== found.length / 2) return null
-  return { size, playerCount: s.playerCount, names: s.names as string[], cards, open: s.open, found, turn: s.turn, scores: s.scores as number[], moves: s.moves, ...(lambi ? { lambi } : {}) }
+  return { size, playerCount: s.playerCount, names: s.names as string[], cards, open: s.open, found, turn: s.turn, scores: s.scores as number[], moves: s.moves, ...(lambi ? { lambi, ...(s.together === true ? { together: true } : {}) } : {}) }
 }
 
 /**

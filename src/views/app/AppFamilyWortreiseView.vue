@@ -57,7 +57,10 @@ import {
 
 import FamilyLambiCard from '@/components/molecules/family/FamilyLambiCard.vue'
 import useLambiPlayer from '@/use/useLambiPlayer'
-import { BOT_THINK_MS, LAMBI_NAME, LAMBI_SEAT, botWord, isBotLevel, type BotLevel } from '@/utils/lambiBot'
+import FamilyLambiMate from '@/components/molecules/family/FamilyLambiMate.vue'
+import { LAMBI_PLAY_UI } from '@/data/lambiPlay'
+import { toLang } from '@/utils/lambiBrain'
+import { BOT_THINK_MS, LAMBI_NAME, LAMBI_SEAT, botWord, isBotLevel, roundWinner, type BotLevel } from '@/utils/lambiBot'
 
 const { t, tm, rt, locale } = useI18n({ useScope: 'global' })
 const router = useRouter()
@@ -75,6 +78,7 @@ interface Snap {
   circle: string[]
   /** Lambi plays along (her level); she has the last seat of the game. */
   lambi?: BotLevel | null
+  together?: boolean
 }
 const save = useFamilySave<Snap>('wortreise', 1)
 function keptSnap(): { snap: Snap; game: WrGame } | null {
@@ -112,6 +116,10 @@ const nameOf = (i: number) => names.value[i]?.trim() || t('app.family.player', {
 // Lambi plays along (Anton 6.12.2026): she has the seat after the people; her level in the game that runs (null = she does not play)
 const lambiPlay = useLambiPlayer()
 const lambiLevel = ref<BotLevel | null>(null)
+/** She and the people are one team in this game (no winner, the points are counted together). */
+const together = ref(false)
+const lambiUi = computed(() => LAMBI_PLAY_UI[toLang(String(locale.value))])
+const teamPoints = computed(() => (game.value?.scores ?? []).reduce((a, b) => a + b, 0))
 const seatCount = computed(() => playerCount.value + (lambiLevel.value ? 1 : 0))
 const seatOf = (i: number) => (lambiLevel.value && i === playerCount.value ? LAMBI_SEAT : i)
 const players = computed(() => [...Array.from({ length: playerCount.value }, (_, i) => nameOf(i)), ...(lambiLevel.value ? [LAMBI_NAME] : [])])
@@ -161,7 +169,10 @@ const stageNo = computed(() => (game.value ? game.value.stage + 1 : 1))
 const stagePlace = computed(() => places.value[game.value?.stage ?? 0])
 const isLastStage = computed(() => !!game.value && game.value.stage >= game.value.cfg.stages - 1)
 /** The chips in the bar of the game: the figure, the name and the points of everybody; the person on turn shines (alone there are no turns). */
-const barPlayers = computed(() => players.value.map((name, i) => ({ name, score: game.value?.scores[i] ?? 0, index: seatOf(i), turn: seatCount.value > 1 && i === who.value })))
+const barPlayers = computed(() =>
+  together.value
+    ? [{ name: lambiUi.value.team, score: teamPoints.value, index: seatOf(who.value), turn: true }]
+    : players.value.map((name, i) => ({ name, score: game.value?.scores[i] ?? 0, index: seatOf(i), turn: seatCount.value > 1 && i === who.value })))
 const barSub = computed(() => (g.value ? `${T('stageOf', { n: stageNo.value, total: g.value.cfg.stages })} · ${stagePlace.value?.name ?? ''}` : ''))
 const bonusFoundCount = computed(() => game.value?.progress.bonusFound.length ?? 0)
 
@@ -175,18 +186,21 @@ const placing = computed(() => {
 })
 const winners = computed(() => placing.value.filter((p) => p.rank === 1))
 const headline = computed(() =>
-  seatCount.value === 1
+  together.value
+    ? lambiUi.value.togetherEnd.replace('{n}', t('app.family.points', teamPoints.value))
+    : seatCount.value === 1
     ? T('soloEnd', { points: t('app.family.points', game.value?.scores[0] ?? 0) })
     : winners.value.length > 1
       ? t('app.family.winners', { names: winners.value.map((w) => w.name).join(' & ') })
       : t('app.family.winner', { name: winners.value[0]?.name ?? '' })
 )
 /** The podium: the people by their points; one person alone gets the golden disc and the points in the headline. */
-const rows = computed(() => (seatCount.value === 1 ? [] : placing.value.map((p) => ({ rank: p.rank, name: p.name, score: t('app.family.points', p.score), index: p.index }))))
+const rows = computed(() => (seatCount.value === 1 || together.value ? [] : placing.value.map((p) => ({ rank: p.rank, name: p.name, score: t('app.family.points', p.score), index: p.index }))))
 const totalWords = computed(() => (game.value ? game.value.words.reduce((a, b) => a + b, 0) + game.value.bonusWords.reduce((a, b) => a + b, 0) : 0))
 
 /** The bar of the game asked "End the game?" and the person ended it: back to the title screen (the game stays kept, there it can be taken up again). */
 function leaveGame() {
+  lambiPlay.calm()
   clearTimeout(flashTimer)
   clearTimeout(pulseTimer)
   phase.value = 'start'
@@ -213,7 +227,7 @@ function toGames() {
 // ── keep playing ────────────────────────────────────────────────────────────────────────────────────────────────
 function persist() {
   if (!game.value || (phase.value !== 'handover' && phase.value !== 'play' && phase.value !== 'stage')) return
-  save.save({ phase: phase.value, game: game.value, names: names.value.map((n) => n.trim()), level: level.value, circle: [...circle.value], lambi: lambiLevel.value })
+  save.save({ phase: phase.value, game: game.value, names: names.value.map((n) => n.trim()), level: level.value, circle: [...circle.value], lambi: lambiLevel.value, together: together.value })
 }
 const kept = computed(() => keptSnap())
 const resumeInfo = computed(() => {
@@ -234,6 +248,7 @@ function resume() {
   game.value = k.game
   names.value = Array.from({ length: WR_MAX_PLAYERS }, (_, i) => k.snap.names[i] ?? '')
   lambiLevel.value = isBotLevel(k.snap.lambi) && k.game.cfg.players > 1 ? k.snap.lambi : null
+  together.value = !!lambiLevel.value && k.snap.together === true
   playerCount.value = k.game.cfg.players - (lambiLevel.value ? 1 : 0)
   level.value = k.game.cfg.level
   stages.value = k.game.cfg.stages
@@ -263,6 +278,7 @@ function start() {
   const seed = Math.floor(Math.random() * 4294967296)
   // (the game has at most WR_MAX_PLAYERS seats: with a full table there is no seat left for her)
   lambiLevel.value = lambiPlay.on.value && playerCount.value < WR_MAX_PLAYERS ? lambiPlay.level.value : null
+  together.value = !!lambiLevel.value && lambiPlay.together.value
   game.value = newGame({ lang: lang.value, level: level.value, players: seatCount.value, stages: stages.value, seed })
   circle.value = [...puzzleOf(game.value).circle]
   note.value = ''
@@ -312,10 +328,13 @@ watch([lambiTurn, phase, turnDone], () => {
       return
     }
     const open = puzzleOf(cur).words.map((w) => w.key).filter((k) => !cur.progress.found.includes(k))
-    const word = botWord(open, lambiLevel.value)
+    const word = botWord(open, lambiPlay.skillOf(lambiLevel.value))
     if (word) onWord(word, true)
     // no word, or one that did not count (its squares were filled by shown letters): she passes, so the game never stands still
-    if (!turnDone.value) passTurn(true)
+    if (!turnDone.value) {
+      lambiPlay.feel('oops', 1000)
+      passTurn(true)
+    }
   }, phase.value === 'handover' ? BOT_THINK_MS * 1.6 : BOT_THINK_MS * 2.6)
 })
 
@@ -355,6 +374,7 @@ function onWord(word: string, byLambi = false) {
   }
   // a word of the grid: the squares fill, the turn is over
   setFlash('ok')
+  if (lambiLevel.value) lambiPlay.feel(byLambi === true ? 'glad' : 'cheer')
   fresh.value = newCells(before, m.game)
   turnDone.value = true
   lastWord.value = word
@@ -476,6 +496,12 @@ function afterStage() {
     play('familyResult')
     phase.value = 'result'
     save.clear()
+    // her trophy shelf, and "like me": she gets a little better or eases off
+    if (lambiLevel.value) {
+      const won = together.value ? 'together' : roundWinner(done.scores)
+      lambiPlay.finish(won, lambiLevel.value)
+      lambiPlay.feel(won === 'lambi' ? 'glad' : 'cheer', 2200)
+    }
     return
   }
   game.value = endTurn(done)
@@ -494,8 +520,10 @@ function again() {
   start()
 }
 
+watch(lambiTurn, (on) => lambiPlay.setThinking(on))
 onBeforeUnmount(() => {
   clearTimeout(botTimer)
+  lambiPlay.calm()
   clearTimeout(flashTimer)
   clearTimeout(pulseTimer)
 })
@@ -518,6 +546,7 @@ const stageWinnerName = computed(() => players.value[stageWinner.value] ?? '')
         @leave="leaveGame"
       )
 
+    FamilyLambiMate(v-if="!locked && (playing || phase === 'result')")
     //- ===== the puzzle: the grid above, the circle below (turned phone: the grid on the left, the circle on the right) =====
     div(v-if="!locked && phase === 'play' && g && puzzle" class="wr-play")
       div(class="wr-gridarea" :style="{ '--wr-rows': puzzle.rows }")

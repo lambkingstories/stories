@@ -51,7 +51,10 @@ import { DAILY_QUESTIONS, ROUND_QUESTIONS, dailySeed, dayKey, mulberry32, showCo
 import { KIND_COUNT, newKindCode, readKindCode } from '@/utils/quizCode'
 import FamilyLambiCard from '@/components/molecules/family/FamilyLambiCard.vue'
 import useLambiPlayer from '@/use/useLambiPlayer'
-import { BOT_THINK_MS, LAMBI_NAME, LAMBI_SEAT, botAnswer, isBotLevel, type BotLevel } from '@/utils/lambiBot'
+import FamilyLambiMate from '@/components/molecules/family/FamilyLambiMate.vue'
+import { LAMBI_PLAY_UI } from '@/data/lambiPlay'
+import { toLang } from '@/utils/lambiBrain'
+import { BOT_THINK_MS, LAMBI_NAME, LAMBI_SEAT, botAnswer, isBotLevel, roundWinner, type BotLevel } from '@/utils/lambiBot'
 
 type Mode = 'table' | 'code'
 const MODES: Mode[] = ['table', 'code']
@@ -131,6 +134,9 @@ const count = computed(() => (mode.value === 'code' ? 1 : playerCount.value))
 // Lambi plays along (Anton 6.12.2026; one device, everybody for themselves): she has the seat after the people. Her level in the round that runs (null = she does not play)
 const lambiPlay = useLambiPlayer()
 const lambiLevel = ref<BotLevel | null>(null)
+/** She and the people are one team in this round (no winner, the points are counted together). */
+const together = ref(false)
+const lambiUi = computed(() => LAMBI_PLAY_UI[toLang(String(locale.value))])
 /** On the players page: she would play in the round that is set up now. */
 const lambiLobby = computed(() => mode.value === 'table' && !teams.value && lambiPlay.on.value)
 /** The seats of the round that is set up (the people, and Lambi). */
@@ -213,7 +219,7 @@ const teamRows = computed<FamilyPodiumRow[]>(() => {
   const tie = a!.points === b!.points
   return [first, 1 - first].map((k, n) => ({ rank: tie || n === 0 ? 1 : 2, name: teamLines.value[k]!.name, sub: teamLines.value[k]!.members, score: t('app.family.points', teamLines.value[k]!.points), index: k }))
 })
-const podiumRows = computed(() => (mode.value === 'code' ? [] : useTeams.value ? teamRows.value : rankRows.value))
+const podiumRows = computed(() => (mode.value === 'code' || together.value ? [] : useTeams.value ? teamRows.value : rankRows.value))
 const winnerIndex = computed(() => {
   if (useTeams.value) {
     const [a, b] = teamLines.value
@@ -222,13 +228,17 @@ const winnerIndex = computed(() => {
   return rankRows.value[0]?.index
 })
 const endHeadline = computed(() => {
+  if (together.value) return lambiUi.value.togetherEnd.replace('{n}', t('app.family.points', scores.value.reduce((a, b) => a + b, 0)))
   if (mode.value === 'code') return t('app.family.codeResult', { n: scores.value[0] ?? 0, total: questions.value.length })
   if (useTeams.value) return teamHeadline.value
   return winners.value.length > 1 ? t('app.family.winners', { names: winners.value.map((w) => w.name).join(' & ') }) : t('app.family.winner', { name: winners.value[0]?.name ?? '' })
 })
 
 /** The chips in the bar of the game: the figure, the name and the points of everybody; the one whose turn it is shines (with the round code there is only one person, no turns). */
-const barPlayers = computed(() => players.value.map((name, i) => ({ name, score: scores.value[i] ?? 0, index: seatOf(i), turn: mode.value === 'table' && i === who.value })))
+const barPlayers = computed(() =>
+  together.value
+    ? [{ name: lambiUi.value.team, score: scores.value.reduce((a, b) => a + b, 0), index: seatOf(who.value), turn: true }]
+    : players.value.map((name, i) => ({ name, score: scores.value[i] ?? 0, index: seatOf(i), turn: mode.value === 'table' && i === who.value })))
 /** The four lines of "How to play". */
 const rules = computed(() => [1, 2, 3, 4].map((n) => t(`app.bigGames.familyFlow.quizRule${n}`)))
 
@@ -257,6 +267,7 @@ interface Snap {
   isDaily: boolean
   /** Lambi plays along (her level); she has the seat after the people. */
   lambi?: BotLevel | null
+  together?: boolean
 }
 const keep = useFamilySave<Snap>('quiz', 1)
 
@@ -280,7 +291,8 @@ function persist() {
     phase: phase.value,
     roundCode: roundCode.value,
     isDaily: isDaily.value,
-    lambi: lambiLevel.value
+    lambi: lambiLevel.value,
+    together: together.value
   })
 }
 
@@ -298,6 +310,7 @@ function resume() {
   setNames(s.names)
   teams.value = !!s.teams
   lambiLevel.value = s.mode === 'table' && !s.teams && isBotLevel(s.lambi) && s.scores.length === s.playerCount + 1 ? s.lambi : null
+  together.value = !!lambiLevel.value && s.together === true
   rounds.value = s.rounds
   questions.value = s.questions
   index.value = s.index
@@ -340,6 +353,7 @@ function start() {
   roundCode.value = ''
   isDaily.value = false
   lambiLevel.value = lambiLobby.value ? lambiPlay.level.value : null
+  together.value = !!lambiLevel.value && lambiPlay.together.value
   begin(pickQuestions(pool.value, r * n), n)
 }
 
@@ -351,6 +365,7 @@ const dailyReady = computed(() => bank.value.length >= DAILY_QUESTIONS)
 function startRound(list: FamilyQuestion[], seed: number, n: number) {
   saveNames()
   lambiLevel.value = null
+  together.value = false
   begin(pickQuestions(list, n, mulberry32(seed)), 1)
 }
 
@@ -407,10 +422,14 @@ watch([lambiTurn, index], () => {
   botTimer = setTimeout(() => {
     const q = current.value
     if (!lambiTurn.value || !q || !lambiLevel.value) return
-    choose(botAnswer(q.answer, q.options.length, lambiLevel.value), true)
+    choose(botAnswer(q.answer, q.options.length, lambiPlay.skillOf(lambiLevel.value)), true)
   }, BOT_THINK_MS * 2)
 })
-onBeforeUnmount(() => clearTimeout(botTimer))
+watch(lambiTurn, (on) => lambiPlay.setThinking(on))
+onBeforeUnmount(() => {
+  clearTimeout(botTimer)
+  lambiPlay.calm()
+})
 
 function choose(i: number, byLambi = false) {
   if (phase.value !== 'ask' || !current.value) return
@@ -420,6 +439,10 @@ function choose(i: number, byLambi = false) {
   const ok = i === current.value.answer
   if (ok) scores.value[who.value] = (scores.value[who.value] ?? 0) + 1
   void play(ok ? 'familyRight' : 'familyWrong')
+  if (lambiLevel.value) {
+    if (byLambi) lambiPlay.feel(ok ? 'glad' : 'oops')
+    else if (ok) lambiPlay.feel('cheer')
+  }
   phase.value = 'reveal'
   persist()
   // the answer and the button to go on may lie below the edge on a small screen
@@ -432,6 +455,12 @@ function next() {
     keep.clear()
     phase.value = 'result'
     void play('familyResult')
+    // her trophy shelf, and "like me": she gets a little better or eases off
+    if (lambiLevel.value) {
+      const won = together.value ? 'together' : roundWinner(scores.value)
+      lambiPlay.finish(won, lambiLevel.value)
+      lambiPlay.feel(won === 'lambi' ? 'glad' : 'cheer', 2200)
+    }
     return
   }
   index.value++
@@ -467,6 +496,7 @@ const questionSize = computed(() => {
         @leave="phase = 'start'"
       )
 
+    FamilyLambiMate(v-if="playing || phase === 'result'")
     div(class="fq")
       //- ===== 1. the title screen =====
       FamilyStart(
