@@ -1,7 +1,7 @@
 /**
  * "Lambi paints a field" (Anton 6.12.2026): on the painting sheet she fills one field of the line art that is still empty, in the colour the child has
- * chosen; the child goes on from there. This part chooses the field (pure, so it can be tested): not a tiny one (it would not be seen), not a huge
- * one (the sky or the whole background is the child's), and one that has no paint in it yet.
+ * chosen; the child goes on from there. This part chooses the field (pure, so it can be tested): not a tiny one (it would not be seen), not a big
+ * one (the sky, the meadow, the whole background are the child's; in the browser test of 6.12.2026 a red sky looked rough), and one that has no paint in it yet.
  */
 export interface FieldChoice {
   label: number
@@ -13,8 +13,8 @@ export interface FieldChoice {
 }
 
 /** The smallest and the biggest field she takes, as a share of the picture. */
-export const FIELD_MIN_SHARE = 0.004
-export const FIELD_MAX_SHARE = 0.12
+export const FIELD_MIN_SHARE = 0.003
+export const FIELD_MAX_SHARE = 0.04
 
 /**
  * `labels`: 0 on outlines, else the number of the field (w x h). `painted(i)`: there is paint at pixel `i` of the map.
@@ -49,9 +49,9 @@ export function emptyFields(labels: Int32Array, w: number, h: number, painted: (
     .sort((a, b) => b.size - a.size)
 }
 
-/** The field she paints: one of the three biggest that fit (so it is not always the same kind of field). */
+/** The field she paints: one of the six biggest that fit (so it is not always the same kind of field). */
 export function pickField(fields: readonly FieldChoice[], rand: () => number = Math.random): FieldChoice | null {
   if (!fields.length) return null
-  const top = fields.slice(0, 3)
+  const top = fields.slice(0, 6)
   return top[Math.min(top.length - 1, Math.floor(rand() * top.length))]!
 }

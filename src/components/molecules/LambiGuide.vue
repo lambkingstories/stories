@@ -172,7 +172,7 @@ watch(act, (a) => {
 
 const reduced = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 // (on the map of an adventure he comes along on the painted way itself, see `LambiPath`: no second lamb there)
-const walkScreen = computed(() => lambiMayWalkOn(route.name, coloringMenuShown.value) && !(lambi.along.value && route.name === 'app-adventure-map'))
+const walkScreen = computed(() => lambiMayWalkOn(route.name, coloringMenuShown.value) && !(lambi.along.value && route.name === 'app-adventure-map') && !lambi.lyingDown.value)
 const active = computed(() => lambi.enabled.value && walkScreen.value)
 const pinned = computed(() => lambi.pinned.value)
 /** "Wait here": he sits on his spot and says nothing by himself (Anton 5.12.2026). */

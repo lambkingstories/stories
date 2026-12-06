@@ -116,7 +116,8 @@ function onSlide(e: Event) {
 </script>
 
 <template lang="pug">
-  section(class="stall" data-test="lambi-stall" aria-labelledby="stall-title")
+  //- (the stall alone, on the page "Spielen", is not shown while Lambi is switched off: it would be an empty card)
+  section(v-if="showSettings || level !== 'off'" class="stall" data-test="lambi-stall" aria-labelledby="stall-title")
     h3(id="stall-title" class="stall-title") {{ part === 'settings' ? ui.settingsTitle : ui.title }}
 
     div(v-if="showScene && level !== 'off'" class="stall-block" data-test="stall-house")

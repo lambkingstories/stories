@@ -14,9 +14,14 @@ const YAWN_MS = 25000
 const asleep = ref(props.deep)
 let timer: ReturnType<typeof setTimeout> | undefined
 onMounted(() => {
+  // she is here now: the Lambi that walks around the app is not on this page as well
+  lambi.lieDown(true)
   if (!asleep.value) timer = setTimeout(() => (asleep.value = true), YAWN_MS)
 })
-onBeforeUnmount(() => clearTimeout(timer))
+onBeforeUnmount(() => {
+  clearTimeout(timer)
+  lambi.lieDown(false)
+})
 </script>
 
 <template lang="pug">

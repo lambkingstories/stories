@@ -5,6 +5,7 @@
  */
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import useLambi from '@/use/useLambi'
 import useLambiPlayer from '@/use/useLambiPlayer'
 import { LAMBI_PLAY_UI } from '@/data/lambiPlay'
 import { FIXED_LEVELS } from '@/utils/lambiBot'
@@ -12,11 +13,13 @@ import { toLang } from '@/utils/lambiBrain'
 
 const { locale } = useI18n({ useScope: 'global' })
 const lambi = useLambiPlayer()
+const mascot = useLambi()
 const ui = computed(() => LAMBI_PLAY_UI[toLang(String(locale.value))])
 </script>
 
 <template lang="pug">
-  div(class="lpc" data-test="lambi-parent")
+  //- (not while Lambi is switched off in the whole app: then she plays nowhere)
+  div(v-if="mascot.enabled.value" class="lpc" data-test="lambi-parent")
     h3(class="lpc-h") {{ ui.parentTitle }}
     p(class="lpc-hint") {{ ui.parentAllowHint }}
     div(class="lpc-row")

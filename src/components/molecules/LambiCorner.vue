@@ -254,8 +254,8 @@ function menu() {
   list.push({ key: 'ask', label: UI[lang.value].menuAsk!, run: () => openAsk(areaForPage(String(route.name ?? ''))) })
   if (s === 'sheet') {
     list.push({ key: 'idea', kind: 'together', label: ui.value.idea, run: idea })
-    // she paints one empty field in the colour that is chosen (the painting app does it)
-    list.push({ key: 'paint-field', kind: 'together', label: ui.value.paintField, run: paintField })
+    // she paints one empty field in the colour that is chosen (the painting app does it); only in a picture of a coloring book: a free sheet has no fields
+    if (lambi.sheet.value?.page) list.push({ key: 'paint-field', kind: 'together', label: ui.value.paintField, run: paintField })
     // asked for, so he can be sent away again
     list.push({ key: 'bye', label: ui.value.bye, run: () => (quiet(), lambi.sendAwayFromSheet()) })
   }

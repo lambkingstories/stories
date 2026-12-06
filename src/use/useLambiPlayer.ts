@@ -4,6 +4,7 @@
  * table right now. Kept on the device, the same in all games.
  */
 import { computed, reactive, ref } from 'vue'
+import useLambi from '@/use/useLambi'
 import { AUTO_START, FIXED_LEVELS, LEVEL_SKILL, isBotLevel, nextSkill, skillOf, type BotLevel, type FixedLevel } from '@/utils/lambiBot'
 
 const KEY = 'lk-lambi-player-v1'
@@ -83,15 +84,18 @@ function capped(level: BotLevel): BotLevel {
 }
 
 export default function useLambiPlayer() {
+  // Lambi switched off in the whole app ("Lambi's stall" in the settings): then she does not sit at the table either
+  const mascot = useLambi()
+  const allowed = computed(() => state.allowed && mascot.enabled.value)
   return {
-    mode: computed(() => (state.allowed ? state.mode : 'off')),
+    mode: computed(() => (allowed.value ? state.mode : 'off')),
     /** She plays along (against the child or together with it). */
-    on: computed(() => state.allowed && state.mode !== 'off'),
-    together: computed(() => state.allowed && state.mode === 'together'),
+    on: computed(() => allowed.value && state.mode !== 'off'),
+    together: computed(() => allowed.value && state.mode === 'together'),
     level: computed(() => capped(state.level)),
     stats: computed(() => state.stats),
     rounds: computed(() => state.stats.child + state.stats.lambi + state.stats.tie + state.stats.together),
-    allowed: computed(() => state.allowed),
+    allowed,
     maxLevel: computed(() => state.maxLevel),
     /** The levels the child can pick (the parents may have taken the upper ones away). */
     levels: computed<BotLevel[]>(() => [...FIXED_LEVELS.filter((l) => LEVEL_SKILL[l] <= LEVEL_SKILL[state.maxLevel]), 'auto']),

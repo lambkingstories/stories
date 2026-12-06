@@ -104,6 +104,8 @@ const paintAsked = reactive({ value: false })
 const askRequest = ref(0)
 /** "Paint a field for me" was asked of her at the sheet (a counter): the painting app fills one empty field in the colour that is chosen. */
 const paintFieldRequest = ref(0)
+/** She lies down at "Good night" (how many sleepers are on the screen): the Lambi that walks around is not there too. */
+const lyingDown = ref(0)
 
 /** The painting sheet as it is open right now (for the Lambi in the corner): which picture of a coloring book, or a free sheet. Null while there is none. */
 export interface LambiSheet {
@@ -138,6 +140,10 @@ export default function useLambi() {
     paintAsked: computed(() => paintAsked.value),
     askRequest: computed(() => askRequest.value),
     paintFieldRequest: computed(() => paintFieldRequest.value),
+    lyingDown: computed(() => lyingDown.value > 0),
+    lieDown(on: boolean) {
+      lyingDown.value = Math.max(0, lyingDown.value + (on ? 1 : -1))
+    },
     askPaintField() {
       paintFieldRequest.value++
     },
@@ -261,6 +267,7 @@ export default function useLambi() {
       paintAsked.value = false
       askRequest.value = 0
       paintFieldRequest.value = 0
+      lyingDown.value = 0
       sheet.value = null
       explainRequest.value = 0
       explaining.value = false

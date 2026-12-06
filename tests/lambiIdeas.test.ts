@@ -84,6 +84,16 @@ describe('what is kept about Lambi as a player', () => {
     expect(player.together.value).toBe(false)
   })
 
+  it('does not sit at the table while Lambi is switched off in the whole app', () => {
+    player.setMode('versus')
+    expect(player.on.value).toBe(true)
+    useLambi().setEnabled(false)
+    expect(player.allowed.value).toBe(false)
+    expect(player.on.value).toBe(false)
+    useLambi().setEnabled(true)
+    expect(player.on.value).toBe(true)
+  })
+
   it('knows the game the child starts most often, from the second time on', () => {
     player.played('quiz')
     expect(player.favourite.value).toBeNull()
@@ -199,8 +209,13 @@ describe('Lambi at "Good night"', () => {
     expect(w.get('[data-test="lambi-sleeper"]').attributes('src')).toContain('schlafen')
     const deep = mount(Sleeper, { ...opts, props: { deep: true } })
     expect(deep.get('[data-test="lambi-sleeper"]').classes()).toContain('is-asleep')
+    // while she lies here the Lambi that walks around the app stays away (never two of her on one screen)
+    expect(useLambi().lyingDown.value).toBe(true)
     w.unmount()
+    expect(useLambi().lyingDown.value).toBe(true)
     deep.unmount()
+    expect(useLambi().lyingDown.value).toBe(false)
+    expect(readFileSync('src/components/molecules/LambiGuide.vue', 'utf8')).toMatch(/const walkScreen = computed\(.*!lambi\.lyingDown\.value\)/)
   })
 
   it('stands on the page while a story is told and at its end', () => {
@@ -218,24 +233,24 @@ describe('the field Lambi paints', () => {
     for (let x = 0; x < W; x++) labels[y * W + x] = x === 9 ? 0 : x < 9 ? 1 : y === 5 ? 0 : y < 5 ? 2 : 3
 
   it('takes fields of a middle size that have no paint yet, the biggest first', () => {
-    // nothing fits the usual sizes here (every field is more than an eighth of the picture) …
+    // nothing fits the usual sizes here (every field is too big a part of the picture) …
     expect(90 / (W * H)).toBeGreaterThan(FIELD_MAX_SHARE)
     expect(emptyFields(labels, W, H, () => false)).toEqual([])
-    // … so the same shape in a picture ten times as big: a strip of it
-    const big = new Int32Array(W * H * 10)
+    // … so the same shape in a picture twelve times as big: a strip of it
+    const big = new Int32Array(W * H * 12)
     big.set(labels)
-    const fields = emptyFields(big, W, H * 10, () => false)
+    const fields = emptyFields(big, W, H * 12, () => false)
     expect(fields.map((f) => f.label)).toEqual([1, 2, 3])
     for (const f of fields) expect(big[f.y * W + f.x]).toBe(f.label)
     // a field the child has painted is left alone
-    const painted = emptyFields(big, W, H * 10, (i) => big[i] === 1)
+    const painted = emptyFields(big, W, H * 12, (i) => big[i] === 1)
     expect(painted.map((f) => f.label)).toEqual([2, 3])
   })
 
   it('picks one of the three biggest, or none when all is painted', () => {
-    const big = new Int32Array(W * H * 10)
+    const big = new Int32Array(W * H * 12)
     big.set(labels)
-    const fields = emptyFields(big, W, H * 10, () => false)
+    const fields = emptyFields(big, W, H * 12, () => false)
     expect(pickField(fields, () => 0)!.label).toBe(1)
     expect(pickField(fields, () => 0.99)!.label).toBe(3)
     expect(pickField([])).toBeNull()
