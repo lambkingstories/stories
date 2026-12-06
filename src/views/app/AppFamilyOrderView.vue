@@ -296,7 +296,8 @@ const lambiTurn = computed(() => !!lambiLevel.value && playing.value && who.valu
 let botTimer: ReturnType<typeof setTimeout> | undefined
 watch([lambiTurn, phase, () => picked.value.length, () => tried.value.length, done], () => {
   clearTimeout(botTimer)
-  if (!lambiTurn.value || done.value) return
+  // (at the handover the row of the player before her is still there, finished: that must not hold her back)
+  if (!lambiTurn.value || (done.value && phase.value !== 'handover')) return
   botTimer = setTimeout(() => {
     if (!lambiTurn.value || !lambiLevel.value) return
     if (phase.value === 'handover') {

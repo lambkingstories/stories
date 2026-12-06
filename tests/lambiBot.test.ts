@@ -231,4 +231,40 @@ describe('Lambi at the table of "Find the pairs"', () => {
     expect(LAMBI_SEAT).toBe(99)
     w.unmount()
   })
+
+  // (6.12.2026: she stood still at her hand-over, because the finished row of the child before her was still there)
+  it('in the order race she takes her turns by herself, and the round comes to its end', async () => {
+    const { default: Order } = await import('@/views/app/AppFamilyOrderView.vue')
+    const w = mount(Order, opts)
+    await flushPromises()
+    await w.find('.fam-start-play').trigger('click')
+    await flushPromises()
+    await w.get('[data-test="lambi-play-versus"]').trigger('click')
+    const one = w.findAll('.fam-lobby-count *').find((b) => b.text().trim() === '1' && b.element.children.length === 0)
+    await one?.trigger('click')
+    await w.find('.fam-lobby-go button').trigger('click')
+    await flushPromises()
+    type Vm = { phase: string; lambiTurn: boolean; round: { titles: string[] } | null; picked: string[]; done: boolean; next: () => void }
+    const vm = w.vm as unknown as Vm
+    let herTurns = 0
+    let was = false
+    for (let i = 0; i < 600 && vm.phase !== 'result'; i++) {
+      if (vm.lambiTurn && !was) herTurns++
+      was = vm.lambiTurn
+      if (vm.phase === 'handover') {
+        // her hand-over is hers: nobody presses the button for her
+        if (!vm.lambiTurn) await w.get('.fo-show').trigger('click')
+      } else if (vm.done) vm.next()
+      else if (!vm.lambiTurn) {
+        const want = vm.round!.titles[vm.picked.length]!
+        await w.findAll('.fo-card').find((c) => c.text().includes(want))!.trigger('click')
+      }
+      await vi.advanceTimersByTimeAsync(500)
+    }
+    expect(vm.phase).toBe('result')
+    expect(herTurns).toBeGreaterThan(0)
+    const s = useLambiPlayer().stats.value
+    expect(s.child + s.lambi + s.tie).toBe(1)
+    w.unmount()
+  })
 })
