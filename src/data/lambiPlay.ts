@@ -73,7 +73,7 @@ export const LAMBI_PLAY_UI: Record<PlayLang, LambiPlayUi> = {
     shelfTogether: 'Zusammen',
     shelfEmpty: 'Noch leer. Spiel eine Runde mit Lambi!',
     thingsTitle: 'Lambis Stall wächst',
-    thingsNext: 'Noch {n} bis: {thing}',
+    thingsNext: 'Noch {n}× mit Lambi spielen, dann kommt: {thing}',
     thingsAll: 'Lambi hat alles für ihren Stall.',
     favTitle: 'Das spielst du am liebsten',
     parentTitle: 'Lambi als Mitspielerin',
@@ -111,7 +111,7 @@ export const LAMBI_PLAY_UI: Record<PlayLang, LambiPlayUi> = {
     shelfTogether: 'Together',
     shelfEmpty: 'Still empty. Play a round with Lambi!',
     thingsTitle: "Lambi's stall grows",
-    thingsNext: '{n} more until: {thing}',
+    thingsNext: 'Play {n}× more with Lambi, then comes: {thing}',
     thingsAll: 'Lambi has everything for her stall.',
     favTitle: 'What you like to play most',
     parentTitle: 'Lambi as a player',
@@ -149,7 +149,7 @@ export const LAMBI_PLAY_UI: Record<PlayLang, LambiPlayUi> = {
     shelfTogether: 'Juntos',
     shelfEmpty: 'Aún vacía. ¡Juega una ronda con Lambi!',
     thingsTitle: 'El establo de Lambi crece',
-    thingsNext: 'Faltan {n} para: {thing}',
+    thingsNext: 'Juega {n}× más con Lambi y llega: {thing}',
     thingsAll: 'Lambi ya tiene todo para su establo.',
     favTitle: 'Lo que más te gusta jugar',
     parentTitle: 'Lambi como jugadora',
@@ -180,6 +180,8 @@ export const PLAY_MORE: Record<'yourTurn' | 'youWon' | 'iWon' | 'even' | 'togeth
   together: { de: 'Das haben wir zusammen geschafft!', en: 'We did that together!', es: '¡Lo hemos logrado juntos!' },
   tip: { de: 'Schau mal hier.', en: 'Look here.', es: 'Mira aquí.' }
 }
+/** After she has painted a field at the sheet (heard and shown only with a recording). */
+export const PAINTED_SAYS: Record<PlayLang, string> = { de: 'Fertig! Jetzt bist du dran.', en: 'Done! Now it is your turn.', es: '¡Listo! Ahora te toca a ti.' }
 
 /**
  * What her stall gets for rounds played with her (Anton: the stall grows). The pictures come from Codex (`images/maskottchen/stall-dinge/<id>.webp`);

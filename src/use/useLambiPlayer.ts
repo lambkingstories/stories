@@ -62,7 +62,9 @@ export function readLambiPlayer(raw: string | null): Saved {
 const state = reactive<Saved>(readLambiPlayer(typeof localStorage === 'undefined' ? null : localStorage.getItem(KEY)))
 const mood = ref<LambiMood>('idle')
 /** A feeling that was shown just now (a counter, so that the same one twice in a row is noticed). */
-const felt = ref<{ n: number; mood: LambiMood }>({ n: 0, mood: 'idle' })
+/** Her words at the end of a round (keys of `PLAY_MORE` in data/lambiPlay). */
+export type LambiEndSay = 'youWon' | 'iWon' | 'even' | 'together'
+const felt = ref<{ n: number; mood: LambiMood; say?: LambiEndSay }>({ n: 0, mood: 'idle' })
 let moodTimer: ReturnType<typeof setTimeout> | undefined
 let thinking = false
 
@@ -139,10 +141,10 @@ export default function useLambiPlayer() {
       if (mood.value === 'idle' || mood.value === 'think') mood.value = on ? 'think' : 'idle'
     },
     /** She shows a feeling for a moment. */
-    feel(m: Exclude<LambiMood, 'idle' | 'think'>, ms = 1500) {
+    feel(m: Exclude<LambiMood, 'idle' | 'think'>, ms = 1500, say?: LambiEndSay) {
       clearTimeout(moodTimer)
       mood.value = m
-      felt.value = { n: felt.value.n + 1, mood: m }
+      felt.value = { n: felt.value.n + 1, mood: m, ...(say ? { say } : {}) }
       moodTimer = setTimeout(() => (mood.value = thinking ? 'think' : 'idle'), ms)
     },
     /** The round is left: nothing of it stays on her face. */

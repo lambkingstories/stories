@@ -101,6 +101,7 @@ import useAwards from '@/use/useAwards'
 import { AWARDS, type AwardId } from '@/utils/awards'
 import confetti from 'canvas-confetti'
 import { buildBackup, deliverBackup, restoreBackup } from '@/use/useArtworkBackup'
+import { emptyFields, pickField } from '@/utils/lambiPaintField'
 import { buildRegionMap, gapFor, labelAt, paintedShare, regionMaskAlpha, type RegionMap } from '@/utils/coloringRegions'
 import { paintStars, partialStars } from '@/utils/adventureScore'
 import { paintJobsOf, saveJobResults } from '@/utils/paintJobs'
@@ -1695,6 +1696,27 @@ onBeforeUnmount(() => lambiAtSheet.setSheet(null))
 function askLambi() {
   lambiAtSheet.askAtSheet()
 }
+/** "Paint a field for me" (the menu of the Lambi at the sheet): she fills one field that is still empty, in the colour that is chosen; it can be undone like a fill of the child. */
+function lambiPaintsField() {
+  const dc = drawCanvas.value
+  const map = ensureRegionMap()
+  if (!dc || !drawCtx || !map) return
+  const data = drawCtx.getImageData(0, 0, dc.width, dc.height).data
+  const at = (v: number, max: number) => Math.min(max - 1, v * map.scale)
+  const fields = emptyFields(map.labels, map.w, map.h, (i) => data[(at(Math.floor(i / map.w), dc.height) * dc.width + at(i % map.w, dc.width)) * 4 + 3]! > 24)
+  const field = pickField(fields)
+  if (!field) return
+  commitStamp()
+  takeBase()
+  floodFill(at(field.x, dc.width), at(field.y, dc.height))
+  commitHistory(undefined, 'fill')
+}
+watch(
+  () => lambiAtSheet.paintFieldRequest.value,
+  (n, before) => {
+    if (n > before) lambiPaintsField()
+  }
+)
 
 const navTotal = computed(() => (bookCtx.value ? bookCtx.value.pages.length : pdfDoc ? totalPages.value : 1))
 const navCurrent = computed(() => (bookCtx.value ? bookCtx.value.index + 1 : currentPage.value))

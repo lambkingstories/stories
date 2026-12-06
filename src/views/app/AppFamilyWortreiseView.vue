@@ -501,7 +501,7 @@ function afterStage() {
     if (lambiLevel.value) {
       const won = together.value ? 'together' : roundWinner(done.scores)
       lambiPlay.finish(won, lambiLevel.value)
-      lambiPlay.feel(won === 'lambi' ? 'glad' : 'cheer', 2200)
+      lambiPlay.feel(won === 'lambi' ? 'glad' : 'cheer', 2600, won === 'lambi' ? 'iWon' : won === 'child' ? 'youWon' : won === 'tie' ? 'even' : 'together')
     }
     return
   }

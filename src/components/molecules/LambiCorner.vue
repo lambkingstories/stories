@@ -17,7 +17,8 @@ import { storyPlaying } from '@/use/useStoryVoice'
 import useTapAway from '@/use/useTapAway'
 import { HELP_UI, areaForPage, type AreaId, type Question } from '@/data/lambiHelp'
 import { REACT, UI } from '@/data/lambiTalk'
-import { hushLambi, lambiMouth, lambiTalking, soundIsOn, speakLambi } from '@/use/useLambiVoice'
+import { clipsFor, hushLambi, lambiMouth, lambiTalking, soundIsOn, speakLambi } from '@/use/useLambiVoice'
+import { PAINTED_SAYS } from '@/data/lambiPlay'
 import useChrome from '@/use/useChrome'
 import useLambi from '@/use/useLambi'
 import useUserName from '@/use/useUserName'
@@ -173,6 +174,26 @@ function onTap() {
   }
   menu()
 }
+// she listens while a story is told at the reader (Anton 6.12.2026): she looks up, and when it is over after a good while she is glad for a moment
+let listenSince = 0
+let listenTimer: ReturnType<typeof setTimeout> | undefined
+watch(storyPlaying, (playing) => {
+  if (cornerScene.value !== 'reader' || mode.value !== 'idle') return
+  clearTimeout(listenTimer)
+  if (playing) {
+    listenSince = Date.now()
+    pose.value = 'blick'
+    return
+  }
+  const long = listenSince > 0 && Date.now() - listenSince > 20000
+  listenSince = 0
+  if (!long || !shown.value) {
+    pose.value = 'sitzen'
+    return
+  }
+  hopOnce()
+  listenTimer = setTimeout(() => mode.value === 'idle' && (pose.value = 'sitzen'), 1600)
+})
 
 let taps: number[] = []
 let petter: ReturnType<typeof setTimeout> | undefined
@@ -216,6 +237,15 @@ function say(line: string, ms: number, withButtons: typeof buttons.value = [], i
   // never shorter than the recording
   closer = setTimeout(quiet, Math.max(ms, heard ? heard + 600 : 0))
 }
+/** She paints one field (the painting app does it); her words about it only when they are recorded. */
+function paintField() {
+  quiet()
+  lambi.askPaintField()
+  pose.value = 'freuen'
+  const line = PAINTED_SAYS[lang.value]
+  if (clipsFor([line], lang.value).length) say(line, 3000, [], true)
+  else setTimeout(() => mode.value === 'idle' && (pose.value = 'sitzen'), 1600)
+}
 function menu() {
   const s = scene.value
   // explaining first (Anton 5.12.2026), then the small ones
@@ -224,9 +254,13 @@ function menu() {
   list.push({ key: 'ask', label: UI[lang.value].menuAsk!, run: () => openAsk(areaForPage(String(route.name ?? ''))) })
   if (s === 'sheet') {
     list.push({ key: 'idea', kind: 'together', label: ui.value.idea, run: idea })
+    // she paints one empty field in the colour that is chosen (the painting app does it)
+    list.push({ key: 'paint-field', kind: 'together', label: ui.value.paintField, run: paintField })
     // asked for, so he can be sent away again
     list.push({ key: 'bye', label: ui.value.bye, run: () => (quiet(), lambi.sendAwayFromSheet()) })
   }
+  // a tip in the game of a stage: she presses the game's own "Help me" (only when the game shows one right now)
+  if (s === 'stage' && gameRuns() && helpButton()) list.push({ key: 'tip', kind: 'together', label: ui.value.tip, run: () => (quiet(), help()) })
   if (s === 'stage')
     list.push(
       lambi.along.value

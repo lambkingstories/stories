@@ -7,7 +7,7 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import useLambiPlayer, { type LambiMood } from '@/use/useLambiPlayer'
-import { PLAY_SAYS } from '@/data/lambiPlay'
+import { PLAY_MORE, PLAY_SAYS } from '@/data/lambiPlay'
 import { clipsFor, speakLambi } from '@/use/useLambiVoice'
 import { toLang } from '@/utils/lambiBrain'
 import { newPoseUrl, type NewPose } from '@/utils/lambyPoses'
@@ -29,11 +29,13 @@ watch(
     // her words: only with a recording (then they stand in a bubble, too)
     const lang = toLang(String(locale.value))
     const lines = PLAY_SAYS[m][lang]
-    const text = lines[turn++ % lines.length]!
+    // at the end of a round she says how it went
+    const end = lambi.felt.value.say
+    const text = end ? PLAY_MORE[end][lang] : lines[turn++ % lines.length]!
     const heard = clipsFor([text], lang).length > 0 && speakLambi([text], lang) > 0
     line.value = heard ? text : ''
     clearTimeout(timer)
-    timer = setTimeout(() => (shown.value = null), 1500)
+    timer = setTimeout(() => (shown.value = null), heard && end ? 3600 : 1500)
   }
 )
 onBeforeUnmount(() => {

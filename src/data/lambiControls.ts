@@ -155,24 +155,24 @@ export const TASKS: Partial<Record<LambiScene, Control[]>> = {
   ]
 }
 
-export const CORNER_UI: L3<Record<'name' | 'explain' | 'task' | 'idea' | 'more' | 'close' | 'point' | 'all' | 'next' | 'done' | 'offer' | 'yes' | 'later' | 'along' | 'right' | 'wrong' | 'finished' | 'bye', string>> = {
+export const CORNER_UI: L3<Record<'name' | 'explain' | 'task' | 'idea' | 'more' | 'close' | 'point' | 'all' | 'next' | 'done' | 'offer' | 'yes' | 'later' | 'along' | 'right' | 'wrong' | 'finished' | 'bye' | 'paintField' | 'tip', string>> = {
   de: {
     name: 'Lambi fragen', explain: 'Erklär mir die Knöpfe', task: 'Was muss ich tun?', idea: 'Was soll ich malen?', more: 'Noch eine Idee', close: 'Schließen',
     point: 'Tipp auf etwas, dann erkläre ich es dir.', all: 'Zeig mir alles', next: 'Weiter', done: 'Fertig',
     offer: 'Soll ich dir die Knöpfe erklären?', yes: 'Ja, gern!', later: 'Später', along: 'Ich bin dabei. Tipp mich an, wenn du Hilfe brauchst.',
-    right: 'Ja! Richtig!', wrong: 'Nicht schlimm. Weiter geht’s!', finished: 'Geschafft! Toll gemacht!', bye: 'Bis später'
+    right: 'Ja! Richtig!', wrong: 'Nicht schlimm. Weiter geht’s!', finished: 'Geschafft! Toll gemacht!', bye: 'Bis später', paintField: 'Mal ein Feld für mich', tip: 'Gib mir einen Tipp'
   },
   en: {
     name: 'Ask Lambi', explain: 'Explain the buttons', task: 'What do I have to do?', idea: 'What shall I paint?', more: 'Another idea', close: 'Close',
     point: 'Tap something and I will explain it.', all: 'Show me everything', next: 'Next', done: 'Done',
     offer: 'Shall I explain the buttons to you?', yes: 'Yes, please!', later: 'Later', along: 'I am with you. Tap me when you need help.',
-    right: 'Yes! Correct!', wrong: 'Never mind. On we go!', finished: 'You did it! Well done!', bye: 'See you later'
+    right: 'Yes! Correct!', wrong: 'Never mind. On we go!', finished: 'You did it! Well done!', bye: 'See you later', paintField: 'Paint a field for me', tip: 'Give me a tip'
   },
   es: {
     name: 'Preguntar a Lambi', explain: 'Explícame los botones', task: '¿Qué tengo que hacer?', idea: '¿Qué pinto?', more: 'Otra idea', close: 'Cerrar',
     point: 'Toca algo y te lo explico.', all: 'Enséñamelo todo', next: 'Siguiente', done: 'Listo',
     offer: '¿Te explico los botones?', yes: '¡Sí, vale!', later: 'Luego', along: 'Estoy contigo. Tócame si necesitas ayuda.',
-    right: '¡Sí! ¡Correcto!', wrong: 'No pasa nada. ¡Seguimos!', finished: '¡Lo lograste! ¡Muy bien!', bye: 'Hasta luego'
+    right: '¡Sí! ¡Correcto!', wrong: 'No pasa nada. ¡Seguimos!', finished: '¡Lo lograste! ¡Muy bien!', bye: 'Hasta luego', paintField: 'Pinta un campo por mí', tip: 'Dame una pista'
   }
 }
 

@@ -13,6 +13,7 @@ import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import ZIconography from '@/components/atoms/ZIconography.vue'
 import PlusBadge from '@/components/atoms/PlusBadge.vue'
+import LambiSleeper from '@/components/molecules/LambiSleeper.vue'
 import useApiBooks from '@/use/useApiBooks'
 import useApiSeries from '@/use/useApiSeries'
 import useCatalogNames from '@/use/useCatalogNames'
@@ -371,6 +372,8 @@ onBeforeUnmount(() => {
       p(v-else-if="loading" class="gn-state") {{ t('app.goodnight.loading') }}
       p(v-else-if="minutes === 0" class="gn-state") {{ t('app.goodnight.untilEndNow') }}
       p(v-else class="gn-clock") {{ clock(remainingMs) }}
+      //- Lambi lies down, too: she yawns and then sleeps
+      LambiSleeper(:key="currentTitle")
       div(class="gn-actions")
         button(type="button" class="gn-btn is-main" @click="togglePause") {{ playing ? t('app.goodnight.pause') : t('app.goodnight.resume') }}
         button(type="button" class="gn-btn" @click="chooseAnother") {{ t('app.goodnight.another') }}
@@ -384,6 +387,7 @@ onBeforeUnmount(() => {
         ZIconography(name="moon" :size="96")
       h2(class="gn-title") {{ t('app.goodnight.bye') }}
       p(class="gn-sub") {{ t('app.goodnight.byeText') }}
+      LambiSleeper(deep)
       div(class="gn-actions")
         button(type="button" class="gn-btn is-main" @click="chooseAnother") {{ t('app.goodnight.another') }}
         button(type="button" class="gn-btn" @click="goBack") {{ t('app.goodnight.stop') }}
