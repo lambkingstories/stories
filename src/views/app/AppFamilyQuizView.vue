@@ -352,6 +352,7 @@ function start() {
   if (r <= 0) return
   roundCode.value = ''
   isDaily.value = false
+  lambiPlay.played('quiz')
   lambiLevel.value = lambiLobby.value ? lambiPlay.level.value : null
   together.value = !!lambiLevel.value && lambiPlay.together.value
   begin(pickQuestions(pool.value, r * n), n)

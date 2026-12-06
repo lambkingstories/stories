@@ -278,6 +278,7 @@ function start() {
   const seed = Math.floor(Math.random() * 4294967296)
   // (the game has at most WR_MAX_PLAYERS seats: with a full table there is no seat left for her)
   lambiLevel.value = lambiPlay.on.value && playerCount.value < WR_MAX_PLAYERS ? lambiPlay.level.value : null
+  lambiPlay.played('wortreise')
   together.value = !!lambiLevel.value && lambiPlay.together.value
   game.value = newGame({ lang: lang.value, level: level.value, players: seatCount.value, stages: stages.value, seed })
   circle.value = [...puzzleOf(game.value).circle]

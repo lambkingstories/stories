@@ -10,6 +10,8 @@ import useLambiNeeds from '@/use/useLambiNeeds'
 import { hushLambi, lambiMouth, lambiTalking, lambiVolume, soundIsOn, speakLambi, turnSoundOff, turnSoundOn } from '@/use/useLambiVoice'
 import { CORNER_UI } from '@/data/lambiControls'
 import { STALL_UI } from '@/data/lambiStall'
+import { stallThings } from '@/data/lambiPlay'
+import useLambiPlayer from '@/use/useLambiPlayer'
 import { toLang } from '@/utils/lambiBrain'
 import { prependBaseUrl } from '@/utils/function'
 import { newPoseUrl, speakingPose } from '@/utils/lambyPoses'
@@ -47,6 +49,18 @@ function goOrCome() {
 
 // hay and water: while she eats or drinks she stands at the manger or at the water barrel and munches (two pictures one after the other)
 const needs = useLambiNeeds()
+
+// her stall grows (Anton 6.12.2026): for rounds played with her it gets things; each one is a painted picture (Codex) at its place in the stall.
+// A picture that is not there yet is simply left out.
+const THING_PLACE: Record<string, { left: string; top: string; width: string }> = {
+  glocke: { left: '46%', top: '4%', width: '9%' },
+  decke: { left: '52%', top: '70%', width: '20%' },
+  laterne: { left: '13%', top: '26%', width: '8%' },
+  blumen: { left: '80%', top: '66%', width: '14%' },
+  bild: { left: '38%', top: '34%', width: '13%' }
+}
+const things = computed(() => stallThings(useLambiPlayer().rounds.value).have.filter((t) => THING_PLACE[t.id] && !gone.value.includes(t.id)))
+const gone = ref<string[]>([])
 const meal = computed(() => (home.value ? needs.busy.value : null))
 const munch = ref(0)
 let munchTimer: ReturnType<typeof setInterval> | undefined
@@ -108,6 +122,8 @@ function onSlide(e: Event) {
     div(v-if="showScene && level !== 'off'" class="stall-block" data-test="stall-house")
       div(v-if="house || home" :class="['stall-scene', { 'has-house': house }]" aria-hidden="true")
         img(v-if="house" class="stall-house-img" :src="prependBaseUrl('images/maskottchen/stall.webp')" alt="" draggable="false" @error="house = false")
+        template(v-if="house")
+          img(v-for="th in things" :key="th.id" class="stall-thing" :style="THING_PLACE[th.id]" :src="prependBaseUrl(`images/maskottchen/stall-dinge/${th.id}.webp`)" alt="" draggable="false" :data-test="`stall-thing-${th.id}`" @error="gone = [...gone, th.id]")
         img(v-if="home" :class="['stall-lamb', meal ? `is-${meal}` : '']" :src="newPoseUrl(lambPose)" alt="" draggable="false" data-test="stall-lamb")
       div(class="stall-where")
         span(class="stall-hint" data-test="stall-state") {{ meal === 'eat' ? ui.eating : meal === 'drink' ? ui.drinking : home ? ui.inside : ui.outside }}
@@ -221,6 +237,11 @@ function onSlide(e: Event) {
     min-height: 0
     border-radius: 18px
     overflow: hidden
+
+.stall-thing
+  position: absolute
+  height: auto
+  pointer-events: none
 
 .stall-house-img
   position: absolute

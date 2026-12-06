@@ -262,6 +262,7 @@ function start() {
     // the names are not remembered in a private window
   }
   if (!canStart.value) return
+  lambiPlay.played('order')
   lambiLevel.value = lambiPlay.on.value ? lambiPlay.level.value : null
   together.value = !!lambiLevel.value && lambiPlay.together.value
   tips.value = TIPS

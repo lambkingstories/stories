@@ -191,6 +191,7 @@ function start() {
   }
   clearTimeout(hideTimer)
   clearTimeout(botTimer)
+  lambiPlay.played('memory')
   lambiLevel.value = lambiPlay.on.value ? lambiPlay.level.value : null
   together.value = !!lambiLevel.value && lambiPlay.together.value
   newMinds()

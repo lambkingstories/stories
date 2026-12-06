@@ -13,6 +13,7 @@ import { useI18n } from 'vue-i18n'
 import AppHeader from '@/components/molecules/AppHeader.vue'
 import LkCompanion from '@/components/atoms/LkCompanion.vue'
 import LambiStall from '@/components/molecules/LambiStall.vue'
+import LambiPlayPlace from '@/components/molecules/LambiPlayPlace.vue'
 import { journeys } from '@/data/adventures'
 import useAdventure from '@/use/useAdventure'
 import useGameWishes from '@/use/useGameWishes'
@@ -78,6 +79,8 @@ const rooms = computed<Room[]>(() => [
     div(class="gr-wrap")
       //- Lambi's stall at the very top: the games are her place, and the child looks after her here
       LambiStall(part="scene" class="gr-stall" data-guide="games-stall")
+      //- her game of the day, her trophy shelf, what her stall has got, and what the child likes to play
+      LambiPlayPlace
       router-link(
         v-for="r in rooms"
         :key="r.key"

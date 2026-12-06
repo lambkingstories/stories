@@ -30,9 +30,11 @@ interface Saved {
   /** The parents: she may play along, and the highest level she may play. */
   allowed: boolean
   maxLevel: FixedLevel
+  /** How often each family game was started (so that she knows what the child likes to play). */
+  plays: Record<string, number>
 }
 
-const fresh = (): Saved => ({ mode: 'off', level: 'auto', skill: AUTO_START, stats: { child: 0, lambi: 0, tie: 0, together: 0 }, allowed: true, maxLevel: 'strong' })
+const fresh = (): Saved => ({ mode: 'off', level: 'auto', skill: AUTO_START, stats: { child: 0, lambi: 0, tie: 0, together: 0 }, allowed: true, maxLevel: 'strong', plays: {} })
 const count = (v: unknown): number => (typeof v === 'number' && Number.isInteger(v) && v >= 0 && v < 1e6 ? v : 0)
 
 export function readLambiPlayer(raw: string | null): Saved {
@@ -49,7 +51,8 @@ export function readLambiPlayer(raw: string | null): Saved {
       skill: typeof v.skill === 'number' && v.skill >= 0 && v.skill <= 1 ? v.skill : f.skill,
       stats: { child: count(st.child), lambi: count(st.lambi), tie: count(st.tie), together: count(st.together) },
       allowed: v.allowed !== false,
-      maxLevel: (FIXED_LEVELS as readonly unknown[]).includes(v.maxLevel) ? (v.maxLevel as FixedLevel) : f.maxLevel
+      maxLevel: (FIXED_LEVELS as readonly unknown[]).includes(v.maxLevel) ? (v.maxLevel as FixedLevel) : f.maxLevel,
+      plays: Object.fromEntries(Object.entries(v.plays && typeof v.plays === 'object' ? v.plays : {}).filter(([k, n]) => k.length <= 30 && count(n) > 0).slice(0, 30)) as Record<string, number>
     }
   } catch {
     return f
@@ -90,6 +93,16 @@ export default function useLambiPlayer() {
     maxLevel: computed(() => state.maxLevel),
     /** The levels the child can pick (the parents may have taken the upper ones away). */
     levels: computed<BotLevel[]>(() => [...FIXED_LEVELS.filter((l) => LEVEL_SKILL[l] <= LEVEL_SKILL[state.maxLevel]), 'auto']),
+    /** The game the child has started most often (at least twice), or null. */
+    favourite: computed<string | null>(() => {
+      const best = Object.entries(state.plays).sort((a, b) => b[1] - a[1])[0]
+      return best && best[1] >= 2 ? best[0] : null
+    }),
+    /** A round of this game begins. */
+    played(game: string) {
+      state.plays[game] = (state.plays[game] ?? 0) + 1
+      keep()
+    },
     mood: computed(() => mood.value),
     felt: computed(() => felt.value),
     setMode(m: LambiPlayMode) {
