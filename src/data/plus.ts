@@ -12,7 +12,7 @@ export const PLUS_FAMILY: boolean = import.meta.env.VITE_PLUS_FAMILY !== 'false'
 
 export const plusOffer = {
   /** Price per month and per year, as text. */
-  month: '3,99 €',
+  month: '2,99 €',
   year: '29,99 €',
   /** The family plan: up to five people share it (Apple Family Sharing). */
   familyMonth: '9,99 €',
