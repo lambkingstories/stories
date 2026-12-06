@@ -138,7 +138,7 @@ const GAMES: Control[] = [
 // pages without the tab bar (found in the audit of 6.12.2026: "explain this page" had nothing to show there)
 const BACK = c('.gn-back, .profile-back, [data-test="back"], .app-back, .lk-back', 'Hier gehst du zurück.', 'This takes you back.', 'Por aquí vuelves.')
 const FAMILY: Control[] = [c('[data-game]', 'Jede Kachel ist ein Spiel für die ganze Familie. Tipp eins an.', 'Every tile is a game for the whole family. Tap one.', 'Cada mosaico es un juego para toda la familia. Toca uno.')]
-const GAMELIST: Control[] = [c('.rw-tile', 'Jede Kachel ist ein Spiel. Ist sie offen, tipp sie an.', 'Every tile is a game. When it is open, tap it.', 'Cada mosaico es un juego. Si está abierto, tócalo.')]
+const GAMELIST: Control[] = [c('.rw-tile, .gp-wrap', 'Jede Kachel ist ein Spiel. Ist sie offen, tipp sie an.', 'Every tile is a game. When it is open, tap it.', 'Cada mosaico es un juego. Si está abierto, tócalo.')]
 const GOODNIGHT: Control[] = [
   c('.gn-timer', 'Hier stellst du ein, wie lange vorgelesen wird.', 'Here you set how long the story is read.', 'Aquí eliges cuánto tiempo se lee.'),
   c('.gn-tiles, .gn-story', 'Such dir hier eine Geschichte aus.', 'Choose a story here.', 'Elige aquí una historia.'),
