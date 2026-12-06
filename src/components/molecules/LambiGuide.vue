@@ -1154,7 +1154,9 @@ async function startTutorial() {
   hush()
   if (String(route.name ?? '') !== 'app-main') {
     await router.push({ name: 'app-main' })
-    await wait(500)
+    // (a plain timer: the change of screen cuts her own waits short)
+    setTimeout(() => lambi.askTutorial(), 600)
+    return
   }
   lambi.askTutorial()
 }

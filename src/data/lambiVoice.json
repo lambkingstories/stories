@@ -489,7 +489,16 @@
   "Bei „Spielen“ sind alle deine Spiele. Ganz unten ist mein Stall.": "245894b31597.mp3",
   "Bei „Ich“ sind deine Belohnungen und dein Dankbuch. Hinter dem Zahnrad sind die Einstellungen.": "4ae248c27b34.mp3",
   "Und ich? Tipp mich an. Ich erkläre dir jede Seite und beantworte deine Fragen.": "b6a062945bc2.mp3",
-  "Wir können auch zusammen malen, spielen und Abenteuer erleben. Viel Spaß!": "b1f11aea4f01.mp3"
+  "Wir können auch zusammen malen, spielen und Abenteuer erleben. Viel Spaß!": "b1f11aea4f01.mp3",
+  "Jede Kachel ist ein Spiel für die ganze Familie. Tipp eins an.": "273dd0e33777.mp3",
+  "Jede Kachel ist ein Spiel. Ist sie offen, tipp sie an.": "c1ae7e327f0e.mp3",
+  "Hier stellst du ein, wie lange vorgelesen wird.": "74181547c2d9.mp3",
+  "Such dir hier eine Geschichte aus.": "3286c7eb1d65.mp3",
+  "Hier blätterst du weiter oder zurück.": "c5d76cff682f.mp3",
+  "Hier sind deine Sammelkarten.": "b54328679ad5.mp3",
+  "Hier stehen deine Pokale.": "9f523936ab17.mp3",
+  "Unter „Ich“ bei „Meine Errungenschaften“: Karten, Pokale, Auszeichnungen und Ausmalbilder.": "b43e265f95a4.mp3",
+  "Jetzt auf „Meine Errungenschaften“.": "29cf4cf37788.mp3"
  },
  "en": {
   "Hello! I am Lamby.": "83033a921848.mp3",
@@ -982,6 +991,15 @@
   "In “Play” are all your games. At the very bottom is my stall.": "fe1454a411d5.mp3",
   "In “Me” are your rewards and your thank-you book. The settings are behind the gear.": "b32948ef1398.mp3",
   "And me? Tap me. I explain every page and answer your questions.": "2ee68c15478b.mp3",
-  "We can also paint, play and have adventures together. Have fun!": "cb615c8f020c.mp3"
+  "We can also paint, play and have adventures together. Have fun!": "cb615c8f020c.mp3",
+  "Every tile is a game for the whole family. Tap one.": "74ac36bd9059.mp3",
+  "Every tile is a game. When it is open, tap it.": "18b2c4b0da19.mp3",
+  "Here you set how long the story is read.": "d21f34927498.mp3",
+  "Choose a story here.": "e82504c1c6f4.mp3",
+  "Here you turn the page forward or back.": "560491d6709d.mp3",
+  "Here are your collector cards.": "b016b59b7895.mp3",
+  "Now tap “My achievements”.": "13a2df61b19b.mp3",
+  "Here are your cups.": "88c189a0cecd.mp3",
+  "Under “Me” in “My achievements”: cards, cups, awards and coloring pictures.": "e42e7d4910f4.mp3"
  }
 }

@@ -137,7 +137,7 @@ export const HELP: Area[] = [
       q('wins', l('Wer hat wie oft gewonnen?', 'Who has won how often?', '¿Quién ha ganado cuántas veces?'),
         l('Das steht unter „Spielen“ ganz unten, unter meinem Stall: wer in welchem Spiel wie oft gewonnen hat.', 'You find that under “Play” at the very bottom, below my stall: who has won how often in which game.', 'Está en «Jugar», abajo del todo, debajo de mi establo: quién ha ganado cuántas veces en cada juego.'), { tour: 'statistik' }),
       q('rewards', l('Wo sind meine Belohnungen?', 'Where are my rewards?', '¿Dónde están mis premios?'),
-        l('Unter „Ich“ bei „Meine Belohnungen“: Karten, Pokale, Auszeichnungen und Ausmalbilder.', 'Under “Me” in “My rewards”: cards, cups, awards and coloring pictures.', 'En «Yo», en «Mis premios»: cartas, copas, medallas y dibujos.'), { tour: 'sammlung' }),
+        l('Unter „Ich“ bei „Meine Errungenschaften“: Karten, Pokale, Auszeichnungen und Ausmalbilder.', 'Under “Me” in “My achievements”: cards, cups, awards and coloring pictures.', 'En «Yo», en «Mis premios»: cartas, copas, medallas y dibujos.'), { tour: 'sammlung' }),
       q('awards', l('Was sind Auszeichnungen?', 'What are awards?', '¿Qué son las medallas?'),
         l('Medaillen für das, was du geschafft hast. Sie liegen bei deinen Belohnungen.', 'Medals for what you have achieved. They are with your rewards.', 'Medallas por lo que has conseguido. Están con tus premios.'), { tour: 'auszeichnungen' }),
       q('gift', l('Bekomme ich auch Geschenke?', 'Do I get presents, too?', '¿También hay regalos?'),

@@ -58,6 +58,11 @@ const walkScene = computed<LambiScene>(() => {
   if (name === 'app-profile') return 'profile'
   if (name === 'app-settings') return 'settings'
   if (name === 'app-gameroom') return 'games'
+  if (name === 'app-family') return 'family'
+  if (name === 'app-games-adventure' || name === 'app-games-stage') return 'gamelist'
+  if (name === 'app-goodnight') return 'goodnight'
+  if (name === 'app-jesus') return 'jesus'
+  if (name === 'app-collection') return 'collection'
   return 'other'
 })
 const scene = computed<LambiScene>(() => cornerScene.value ?? walkScene.value)

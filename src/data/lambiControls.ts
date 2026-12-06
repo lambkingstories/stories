@@ -135,6 +135,20 @@ const GAMES: Control[] = [
   c('[data-test="stall-carrot"]', 'Meine Möhre: Ist sie bunt, habe ich Hunger. Dann tipp sie an.', 'My carrot: when it is bright, I am hungry. Then tap it.', 'Mi zanahoria: si tiene color, tengo hambre. Entonces tócala.'),
   c('[data-guide="games-wins"]', 'Hier steht, wer wie oft gewonnen hat.', 'Here you see who has won how often.', 'Aquí ves quién ha ganado cuántas veces.')
 ]
+// pages without the tab bar (found in the audit of 6.12.2026: "explain this page" had nothing to show there)
+const BACK = c('.gn-back, .profile-back, [data-test="back"], .app-back, .lk-back', 'Hier gehst du zurück.', 'This takes you back.', 'Por aquí vuelves.')
+const FAMILY: Control[] = [c('[data-game]', 'Jede Kachel ist ein Spiel für die ganze Familie. Tipp eins an.', 'Every tile is a game for the whole family. Tap one.', 'Cada mosaico es un juego para toda la familia. Toca uno.')]
+const GAMELIST: Control[] = [c('.rw-tile', 'Jede Kachel ist ein Spiel. Ist sie offen, tipp sie an.', 'Every tile is a game. When it is open, tap it.', 'Cada mosaico es un juego. Si está abierto, tócalo.')]
+const GOODNIGHT: Control[] = [
+  c('.gn-timer', 'Hier stellst du ein, wie lange vorgelesen wird.', 'Here you set how long the story is read.', 'Aquí eliges cuánto tiempo se lee.'),
+  c('.gn-tiles, .gn-story', 'Such dir hier eine Geschichte aus.', 'Choose a story here.', 'Elige aquí una historia.'),
+  BACK
+]
+const JESUS: Control[] = [c('.jp-nav', 'Hier blätterst du weiter oder zurück.', 'Here you turn the page forward or back.', 'Aquí pasas la página adelante o atrás.')]
+const COLLECTION: Control[] = [
+  c('.co-album, .co-cards', 'Hier sind deine Sammelkarten.', 'Here are your collector cards.', 'Aquí están tus cartas de colección.'),
+  c('.co-cabinet', 'Hier stehen deine Pokale.', 'Here are your cups.', 'Aquí están tus copas.')
+]
 const TABS: Control[] = [
   c('tab:start', '„Start“: die erste Seite der App.', '“Start”: the first page of the app.', '«Inicio»: la primera página.'),
   c('tab:lesen', '„Lesen“: Geschichten und Bücher.', '“Read”: stories and books.', '«Leer»: historias y libros.'),
@@ -161,7 +175,7 @@ export const TUTORIAL: Control[] = [
 ]
 
 /** The kind of screen: where Lamby sits in a corner (`sheet`, `stage`, `reader`, `play`) or walks about (the others). */
-export type LambiScene = 'sheet' | 'stage' | 'reader' | 'play' | 'main' | 'read' | 'adventure' | 'coloring' | 'profile' | 'settings' | 'games' | 'other'
+export type LambiScene = 'sheet' | 'stage' | 'reader' | 'play' | 'main' | 'read' | 'adventure' | 'coloring' | 'profile' | 'settings' | 'games' | 'family' | 'gamelist' | 'goodnight' | 'jesus' | 'collection' | 'other'
 
 export const CONTROLS: Record<LambiScene, Control[]> = {
   sheet: SHEET,
@@ -175,6 +189,11 @@ export const CONTROLS: Record<LambiScene, Control[]> = {
   profile: [...PROFILE, ...TABS],
   settings: [...SETTINGS, ...TABS],
   games: [...GAMES, ...TABS],
+  family: FAMILY,
+  gamelist: GAMELIST,
+  goodnight: GOODNIGHT,
+  jesus: JESUS,
+  collection: [...COLLECTION, ...TABS],
   other: TABS
 }
 
