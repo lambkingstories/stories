@@ -6,7 +6,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import useLambi from '@/use/useLambi'
-import useLambiNeeds from '@/use/useLambiNeeds'
+import useLambiNeeds, { FOODS, type Food } from '@/use/useLambiNeeds'
 import { hushLambi, lambiMouth, lambiTalking, lambiVolume, soundIsOn, speakLambi, turnSoundOff, turnSoundOn } from '@/use/useLambiVoice'
 import { CORNER_UI } from '@/data/lambiControls'
 import { STALL_UI } from '@/data/lambiStall'
@@ -47,7 +47,7 @@ function goOrCome() {
   }
 }
 
-// hay and water: while she eats or drinks she stands at the manger or at the water barrel and munches (two pictures one after the other)
+// her food: while she eats she stands at the manger and munches (two pictures one after the other)
 const needs = useLambiNeeds()
 
 // her stall grows (Anton 6.12.2026): for rounds played with her it gets things; each one is a painted picture (Codex) at its place in the stall.
@@ -75,24 +75,28 @@ onBeforeUnmount(() => {
 })
 const lambPose = computed(() => (meal.value ? (`essen-${munch.value + 1}` as const) : lambiTalking.value ? (speakingPose('sitzen', lambiMouth.value) ?? 'sitzen') : 'sitzen'))
 
-// feeding: she is hungry or thirsty once an hour; the child can give her hay and water (if nobody does, she goes to the stall by herself after a while)
+// feeding: she is hungry once an hour; the child can give her hay, an apple, grass or a carrot (if nobody does, she goes to the stall by herself after a
+// while). The buttons are painted pictures (Anton 6.12.2026: "not as writing, painted"); a picture that is not there yet shows its name instead.
 const now = ref(Date.now())
 let clock: ReturnType<typeof setInterval> | undefined
 onMounted(() => (clock = setInterval(() => (now.value = Date.now()), 20000)))
 onBeforeUnmount(() => clearInterval(clock))
 const wants = computed(() => needs.wants(now.value))
-const feedLine = computed(() => (wants.value.eat && wants.value.drink ? ui.value.wantsBoth : wants.value.eat ? ui.value.wantsEat : wants.value.drink ? ui.value.wantsDrink : ui.value.satisfied))
+const feedLine = computed(() => (wants.value.eat ? ui.value.wantsEat : ui.value.satisfied))
+const foodUrl = (f: Food) => prependBaseUrl(`images/maskottchen/futter/${f}.webp`)
+/** The pictures of the food that could not be loaded (not painted yet): their names stand there instead. */
+const noPicture = ref<Food[]>([])
 // the child has fed her and she is on her way (shown at once, so that it does not look as if nothing happened)
-const coming = ref<'eat' | 'drink' | null>(null)
+const coming = ref<Food | null>(null)
 let comingTimer: ReturnType<typeof setTimeout> | undefined
 watch(() => needs.busy.value, (b) => {
   if (b) coming.value = null
 })
-function feed(kind: 'eat' | 'drink') {
-  if (!wants.value[kind] || needs.busy.value || coming.value === kind) return
-  needs.feed(kind)
+function feed(food: Food) {
+  if (!wants.value.eat || needs.busy.value || coming.value) return
+  needs.feed(food)
   now.value = Date.now()
-  coming.value = kind
+  coming.value = food
   clearTimeout(comingTimer)
   comingTimer = setTimeout(() => (coming.value = null), 15000)
 }
@@ -125,16 +129,27 @@ function onSlide(e: Event) {
         img(v-if="house" class="stall-house-img" :src="prependBaseUrl('images/maskottchen/stall.webp')" alt="" draggable="false" @error="house = false")
         template(v-if="house")
           img(v-for="th in things" :key="th.id" class="stall-thing" :style="THING_PLACE[th.id]" :src="prependBaseUrl(`images/maskottchen/stall-dinge/${th.id}.webp`)" alt="" draggable="false" :data-test="`stall-thing-${th.id}`" @error="gone = [...gone, th.id]")
+        img(v-if="house && meal && needs.food.value !== 'heu' && !noPicture.includes(needs.food.value)" class="stall-food" :src="foodUrl(needs.food.value)" alt="" draggable="false" data-test="stall-food")
         img(v-if="home" :class="['stall-lamb', meal ? `is-${meal}` : '']" :src="newPoseUrl(lambPose)" alt="" draggable="false" data-test="stall-lamb")
       div(class="stall-where")
         span(class="stall-hint" data-test="stall-state") {{ meal === 'eat' ? ui.eating : meal === 'drink' ? ui.drinking : home ? ui.inside : ui.outside }}
         button(type="button" :class="['stall-mute', { 'is-on': home }]" data-test="stall-go" @click="goOrCome") {{ home ? ui.comeOut : ui.goIn }}
       //- hay and water: the child feeds her (Anton 6.12.2026)
       div(class="stall-feed" data-test="stall-feed")
-        p(:class="['stall-feed-line', { 'is-hungry': wants.eat || wants.drink }]" data-test="stall-feed-line") {{ meal === 'eat' ? ui.eating : meal === 'drink' ? ui.drinking : coming ? ui.coming : feedLine }}
+        p(:class="['stall-feed-line', { 'is-hungry': wants.eat }]" data-test="stall-feed-line") {{ meal ? ui.eating : coming ? ui.coming : feedLine }}
         div(class="stall-feed-btns")
-          button(type="button" class="stall-feed-btn" data-test="feed-hay" :disabled="!wants.eat || !!needs.busy.value || coming === 'eat'" @click="feed('eat')") {{ ui.hay }}
-          button(type="button" class="stall-feed-btn" data-test="feed-water" :disabled="!wants.drink || !!needs.busy.value || coming === 'drink'" @click="feed('drink')") {{ ui.water }}
+          button(
+            v-for="f in FOODS"
+            :key="f"
+            type="button"
+            :class="['stall-feed-btn', { 'is-given': coming === f }]"
+            :data-test="`feed-${f}`"
+            :aria-label="ui.foods[f]"
+            :disabled="!wants.eat || !!needs.busy.value || !!coming"
+            @click="feed(f)"
+          )
+            img(v-if="!noPicture.includes(f)" class="stall-feed-pic" :src="foodUrl(f)" alt="" draggable="false" @error="noPicture.push(f)")
+            span(v-else class="stall-feed-name") {{ ui.foods[f] }}
 
     div(v-if="showSettings" class="stall-block")
       span(class="stall-label") {{ ui.level }}
@@ -264,11 +279,18 @@ function onSlide(e: Event) {
     transform: translateX(-50%)
     transition: left 1.4s ease-in-out
 
-    // at the hay rack on the wall (right) or at the water barrel (left)
+    // at the hay rack on the wall (right)
     &.is-eat
       left: 64%
-    &.is-drink
-      left: 27%
+
+// what the child gave her lies in the straw in front of her
+.stall-food
+  position: absolute
+  left: 80%
+  bottom: 6%
+  width: 13%
+  height: auto
+  pointer-events: none
 
 .stall-feed
   display: flex
@@ -286,27 +308,46 @@ function onSlide(e: Event) {
     color: #1d666a
 
 .stall-feed-btns
-  display: flex
+  display: grid
+  grid-template-columns: repeat(4, minmax(0, 1fr))
   gap: 10px
 
+// a painted picture of the food on a round plate; while she is full the plates are pale
 .stall-feed-btn
-  flex: 1
-  min-height: 52px
-  border: 0
-  border-radius: 16px
-  background: linear-gradient(180deg, #34908d, #1d666a)
-  color: #fff
+  display: grid
+  place-items: center
+  aspect-ratio: 1
+  min-height: 56px
+  padding: 6px
+  border: 2px solid var(--lk-line)
+  border-radius: 20px
+  background: var(--lk-surface)
+  color: var(--lk-text)
   font-weight: 800
-  font-size: 1rem
+  font-size: 0.9rem
   cursor: pointer
-  box-shadow: 0 4px 12px rgba(29, 102, 106, 0.35)
+  box-shadow: var(--lk-shadow)
   -webkit-tap-highlight-color: transparent
+  touch-action: manipulation
+
+  &.is-given
+    border-color: var(--lk-accent)
 
   &:disabled
-    background: var(--lk-surface-2)
-    color: var(--lk-muted)
     box-shadow: none
     cursor: default
+
+  &:disabled:not(.is-given)
+    opacity: 0.45
+
+.stall-feed-pic
+  width: 100%
+  height: 100%
+  object-fit: contain
+
+.stall-feed-name
+  overflow-wrap: anywhere
+  line-height: 1.1
 
 .stall-where
   display: flex

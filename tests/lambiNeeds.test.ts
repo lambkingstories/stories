@@ -1,5 +1,5 @@
 /**
- * Lambi's hunger and thirst (Anton 6.12.2026): once an hour each she goes to her stall, where one can see her eat hay and drink water.
+ * Lambi's hunger (Anton 6.12.2026): once an hour she goes to her stall, where one can see her eat. (The water was taken out again the same day.)
  */
 import { readFileSync } from 'node:fs'
 import { mount } from '@vue/test-utils'
@@ -8,49 +8,59 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import messages from '@/i18n/app'
 import LambiStall from '@/components/molecules/LambiStall.vue'
 import useLambi from '@/use/useLambi'
-import useLambiNeeds, { AUTO_GRACE_MS, dueNeed, firstNeeds, HOUR_MS, MEAL_MS, readNeeds } from '@/use/useLambiNeeds'
+import useLambiNeeds, { AUTO_GRACE_MS, dueNeed, firstNeeds, FOODS, HOUR_MS, MEAL_MS, readNeeds } from '@/use/useLambiNeeds'
 import { STALL_UI } from '@/data/lambiStall'
 
 const i18n = createI18n({ legacy: false, locale: 'de', fallbackLocale: 'de', messages: messages as never, missingWarn: false, fallbackWarn: false })
 const read = (p: string) => readFileSync(p, 'utf8').split(String.fromCharCode(13, 10)).join(String.fromCharCode(10))
 
-describe('when she is hungry and thirsty', () => {
-  it('is hungry once an hour and thirsty once an hour, half an hour apart at the beginning', () => {
+describe('when she is hungry', () => {
+  it('is hungry once an hour', () => {
     const t0 = 10 * HOUR_MS
     const s = firstNeeds(t0)
     expect(dueNeed(s, t0)).toBeNull()
-    expect(dueNeed(s, t0 + HOUR_MS / 2)).toBe('drink')
+    expect(dueNeed(s, t0 + HOUR_MS - 1)).toBeNull()
     expect(dueNeed(s, t0 + HOUR_MS)).toBe('eat')
-    // hunger first, then thirst
-    expect(dueNeed({ eat: t0 - 2 * HOUR_MS, drink: t0 - 2 * HOUR_MS }, t0)).toBe('eat')
-    expect(dueNeed({ eat: t0, drink: t0 - 2 * HOUR_MS }, t0)).toBe('drink')
   })
 
   it('is hungry only once however long the app was closed, and a clock turned back does not keep her hungry for hours', () => {
     const t0 = 10 * HOUR_MS
-    expect(dueNeed({ eat: t0 - 50 * HOUR_MS, drink: t0 }, t0)).toBe('eat')
-    const later = readNeeds(JSON.stringify({ eat: t0 + 5 * HOUR_MS, drink: t0 + 5 * HOUR_MS, visit: null }), t0)
+    expect(dueNeed({ eat: t0 - 50 * HOUR_MS }, t0)).toBe('eat')
+    const later = readNeeds(JSON.stringify({ eat: t0 + 5 * HOUR_MS, visit: null }), t0)
     expect(later.eat).toBe(t0)
     expect(readNeeds('rubbish', t0)).toEqual(firstNeeds(t0))
-    expect(readNeeds(JSON.stringify({ eat: 1, drink: 2, visit: 'drink' }), t0).visit).toBe('drink')
+    // what an older version kept about drinking is left out
+    expect(readNeeds(JSON.stringify({ eat: 1, drink: 2, visit: 'drink' }), t0)).toEqual({ eat: 1, visit: null })
+    expect(readNeeds(JSON.stringify({ eat: 1, drink: 2, visit: 'eat' }), t0).visit).toBe('eat')
   })
 
   it('a meal sets the time to now, and a visit to the stall is remembered until the meal is over', () => {
     const needs = useLambiNeeds()
     needs.reset(1000)
-    // after an hour she is hungry (the child can feed her), ten minutes later she goes to the stall by herself;
-    // the thirst began half an hour earlier (first start), so it is already past its grace
-    expect(needs.wants(1000 + HOUR_MS)).toEqual({ eat: true, drink: true })
-    expect(needs.due(1000 + HOUR_MS)).toBe('drink')
-    expect(needs.due(1000 + HOUR_MS - 1)).toBe('drink')
+    // after an hour she is hungry (the child can feed her), ten minutes later she goes to the stall by herself
+    expect(needs.wants(1000 + HOUR_MS - 1)).toEqual({ eat: false })
+    expect(needs.wants(1000 + HOUR_MS)).toEqual({ eat: true })
+    expect(needs.due(1000 + HOUR_MS)).toBeNull()
     expect(needs.due(1000 + HOUR_MS + AUTO_GRACE_MS)).toBe('eat')
     needs.setVisit('eat')
     expect(needs.visit.value).toBe('eat')
     needs.setBusy('eat')
     needs.finish('eat', 1000 + HOUR_MS)
     expect(needs.busy.value).toBeNull()
-    expect(needs.wants(1000 + HOUR_MS)).toEqual({ eat: false, drink: true })
+    expect(needs.wants(1000 + HOUR_MS)).toEqual({ eat: false })
     expect(MEAL_MS.eat).toBeGreaterThan(20000)
+  })
+
+  it('eats what the child gave her; when she goes by herself it is her hay', () => {
+    const needs = useLambiNeeds()
+    needs.reset(1000)
+    expect(FOODS).toEqual(['heu', 'apfel', 'gras', 'karotte'])
+    needs.feed('karotte')
+    expect(needs.food.value).toBe('karotte')
+    const n = needs.fed.value.n
+    needs.ownMeal()
+    expect(needs.food.value).toBe('heu')
+    expect(needs.fed.value.n).toBe(n)
   })
 })
 
@@ -66,7 +76,7 @@ describe('in the stall', () => {
     useLambiNeeds().reset()
   })
 
-  it('shows her at the hay rack munching while she eats and at the water barrel while she drinks, and says so in words', async () => {
+  it('shows her at the hay rack munching while she eats, and says so in words', async () => {
     const w = mount(LambiStall, { global: { plugins: [i18n] } })
     useLambi().pin(0, 0)
     await w.vm.$nextTick()
@@ -79,10 +89,6 @@ describe('in the stall', () => {
     await vi.advanceTimersByTimeAsync(500)
     expect(w.get('[data-test="stall-lamb"]').attributes('src')).not.toBe(first)
     expect(w.get('[data-test="stall-lamb"]').attributes('src')).toContain('essen-')
-    useLambiNeeds().setBusy('drink')
-    await w.vm.$nextTick()
-    expect(w.get('[data-test="stall-state"]').text()).toBe(STALL_UI.de.drinking)
-    expect(w.get('[data-test="stall-lamb"]').classes()).toContain('is-drink')
     useLambiNeeds().setBusy(null)
     await w.vm.$nextTick()
     expect(w.get('[data-test="stall-state"]').text()).toBe(STALL_UI.de.inside)
@@ -105,7 +111,7 @@ describe('in the stall', () => {
 
 describe('Lambi on the pages', () => {
   const guide = read('src/components/molecules/LambiGuide.vue')
-  it('goes to the stall by herself when she is hungry or thirsty, without a line that would need a recording', () => {
+  it('goes to the stall by herself when she is hungry, without a line that would need a recording', () => {
     expect(guide).toContain('async function goToStall(need: Need | null = null)')
     expect(guide).toContain('const stays = need ? 300 : say(pickLine(REACT.stay![lang.value]), 2200)')
     expect(guide).toContain('needTimer = setInterval(checkNeeds, 15000)')

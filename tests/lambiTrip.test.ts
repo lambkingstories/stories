@@ -58,7 +58,7 @@ describe('her way between the pages', () => {
 
   it('the lamb uses it to come after the child, to jump away, to go home and into her stall', () => {
     const guide = readFileSync('src/components/molecules/LambiGuide.vue', 'utf-8')
-    for (const call of ['sendTo(here)', 'sendTo(target, ', 'sendTo(HOME_ROUTE)', "sendTo('app-profile', arrived)"]) expect(guide, call).toContain(call)
+    for (const call of ['sendTo(here)', 'sendTo(target, ', 'sendTo(HOME_ROUTE)', 'sendTo(STALL_ROUTE, arrived)']) expect(guide, call).toContain(call)
     expect(guide).toContain('onTheWay.value) && !modalOpen.value')
   })
 })

@@ -348,9 +348,13 @@ async function leapTo(x: number, y: number, ms = 440): Promise<boolean> {
 }
 /** The screens of the tab bar and the name of their button. */
 const ROUTE_TAB: Record<string, string> = { 'app-main': 'start', 'app-read': 'lesen', 'app-adventure': 'abenteuer', 'app-coloring': 'malen', 'app-profile': 'ich' }
+/** Where her stall is: on the page "Spielen" (since 6.12.2026; before that under "Me"). She leaps onto its button, but does not jump or hide there by herself
+ * (`ROUTE_TAB` is also the list of those screens, and each of them has a recorded name). */
+const STALL_ROUTE = 'app-gameroom'
+const LEAP_TAB: Record<string, string> = { ...ROUTE_TAB, [STALL_ROUTE]: 'spielen' }
 /** Leaps onto the button of a screen in the tab bar. `false` when there is none, or something else has taken over. */
 async function leapOntoTab(target: string): Promise<boolean> {
-  const tab = document.querySelectorAll<HTMLElement>('nav.z-bottom-nav button.z-nav-btn')[TAB_INDEX[ROUTE_TAB[target] ?? ''] ?? -1]
+  const tab = document.querySelectorAll<HTMLElement>('nav.z-bottom-nav button.z-nav-btn')[TAB_INDEX[LEAP_TAB[target] ?? ''] ?? -1]
   if (!tab) return false
   layerTop.value = layerOrigin().top
   const o = layerOrigin()
@@ -1266,9 +1270,9 @@ function choose(id: TogetherId) {
   void announce(line, begin[id], id === 'night' || id === 'verse')
 }
 
-// ── "Go to your stall" (Anton 3.12.2026): he says so, leaps onto "Me" (his stall is there, in the settings) and is gone until "Come out" is tapped in the stall
+// ── "Go to your stall" (Anton 3.12.2026): she says so, leaps onto "Spielen" (her stall is there) and is gone until "Come out" is tapped in the stall
 let goingHome = false
-/** She is on her way to the stall because she is hungry or thirsty (not because she was sent). */
+/** She is on her way to the stall because she is hungry (not because she was sent). */
 let hungry: Need | null = null
 function arrived() {
   if (!goingHome) return
@@ -1293,19 +1297,19 @@ async function goToStall(need: Need | null = null) {
   lambi.goOn()
   goingHome = true
   const mine = plan
-  // hungry or thirsty she says nothing: she just goes (a line for it would need a recording)
+  // hungry she says nothing: she just goes (a line for it would need a recording)
   const stays = need ? 300 : say(pickLine(REACT.stay![lang.value]), 2200)
   if (!(await wait(stays - 200)) || mine !== plan) {
     arrived()
     return
   }
   hush()
-  if (pageIndex(String(route.name ?? '')) === pageIndex('app-profile')) {
-    await leapOntoTab('app-profile')
+  if (pageIndex(String(route.name ?? '')) === pageIndex(STALL_ROUTE)) {
+    await leapOntoTab(STALL_ROUTE)
     arrived()
     return
   }
-  sendTo('app-profile', arrived)
+  sendTo(STALL_ROUTE, arrived)
 }
 watch(pinned, (now, before) => {
   // the child let her out of the stall during a meal: that was enough for now
@@ -1323,7 +1327,7 @@ watch(pinned, (now, before) => {
   void comeBack(pickLine(REACT.roam![lang.value]))
 })
 
-// ── hunger and thirst (Anton 6.12.2026): once an hour each she goes to her stall to eat hay and to drink; in the stall (the settings) one can see her do it
+// ── hunger (Anton 6.12.2026): once an hour she goes to her stall to eat; in the stall (the page "Spielen") one can see her do it
 const needs = useLambiNeeds()
 let mealTimer: ReturnType<typeof setTimeout> | undefined
 let needTimer: ReturnType<typeof setInterval> | undefined
@@ -1341,7 +1345,7 @@ function endMeal(kind: Need) {
     lambi.unpin()
   }
 }
-// the child has given her hay or water: she goes to the stall and eats or drinks (at home she does it where she is; with Lambi switched off nothing is seen, the time just counts)
+// the child has given her something to eat: she goes to the stall and eats (at home she does it where she is; with Lambi switched off nothing is seen, the time just counts)
 watch(
   () => needs.fed.value.n,
   () => {
@@ -1368,13 +1372,15 @@ function checkNeeds() {
   }
   const kind = needs.due()
   if (!kind || !lambi.enabled.value || !lambi.introduced.value) return
-  // already at home: she eats and drinks where she is
+  // already at home: she eats where she is
   if (lambi.pinned.value) {
+    needs.ownMeal()
     startMeal(kind)
     return
   }
   if (!active.value || !placed.value || goingHome || busy() || asleep.value || waiting.value || guide.value || game.value || trip.value || lambi.along.value) return
   if (lambi.explaining.value || storyPlaying.value || modalOpen.value || document.visibilityState !== 'visible' || Date.now() - lastScroll < 1500) return
+  needs.ownMeal()
   void goToStall(kind)
 }
 
