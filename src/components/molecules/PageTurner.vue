@@ -243,12 +243,7 @@ function draw() {
   const page = paintedPage(s.view)
   const ctx = page ? el.getContext('2d') : null
   if (!page || !ctx) return
-  const w = Math.round((width.value + 2 * margin.value.x) * dots())
-  const h = Math.round((props.pageHeight + 2 * margin.value.y) * dots())
-  if (el.width !== w || el.height !== h) {
-    el.width = w
-    el.height = h
-  }
+  fit()
   drawCurl(ctx, page, {
     span: s.span,
     shift: s.shift,
@@ -261,6 +256,20 @@ function draw() {
     scale: dots()
   })
 }
+/** The surface is made the right size once, and emptied when the turn is over. */
+function fit() {
+  const el = canvas.value
+  if (!el) return
+  const w = Math.round((width.value + 2 * margin.value.x) * dots())
+  const h = Math.round((props.pageHeight + 2 * margin.value.y) * dots())
+  if (el.width !== w || el.height !== h) {
+    el.width = w
+    el.height = h
+  }
+  if (!turn.value) el.getContext('2d')?.clearRect(0, 0, el.width, el.height)
+}
+watch(() => [width.value, props.pageHeight, !!turn.value], fit, { flush: 'post' })
+onMounted(fit)
 // after the page has been brought up to date, so that the pages to paint from are there
 watch(() => (turn.value ? `${turn.value.from}>${turn.value.to}:${turn.value.p}` : ''), draw, { flush: 'post' })
 
@@ -272,7 +281,8 @@ defineExpose({ turnTo, swipe, dragMove, dragEnd, cancel, turn })
     div(v-for="l in layers" :key="l.key" class="pt-layer" :data-view="l.key" :style="l.style")
       slot(name="spread" :view="l.key")
     slot(name="between" :to="turn ? turn.to : view" :turning="!!turn")
-    div(v-if="sheet" class="pt-sheet" :class="turn && turn.dir > 0 ? 'is-fwd' : 'is-back'" :data-view="sheet.view" :data-shift="Math.round(sheet.shift)" aria-hidden="true")
+    //- the surface the leaf is drawn on stays where it is, empty between two turns: one that was made anew for every turn flashed black on some phones
+    div(class="pt-sheet" :class="[turn && turn.dir > 0 ? 'is-fwd' : 'is-back', { 'is-on': !!sheet }]" :data-view="sheet ? sheet.view : undefined" :data-shift="sheet ? Math.round(sheet.shift) : undefined" aria-hidden="true")
       canvas(ref="canvas" class="pt-canvas" :style="canvasStyle")
 </template>
 
@@ -291,6 +301,11 @@ defineExpose({ turnTo, swipe, dragMove, dragEnd, cancel, turn })
   inset: 0
   z-index: 4
   pointer-events: none
+  // empty between two turns, but never taken away
+  opacity: 0
+
+  &.is-on
+    opacity: 1
 
 .pt-canvas
   position: absolute

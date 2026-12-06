@@ -52,7 +52,7 @@ describe('BookFlip, lying on its side', () => {
     expect(src('.bf-right')).toBe('p/seite-7.webp')
     // the end: nothing happens
     go(w, 1)
-    expect(document.body.querySelector('.pt-sheet')).toBeNull()
+    expect(document.body.querySelector('.pt-sheet.is-on')).toBeNull()
     w.unmount()
   })
 
@@ -62,12 +62,12 @@ describe('BookFlip, lying on its side', () => {
     await turn()
     go(w, 1)
     await turn(200)
-    const sheet = document.body.querySelector<HTMLElement>('.pt-sheet')!
+    const sheet = document.body.querySelector<HTMLElement>('.pt-sheet.is-on')!
     expect(sheet.classList.contains('is-fwd')).toBe(true)
     // the leaf is painted from the old spread (view 1: pages 2 and 3), pushed to the left
     expect(sheet.dataset.view).toBe('1')
     expect(Number(sheet.dataset.shift)).toBeLessThan(0)
-    expect(sheet.querySelector('canvas')).not.toBeNull()
+    expect(document.body.querySelector('.pt-canvas')).not.toBeNull()
     // underneath: the old spread to the left of the edge, the new one to the right of it
     const layers = [...document.body.querySelectorAll<HTMLElement>('.pt-layer')]
     expect(layers).toHaveLength(2)
@@ -84,7 +84,7 @@ describe('BookFlip, lying on its side', () => {
     // and back
     go(w, -1)
     await turn(200)
-    expect(document.body.querySelector('.pt-sheet')!.classList.contains('is-back')).toBe(true)
+    expect(document.body.querySelector('.pt-sheet.is-on')!.classList.contains('is-back')).toBe(true)
     await turn()
     expect(src('.bf-left')).toBe('p/seite-2.webp')
     w.unmount()
@@ -96,7 +96,7 @@ describe('BookFlip, lying on its side', () => {
     const w = open()
     const root = w.find('.bf-root')
     const at = (x: number) => [{ clientX: x, clientY: 200 }]
-    const sheetAt = () => document.body.querySelector<HTMLElement>('.pt-sheet')?.dataset.shift ?? null
+    const sheetAt = () => document.body.querySelector<HTMLElement>('.pt-sheet.is-on')?.dataset.shift ?? null
     await root.trigger('touchstart', { touches: at(700) })
     await root.trigger('touchmove', { touches: at(610) })
     // the sheet is as far as the finger (without the first pixels)
@@ -134,7 +134,7 @@ describe('BookFlip, lying on its side', () => {
     expect(src('.bf-right')).toBe('p/seite-1.webp')
     // the middle does nothing
     await w.find('.bf-root').trigger('click', { clientX: 450 })
-    expect(document.body.querySelector('.pt-sheet')).toBeNull()
+    expect(document.body.querySelector('.pt-sheet.is-on')).toBeNull()
     w.unmount()
   })
 })
@@ -156,14 +156,14 @@ describe('BookFlip, standing upright', () => {
     await turn(200)
     // the old page slides away to the left, the next one lies underneath
     // painted from the page that is left (view 1)
-    expect(document.body.querySelector<HTMLElement>('.pt-sheet')?.dataset.view).toBe('1')
+    expect(document.body.querySelector<HTMLElement>('.pt-sheet.is-on')?.dataset.view).toBe('1')
     expect([...document.body.querySelectorAll('.pt-layer img')].map((i) => i.getAttribute('src'))).toEqual(['p/seite-2.webp', 'p/seite-3.webp'])
     await turn()
     expect(src('.bf-single')).toBe('p/seite-3.webp')
     go(w, -1)
     await turn(200)
     // back: the page before comes in again
-    expect(document.body.querySelector<HTMLElement>('.pt-sheet')?.dataset.view).toBe('1')
+    expect(document.body.querySelector<HTMLElement>('.pt-sheet.is-on')?.dataset.view).toBe('1')
     await turn()
     expect(src('.bf-single')).toBe('p/seite-2.webp')
     // back on its side: page 2 is the left page of the spread 2/3
@@ -178,7 +178,7 @@ describe('BookFlip, standing upright', () => {
     const w = open()
     go(w, 1)
     await turn(0)
-    expect(document.body.querySelector('.pt-sheet')).toBeNull()
+    expect(document.body.querySelector('.pt-sheet.is-on')).toBeNull()
     expect(src('.bf-left')).toBe('p/seite-2.webp')
     w.unmount()
   })
@@ -264,28 +264,35 @@ describe('BookFlip with pages of words (reading a coloring book, Anton 22.11.202
 })
 
 describe('BookFlip, the ground and turning the phone (Anton 6.12.2026)', () => {
-  it('the blurred ground changes softly: the new picture comes in over the old one, which goes when it is over', async () => {
+  it('the blurred ground changes softly: the new picture comes in over the old one in the upper ground, then the lower one takes it over', async () => {
     const w = open()
-    expect(document.body.querySelectorAll('.bf-bg')).toHaveLength(1)
+    const base = () => document.body.querySelector<HTMLElement>('.bf-bg.is-base')!.style.backgroundImage
+    const over = () => document.body.querySelector<HTMLElement>('.bf-bg.is-over')!
+    expect(document.body.querySelectorAll('.bf-bg')).toHaveLength(2)
+    expect(base()).toContain('seite-1')
     go(w, 1)
     await turn(700)
-    // the new one lies on top and fades in, the old one is still there under it
-    expect(document.body.querySelectorAll('.bf-bg').length).toBeGreaterThanOrEqual(2)
+    // the new one is on the way in, the old one is still there under it
+    expect(over().style.backgroundImage).toContain('seite-3')
+    expect(over().classList.contains('is-in')).toBe(true)
+    expect(base()).toContain('seite-1')
     await turn(2000)
-    const grounds = document.body.querySelectorAll<HTMLElement>('.bf-bg')
-    expect(grounds).toHaveLength(1)
-    expect(grounds[0]!.classList.contains('is-in')).toBe(true)
+    expect(base()).toContain('seite-3')
+    expect(over().classList.contains('is-in')).toBe(false)
+    // never a ground made anew
+    expect(document.body.querySelectorAll('.bf-bg')).toHaveLength(2)
     w.unmount()
   })
 
-  it('turned quickly page after page the ground never goes away and no more than four lie there', async () => {
+  it('turned quickly page after page only the newest picture is waited for, and the ground never goes away', async () => {
     const w = open()
     for (let i = 0; i < 3; i++) {
       go(w, 1)
       await turn(700)
     }
-    expect(document.body.querySelectorAll('.bf-bg').length).toBeLessThanOrEqual(4)
-    expect(document.body.querySelectorAll('.bf-bg.is-in').length).toBeGreaterThanOrEqual(1)
+    expect(document.body.querySelectorAll('.bf-bg')).toHaveLength(2)
+    await turn(4000)
+    expect(document.body.querySelector<HTMLElement>('.bf-bg.is-base')!.style.backgroundImage).toContain('seite-7')
     w.unmount()
   })
 

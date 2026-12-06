@@ -81,35 +81,57 @@ const backdrop = computed(() => {
 /** The cover stands alone on the right: the book moves to the left so that it is in the middle. */
 const offsetOf = (v: number) => (double.value && v === 0 ? -pw.value / 2 : 0)
 
-// the blurred ground changes softly: a new picture is loaded first and then comes in over the old one, however fast the pages are turned (Anton 6.12.2026)
-interface Ground {
-  id: number
-  url: string
-  shown: boolean
-}
-const grounds = ref<Ground[]>([])
-let groundId = 0
+// the blurred ground changes softly: two grounds lie one over the other and stay there; a new picture is loaded in the upper one, which then comes in over the
+// lower one (Anton 6.12.2026). However fast the pages are turned, only the newest picture is waited for, and nothing is made anew (that flashed black on phones).
 const GROUND_MS = 900
-function addGround(url: string) {
-  const ground: Ground = reactive({ id: ++groundId, url, shown: grounds.value.length === 0 })
-  grounds.value = [...grounds.value, ground].slice(-4)
-  if (ground.shown) return
-  const show = () => {
-    // two frames after it is there, so that the fade starts from nothing
-    requestAnimationFrame(() =>
-      requestAnimationFrame(() => {
-        ground.shown = true
-        // what lies beneath is not needed any more when the fade is over
-        setTimeout(() => (grounds.value = grounds.value.filter((g) => g.id >= ground.id)), GROUND_MS + 150)
-      })
-    )
+const groundBase = ref('')
+const groundOver = ref('')
+const groundOn = ref(false)
+/** The upper ground is made empty again without fading. */
+const groundReset = ref(false)
+let groundWanted = ''
+let groundBusy = false
+const later = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))
+const frames = () => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())))
+async function changeGround() {
+  if (groundBusy) return
+  groundBusy = true
+  try {
+    while (groundWanted && groundWanted !== groundBase.value) {
+      const url = groundWanted
+      groundOver.value = url
+      const img = new Image()
+      img.src = url
+      await (typeof img.decode === 'function' ? img.decode().catch(() => undefined) : Promise.resolve())
+      await frames()
+      groundOn.value = true
+      await later(GROUND_MS + 60)
+      // the lower one takes the picture over unseen, then the upper one goes
+      groundBase.value = url
+      await frames()
+      groundReset.value = true
+      groundOn.value = false
+      await frames()
+      groundReset.value = false
+      if (groundWanted === url) groundWanted = ''
+    }
+  } finally {
+    groundBusy = false
   }
-  const img = new Image()
-  img.src = url
-  if (typeof img.decode === 'function') img.decode().then(show, show)
-  else show()
 }
-watch(backdrop, (url) => url && url !== grounds.value[grounds.value.length - 1]?.url && addGround(url), { immediate: true })
+watch(
+  backdrop,
+  (url) => {
+    if (!url) return
+    if (!groundBase.value) {
+      groundBase.value = url
+      return
+    }
+    groundWanted = url
+    void changeGround()
+  },
+  { immediate: true }
+)
 
 // ── the magnifier ───────────────────────────────────────────────────
 const zoom = reactive<Zoom>({ s: 1, x: 0, y: 0 })
@@ -326,7 +348,8 @@ defineExpose({ go, page, double, zoom, toggleZoom, turner })
 
 <template lang="pug">
   div(class="bf-root" role="group" :aria-label="t('app.read.digitalReading')" @touchstart.passive="onTouchStart" @touchmove.passive="onTouchMove" @touchend.passive="onTouchEnd" @touchcancel.passive="onTouchEnd" @click="onTap")
-    div(v-for="g in grounds" :key="g.id" class="bf-bg" :class="{ 'is-in': g.shown }" :style="{ backgroundImage: `url(${g.url})` }")
+    div(class="bf-bg is-base" :style="{ backgroundImage: groundBase ? `url(${groundBase})` : 'none' }")
+    div(class="bf-bg is-over" :class="{ 'is-in': groundOn, 'is-reset': groundReset }" :style="{ backgroundImage: groundOver ? `url(${groundOver})` : 'none' }")
     button(type="button" class="bf-back" :aria-label="t('app.read.back')" @click.stop="emit('close')")
       ZIconography(name="chevron-left" :size="26")
 
@@ -366,11 +389,17 @@ defineExpose({ go, page, double, zoom, toggleZoom, turner })
   background-size: cover
   background-position: center
   filter: blur(34px) brightness(0.42) saturate(1.15)
-  opacity: 0
-  transition: opacity 900ms ease-in-out
+  will-change: opacity
 
-  &.is-in
-    opacity: 1
+  &.is-over
+    opacity: 0
+    transition: opacity 900ms ease-in-out
+
+    &.is-in
+      opacity: 1
+
+    &.is-reset
+      transition: none
 
 // the layer that is enlarged and moved by the magnifier (the book itself keeps its own place and turns inside it)
 .bf-zoom
