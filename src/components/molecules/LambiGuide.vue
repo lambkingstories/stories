@@ -123,6 +123,11 @@ const dropped = ref(false)
 const lingering = ref(false)
 /** He has walked off (or is on another screen) and has to walk in again when the child is back on his screen. */
 const walkedOff = ref(false)
+/**
+ * The child has come to the screen where she hides, and her hiding place is not found yet: she is not drawn until it is (Anton 6.12.2026: she showed up for a moment at
+ * the place she had on the screen before and then slipped away below).
+ */
+const settling = ref(false)
 /** The start screen: the home of Lambi. After he has shown the way somewhere he walks back there. */
 const HOME_ROUTE = 'app-main'
 let returnTimer: ReturnType<typeof setTimeout> | undefined
@@ -1059,23 +1064,17 @@ function onTap() {
 }
 /** How often a tap is answered with a bleat. */
 const BAA_SHARE = 0.45
-/** The menu of a tap (Anton 5.12.2026: finer and smaller): explaining the page first, then a few small things, and the quiet ones at the foot. */
+/** The menu of a tap (Anton 5.12.2026: finer and smaller; 6.12.2026 without "About you", which is found under the questions anyway): explaining the page first, then a few small things, and the quiet ones at the foot. */
 function menuChips(): Chip[] {
   return [
     { key: 'explain', kind: 'main', label: ui.value.explainPage!, run: explainPage },
     { key: 'ask', kind: 'soft', label: ui.value.menuAsk!, run: openQuestions },
     { key: 'together', kind: 'soft', label: ui.value.play!, run: () => openPanel('together') },
-    { key: 'about', kind: 'soft', label: ui.value.about!, run: openAbout },
     waiting.value
       ? { key: 'walk', kind: 'quiet', label: helpUi.value.goOn, run: walkAgain }
       : { key: 'wait', kind: 'quiet', label: helpUi.value.waitHere, run: waitHere },
     { key: 'stay', kind: 'quiet', label: ui.value.stay!, run: () => void goToStall() }
   ]
-}
-/** "About you": the questions about herself (the menu bubble goes away first). */
-function openAbout() {
-  openPanel('ask')
-  topic.value = 'lambi'
 }
 const isMenu = computed(() => chips.value.some((c) => c.kind === 'main'))
 const upperChips = computed(() => (isMenu.value ? chips.value.filter((c) => c.kind !== 'quiet') : chips.value))
@@ -1810,12 +1809,26 @@ async function takeSeat() {
   pose.value = 'sitzen'
 }
 
+/**
+ * While the game of tag is on, a clear pane lies over the whole app (Anton 6.12.2026): the child can only tap Lambi (and "Stop"), and a tap that misses shows a small ring. It is
+ * not there while he has fled to another screen (then the bar has to be tapped), and not when a window is open.
+ */
+const blocked = computed(() => game.value === 'tag' && active.value && !modalOpen.value && !tagRoute.value)
+const rings = ref<{ id: number; x: number; y: number }[]>([])
+let ringId = 0
+function miss(e: PointerEvent) {
+  const ring = { id: ++ringId, x: e.clientX, y: e.clientY }
+  rings.value = [...rings.value.slice(-5), ring]
+  setTimeout(() => (rings.value = rings.value.filter((r) => r.id !== ring.id)), 600)
+}
+
 // ── games: tag (he hops from tile to tile and the child catches him five times) and hide and seek (he hides on a tile, on any screen of the app, only his head
 // can be seen). A game goes on when the child changes the screen: tag follows him, hide and seek is played through the whole app.
 const HIDE_ROUTES = ['app-main', 'app-read', 'app-adventure', 'app-coloring', 'app-profile']
 
 /** A game is over (won, stopped, found): he lives on where he is and walks home later. */
 function finishGame() {
+  settling.value = false
   clearHunt()
   game.value = ''
   tagRoute.value = ''
@@ -2061,6 +2074,8 @@ async function resumeGame() {
   const here = String(route.name ?? '')
   cancelPlan()
   const mine = plan
+  // (an interrupted wait must not leave her hidden for good)
+  if (game.value !== 'hide') settling.value = false
   if (game.value === 'tag') {
     // he has fled to another screen: only there he is found again
     if (tagRoute.value && here !== tagRoute.value) return
@@ -2098,6 +2113,7 @@ async function resumeGame() {
       await nextTick()
       placeHidden()
     }
+    settling.value = false
   }
 }
 
@@ -2367,6 +2383,8 @@ watch(
     if (game.value) {
       clearTimeout(returnTimer)
       returnPending = false
+      // hidden on this very screen: she is there only when her hiding place is found, not before
+      settling.value = game.value === 'hide' && hiding.value && here === hideRoute.value
       void resumeGame()
       return
     }
@@ -2449,7 +2467,7 @@ watch(
 )
 
 // the layer
-const visible = computed(() => placed.value && active.value && !lambi.explaining.value && (String(route.name ?? '') === homeRoute.value || lingering.value || onTheWay.value) && !modalOpen.value && !pinned.value)
+const visible = computed(() => placed.value && active.value && !lambi.explaining.value && !settling.value && (String(route.name ?? '') === homeRoute.value || lingering.value || onTheWay.value) && !modalOpen.value && !pinned.value)
 const moverStyle = computed(() => ({ transform: `translate3d(${pos.value.x}px, ${pos.value.y}px, 0)`, transition: moveStyle.value, '--hop-ms': `${hopMs.value}ms` }))
 const sparkle = prependBaseUrl('images/abenteuer/ui/sternglanz.webp')
 /** The words in the game pill: how many catches, or what to do while he hides (also on a screen where he is not). */
@@ -2469,7 +2487,10 @@ const pillText = computed(() => {
 
 <template lang="pug">
   //- the layer is part of the page (it scrolls with it); it is always there, and he is shown in it
-  div(ref="layerEl" class="lg-layer" data-test="lambi-layer")
+  div(ref="layerEl" class="lg-layer" :class="{ 'is-tag': blocked }" data-test="lambi-layer")
+    //- the clear pane of the game of tag: nothing but Lambi can be tapped; a tap beside him shows a ring
+    div(v-if="blocked" class="lg-blocker" data-test="tag-blocker" @pointerdown.prevent="miss" @click.stop.prevent)
+      span(v-for="r in rings" :key="r.id" class="lg-miss" :style="{ left: `${r.x}px`, top: `${r.y}px` }" aria-hidden="true")
     //- the lost thing of the treasure hunt: it lies on a tile of the page and is tapped
     button(v-if="active && thing && lost.length && !modalOpen" type="button" class="lg-thing" data-test="lambi-thing" :aria-label="ui.treasure" :style="{ transform: `translate3d(${thing.x}px, ${thing.y}px, 0)` }" @click.stop="takeThing")
       img(class="lg-thing-img" :src="prependBaseUrl(treasureImage(lost[0]))" alt="" draggable="false")
@@ -2508,7 +2529,7 @@ const pillText = computed(() => {
                 button(v-for="c in footChips" :key="c.key" type="button" class="lg-link" :data-test="`chip-${c.key}`" @click.stop="c.run()") {{ c.label }}
                 LambiSound(:lang="lang" @on="sayNow")
   //- while a game is on: how it stands, and a way to stop it (on the screen, not in the page)
-  div(v-if="active && (game || (guide && !panel)) && !modalOpen" class="lg-pill" role="status" data-test="lambi-game")
+  div(v-if="active && (game || (guide && !panel)) && !modalOpen" class="lg-pill" :class="{ 'is-over': blocked }" role="status" data-test="lambi-game")
     span(class="lg-pill-text") {{ pillText }}
     button(v-if="game === 'hide'" type="button" class="lg-pill-btn" @click="hideTip") {{ ui.hint }}
     button(v-if="game === 'hide'" type="button" class="lg-pill-btn" @click="giveUpHiding") {{ ui.giveUp }}
@@ -2841,6 +2862,48 @@ const pillText = computed(() => {
   clip-path: inset(0 0 50% 0)
 
 // the game pill: on the screen, under the header
+// during the game of tag the layer (and Lambi with it) lies over the whole app, and the pane in it takes every tap that is not his
+.lg-layer.is-tag
+  z-index: 1400
+
+.lg-blocker
+  position: fixed
+  inset: 0
+  pointer-events: auto
+  background: transparent
+  -webkit-tap-highlight-color: transparent
+  user-select: none
+
+// the ring of a tap that missed
+.lg-miss
+  position: fixed
+  width: 46px
+  height: 46px
+  margin: -23px 0 0 -23px
+  border-radius: 50%
+  border: 4px solid rgba(255, 196, 61, 0.95)
+  box-shadow: 0 0 10px rgba(255, 159, 28, 0.6)
+  pointer-events: none
+  animation: lg-miss 600ms ease-out forwards
+
+@keyframes lg-miss
+  0%
+    transform: scale(0.35)
+    opacity: 1
+  100%
+    transform: scale(1.25)
+    opacity: 0
+
+@media (prefers-reduced-motion: reduce)
+  .lg-miss
+    animation: lg-miss-still 600ms linear forwards
+
+@keyframes lg-miss-still
+  0%
+    opacity: 1
+  100%
+    opacity: 0
+
 .lg-pill
   position: fixed
   z-index: 47
@@ -2861,6 +2924,9 @@ const pillText = computed(() => {
   pointer-events: auto
   font-weight: 800
   font-size: 0.95rem
+
+.lg-pill.is-over
+  z-index: 1500
 
 .lg-pill-btn
   min-height: 40px
