@@ -69,6 +69,9 @@ describe('the tab Spielen', () => {
     await hay.trigger('click')
     expect(useLambiNeeds().fed.value.n).toBe(before + 1)
     expect(useLambiNeeds().fed.value.kind).toBe('eat')
+    // at once she is "on her way" and the same button waits
+    expect(w.get('[data-test="stall-feed-line"]').text()).toContain('kommt gleich')
+    expect(w.get('[data-test="feed-hay"]').attributes('disabled')).toBeDefined()
     await w.get('[data-test="feed-water"]').trigger('click')
     expect(useLambiNeeds().fed.value.kind).toBe('drink')
     w.unmount()

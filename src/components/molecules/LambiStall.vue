@@ -55,7 +55,10 @@ watch(meal, (m) => {
   munch.value = 0
   if (m) munchTimer = setInterval(() => (munch.value = (munch.value + 1) % 2), 480)
 }, { immediate: true })
-onBeforeUnmount(() => clearInterval(munchTimer))
+onBeforeUnmount(() => {
+  clearInterval(munchTimer)
+  clearTimeout(comingTimer)
+})
 const lambPose = computed(() => (meal.value ? (`essen-${munch.value + 1}` as const) : lambiTalking.value ? (speakingPose('sitzen', lambiMouth.value) ?? 'sitzen') : 'sitzen'))
 
 // feeding: she is hungry or thirsty once an hour; the child can give her hay and water (if nobody does, she goes to the stall by herself after a while)
@@ -65,10 +68,19 @@ onMounted(() => (clock = setInterval(() => (now.value = Date.now()), 20000)))
 onBeforeUnmount(() => clearInterval(clock))
 const wants = computed(() => needs.wants(now.value))
 const feedLine = computed(() => (wants.value.eat && wants.value.drink ? ui.value.wantsBoth : wants.value.eat ? ui.value.wantsEat : wants.value.drink ? ui.value.wantsDrink : ui.value.satisfied))
+// the child has fed her and she is on her way (shown at once, so that it does not look as if nothing happened)
+const coming = ref<'eat' | 'drink' | null>(null)
+let comingTimer: ReturnType<typeof setTimeout> | undefined
+watch(() => needs.busy.value, (b) => {
+  if (b) coming.value = null
+})
 function feed(kind: 'eat' | 'drink') {
-  if (!wants.value[kind] || needs.busy.value) return
+  if (!wants.value[kind] || needs.busy.value || coming.value === kind) return
   needs.feed(kind)
   now.value = Date.now()
+  coming.value = kind
+  clearTimeout(comingTimer)
+  comingTimer = setTimeout(() => (coming.value = null), 15000)
 }
 
 const mute = computed(() => !soundIsOn())
@@ -102,10 +114,10 @@ function onSlide(e: Event) {
         button(type="button" :class="['stall-mute', { 'is-on': home }]" data-test="stall-go" @click="goOrCome") {{ home ? ui.comeOut : ui.goIn }}
       //- hay and water: the child feeds her (Anton 6.12.2026)
       div(class="stall-feed" data-test="stall-feed")
-        p(:class="['stall-feed-line', { 'is-hungry': wants.eat || wants.drink }]" data-test="stall-feed-line") {{ meal === 'eat' ? ui.eating : meal === 'drink' ? ui.drinking : feedLine }}
+        p(:class="['stall-feed-line', { 'is-hungry': wants.eat || wants.drink }]" data-test="stall-feed-line") {{ meal === 'eat' ? ui.eating : meal === 'drink' ? ui.drinking : coming ? ui.coming : feedLine }}
         div(class="stall-feed-btns")
-          button(type="button" class="stall-feed-btn" data-test="feed-hay" :disabled="!wants.eat || !!needs.busy.value" @click="feed('eat')") {{ ui.hay }}
-          button(type="button" class="stall-feed-btn" data-test="feed-water" :disabled="!wants.drink || !!needs.busy.value" @click="feed('drink')") {{ ui.water }}
+          button(type="button" class="stall-feed-btn" data-test="feed-hay" :disabled="!wants.eat || !!needs.busy.value || coming === 'eat'" @click="feed('eat')") {{ ui.hay }}
+          button(type="button" class="stall-feed-btn" data-test="feed-water" :disabled="!wants.drink || !!needs.busy.value || coming === 'drink'" @click="feed('drink')") {{ ui.water }}
 
     div(v-if="showSettings" class="stall-block")
       span(class="stall-label") {{ ui.level }}

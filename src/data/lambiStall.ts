@@ -23,6 +23,7 @@ interface StallWords {
   wantsEat: string
   wantsDrink: string
   satisfied: string
+  coming: string
   /** The title of her settings under "Me". */
   settingsTitle: string
   comeOut: string
@@ -55,6 +56,7 @@ export const STALL_UI: Record<LambiLang, StallWords> = {
     wantsEat: 'Lambi hat Hunger.',
     wantsDrink: 'Lambi hat Durst.',
     satisfied: 'Lambi ist satt und hat genug getrunken.',
+    coming: 'Lambi kommt gleich zum Stall!',
     settingsTitle: 'Lambi',
     comeOut: 'Komm raus',
     goIn: 'Geh zum Stall',
@@ -94,6 +96,7 @@ export const STALL_UI: Record<LambiLang, StallWords> = {
     wantsEat: 'Lambi is hungry.',
     wantsDrink: 'Lambi is thirsty.',
     satisfied: 'Lambi is full and has had enough to drink.',
+    coming: 'Lambi is coming to the stall!',
     settingsTitle: 'Lambi',
     comeOut: 'Come out',
     goIn: 'Go to your stall',
@@ -133,6 +136,7 @@ export const STALL_UI: Record<LambiLang, StallWords> = {
     wantsEat: 'Lambi tiene hambre.',
     wantsDrink: 'Lambi tiene sed.',
     satisfied: 'Lambi está llena y ha bebido bastante.',
+    coming: '¡Lambi viene enseguida al establo!',
     settingsTitle: 'Lambi',
     comeOut: 'Sal',
     goIn: 'Vete al establo',
