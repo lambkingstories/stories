@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { KIT_ARTWORK } from '@/data/coloringKits'
+import { KIT_ARTWORK, GLITTER_FREE } from '@/data/coloringKits'
 
 describe('colour boxes', () => {
   it('every box has its colours, each with a picture and a valid paint colour', () => {
@@ -37,11 +37,12 @@ describe('colour boxes', () => {
     expect(box.base.some((i) => KIT_ARTWORK.pencil.base.some((p) => p.src === i.src))).toBe(false)
   })
 
-  it('the glitter markers are a box of their own with 24 colours (all of them Plus) and look like markers, not like the coloured pencils', () => {
-    expect(KIT_ARTWORK.glitter.base).toHaveLength(24)
-    expect(KIT_ARTWORK.glitter.extra).toHaveLength(0)
+  it('the glitter markers are a box of their own with 24 colours (two free, the others Plus) and look like markers, not like the coloured pencils', () => {
+    expect(KIT_ARTWORK.glitter.base).toHaveLength(GLITTER_FREE)
+    expect(GLITTER_FREE).toBe(2)
+    expect(KIT_ARTWORK.glitter.base.length + KIT_ARTWORK.glitter.extra.length).toBe(24)
     expect(KIT_ARTWORK.glitter.variant).toBe('marker')
-    expect(KIT_ARTWORK.glitter.base.some((i) => KIT_ARTWORK.pencil.base.some((p) => p.src === i.src))).toBe(false)
+    expect([...KIT_ARTWORK.glitter.base, ...KIT_ARTWORK.glitter.extra].some((i) => KIT_ARTWORK.pencil.base.some((p) => p.src === i.src))).toBe(false)
   })
 
   it('has more felt-tip colours than the first box', () => {

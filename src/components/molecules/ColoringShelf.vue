@@ -30,6 +30,8 @@ interface Props {
   rainbow: KitItem | null
   color: string
   customActive: boolean
+  /** The eraser is chosen: no pencil of the box is pushed up (they all stand down, so it is plain that none is chosen). */
+  erasing?: boolean
   open: boolean
   /** Arrow picture for the fold tab (points left, turned by CSS). */
   arrowIcon: string
@@ -83,7 +85,7 @@ defineExpose({
 })
 
 function isChosen(c: string) {
-  return !props.customActive && props.color.toLowerCase() === c.toLowerCase()
+  return !props.erasing && !props.customActive && props.color.toLowerCase() === c.toLowerCase()
 }
 
 // ── Sideways scrolling ---------------------------------------------------------
@@ -200,7 +202,7 @@ watch(() => props.open, (o) => {
   section(
     ref="root"
     class="sh"
-    :class="[`is-${variant}`, { collapsed: !open, 'is-side': !!side, [`side-${side}`]: !!side }]"
+    :class="[`is-${variant}`, { collapsed: !open, erasing, 'is-side': !!side, [`side-${side}`]: !!side }]"
     :aria-label="t('app.coloring.colorBox')"
   )
     button(
@@ -257,7 +259,7 @@ watch(() => props.open, (o) => {
           v-if="rainbow"
           type="button"
           class="sh-item sh-rainbow"
-          :class="{ chosen: customActive && !customLocked, locked: customLocked }"
+          :class="{ chosen: !erasing && customActive && !customLocked, locked: customLocked }"
           :aria-label="t('app.coloring.customColor')"
           @click="emit('custom')"
         )
@@ -313,6 +315,16 @@ watch(() => props.open, (o) => {
   &.collapsed
     transform: translateY(100%)
 
+@keyframes sh-glow
+  0%, 100%
+    filter: drop-shadow(0 0 3px #fff6c9) drop-shadow(0 0 9px #ffc83d) drop-shadow(0 0 18px rgba(255, 160, 0, 0.9))
+  50%
+    filter: drop-shadow(0 0 2px #fff6c9) drop-shadow(0 0 6px #ffc83d) drop-shadow(0 0 11px rgba(255, 160, 0, 0.55))
+
+@media (prefers-reduced-motion: reduce)
+  .sh-item.chosen img
+    animation: none
+
 @media (max-height: 560px)
   .sh
     --vis: 72px
@@ -338,17 +350,18 @@ watch(() => props.open, (o) => {
 .sh-tab
   position: absolute
   left: 50%
-  top: -26px
-  width: 56px
-  height: 26px
-  margin-left: -28px
+  top: -34px
+  width: 88px
+  height: 34px
+  margin-left: -44px
   display: grid
   place-items: center
-  border: 1px solid rgba(20, 24, 32, 0.1)
+  // a strong colour with a white arrow and a ring of light: it is the button that puts the box away and brings it back (Anton 6.12.2026)
+  border: 2px solid rgba(255, 255, 255, 0.95)
   border-bottom: 0
-  border-radius: 12px 12px 0 0
-  background: rgba(252, 251, 248, 0.92)
-  box-shadow: 0 -2px 10px rgba(20, 24, 32, 0.14)
+  border-radius: 16px 16px 0 0
+  background: linear-gradient(180deg, #34908d, #1d666a)
+  box-shadow: 0 -3px 16px rgba(29, 102, 106, 0.6), 0 -1px 4px rgba(20, 24, 32, 0.25)
   cursor: pointer
   -webkit-tap-highlight-color: transparent
 
@@ -359,10 +372,11 @@ watch(() => props.open, (o) => {
     inset: -20px -10px 0
 
   img
-    width: 16px
-    height: 16px
+    width: 24px
+    height: 24px
     object-fit: contain
-    opacity: 0.8
+    opacity: 1
+    filter: brightness(0) invert(1)
     // the arrow points left: turned to point down while the box is out
     transform: rotate(-90deg)
     transition: transform 200ms ease-out
@@ -446,6 +460,9 @@ watch(() => props.open, (o) => {
   &.chosen img
     transform: translateY(0)
     transition-delay: 0ms
+    // the chosen pencil glows (Anton 6.12.2026): a warm light around its whole shape, breathing slowly
+    filter: drop-shadow(0 0 3px #fff6c9) drop-shadow(0 0 9px #ffc83d) drop-shadow(0 0 18px rgba(255, 160, 0, 0.9))
+    animation: sh-glow 1.9s ease-in-out infinite
 
   &.locked img
     opacity: 0.5
@@ -550,23 +567,25 @@ watch(() => props.open, (o) => {
 
   .sh-tab
     top: 50%
-    width: 26px
-    height: 56px
-    margin: -28px 0 0
-    border: 1px solid rgba(20, 24, 32, 0.1)
+    width: 34px
+    height: 88px
+    margin: -44px 0 0
+    border: 2px solid rgba(255, 255, 255, 0.95)
   &.side-right .sh-tab
-    left: -26px
+    left: -34px
     margin-left: 0
     border-right: 0
-    border-radius: 12px 0 0 12px
-    box-shadow: -2px 0 10px rgba(20, 24, 32, 0.14)
+    border-radius: 16px 0 0 16px
+    box-shadow: -3px 0 16px rgba(29, 102, 106, 0.6), -1px 0 4px rgba(20, 24, 32, 0.25)
+    background: linear-gradient(270deg, #34908d, #1d666a)
   &.side-left .sh-tab
     left: auto
-    right: -26px
+    right: -34px
     margin-left: 0
     border-left: 0
-    border-radius: 0 12px 12px 0
-    box-shadow: 2px 0 10px rgba(20, 24, 32, 0.14)
+    border-radius: 0 16px 16px 0
+    box-shadow: 3px 0 16px rgba(29, 102, 106, 0.6), 1px 0 4px rgba(20, 24, 32, 0.25)
+    background: linear-gradient(90deg, #34908d, #1d666a)
 
   // the touch area of the tab reaches 18 px out to the screen's middle and 10 px up and down: a finger needs 44 px
   &.side-right .sh-tab::before

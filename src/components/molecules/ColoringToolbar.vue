@@ -590,6 +590,25 @@ $tint: rgba(31, 58, 95, 0.055)
     // the dots lie down: the handle shows where the bar can be taken hold of
     transform: rotate(90deg)
 
+// the button that folds the bar away: strong colour, a white arrow and a ring of light, so it is found at once (Anton 6.12.2026)
+.tb .tb-collapse
+  flex: 1 1 auto
+  width: auto
+  min-width: 44px
+  height: 40px
+  border-radius: 14px
+  background: linear-gradient(180deg, #34908d, #1d666a)
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.95), 0 3px 12px rgba(29, 102, 106, 0.65)
+
+  img
+    width: 26px
+    height: 26px
+    opacity: 1
+    filter: brightness(0) invert(1)
+
+  &:active:not(:disabled)
+    background: linear-gradient(180deg, #2b7a78, #154e53)
+
 .tb.edge-left .tb-collapse img
   transform: none
 

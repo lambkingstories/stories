@@ -73,11 +73,13 @@ export interface KitArtwork {
 }
 
 /**
- * Glitter markers: 24 glitter colours, all of them Plus (the whole tool is, so there are no "more colours" to hold back). Until their own
+ * Glitter markers: 24 glitter colours; the first two are free (Anton 6.12.2026), the other 22 are Plus. Until their own
  * sprites exist (a folder `glitter` in `public/images/ausmalen/`, made like the other sheets, see the brief "LambKing Glitzerstifte Bildauftrag")
  * the box shows the felt-tip markers, which are the nearest thing to them (never the coloured pencils: every tool has to look like itself).
  */
 const GLITTER_COLORS = 24
+/** The glitter markers everybody can use. */
+export const GLITTER_FREE = 2
 // two sheets of 12 glitter markers (the second ends with the striped marker that opens the colour picker)
 const glitter = [...itemsOf('glitter'), ...itemsOf('glitter-2')]
 const glitterStandIn = [...itemsOf('marker'), ...itemsOf('marker-2')].slice(0, GLITTER_COLORS)
@@ -97,9 +99,10 @@ export const KIT_ARTWORK: Record<'pencil' | 'graphite' | 'marker' | 'watercolor'
   pencil: { variant: 'pencil', base: PENCIL_BASE, extra: PENCIL_EXTRA, rainbow: rainbowOf('pencil-extra-hell') },
   // the pencil tool: light, dark and white
   graphite: { variant: 'pencil', base: GRAPHITE, extra: [], rainbow: null },
+  // the first two are the box that is free, the others are the "big box" (dimmed while locked)
   glitter: glitter.length
-    ? { variant: 'marker', base: glitter, extra: [], rainbow: rainbowOf('glitter-2') }
-    : { variant: 'marker', base: glitterStandIn, extra: [], rainbow: rainbowOf('marker') },
+    ? { variant: 'marker', base: glitter.slice(0, GLITTER_FREE), extra: glitter.slice(GLITTER_FREE), rainbow: rainbowOf('glitter-2') }
+    : { variant: 'marker', base: glitterStandIn.slice(0, GLITTER_FREE), extra: glitterStandIn.slice(GLITTER_FREE), rainbow: rainbowOf('marker') },
   marker: { variant: 'marker', base: itemsOf('marker'), extra: itemsOf('marker-2'), rainbow: rainbowOf('marker') },
   // watercolours lie in round white plastic pans (two sheets); the tool bar shows the brush in the same colour. Until the pans exist the brushes are the box.
   watercolor: pansBase.length

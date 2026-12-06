@@ -835,7 +835,7 @@ type KitId = 'pencil' | 'graphite' | 'marker' | 'watercolor' | 'oil' | 'chalk' |
 interface KitDef extends KitArtwork {
   id: KitId
   tool: ToolId
-  /** Premium feature that unlocks the whole box, if any (see usePremium). */
+  /** Premium feature that unlocks the colours beyond the free ones of this box, if it has its own (see usePremium). */
   feature?: 'glitter'
 }
 
@@ -1016,13 +1016,10 @@ const { hasFeature, showUpsell } = usePremium()
 
 // Free: the 12 basic colours of every box and every tool but the glitter pencils. Plus: the other colours of a box (36 for the
 // pencils), the free colour picker and the glitter pencils (see `usePremium`).
-const extraLocked = computed(() => kitDef.value.extra.length > 0 && !hasFeature('colors'))
+// (the glitter box has two free markers; its other colours come with the glitter pencils of Plus)
+const extraLocked = computed(() => kitDef.value.extra.length > 0 && !hasFeature(kitDef.value.feature ?? 'colors'))
 
 function selectKit(k: KitDef) {
-  if (k.feature && !hasFeature(k.feature)) {
-    showUpsell(k.feature)
-    return
-  }
   kit.value = k.id
   tool.value = paintToolOf(k, toolColors.value[k.id].color)
 }
@@ -1111,10 +1108,7 @@ const toolbarTools = computed<ToolbarTool[]>(() => {
     { id: 'fill', label: t('app.coloring.toolName.fill'), sprite: spriteFor(KITS.find((k) => k.id === 'bucket')!) || TOOL_SPRITES.fill },
     { id: 'pipette', label: t('app.coloring.toolName.pipette'), sprite: TOOL_SPRITES.pipette }
   ]
-  // the Plus pens stay at the very bottom of the bar while Plus is not on; with Plus they sit among the other pens
-  if (hasFeature('glitter')) return list
-  const at = list.findIndex((x) => x.id === 'glitter')
-  return [...list.slice(0, at), ...list.slice(at + 1), list[at]!]
+  return list
 })
 /** The tool the bar shows as chosen: the white pencil is a pencil of the pencil tool, so that one is lit. */
 const barTool = computed<ToolId>(() => (tool.value === 'whitepencil' ? 'graphite' : tool.value))
@@ -1281,6 +1275,10 @@ let drawing = false
 let lastX = 0
 let lastY = 0
 let activeTouchId: number | null = null
+/** A finger that came down beside the paper: it starts painting where it first reaches the paper (Anton 6.12.2026). */
+let edgeTouchId: number | null = null
+/** The mouse or the pen was pressed beside the paper and is still held. */
+let edgePress = false
 
 const zoom = {
   scale: 1,
@@ -2653,6 +2651,16 @@ function onPointerMove(e: PointerEvent) {
     movePan(e)
     return
   }
+  // pressed beside the paper and led onto it: the stroke starts as soon as it is there
+  if (edgePress && !drawing && e.pointerType !== 'touch' && (e.buttons & 1) !== 0 && hasImage.value && !ignoreUntilUp) {
+    edgePress = false
+    try {
+      (e.currentTarget as Element).setPointerCapture?.(e.pointerId)
+    } catch { /* ignore */
+    }
+    beginStroke(getPosFromClient(e.clientX, e.clientY, pressureOf(e), e.pointerType === 'pen'))
+    return
+  }
   if ((stampPress || stampGrab || stampDot) && e.pointerType !== 'touch' && stampHandleMove(`p${e.pointerId}`, e.clientX, e.clientY)) return
   if (!drawing || ignoreUntilUp) return
   if (activeTouchId !== null) return
@@ -2682,6 +2690,7 @@ function onPointerMove(e: PointerEvent) {
 }
 
 function onPointerEnd(e: PointerEvent) {
+  edgePress = false
   if (panning && e.pointerId === panning.id) panning = null
   try {
     (e.currentTarget as Element).releasePointerCapture?.(e.pointerId)
@@ -2724,6 +2733,14 @@ function tMid(t1: Touch, t2: Touch) {
 
 const touchPressure = (t: Touch) => (t.force && t.force > 0 ? Math.max(0.1, Math.min(1, t.force)) : 0.7)
 
+/** Is this place of the screen on the paper (the sheet, also when it is turned)? */
+function onPaper(cx: number, cy: number): boolean {
+  const dc = drawCanvas.value
+  if (!dc) return false
+  const p = getPosFromClient(cx, cy)
+  return p.x >= 0 && p.y >= 0 && p.x <= dc.width && p.y <= dc.height
+}
+
 function onTouchStart(e: TouchEvent) {
   ignoreUntilUp = false
   if (!hasImage.value) return
@@ -2747,6 +2764,7 @@ function onTouchStart(e: TouchEvent) {
     if (stampDot) return
     stampPressCancel()
     activeTouchId = null
+    edgeTouchId = null
     if (drawing) finishStroke()
     gesture.mode = 'pinch'
     const t1 = e.touches[0]!, t2 = e.touches[1]!
@@ -2760,8 +2778,11 @@ function onTouchStart(e: TouchEvent) {
     return
   }
   if (activeTouchId !== null) return
-  // one finger paints only on the paper; beside it, it does nothing (a second finger can still start the zoom)
-  if (!(e.target instanceof Element && e.target.closest('.ac-canvas-wrap'))) return
+  // one finger paints on the paper; one that comes down beside it paints as soon as it is led onto the paper (a second finger can still start the zoom)
+  if (!(e.target instanceof Element && e.target.closest('.ac-canvas-wrap'))) {
+    edgeTouchId = e.target instanceof Element && e.target.closest('button, a, input, select, textarea, [role="dialog"]') ? null : (e.changedTouches[0]?.identifier ?? null)
+    return
+  }
   gesture.mode = 'draw'
   const t = e.changedTouches[0]
   if (!t) return
@@ -2795,6 +2816,19 @@ function onTouchMove(e: TouchEvent) {
     updateCursorRing()
     return
   }
+  // a finger that began beside the paper has reached it: the stroke starts here
+  if (edgeTouchId !== null && activeTouchId === null && gesture.mode !== 'pinch' && !penInUse()) {
+    for (let i = 0; i < e.changedTouches.length; i++) {
+      const c = e.changedTouches[i]!
+      if (c.identifier !== edgeTouchId || !onPaper(c.clientX, c.clientY)) continue
+      edgeTouchId = null
+      activeTouchId = c.identifier
+      gesture.mode = 'draw'
+      ignoreUntilUp = false
+      beginStroke(getPosFromClient(c.clientX, c.clientY, touchPressure(c), false))
+      return
+    }
+  }
   if (gesture.mode !== 'draw' || activeTouchId === null || !drawing || ignoreUntilUp) return
   let t: Touch | null = null
   for (let i = 0; i < e.changedTouches.length; i++) {
@@ -2823,6 +2857,7 @@ function onTouchEnd(e: TouchEvent) {
     if (e.touches.length < 2) gesture.mode = null
     return
   }
+  for (let i = 0; i < e.changedTouches.length; i++) if (e.changedTouches[i]!.identifier === edgeTouchId) edgeTouchId = null
   if (activeTouchId === null) return
   let ended = false
   for (let i = 0; i < e.changedTouches.length; i++) {
@@ -4155,9 +4190,15 @@ let swallowPress = false
 let swallowTimer: ReturnType<typeof setTimeout> | undefined
 
 /** A press anywhere outside the tool bar, the colour box and the colour picker folds the bar and the picker away. */
+function endEdgePress() {
+  edgePress = false
+}
+
 function onAnyPointerDown(e: PointerEvent) {
   swallowPress = false
   const el = e.target instanceof Element ? e.target : null
+  // a mouse or pen that is pressed on the table beside the paper can still be led onto it
+  edgePress = e.pointerType !== 'touch' && !!el?.closest('.ac-main') && !el.closest('.ac-canvas-wrap, button, a, input, select, textarea, [role="dialog"], .tb, .sh, .cp, .ac-menu')
   // (nor is Lambi in the corner: while he explains the tools the bar has to stay open)
   if (el?.closest('.tb, .sh, .cp, .ac-menu, .ac-confirm-overlay, .lc')) return
   let closed = false
@@ -4311,6 +4352,8 @@ onMounted(() => {
   window.addEventListener('keyup', onKeyup)
   window.addEventListener(PENCIL_TAP_EVENT, toggleEraser)
   window.addEventListener('pointerdown', onAnyPointerDown, true)
+  window.addEventListener('pointerup', endEdgePress, true)
+  window.addEventListener('pointercancel', endEdgePress, true)
   window.addEventListener('blur', abortStroke)
   // a short touch of a button with the pen always counts as a tap
   stopPenTaps = installPenTaps()
@@ -4370,6 +4413,8 @@ onBeforeUnmount(() => {
   window.removeEventListener('keyup', onKeyup)
   window.removeEventListener(PENCIL_TAP_EVENT, toggleEraser)
   window.removeEventListener('pointerdown', onAnyPointerDown, true)
+  window.removeEventListener('pointerup', endEdgePress, true)
+  window.removeEventListener('pointercancel', endEdgePress, true)
   window.removeEventListener('blur', abortStroke)
   stopPenTaps?.()
   window.visualViewport?.removeEventListener('resize', onResize)
@@ -4773,6 +4818,7 @@ watch(queryBook, (id) => {
       :rainbow="kitDef.rainbow"
       :color="color"
       :custom-active="!!customColor"
+      :erasing="activeTool === 'eraser'"
       :open="shelfVisible"
       :arrow-icon="LINE_ICONS.back"
       @pick-color="pickPreset"
