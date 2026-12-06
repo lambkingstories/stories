@@ -58,11 +58,10 @@ const TAB = {
 const press = (find: string[], de: string, en: string, es: string): TourStep => ({ find, say: { de, en, es } })
 const mark = (find: string, de: string, en: string, es: string, more: Partial<TourMark> = {}): TourMark => ({ find, say: { de, en, es }, ...more })
 
-// Since 6.12.2026 the games are the tab "Spielen" and the settings are behind the gear of "Me". Their sentences are not recorded yet: until then she
-// says the recorded "Here it is!" at the button (never the old "Meine Spiele", which is not there any more).
+// Since 6.12.2026 the games are the tab "Spielen" and the settings are behind the gear of "Me".
 const HERE: L3<string> = { de: 'Hier ist es!', en: 'Here it is!', es: '¡Aquí está!' }
-const MY_GAMES: TourStep = { find: ['tab:spielen'], say: HERE, fresh: { de: 'Tipp unten auf „Spielen“.', en: 'Tap “Play” below.', es: 'Toca «Jugar» abajo.' } }
-const GEAR: TourStep = { find: ['[data-test="open-settings"]'], say: HERE, fresh: { de: 'Jetzt auf das Zahnrad.', en: 'Now tap the gear.', es: 'Ahora toca la rueda.' } }
+const MY_GAMES: TourStep = { find: ['tab:spielen'], say: { de: 'Tipp unten auf „Spielen“.', en: 'Tap “Play” below.', es: 'Toca «Jugar» abajo.' } }
+const GEAR: TourStep = { find: ['[data-test="open-settings"]'], say: { de: 'Jetzt auf das Zahnrad.', en: 'Now tap the gear.', es: 'Ahora toca la rueda.' } }
 const MY_REWARDS = press(['[data-guide="me-rewards"]'], 'Jetzt auf „Meine Belohnungen“.', 'Now tap “My rewards”.', 'Ahora toca «Mis premios».')
 const FIRST_PICTURE = mark('[data-test="first-go"]', 'Male zuerst ein Bild: Tipp hier.', 'Paint a picture first: tap here.', 'Primero pinta un dibujo: toca aquí.', { paints: true })
 
@@ -173,21 +172,21 @@ export const TOURS: Record<TourId, Tour> = {
     label: { de: 'Einstellungen', en: 'Settings', es: 'Ajustes' },
     arrived: HERE,
     steps: [TAB.ich, GEAR],
-    mark: [{ find: '.settings-card', say: HERE, fresh: { de: 'Das sind die Einstellungen.', en: 'These are the settings.', es: 'Estos son los ajustes.' } }]
+    mark: [{ find: '.settings-card', say: { de: 'Das sind die Einstellungen.', en: 'These are the settings.', es: 'Estos son los ajustes.' } }]
   },
   stall: {
     route: 'app-gameroom',
     label: { de: 'Lambis Stall', en: 'Lambi’s stall', es: 'El establo de Lambi' },
     arrived: HERE,
     steps: [MY_GAMES],
-    mark: [{ find: '[data-guide="games-stall"]', say: HERE, fresh: { de: 'Das ist mein Stall.', en: 'This is my stall.', es: 'Este es mi establo.' } }]
+    mark: [{ find: '[data-guide="games-stall"]', say: { de: 'Das ist mein Stall.', en: 'This is my stall.', es: 'Este es mi establo.' } }]
   },
   statistik: {
     route: 'app-gameroom',
     label: { de: 'Wer hat gewonnen?', en: 'Who has won?', es: '¿Quién ha ganado?' },
     arrived: HERE,
     steps: [MY_GAMES],
-    mark: [{ find: '[data-guide="games-wins"]', say: HERE, fresh: { de: 'Hier steht, wer wie oft gewonnen hat.', en: 'Here you see who has won how often.', es: 'Aquí ves quién ha ganado cuántas veces.' } }]
+    mark: [{ find: '[data-guide="games-wins"]', say: { de: 'Hier steht, wer wie oft gewonnen hat.', en: 'Here you see who has won how often.', es: 'Aquí ves quién ha ganado cuántas veces.' } }]
   }
 }
 

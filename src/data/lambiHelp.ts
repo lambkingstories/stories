@@ -31,8 +31,7 @@ export interface Area {
 }
 
 const q = (id: string, ask: L3<string>, a: L3<string>, more: Pick<Question, 'tour' | 'trick' | 'fresh'> = {}): Question => ({ id, q: ask, a, ...more })
-/** A new or corrected answer (6.12.2026: the tab "Spielen", Lambi as a player, her carrot, the gear): it waits for its recording. */
-const NEW = { fresh: true } as const
+
 /** An answer he knew before (and has already recorded). */
 const known = (id: string) => FAQ.find((f) => f.id === id)!.answer
 
@@ -47,7 +46,7 @@ export const HELP: Area[] = [
       q('tiles', l('Kann ich die Kacheln ändern?', 'Can I change the tiles?', '¿Puedo cambiar los mosaicos?'),
         l('Ja! Halte eine Kachel lange gedrückt. Dann kannst du sie sortieren und neue dazuholen.', 'Yes! Press and hold a tile. Then you can sort them and add new ones.', '¡Sí! Mantén pulsado un mosaico. Así puedes ordenarlos y añadir otros.'), { tour: 'start' }),
       q('switch', l('Wie komme ich auf andere Seiten?', 'How do I get to other pages?', '¿Cómo voy a otras páginas?'),
-        l('Unten sind sechs Knöpfe: Start, Lesen, Abenteuer, Malen, Spielen und Ich. Du kannst auch mit dem Finger zur Seite wischen.', 'Below are six buttons: Start, Read, Adventures, Paint, Play and Me. You can also swipe sideways with your finger.', 'Abajo hay seis botones: Inicio, Leer, Aventuras, Pintar, Jugar y Yo. También puedes deslizar el dedo a un lado.'), NEW),
+        l('Unten sind sechs Knöpfe: Start, Lesen, Abenteuer, Malen, Spielen und Ich. Du kannst auch mit dem Finger zur Seite wischen.', 'Below are six buttons: Start, Read, Adventures, Paint, Play and Me. You can also swipe sideways with your finger.', 'Abajo hay seis botones: Inicio, Leer, Aventuras, Pintar, Jugar y Yo. También puedes deslizar el dedo a un lado.')),
       q('goon', l('Wo habe ich aufgehört?', 'Where did I stop?', '¿Dónde lo dejé?'),
         l('Auf der Startseite merkt sich die App, wo du warst. Tipp dort auf die Kachel, und du machst weiter.', 'The start page remembers where you were. Tap the tile there and go on.', 'La página de inicio recuerda dónde estabas. Toca el mosaico y sigue.'), { tour: 'start' })
     ]
@@ -126,15 +125,15 @@ export const HELP: Area[] = [
     icon: 'icons/navi/pokal',
     questions: [
       q('mine', l('Wo sind meine Spiele?', 'Where are my games?', '¿Dónde están mis juegos?'),
-        l('Unten auf „Spielen“. Holst du in einer Etappe drei Sterne, wird ihr Spiel bei den Etappen-Spielen frei.', 'Tap “Play” below. With three stars in a stage, its game opens in the stage games.', 'Abajo, en «Jugar». Con tres estrellas en una etapa, su juego se abre en los juegos de etapa.'), { tour: 'spiele', ...NEW }),
+        l('Unten auf „Spielen“. Holst du in einer Etappe drei Sterne, wird ihr Spiel bei den Etappen-Spielen frei.', 'Tap “Play” below. With three stars in a stage, its game opens in the stage games.', 'Abajo, en «Jugar». Con tres estrellas en una etapa, su juego se abre en los juegos de etapa.'), { tour: 'spiele' }),
       q('playtab', l('Was ist auf der Seite „Spielen“?', 'What is on the “Play” page?', '¿Qué hay en la página «Jugar»?'),
-        l('Dort sind alle deine Spiele: Abenteuer-Spiele, Etappen-Spiele und Familien-Spiele. Ganz unten ist mein Stall.', 'All your games are there: adventure games, stage games and family games. At the very bottom is my stall.', 'Allí están todos tus juegos: juegos de aventura, juegos de etapa y juegos en familia. Abajo del todo está mi establo.'), { tour: 'spiele', ...NEW }),
+        l('Dort sind alle deine Spiele: Abenteuer-Spiele, Etappen-Spiele und Familien-Spiele. Ganz unten ist mein Stall.', 'All your games are there: adventure games, stage games and family games. At the very bottom is my stall.', 'Allí están todos tus juegos: juegos de aventura, juegos de etapa y juegos en familia. Abajo del todo está mi establo.'), { tour: 'spiele' }),
       q('big', l('Was sind die großen Spiele?', 'What are the big games?', '¿Qué son los juegos grandes?'),
-        l('Für gesammelte Sterne darfst du dir ein großes Spiel aussuchen. Du findest sie unter „Spielen“ bei den Abenteuer-Spielen.', 'For the stars you collect you may pick a big game. You find them under “Play” in the adventure games.', 'Por las estrellas que juntas puedes elegir un juego grande. Están en «Jugar», en los juegos de aventura.'), { tour: 'spiele', ...NEW }),
+        l('Für gesammelte Sterne darfst du dir ein großes Spiel aussuchen. Du findest sie unter „Spielen“ bei den Abenteuer-Spielen.', 'For the stars you collect you may pick a big game. You find them under “Play” in the adventure games.', 'Por las estrellas que juntas puedes elegir un juego grande. Están en «Jugar», en los juegos de aventura.'), { tour: 'spiele' }),
       q('family', l('Was sind die Familienspiele?', 'What are the family games?', '¿Qué son los juegos en familia?'),
         l('Spiele für alle zusammen, zum Beispiel Quiz, Wer bin ich, Bibel-Bingo und Paare finden.', 'Games for everybody together, like the quiz, Who am I, Bible bingo and Find the Pairs.', 'Juegos para todos juntos, como el quiz, quién soy, el bingo bíblico y las parejas.'), { tour: 'familie' }),
       q('wins', l('Wer hat wie oft gewonnen?', 'Who has won how often?', '¿Quién ha ganado cuántas veces?'),
-        l('Das steht unter „Spielen“ ganz unten, unter meinem Stall: wer in welchem Spiel wie oft gewonnen hat.', 'You find that under “Play” at the very bottom, below my stall: who has won how often in which game.', 'Está en «Jugar», abajo del todo, debajo de mi establo: quién ha ganado cuántas veces en cada juego.'), { tour: 'statistik', ...NEW }),
+        l('Das steht unter „Spielen“ ganz unten, unter meinem Stall: wer in welchem Spiel wie oft gewonnen hat.', 'You find that under “Play” at the very bottom, below my stall: who has won how often in which game.', 'Está en «Jugar», abajo del todo, debajo de mi establo: quién ha ganado cuántas veces en cada juego.'), { tour: 'statistik' }),
       q('rewards', l('Wo sind meine Belohnungen?', 'Where are my rewards?', '¿Dónde están mis premios?'),
         l('Unter „Ich“ bei „Meine Belohnungen“: Karten, Pokale, Auszeichnungen und Ausmalbilder.', 'Under “Me” in “My rewards”: cards, cups, awards and coloring pictures.', 'En «Yo», en «Mis premios»: cartas, copas, medallas y dibujos.'), { tour: 'sammlung' }),
       q('awards', l('Was sind Auszeichnungen?', 'What are awards?', '¿Qué son las medallas?'),
@@ -154,9 +153,9 @@ export const HELP: Area[] = [
       q('theme', l('Kann ich die Farben ändern?', 'Can I change the colors?', '¿Puedo cambiar los colores?'),
         l('Ja. Unter „Ich“ gibt es bei den Einstellungen Tag, Nacht und verschiedene Farben.', 'Yes. Under “Me”, in the settings, there are day, night and different colors.', 'Sí. En «Yo», en los ajustes, hay día, noche y varios colores.'), { tour: 'einstellungen' }),
       q('gear', l('Wo sind die Einstellungen?', 'Where are the settings?', '¿Dónde están los ajustes?'),
-        l('Geh auf „Ich“ und tipp oben auf das Zahnrad. Dort sind die Sprache, die Farben und der Knopf für die Eltern.', 'Go to “Me” and tap the gear at the top. There you find the language, the colors and the button for parents.', 'Ve a «Yo» y toca la rueda de arriba. Allí están el idioma, los colores y el botón para los padres.'), { tour: 'einstellungen', ...NEW }),
+        l('Geh auf „Ich“ und tipp oben auf das Zahnrad. Dort sind die Sprache, die Farben und der Knopf für die Eltern.', 'Go to “Me” and tap the gear at the top. There you find the language, the colors and the button for parents.', 'Ve a «Yo» y toca la rueda de arriba. Allí están el idioma, los colores y el botón para los padres.'), { tour: 'einstellungen' }),
       q('sound', l('Wie mache ich den Ton leiser?', 'How do I turn the sound down?', '¿Cómo bajo el sonido?'),
-        l('Im Abenteuer gibt es oben den Ton-Knopf. Wie laut ich bin, stellst du unter „Ich“ bei „Lambi“ ein.', 'In an adventure there is a sound button at the top. How loud I am, you set under “Me” at “Lambi”.', 'En una aventura hay arriba un botón de sonido. Mi volumen se ajusta en «Yo», en «Lambi».'), { tour: 'ich', ...NEW }),
+        l('Im Abenteuer gibt es oben den Ton-Knopf. Wie laut ich bin, stellst du unter „Ich“ bei „Lambi“ ein.', 'In an adventure there is a sound button at the top. How loud I am, you set under “Me” at “Lambi”.', 'En una aventura hay arriba un botón de sonido. Mi volumen se ajusta en «Yo», en «Lambi».'), { tour: 'ich' }),
       q('journal', l('Was ist das Dankbuch?', 'What is the thank-you book?', '¿Qué es el libro de gratitud?'),
         l('Darin schreibst oder malst du, wofür du dankbar bist. Es bleibt auf deinem Gerät.', 'In it you write or draw what you are thankful for. It stays on your device.', 'En él escribes o dibujas de qué das gracias. Se queda en tu aparato.'), { tour: 'dankbuch' }),
       q('voices', l('Kann Oma mir vorlesen?', 'Can grandma read to me?', '¿Puede leerme la abuela?'),
@@ -212,22 +211,22 @@ export const HELP: Area[] = [
       q('wait', l('Kannst du hier warten?', 'Can you wait here?', '¿Puedes esperar aquí?'),
         l('Ja! Tipp mich an und dann auf „Warte hier“. Ich bleibe genau dort sitzen und bin still.', 'Yes! Tap me and then “Wait here”. I sit right there and keep quiet.', '¡Sí! Tócame y luego «Espera aquí». Me quedo justo ahí, calladito.')),
       q('stall', l('Wie schicke ich dich weg?', 'How do I send you away?', '¿Cómo te mando a descansar?'),
-        l('Tipp mich an und dann auf „Geh zum Stall“. Zurückholen kannst du mich unter „Spielen“, ganz unten in meinem Stall.', 'Tap me and then “Go to your stall”. You can call me back under “Play”, at the very bottom in my stall.', 'Tócame y luego «Vete al establo». Puedes volver a llamarme en «Jugar», abajo del todo, en mi establo.'), { tour: 'stall', ...NEW }),
+        l('Tipp mich an und dann auf „Geh zum Stall“. Zurückholen kannst du mich unter „Spielen“, ganz unten in meinem Stall.', 'Tap me and then “Go to your stall”. You can call me back under “Play”, at the very bottom in my stall.', 'Tócame y luego «Vete al establo». Puedes volver a llamarme en «Jugar», abajo del todo, en mi establo.'), { tour: 'stall' }),
       // what is new since 6.12.2026: she plays along, gives tips, eats her carrot, paints a field, sleeps at the good-night story
       q('playalong', l('Spielst du mit mir?', 'Will you play with me?', '¿Juegas conmigo?'),
-        l('Ja! Bei Paare finden, Quiz, Reihenfolge-Rennen und Wortreise tippst du bei den Figuren auf mich. Dann spiele ich gegen dich.', 'Yes! In Find the Pairs, the quiz, the order race and Word Journey, tap me where the figures are. Then I play against you.', '¡Sí! En las parejas, el quiz, la carrera del orden y el viaje de palabras, tócame donde están las figuras. Entonces juego contra ti.'), { tour: 'familie', ...NEW }),
+        l('Ja! Bei Paare finden, Quiz, Reihenfolge-Rennen und Wortreise tippst du bei den Figuren auf mich. Dann spiele ich gegen dich.', 'Yes! In Find the Pairs, the quiz, the order race and Word Journey, tap me where the figures are. Then I play against you.', '¡Sí! En las parejas, el quiz, la carrera del orden y el viaje de palabras, tócame donde están las figuras. Entonces juego contra ti.'), { tour: 'familie' }),
       q('level', l('Wie gut spielst du?', 'How well do you play?', '¿Qué tal juegas?'),
-        l('Das suchst du aus: leicht, mittel oder stark. Bei „Wie ich“ spiele ich ungefähr so gut wie du.', 'You choose that: easy, medium or strong. With “Like me” I play about as well as you.', 'Eso lo eliges tú: fácil, medio o fuerte. Con «Como yo» juego más o menos como tú.'), NEW),
+        l('Das suchst du aus: leicht, mittel oder stark. Bei „Wie ich“ spiele ich ungefähr so gut wie du.', 'You choose that: easy, medium or strong. With “Like me” I play about as well as you.', 'Eso lo eliges tú: fácil, medio o fuerte. Con «Como yo» juego más o menos como tú.')),
       q('tip', l('Hilfst du mir im Spiel?', 'Will you help me in a game?', '¿Me ayudas en un juego?'),
-        l('Ja. Bei Paare finden und beim Reihenfolge-Rennen tippst du auf mein Bild neben den Spielern. Dreimal in jeder Runde gebe ich dir einen Tipp.', 'Yes. In Find the Pairs and in the order race, tap my picture next to the players. Three times in every round I give you a tip.', 'Sí. En las parejas y en la carrera del orden, toca mi imagen junto a los jugadores. Tres veces por ronda te doy una pista.'), NEW),
+        l('Ja. Bei Paare finden und beim Reihenfolge-Rennen tippst du auf mein Bild neben den Spielern. Dreimal in jeder Runde gebe ich dir einen Tipp.', 'Yes. In Find the Pairs and in the order race, tap my picture next to the players. Three times in every round I give you a tip.', 'Sí. En las parejas y en la carrera del orden, toca mi imagen junto a los jugadores. Tres veces por ronda te doy una pista.')),
       q('feed', l('Kann ich dich füttern?', 'Can I feed you?', '¿Puedo darte de comer?'),
-        l('Ja! Wenn ich Hunger habe, ist die Möhre in meinem Stall bunt. Tipp sie an, dann komme ich und fresse.', 'Yes! When I am hungry, the carrot in my stall is bright. Tap it, then I come and eat.', '¡Sí! Cuando tengo hambre, la zanahoria de mi establo tiene color. Tócala y voy a comer.'), { tour: 'stall', ...NEW }),
+        l('Ja! Wenn ich Hunger habe, ist die Möhre in meinem Stall bunt. Tipp sie an, dann komme ich und fresse.', 'Yes! When I am hungry, the carrot in my stall is bright. Tap it, then I come and eat.', '¡Sí! Cuando tengo hambre, la zanahoria de mi establo tiene color. Tócala y voy a comer.'), { tour: 'stall' }),
       q('paintfield', l('Malst du ein Feld für mich?', 'Will you paint a field for me?', '¿Pintas un campo por mí?'),
-        l('Ja. Im Malbuch tippst du mich an und dann auf „Mal ein Feld für mich“. Dann male ich ein kleines Feld in deiner Farbe aus.', 'Yes. In a coloring book, tap me and then “Paint a field for me”. Then I paint a small field in your color.', 'Sí. En un libro para colorear, tócame y luego «Pinta un campo por mí». Entonces pinto un campo pequeño con tu color.'), NEW),
+        l('Ja. Im Malbuch tippst du mich an und dann auf „Mal ein Feld für mich“. Dann male ich ein kleines Feld in deiner Farbe aus.', 'Yes. In a coloring book, tap me and then “Paint a field for me”. Then I paint a small field in your color.', 'Sí. En un libro para colorear, tócame y luego «Pinta un campo por mí». Entonces pinto un campo pequeño con tu color.')),
       q('sleep', l('Was machst du bei der Gute-Nacht-Geschichte?', 'What do you do during the good-night story?', '¿Qué haces en el cuento de buenas noches?'),
-        l('Ich lege mich dazu und höre zu. Dann gähne ich und schlafe ein.', 'I lie down and listen. Then I yawn and fall asleep.', 'Me tumbo y escucho. Luego bostezo y me duermo.'), { tour: 'gutenacht', ...NEW }),
+        l('Ich lege mich dazu und höre zu. Dann gähne ich und schlafe ein.', 'I lie down and listen. Then I yawn and fall asleep.', 'Me tumbo y escucho. Luego bostezo y me duermo.'), { tour: 'gutenacht' }),
       q('parentlambi', l('Was können Eltern bei dir einstellen?', 'What can parents set about you?', '¿Qué pueden ajustar los padres sobre ti?'),
-        l('Im Eltern-Bereich bestimmen Mama und Papa, ob ich mitspielen darf und wie stark ich höchstens spiele.', 'In the parents’ area mum and dad decide whether I may play along and how strong I may play at most.', 'En la zona de padres, mamá y papá deciden si puedo jugar y con qué fuerza como máximo.'), NEW)
+        l('Im Eltern-Bereich bestimmen Mama und Papa, ob ich mitspielen darf und wie stark ich höchstens spiele.', 'In the parents’ area mum and dad decide whether I may play along and how strong I may play at most.', 'En la zona de padres, mamá y papá deciden si puedo jugar y con qué fuerza como máximo.'))
     ]
   }
 ]

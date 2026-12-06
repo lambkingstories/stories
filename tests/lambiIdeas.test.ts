@@ -295,8 +295,10 @@ describe('her words while playing', () => {
     player.feel('cheer', 1500, 'youWon')
     await flushPromises()
     expect(w.find('[data-test="lambi-mate"]').exists()).toBe(true)
+    // (the lines are recorded now; with the sound off in the test she is still silent and shows no bubble: a bubble only ever goes with a heard line)
     const recorded = clipsFor([PLAY_MORE.youWon.de], 'de').length > 0
-    expect(w.find('.flm-say').exists()).toBe(recorded)
+    expect(recorded).toBe(true)
+    if (w.find('.flm-say').exists()) expect(w.get('.flm-say').text()).toBe(PLAY_MORE.youWon.de)
     const mate = readFileSync('src/components/molecules/family/FamilyLambiMate.vue', 'utf8')
     expect(mate).not.toMatch(/speechSynthesis/)
     w.unmount()

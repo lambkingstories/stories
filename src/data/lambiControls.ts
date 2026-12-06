@@ -18,9 +18,6 @@ export interface Control {
 
 const c = (find: string, de: string, en: string, es: string, open?: string): Control => ({ find, say: { de, en, es }, ...(open ? { open } : {}) })
 
-/** A new thing (6.12.2026): it waits for its recording. */
-const nw = (find: string, de: string, en: string, es: string): Control => ({ ...c(find, de, en, es), fresh: true })
-
 const tool = (find: string, de: string, en: string, es: string) => c(find, de, en, es, '.tb.collapsed .tb-tab')
 
 /** The painting sheet. The order is the order of "show me everything": the tools first, then the buttons at the top, then the paper. */
@@ -69,7 +66,7 @@ const READER: Control[] = [
 ]
 
 const PLAY: Control[] = [
-  nw('[data-test="lambi-seat"]', 'Tipp hier, dann spiele ich mit.', 'Tap here and I play along.', 'Toca aquí y juego contigo.'),
+  c('[data-test="lambi-seat"]', 'Tipp hier, dann spiele ich mit.', 'Tap here and I play along.', 'Toca aquí y juego contigo.'),
   c('.fam-start-play', 'Tipp hier, dann geht das Spiel los.', 'Tap here and the game starts.', 'Toca aquí y empieza el juego.'),
   c('.fam-start-resume', 'Hier spielt ihr euer Spiel weiter.', 'Here you go on with your game.', 'Aquí seguís vuestra partida.'),
   c('.fam-start-how', 'Hier steht, wie das Spiel geht.', 'Here you find how the game works.', 'Aquí pone cómo se juega.'),
@@ -118,32 +115,32 @@ const PROFILE: Control[] = [
   c('.profile-card', 'Dein Bild und dein Name. Beides kannst du ändern.', 'Your picture and your name. You can change both.', 'Tu imagen y tu nombre. Puedes cambiar las dos cosas.'),
   c('[data-guide="me-rewards"]', 'Deine Belohnungen: Sammelkarten, Pokale und Auszeichnungen.', 'Your rewards: collector cards, cups and awards.', 'Tus premios: cartas, copas y medallas.'),
   c('[data-guide="me-journal"]', 'Dein Dankbuch.', 'Your thank-you book.', 'Tu libro de gratitud.'),
-  nw('[data-test="open-settings"]', 'Das Zahnrad: Dahinter sind die Einstellungen.', 'The gear: the settings are behind it.', 'La rueda: detrás están los ajustes.'),
-  nw('[data-test="lambi-stall"]', 'Hier stellst du ein, wie laut ich bin und wie oft ich etwas sage.', 'Here you set how loud I am and how often I say something.', 'Aquí ajustas mi volumen y cuántas veces digo algo.')
+  c('[data-test="open-settings"]', 'Das Zahnrad: Dahinter sind die Einstellungen.', 'The gear: the settings are behind it.', 'La rueda: detrás están los ajustes.'),
+  c('[data-test="lambi-stall"]', 'Hier stellst du ein, wie laut ich bin und wie oft ich etwas sage.', 'Here you set how loud I am and how often I say something.', 'Aquí ajustas mi volumen y cuántas veces digo algo.')
 ]
 // the settings (behind the gear of "Me")
 const SETTINGS: Control[] = [
   c('.parent-open', 'Das ist für Mama und Papa.', 'That is for mum and dad.', 'Eso es para mamá y papá.'),
   c('[data-guide="me-language"]', 'Hier änderst du die Sprache.', 'Change the language here.', 'Aquí cambias el idioma.'),
-  nw('.theme-row', 'Hier machst du die App hell oder dunkel.', 'Here you make the app light or dark.', 'Aquí pones la app clara u oscura.'),
-  nw('.palette-row', 'Hier suchst du die Farbe der App aus.', 'Here you choose the color of the app.', 'Aquí eliges el color de la app.'),
-  nw('[data-test="settings-back"]', 'Hier geht es zurück zu „Ich“.', 'This takes you back to “Me”.', 'Por aquí vuelves a «Yo».')
+  c('.theme-row', 'Hier machst du die App hell oder dunkel.', 'Here you make the app light or dark.', 'Aquí pones la app clara u oscura.'),
+  c('.palette-row', 'Hier suchst du die Farbe der App aus.', 'Here you choose the color of the app.', 'Aquí eliges el color de la app.'),
+  c('[data-test="settings-back"]', 'Hier geht es zurück zu „Ich“.', 'This takes you back to “Me”.', 'Por aquí vuelves a «Yo».')
 ]
 // the page "Spielen": the three kinds of games, her stall with the carrot, and who has won how often
 const GAMES: Control[] = [
-  nw('[data-room="adventure"]', 'Die Abenteuer-Spiele: große Spiele, die du dir mit Sternen aussuchst.', 'The adventure games: big games you pick with your stars.', 'Los juegos de aventura: juegos grandes que eliges con tus estrellas.'),
-  nw('[data-room="stage"]', 'Die Etappen-Spiele: die kleinen Spiele aus den Abenteuern.', 'The stage games: the small games from the adventures.', 'Los juegos de etapa: los juegos pequeños de las aventuras.'),
-  nw('[data-room="family"]', 'Die Familien-Spiele: für alle zusammen. Bei manchen spiele ich mit.', 'The family games: for everybody together. In some of them I play along.', 'Los juegos en familia: para todos juntos. En algunos juego yo también.'),
-  nw('[data-guide="games-stall"] .stall-scene', 'Das ist mein Stall.', 'This is my stall.', 'Este es mi establo.'),
-  nw('[data-test="stall-carrot"]', 'Meine Möhre: Ist sie bunt, habe ich Hunger. Dann tipp sie an.', 'My carrot: when it is bright, I am hungry. Then tap it.', 'Mi zanahoria: si tiene color, tengo hambre. Entonces tócala.'),
-  nw('[data-guide="games-wins"]', 'Hier steht, wer wie oft gewonnen hat.', 'Here you see who has won how often.', 'Aquí ves quién ha ganado cuántas veces.')
+  c('[data-room="adventure"]', 'Die Abenteuer-Spiele: große Spiele, die du dir mit Sternen aussuchst.', 'The adventure games: big games you pick with your stars.', 'Los juegos de aventura: juegos grandes que eliges con tus estrellas.'),
+  c('[data-room="stage"]', 'Die Etappen-Spiele: die kleinen Spiele aus den Abenteuern.', 'The stage games: the small games from the adventures.', 'Los juegos de etapa: los juegos pequeños de las aventuras.'),
+  c('[data-room="family"]', 'Die Familien-Spiele: für alle zusammen. Bei manchen spiele ich mit.', 'The family games: for everybody together. In some of them I play along.', 'Los juegos en familia: para todos juntos. En algunos juego yo también.'),
+  c('[data-guide="games-stall"] .stall-scene', 'Das ist mein Stall.', 'This is my stall.', 'Este es mi establo.'),
+  c('[data-test="stall-carrot"]', 'Meine Möhre: Ist sie bunt, habe ich Hunger. Dann tipp sie an.', 'My carrot: when it is bright, I am hungry. Then tap it.', 'Mi zanahoria: si tiene color, tengo hambre. Entonces tócala.'),
+  c('[data-guide="games-wins"]', 'Hier steht, wer wie oft gewonnen hat.', 'Here you see who has won how often.', 'Aquí ves quién ha ganado cuántas veces.')
 ]
 const TABS: Control[] = [
   c('tab:start', '„Start“: die erste Seite der App.', '“Start”: the first page of the app.', '«Inicio»: la primera página.'),
   c('tab:lesen', '„Lesen“: Geschichten und Bücher.', '“Read”: stories and books.', '«Leer»: historias y libros.'),
   c('tab:abenteuer', '„Abenteuer“: Reisen durch die Geschichten der Bibel.', '“Adventures”: journeys through the stories of the Bible.', '«Aventuras»: viajes por las historias de la Biblia.'),
   c('tab:malen', '„Malen“: Bilder und Malbücher.', '“Paint”: pictures and coloring books.', '«Pintar»: dibujos y libros para colorear.'),
-  nw('tab:spielen', '„Spielen“: alle deine Spiele und mein Stall.', '“Play”: all your games and my stall.', '«Jugar»: todos tus juegos y mi establo.'),
+  c('tab:spielen', '„Spielen“: alle deine Spiele und mein Stall.', '“Play”: all your games and my stall.', '«Jugar»: todos tus juegos y mi establo.'),
   c('tab:ich', '„Ich“: deine Sachen und die Sprache.', '“Me”: your things and the language.', '«Yo»: tus cosas y el idioma.')
 ]
 

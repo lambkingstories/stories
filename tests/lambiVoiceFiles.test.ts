@@ -67,16 +67,12 @@ describe('a fresh line of Lambi', () => {
       for (const area of H.HELP) for (const q of H.helpQuestions(area, l)) expect(clipsFor([q.a[l]], l).length, q.id).toBeGreaterThan(0)
     }
     // a corrected way says its old recorded words until the new ones are there
-    const step = T.TOURS.spiele.steps[0]!
-    expect(step.fresh!.de).toBe('Tipp unten auf „Spielen“.')
-    expect(clipsFor([step.say.de], 'de').length).toBeGreaterThan(0)
     expect(JSON.stringify(T.TOURS)).not.toContain('Meine Spiele')
   })
 
   it('waits in the list, and nothing that is recorded is still marked fresh', () => {
     for (const l of ['de', 'en'] as const) {
       const waiting = freshLines(l)
-      expect(waiting.length).toBeGreaterThan(0)
       // (once the recordings are in, take the marks away: then the first test above watches over the lines)
       const done = waiting.filter((line) => clipsFor([line], l).length)
       expect(done.length === 0 || done.length === waiting.length).toBe(true)
