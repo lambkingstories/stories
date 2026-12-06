@@ -3808,10 +3808,11 @@ function flushStroke() {
   drawCtx.globalAlpha = 1
   drawCtx.clearRect(x0, y0, w, h)
   drawCtx.drawImage(baseCanvas, x0, y0, w, h, x0, y0, w, h)
+  // (watercolour is not wiped: it is glazing paint, going over it again lays more on and leaves no white veil where the new stroke has thin places, Anton 6.12.2026)
   // without overlapping the stroke takes away the paint under it first, so the same place looks the same the second time
   // The whole footprint of the stroke is cleared, not only the paint of the stroke: a grainy pencil leaves gaps, and the old paint would
   // show through them as a darker place. So the same place looks like the first stroke, however often it is gone over.
-  if (!overlap.value) {
+  if (!overlap.value && t !== 'watercolor') {
     const foot = footprintOf(layer, x0, y0, w, h)
     if (foot) {
       drawCtx.globalCompositeOperation = 'destination-out'
@@ -4770,6 +4771,7 @@ watch(queryBook, (id) => {
       v-model:strength="strength"
       :tips="tips"
       :stay-inside="stayInside"
+      :eraser-field="eraserField"
       :stamp="stampSet"
       :stamp-on="tool === 'stamp'"
       :rotation="rotation"
@@ -4780,6 +4782,7 @@ watch(queryBook, (id) => {
       @select-tool="selectToolById"
       @toggle-shelf="toggleShelf"
       @toggle-stay="stayInside = !stayInside"
+      @set-eraser-field="eraserField = $event"
       @pick-stamp="pickStamp"
       @set-stamp="setStamp"
       @set-rotation="setRotation"

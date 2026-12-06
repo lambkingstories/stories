@@ -30,6 +30,8 @@ interface Props {
   strength: number
   tips: Record<string, TipShape>
   stayInside: boolean
+  /** A tap with the eraser takes away the whole field between the lines (else it only wipes). */
+  eraserField: boolean
   /** The stamp that is chosen: shape, size, colour, glitter. */
   stamp: StampSettings
   /** The stamp is the tool that paints now. */
@@ -50,6 +52,7 @@ const emit = defineEmits<{
   'select-tool': [id: string]
   'toggle-shelf': []
   'toggle-stay': []
+  'set-eraser-field': [on: boolean]
   'pick-stamp': [shape: number]
   'set-stamp': [patch: Partial<StampSettings>]
   'set-rotation': [degrees: number]
@@ -270,6 +273,11 @@ const degrees = computed(() => `${props.rotation > 0 ? '+' : ''}${props.rotation
           input(type="range" min="2" max="60" step="1" :value="size" :aria-label="t('app.coloring.size')" @input="emit('update:size', numberOf($event))")
           span(class="tb-dot-wrap")
             span(class="tb-dot-prev" :style="{ width: Math.max(4, size * 0.6) + 'px', height: Math.max(4, size * 0.6) + 'px', background: color }")
+        //- the eraser: wipe, or take away a whole field between the lines with one tap (Anton 6.12.2026: it has to be easy to find)
+        div(v-if="tool === 'eraser'" class="tb-modes" role="group" :aria-label="t('app.coloring.eraserModes')")
+          button(type="button" class="tb-mode" data-test="eraser-wipe" :class="{ on: !eraserField }" :aria-pressed="!eraserField" @click="emit('set-eraser-field', false)") {{ t('app.coloring.eraserWipe') }}
+          button(type="button" class="tb-mode" data-test="eraser-field" :class="{ on: eraserField }" :aria-pressed="eraserField" @click="emit('set-eraser-field', true)") {{ t('app.coloring.eraserArea') }}
+        p(v-if="tool === 'eraser'" class="tb-turn-now tb-hint") {{ eraserField ? t('app.coloring.eraserField') : t('app.coloring.eraserWipeHint') }}
         label(v-if="hasShape(tool)" class="tb-row")
           span(class="tb-row-name") {{ t('app.coloring.strength') }}
           input(type="range" min="15" max="100" step="1" :value="strength" :aria-label="t('app.coloring.strength')" @input="emit('update:strength', numberOf($event))")
@@ -1004,6 +1012,30 @@ $tint: rgba(31, 58, 95, 0.055)
   &.on
     background: rgba(31, 58, 95, 0.13)
     border-color: rgba(31, 58, 95, 0.45)
+
+.tb-modes
+  display: flex
+  gap: 6px
+  margin: 4px 0
+
+.tb-mode
+  flex: 1
+  min-height: 44px
+  padding: 4px 6px
+  border: 1px solid $line
+  border-radius: 12px
+  background: rgba(255, 255, 255, 0.75)
+  color: $ink
+  font-size: 0.85rem
+  font-weight: 700
+  line-height: 1.15
+  cursor: pointer
+  -webkit-tap-highlight-color: transparent
+
+  &.on
+    background: linear-gradient(180deg, #34908d, #1d666a)
+    border-color: #1d666a
+    color: #fff
 
 .tb-turn
   display: flex

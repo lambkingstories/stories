@@ -81,3 +81,36 @@ describe('painting from beside the paper', () => {
     expect(v).toContain('button, a, input, select, textarea, [role="dialog"]')
   })
 })
+
+describe('watercolour and the eraser (Anton 6.12.2026)', () => {
+  it('watercolour is not wiped under the new stroke, so going over it again leaves no white veil', () => {
+    const v = read('src/views/app/AppColoringView.vue')
+    expect(v).toContain("if (!overlap.value && t !== 'watercolor') {")
+    // the other tools keep their rule: the same place looks the same however often it is gone over
+    expect(v).toContain("drawCtx.globalCompositeOperation = 'destination-out'")
+  })
+
+  it('the eraser has two clear buttons in the tool bar: wipe, or take away a whole area with one tap', async () => {
+    const { default: ColoringToolbar } = await import('@/components/molecules/ColoringToolbar.vue')
+    const tools = [{ id: 'eraser', label: 'Radiergummi', sprite: '/e.webp' }, { id: 'pencil', label: 'Buntstift', sprite: '/p.webp' }]
+    const w = mount(ColoringToolbar, {
+      global: { plugins: [i18n] },
+      props: {
+        expanded: true, tools, tool: 'eraser', color: '#ff0000', size: 30, strength: 80, tips: {}, stayInside: true, eraserField: true,
+        stamp: { shape: 0, size: 30, color: '#ff0000', glitter: false }, stampOn: false, rotation: 0, shelfOpen: true, edge: 'left', currentSprite: '/e.webp'
+      }
+    })
+    // a second tap on the chosen eraser opens its settings
+    await w.findAll('.tb-tool')[0]!.trigger('click')
+    expect(w.find('[data-test="eraser-field"]').classes()).toContain('on')
+    expect(w.find('[data-test="eraser-wipe"]').classes()).not.toContain('on')
+    await w.get('[data-test="eraser-wipe"]').trigger('click')
+    expect(w.emitted('set-eraser-field')).toEqual([[false]])
+    await w.get('[data-test="eraser-field"]').trigger('click')
+    expect(w.emitted('set-eraser-field')![1]).toEqual([true])
+    // no such buttons for another tool
+    await w.setProps({ tool: 'pencil' })
+    await w.findAll('.tb-tool')[1]!.trigger('click')
+    expect(w.find('[data-test="eraser-field"]').exists()).toBe(false)
+  })
+})
