@@ -1,0 +1,115 @@
+/**
+ * Lambi's hunger and thirst (Anton 6.12.2026): once an hour each she goes to her stall, where one can see her eat hay and drink water.
+ */
+import { readFileSync } from 'node:fs'
+import { mount } from '@vue/test-utils'
+import { createI18n } from 'vue-i18n'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import messages from '@/i18n/app'
+import LambiStall from '@/components/molecules/LambiStall.vue'
+import useLambi from '@/use/useLambi'
+import useLambiNeeds, { dueNeed, firstNeeds, HOUR_MS, MEAL_MS, readNeeds } from '@/use/useLambiNeeds'
+import { STALL_UI } from '@/data/lambiStall'
+
+const i18n = createI18n({ legacy: false, locale: 'de', fallbackLocale: 'de', messages: messages as never, missingWarn: false, fallbackWarn: false })
+const read = (p: string) => readFileSync(p, 'utf8').split(String.fromCharCode(13, 10)).join(String.fromCharCode(10))
+
+describe('when she is hungry and thirsty', () => {
+  it('is hungry once an hour and thirsty once an hour, half an hour apart at the beginning', () => {
+    const t0 = 10 * HOUR_MS
+    const s = firstNeeds(t0)
+    expect(dueNeed(s, t0)).toBeNull()
+    expect(dueNeed(s, t0 + HOUR_MS / 2)).toBe('drink')
+    expect(dueNeed(s, t0 + HOUR_MS)).toBe('eat')
+    // hunger first, then thirst
+    expect(dueNeed({ eat: t0 - 2 * HOUR_MS, drink: t0 - 2 * HOUR_MS }, t0)).toBe('eat')
+    expect(dueNeed({ eat: t0, drink: t0 - 2 * HOUR_MS }, t0)).toBe('drink')
+  })
+
+  it('is hungry only once however long the app was closed, and a clock turned back does not keep her hungry for hours', () => {
+    const t0 = 10 * HOUR_MS
+    expect(dueNeed({ eat: t0 - 50 * HOUR_MS, drink: t0 }, t0)).toBe('eat')
+    const later = readNeeds(JSON.stringify({ eat: t0 + 5 * HOUR_MS, drink: t0 + 5 * HOUR_MS, visit: null }), t0)
+    expect(later.eat).toBe(t0)
+    expect(readNeeds('rubbish', t0)).toEqual(firstNeeds(t0))
+    expect(readNeeds(JSON.stringify({ eat: 1, drink: 2, visit: 'drink' }), t0).visit).toBe('drink')
+  })
+
+  it('a meal sets the time to now, and a visit to the stall is remembered until the meal is over', () => {
+    const needs = useLambiNeeds()
+    needs.reset(1000)
+    expect(needs.due(1000 + HOUR_MS)).toBe('eat')
+    needs.setVisit('eat')
+    expect(needs.visit.value).toBe('eat')
+    needs.setBusy('eat')
+    needs.finish('eat', 1000 + HOUR_MS)
+    expect(needs.busy.value).toBeNull()
+    expect(needs.due(1000 + HOUR_MS)).toBe('drink')
+    expect(MEAL_MS.eat).toBeGreaterThan(20000)
+  })
+})
+
+describe('in the stall', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+    useLambi().reset()
+    useLambiNeeds().reset()
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+    useLambi().reset()
+    useLambiNeeds().reset()
+  })
+
+  it('shows her at the hay rack munching while she eats and at the water barrel while she drinks, and says so in words', async () => {
+    const w = mount(LambiStall, { global: { plugins: [i18n] } })
+    useLambi().pin(0, 0)
+    await w.vm.$nextTick()
+    expect(w.get('[data-test="stall-state"]').text()).toBe(STALL_UI.de.inside)
+    useLambiNeeds().setBusy('eat')
+    await w.vm.$nextTick()
+    expect(w.get('[data-test="stall-state"]').text()).toBe(STALL_UI.de.eating)
+    expect(w.get('[data-test="stall-lamb"]').classes()).toContain('is-eat')
+    const first = w.get('[data-test="stall-lamb"]').attributes('src')
+    await vi.advanceTimersByTimeAsync(500)
+    expect(w.get('[data-test="stall-lamb"]').attributes('src')).not.toBe(first)
+    expect(w.get('[data-test="stall-lamb"]').attributes('src')).toContain('essen-')
+    useLambiNeeds().setBusy('drink')
+    await w.vm.$nextTick()
+    expect(w.get('[data-test="stall-state"]').text()).toBe(STALL_UI.de.drinking)
+    expect(w.get('[data-test="stall-lamb"]').classes()).toContain('is-drink')
+    useLambiNeeds().setBusy(null)
+    await w.vm.$nextTick()
+    expect(w.get('[data-test="stall-state"]').text()).toBe(STALL_UI.de.inside)
+    w.unmount()
+  })
+
+  it('does not show a meal when she is not at home', async () => {
+    const w = mount(LambiStall, { global: { plugins: [i18n] } })
+    useLambiNeeds().setBusy('eat')
+    await w.vm.$nextTick()
+    expect(w.find('[data-test="stall-lamb"]').exists()).toBe(false)
+    expect(w.get('[data-test="stall-state"]').text()).toBe(STALL_UI.de.outside)
+    w.unmount()
+  })
+
+  it('says in the instructions, in every language, that she looks after herself', () => {
+    for (const lang of ['de', 'en', 'es'] as const) expect(STALL_UI[lang].how.some((r) => /Heu|hay|heno/.test(r[1]))).toBe(true)
+  })
+})
+
+describe('Lambi on the pages', () => {
+  const guide = read('src/components/molecules/LambiGuide.vue')
+  it('goes to the stall by herself when she is hungry or thirsty, without a line that would need a recording', () => {
+    expect(guide).toContain('async function goToStall(need: Need | null = null)')
+    expect(guide).toContain('const stays = need ? 300 : say(pickLine(REACT.stay![lang.value]), 2200)')
+    expect(guide).toContain('needTimer = setInterval(checkNeeds, 15000)')
+  })
+  it('comes out again after the meal, but stays at home when she was sent there, and goes on with a meal that an app that was closed left unfinished', () => {
+    expect(guide).toMatch(/function endMeal[\s\S]*?if \(needs\.visit\.value\) \{[\s\S]*?lambi\.unpin\(\)/)
+    expect(guide).toMatch(/if \(lambi\.pinned\.value && needs\.visit\.value\) \{\s+startMeal\(needs\.visit\.value\)/)
+  })
+  it('hurries to the page (a short pause before she sets off)', () => {
+    expect(guide).toContain('250 + Math.random() * (COME_DELAY_MAX_MS - 250)')
+  })
+})

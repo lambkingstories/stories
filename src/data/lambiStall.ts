@@ -13,6 +13,9 @@ interface StallWords {
   /** The little house: where he is, and the button that calls him out or sends him in. */
   inside: string
   outside: string
+  /** What she does in the stall at the moment. */
+  eating: string
+  drinking: string
   comeOut: string
   goIn: string
   howTitle: string
@@ -35,6 +38,8 @@ export const STALL_UI: Record<LambiLang, StallWords> = {
     silent: 'Stumm',
     inside: 'Lambi ist in ihrem Stall.',
     outside: 'Lambi ist unterwegs.',
+    eating: 'Lambi frisst gerade Heu.',
+    drinking: 'Lambi trinkt gerade Wasser.',
     comeOut: 'Komm raus',
     goIn: 'Geh zum Stall',
     howTitle: 'So bedienst du Lambi',
@@ -45,6 +50,7 @@ export const STALL_UI: Record<LambiLang, StallWords> = {
       ['Gedrückt halten und ziehen', 'Du trägst sie an eine andere Stelle.'],
       ['„Warte hier“', 'Sie bleibt genau dort sitzen und ist still, bis du „Lauf wieder“ antippst.'],
       ['„Geh zum Stall“', 'Sie ist dann weg. Hier oben holst du sie mit „Komm raus“ wieder.'],
+      ['Hunger und Durst', 'Jede Stunde geht Lambi von selbst zum Stall: Heu fressen, Wasser trinken. Du kannst ihr zusehen.'],
       ['Beim Malen, Lesen und im Abenteuer', 'Sie sitzt in der Ecke und erklärt dir die Knöpfe. Mit dem Finger kannst du sie verschieben.'],
       ['Gemeinsam ins Abenteuer', 'Antippen, dann „Zusammen etwas machen“ und „Abenteuer“.']
     ]
@@ -64,6 +70,8 @@ export const STALL_UI: Record<LambiLang, StallWords> = {
     silent: 'Mute',
     inside: 'Lambi is in her stall.',
     outside: 'Lambi is out and about.',
+    eating: 'Lambi is eating hay.',
+    drinking: 'Lambi is drinking water.',
     comeOut: 'Come out',
     goIn: 'Go to your stall',
     howTitle: 'How to use Lambi',
@@ -74,6 +82,7 @@ export const STALL_UI: Record<LambiLang, StallWords> = {
       ['Hold and drag', 'You carry her to another place.'],
       ['“Wait here”', 'She sits right there and keeps quiet until you tap “Walk again”.'],
       ['“Go to your stall”', 'She is gone then. Up here “Come out” brings her back.'],
+      ['Hunger and thirst', 'Every hour Lambi goes to her stall by herself: eat hay, drink water. You can watch her.'],
       ['Painting, reading and adventures', 'She sits in the corner and explains the buttons. You can push her with your finger.'],
       ['Adventure together', 'Tap her, then “Do something together” and “Adventure”.']
     ]
@@ -93,6 +102,8 @@ export const STALL_UI: Record<LambiLang, StallWords> = {
     silent: 'Mudo',
     inside: 'Lambi está en su establo.',
     outside: 'Lambi está paseando.',
+    eating: 'Lambi está comiendo heno.',
+    drinking: 'Lambi está bebiendo agua.',
     comeOut: 'Sal',
     goIn: 'Vete al establo',
     howTitle: 'Cómo se usa Lambi',
@@ -103,6 +114,7 @@ export const STALL_UI: Record<LambiLang, StallWords> = {
       ['Mantén pulsado y arrastra', 'La llevas a otro sitio.'],
       ['«Espera aquí»', 'Se queda sentada justo ahí y callada hasta que tocas «Vuelve a pasear».'],
       ['«Vete al establo»', 'Entonces no está. Arriba la llamas con «Sal».'],
+      ['Hambre y sed', 'Cada hora Lambi va sola al establo: come heno, bebe agua. Puedes mirarla.'],
       ['Al pintar, leer y en las aventuras', 'Se sienta en la esquina y explica los botones. Puedes moverla con el dedo.'],
       ['Aventura juntos', 'Tócala, luego «Hacer algo juntos» y «Aventura».']
     ]

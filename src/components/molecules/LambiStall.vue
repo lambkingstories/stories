@@ -3,9 +3,10 @@
  * "Lambi's stall" in the settings (Anton 3.12.2026): how busy he is (active, less active, not there), how loud he speaks or whether he is mute, and in a few
  * words how he is used. His loudness is his own; as long as nobody has touched it he is as loud as the reading voice.
  */
-import { computed, ref } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import useLambi from '@/use/useLambi'
+import useLambiNeeds from '@/use/useLambiNeeds'
 import { hushLambi, lambiMouth, lambiTalking, lambiVolume, soundIsOn, speakLambi, turnSoundOff, turnSoundOn } from '@/use/useLambiVoice'
 import { CORNER_UI } from '@/data/lambiControls'
 import { STALL_UI } from '@/data/lambiStall'
@@ -38,6 +39,19 @@ function goOrCome() {
   }
 }
 
+// hay and water: while she eats or drinks she stands at the manger or at the water barrel and munches (two pictures one after the other)
+const needs = useLambiNeeds()
+const meal = computed(() => (home.value ? needs.busy.value : null))
+const munch = ref(0)
+let munchTimer: ReturnType<typeof setInterval> | undefined
+watch(meal, (m) => {
+  clearInterval(munchTimer)
+  munch.value = 0
+  if (m) munchTimer = setInterval(() => (munch.value = (munch.value + 1) % 2), 480)
+}, { immediate: true })
+onBeforeUnmount(() => clearInterval(munchTimer))
+const lambPose = computed(() => (meal.value ? (`essen-${munch.value + 1}` as const) : lambiTalking.value ? (speakingPose('sitzen', lambiMouth.value) ?? 'sitzen') : 'sitzen'))
+
 const mute = computed(() => !soundIsOn())
 const percent = computed(() => Math.round(lambiVolume() * 100))
 /** A sentence of his own, so that one hears how loud he is now. */
@@ -63,9 +77,9 @@ function onSlide(e: Event) {
     div(v-if="level !== 'off'" class="stall-block" data-test="stall-house")
       div(v-if="house || home" :class="['stall-scene', { 'has-house': house }]" aria-hidden="true")
         img(v-if="house" class="stall-house-img" :src="prependBaseUrl('images/maskottchen/stall.webp')" alt="" draggable="false" @error="house = false")
-        img(v-if="home" class="stall-lamb" :src="newPoseUrl(lambiTalking ? speakingPose('sitzen', lambiMouth) ?? 'sitzen' : 'sitzen')" alt="" draggable="false" data-test="stall-lamb")
+        img(v-if="home" :class="['stall-lamb', meal ? `is-${meal}` : '']" :src="newPoseUrl(lambPose)" alt="" draggable="false" data-test="stall-lamb")
       div(class="stall-where")
-        span(class="stall-hint") {{ home ? ui.inside : ui.outside }}
+        span(class="stall-hint" data-test="stall-state") {{ meal === 'eat' ? ui.eating : meal === 'drink' ? ui.drinking : home ? ui.inside : ui.outside }}
         button(type="button" :class="['stall-mute', { 'is-on': home }]" data-test="stall-go" @click="goOrCome") {{ home ? ui.comeOut : ui.goIn }}
 
     div(class="stall-block")
@@ -184,8 +198,18 @@ function onSlide(e: Event) {
   width: auto
 
   .has-house &
+    position: absolute
+    left: 50%
+    bottom: 5%
     height: 56%
-    margin-bottom: 5%
+    transform: translateX(-50%)
+    transition: left 1.4s ease-in-out
+
+    // at the hay rack on the wall (right) or at the water barrel (left)
+    &.is-eat
+      left: 64%
+    &.is-drink
+      left: 27%
 
 .stall-where
   display: flex

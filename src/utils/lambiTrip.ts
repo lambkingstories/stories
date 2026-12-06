@@ -8,8 +8,18 @@ import { TAB_ORDER } from '@/use/useSwipeTabs'
 
 /** How long she needs from one page to the next (ms). */
 export const TRIP_PAGE_MS = 4500
-/** No way is shorter than this. */
+/** No way is shorter than this (unless the child would have to wait longer than the limits below). */
 export const TRIP_MIN_MS = 3000
+/**
+ * How long the child waits at most until she is seen on the page he has opened (Anton 6.12.2026): three seconds on the main page, five on every other.
+ * The time she needs to set off comes out of it (`COME_DELAY_MAX_MS`), and the rest is the part of her way before she steps into the page.
+ */
+export const APPEAR_MAIN_MS = 3000
+export const APPEAR_OTHER_MS = 5000
+/** The most that passes between opening a page and her setting off. */
+export const COME_DELAY_MAX_MS = 600
+/** A little reserve for the screens that slide. */
+const RESERVE_MS = 200
 
 export interface Trip {
   /** Where she started and where she goes (positions in the row of the pages). */
@@ -28,7 +38,19 @@ export const pageIndex = (route: string): number => TAB_ORDER.indexOf(routeToNav
 export function newTrip(from: number, route: string, now: number): Trip {
   const to = pageIndex(route)
   const start = Math.abs(to - from) < 0.05 ? (to > 0 ? to - 0.6 : to + 0.6) : from
-  return { from: start, to, route, start: now, ms: Math.max(TRIP_MIN_MS, Math.abs(to - start) * TRIP_PAGE_MS) }
+  const far = Math.abs(to - start)
+  const wanted = Math.max(TRIP_MIN_MS, far * TRIP_PAGE_MS)
+  // she is seen from the moment she is within half a page of the page: that part of the way must fit into what is left of the waiting time
+  const seenFrom = far > 0.5 ? 1 - 0.5 / far : 0
+  const room = (to === 0 ? APPEAR_MAIN_MS : APPEAR_OTHER_MS) - COME_DELAY_MAX_MS - RESERVE_MS
+  const ms = seenFrom > 0 ? Math.min(wanted, room / seenFrom) : wanted
+  return { from: start, to, route, start: now, ms }
+}
+
+/** When (ms after the start) she is first seen on her page. */
+export const appearsAfter = (trip: Trip): number => {
+  const far = Math.abs(trip.to - trip.from)
+  return far > 0.5 ? trip.ms * (1 - 0.5 / far) : 0
 }
 
 export function tripPosition(trip: Trip, now: number): number {

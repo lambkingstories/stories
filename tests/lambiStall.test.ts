@@ -96,7 +96,7 @@ describe('Lambi’s stall', () => {
     const w = show()
     expect(w.findAll('[data-test="stall-how"] dt')).toHaveLength(STALL_UI.de.how.length)
     for (const lang of ['de', 'en', 'es'] as const) {
-      expect(STALL_UI[lang].how).toHaveLength(8)
+      expect(STALL_UI[lang].how).toHaveLength(9)
       expect(STALL_UI[lang].how.every(([k, v]) => k && v.length <= 100)).toBe(true)
     }
   })

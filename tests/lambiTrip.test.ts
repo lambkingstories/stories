@@ -4,7 +4,7 @@
  */
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { newTrip, pageIndex, seenAt, tripDone, tripPosition, TRIP_MIN_MS, TRIP_PAGE_MS } from '@/utils/lambiTrip'
+import { APPEAR_MAIN_MS, APPEAR_OTHER_MS, appearsAfter, COME_DELAY_MAX_MS, newTrip, pageIndex, seenAt, tripDone, tripPosition, TRIP_MIN_MS, TRIP_PAGE_MS } from '@/utils/lambiTrip'
 
 describe('her way between the pages', () => {
   it('knows where the pages lie, also the pages behind them', () => {
@@ -12,10 +12,25 @@ describe('her way between the pages', () => {
     expect(pageIndex('app-books')).toBe(1)
   })
 
-  it('takes longer the farther it is', () => {
+  it('takes longer the farther it is, but never so long that the child waits more than the limit', () => {
     expect(newTrip(0, 'app-read', 0).ms).toBe(TRIP_PAGE_MS)
-    expect(newTrip(0, 'app-profile', 0).ms).toBe(4 * TRIP_PAGE_MS)
+    expect(newTrip(0, 'app-adventure', 0).ms).toBeGreaterThan(newTrip(0, 'app-read', 0).ms)
     expect(newTrip(1, 'app-read', 0).ms).toBeGreaterThanOrEqual(TRIP_MIN_MS)
+    // the longest way is made quicker (she hurries) so that she is seen in time
+    expect(newTrip(0, 'app-profile', 0).ms).toBeLessThan(4 * TRIP_PAGE_MS)
+  })
+
+  it('is seen on the main page after three seconds at the latest and on every other page after five (Anton 6.12.2026), counting the moment she sets off', () => {
+    for (const to of ['app-main', 'app-read', 'app-adventure', 'app-coloring', 'app-profile']) {
+      for (const from of [0, 0.5, 1, 2, 3, 4]) {
+        const way = newTrip(from, to, 0)
+        const limit = to === 'app-main' ? APPEAR_MAIN_MS : APPEAR_OTHER_MS
+        expect(COME_DELAY_MAX_MS + appearsAfter(way), `${from} -> ${to}`).toBeLessThanOrEqual(limit)
+        // and she really is seen then, not before
+        const t = appearsAfter(way)
+        expect(seenAt(way, pageIndex(to), t + 1)).not.toBeNull()
+      }
+    }
   })
 
   it('goes evenly from page to page and ends', () => {

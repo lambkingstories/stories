@@ -22,7 +22,8 @@ import LambiQuestions from '@/components/molecules/LambiQuestions.vue'
 import LambiSound from '@/components/atoms/LambiSound.vue'
 import { storyPlaying } from '@/use/useStoryVoice'
 import useTapAway from '@/use/useTapAway'
-import { newTrip, pageIndex, seenAt, tripDone, tripPosition, type Trip } from '@/utils/lambiTrip'
+import { COME_DELAY_MAX_MS, newTrip, pageIndex, seenAt, tripDone, tripPosition, type Trip } from '@/utils/lambiTrip'
+import useLambiNeeds, { MEAL_MS, type Need } from '@/use/useLambiNeeds'
 import { hushLambi, speakLambi, lambiMouth, lambiTalking, soundIsOn } from '@/use/useLambiVoice'
 import { isEvening, nextVerse } from '@/utils/lambiVerse'
 import { HUNT_SIZE, pickScreen, pickTreasures, treasureImage, warmthOf, type TreasureId, type Warmth } from '@/utils/lambiTreasure'
@@ -1268,13 +1269,21 @@ function choose(id: TogetherId) {
 
 // ── "Go to your stall" (Anton 3.12.2026): he says so, leaps onto "Me" (his stall is there, in the settings) and is gone until "Come out" is tapped in the stall
 let goingHome = false
+/** She is on her way to the stall because she is hungry or thirsty (not because she was sent). */
+let hungry: Need | null = null
 function arrived() {
   if (!goingHome) return
   goingHome = false
   hush()
   lambi.pin(0, 0)
+  if (hungry) {
+    needs.setVisit(hungry)
+    startMeal(hungry)
+    hungry = null
+  }
 }
-async function goToStall() {
+async function goToStall(need: Need | null = null) {
+  hungry = need
   if (guide.value) endGuide()
   cancelPlan()
   hush()
@@ -1285,7 +1294,8 @@ async function goToStall() {
   lambi.goOn()
   goingHome = true
   const mine = plan
-  const stays = say(pickLine(REACT.stay![lang.value]), 2200)
+  // hungry or thirsty she says nothing: she just goes (a line for it would need a recording)
+  const stays = need ? 300 : say(pickLine(REACT.stay![lang.value]), 2200)
   if (!(await wait(stays - 200)) || mine !== plan) {
     arrived()
     return
@@ -1299,6 +1309,12 @@ async function goToStall() {
   sendTo('app-profile', arrived)
 }
 watch(pinned, (now, before) => {
+  // the child let her out of the stall during a meal: that was enough for now
+  if (before && !now && needs.busy.value) {
+    clearTimeout(mealTimer)
+    needs.finish(needs.busy.value)
+    needs.setVisit(null)
+  }
   if (!before || now || !active.value) return
   if (!placed.value) {
     void firstAppear()
@@ -1307,6 +1323,43 @@ watch(pinned, (now, before) => {
   homeRoute.value = ''
   void comeBack(pickLine(REACT.roam![lang.value]))
 })
+
+// ── hunger and thirst (Anton 6.12.2026): once an hour each she goes to her stall to eat hay and to drink; in the stall (the settings) one can see her do it
+const needs = useLambiNeeds()
+let mealTimer: ReturnType<typeof setTimeout> | undefined
+let needTimer: ReturnType<typeof setInterval> | undefined
+function startMeal(kind: Need) {
+  clearTimeout(mealTimer)
+  needs.setBusy(kind)
+  mealTimer = setTimeout(() => endMeal(kind), reduced() ? 4000 : MEAL_MS[kind])
+}
+function endMeal(kind: Need) {
+  clearTimeout(mealTimer)
+  needs.finish(kind)
+  // she came for it: now she comes out again; if she was at home anyway, she stays there
+  if (needs.visit.value) {
+    needs.setVisit(null)
+    lambi.unpin()
+  }
+}
+function checkNeeds() {
+  if (needs.busy.value) return
+  // an app that was closed during a meal: she goes on with it
+  if (lambi.pinned.value && needs.visit.value) {
+    startMeal(needs.visit.value)
+    return
+  }
+  const kind = needs.due()
+  if (!kind || !lambi.enabled.value || !lambi.introduced.value) return
+  // already at home: she eats and drinks where she is
+  if (lambi.pinned.value) {
+    startMeal(kind)
+    return
+  }
+  if (!active.value || !placed.value || goingHome || busy() || asleep.value || waiting.value || guide.value || game.value || trip.value || lambi.along.value) return
+  if (lambi.explaining.value || storyPlaying.value || modalOpen.value || document.visibilityState !== 'visible' || Date.now() - lastScroll < 1500) return
+  void goToStall(kind)
+}
 
 // ── leading the way (Anton 3.12.2026): he does not carry the child anywhere. He sits down on the next button that has to be tapped and frames it, the child
 // taps it itself; on the screen of the place the thing that was looked for is framed for a moment.
@@ -1556,7 +1609,8 @@ function scheduleCome() {
   // told to stay, or asleep: he never comes over
   if (pinned.value || asleep.value || waiting.value) return
   // always (Anton 3.12.2026: he should be there); a moment, then she sets off
-  comeTimer = setTimeout(() => void comeOver(), 1200 + Math.random() * 600)
+  // (quickly: the child waits three seconds at most for her on the main page, five on the others; the time she needs to set off is part of that, see `lambiTrip.ts`)
+  comeTimer = setTimeout(() => void comeOver(), 250 + Math.random() * (COME_DELAY_MAX_MS - 250))
 }
 async function comeOver() {
   const here = String(route.name ?? '')
@@ -2352,6 +2406,8 @@ onMounted(() => {
   lambi.setWalkScreen(walkScreen.value)
   sessionStart = Date.now()
   tickTimer = setInterval(tick, 500)
+  needTimer = setInterval(checkNeeds, 15000)
+  setTimeout(checkNeeds, 3000)
   window.addEventListener('scroll', onScroll, { passive: true, capture: true })
   window.addEventListener('resize', onResize)
   document.addEventListener('click', onGuideTap, true)
@@ -2366,6 +2422,8 @@ onBeforeUnmount(() => {
   clearTimeout(bubbleTimer)
   clearTimeout(pressTimer)
   clearInterval(tickTimer)
+  clearInterval(needTimer)
+  clearTimeout(mealTimer)
   cancelAnimationFrame(scrollRaf)
   window.removeEventListener('scroll', onScroll, true)
   window.removeEventListener('resize', onResize)
