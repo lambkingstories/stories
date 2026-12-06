@@ -23,11 +23,15 @@ describe('the menu of a tap', () => {
 describe('the game of tag', () => {
   it('lies a clear pane over the whole app, so that only Lambi and "Stop" can be tapped', () => {
     expect(guide).toContain("const blocked = computed(() => game.value === 'tag' && active.value && !modalOpen.value && !tagRoute.value)")
-    expect(guide).toContain('div(v-if="blocked" class="lg-blocker" data-test="tag-blocker" @pointerdown.prevent="miss" @click.stop.prevent)')
+    expect(guide).toContain('div(v-if="blocked" class="lg-blocker" data-test="tag-blocker" :style="{ bottom: `${navRoom}px` }" @pointerdown.prevent="miss" @click.stop.prevent)')
     // the layer (and Lambi) and the pill with "Stop" lie over the pane
     expect(guide).toMatch(/\.lg-layer\.is-tag\s+z-index: 1400/)
     expect(guide).toMatch(/\.lg-pill\.is-over\s+z-index: 1500/)
-    expect(guide).toMatch(/\.lg-blocker\s+position: fixed\s+inset: 0\s+pointer-events: auto/)
+    expect(guide).toMatch(/\.lg-blocker\s+position: fixed\s+inset: 0 0 auto 0\s+pointer-events: auto/)
+  })
+  it('leaves the bar of the screens at the foot free, so that the child can follow him when he flees to another screen', () => {
+    expect(guide).toContain("navRoom.value = r && r.height > 0 && r.top < window.innerHeight ? Math.max(0, Math.round(window.innerHeight - r.top + 4)) : 0")
+    expect(guide).toContain(':style="{ bottom: `${navRoom}px` }"')
   })
   it('shows a small ring where a tap missed, and takes it away again', () => {
     expect(guide).toContain('rings.value = [...rings.value.slice(-5), ring]')

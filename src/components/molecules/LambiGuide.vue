@@ -1810,10 +1810,17 @@ async function takeSeat() {
 }
 
 /**
- * While the game of tag is on, a clear pane lies over the whole app (Anton 6.12.2026): the child can only tap Lambi (and "Stop"), and a tap that misses shows a small ring. It is
- * not there while he has fled to another screen (then the bar has to be tapped), and not when a window is open.
+ * While the game of tag is on, a clear pane lies over the app, except the bar of the screens at the foot (Anton 6.12.2026): the child can only tap Lambi (and "Stop") and the bar, and a tap
+ * that misses shows a small ring. It is not there while he has fled to another screen, and not when a window is open.
  */
 const blocked = computed(() => game.value === 'tag' && active.value && !modalOpen.value && !tagRoute.value)
+/** The bar of the screens at the foot stays free: the child follows him over it when he flees to another screen (Anton 6.12.2026). */
+const navRoom = ref(0)
+function measureNav() {
+  const r = document.querySelector('nav.z-bottom-nav')?.getBoundingClientRect()
+  navRoom.value = r && r.height > 0 && r.top < window.innerHeight ? Math.max(0, Math.round(window.innerHeight - r.top + 4)) : 0
+}
+watch(blocked, (on) => on && void nextTick(measureNav))
 const rings = ref<{ id: number; x: number; y: number }[]>([])
 let ringId = 0
 function miss(e: PointerEvent) {
@@ -2328,6 +2335,7 @@ function onScroll() {
 }
 function onResize() {
   layerTop.value = layerOrigin().top
+  if (blocked.value) measureNav()
   syncPerch()
 }
 
@@ -2489,7 +2497,7 @@ const pillText = computed(() => {
   //- the layer is part of the page (it scrolls with it); it is always there, and he is shown in it
   div(ref="layerEl" class="lg-layer" :class="{ 'is-tag': blocked }" data-test="lambi-layer")
     //- the clear pane of the game of tag: nothing but Lambi can be tapped; a tap beside him shows a ring
-    div(v-if="blocked" class="lg-blocker" data-test="tag-blocker" @pointerdown.prevent="miss" @click.stop.prevent)
+    div(v-if="blocked" class="lg-blocker" data-test="tag-blocker" :style="{ bottom: `${navRoom}px` }" @pointerdown.prevent="miss" @click.stop.prevent)
       span(v-for="r in rings" :key="r.id" class="lg-miss" :style="{ left: `${r.x}px`, top: `${r.y}px` }" aria-hidden="true")
     //- the lost thing of the treasure hunt: it lies on a tile of the page and is tapped
     button(v-if="active && thing && lost.length && !modalOpen" type="button" class="lg-thing" data-test="lambi-thing" :aria-label="ui.treasure" :style="{ transform: `translate3d(${thing.x}px, ${thing.y}px, 0)` }" @click.stop="takeThing")
@@ -2868,7 +2876,7 @@ const pillText = computed(() => {
 
 .lg-blocker
   position: fixed
-  inset: 0
+  inset: 0 0 auto 0
   pointer-events: auto
   background: transparent
   -webkit-tap-highlight-color: transparent
