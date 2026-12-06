@@ -67,6 +67,9 @@ function onKey(e: KeyboardEvent) {
         MapToken(:index="p.index" :size="players.length > 4 ? 26 : 30" :lit="p.turn")
         span(class="fam-bar-name") {{ p.name }}
         span(class="fam-bar-score") {{ p.score }}
+      //- a tool of the round next to the players (Lambi's tip): up beside the title it would cut the title off on a phone
+      li(v-if="$slots.tools" class="fam-bar-tool")
+        slot(name="tools")
 
     //- "End the game?"
     div(v-if="asking" class="fam-bar-veil" @click.self="asking = false" @keydown="onKey")
@@ -165,6 +168,10 @@ function onKey(e: KeyboardEvent) {
   margin: 0
   padding: 0
   list-style: none
+
+.fam-bar-tool
+  display: flex
+  align-items: center
 
 .is-many .fam-bar-chip
   gap: 5px

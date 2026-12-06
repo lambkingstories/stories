@@ -429,7 +429,7 @@ function hide(e: Event) {
         :leave-text="t('app.bigGames.familyFlow.leaveKept')"
         @leave="toStart"
       )
-        template(v-if="phase === 'play'" v-slot:actions)
+        template(v-if="phase === 'play'" v-slot:tools)
           FamilyLambiTip(:left="tips" :disabled="lambiTurn || done" @tip="tip")
 
     FamilyLambiMate(v-if="playing || phase === 'result'")

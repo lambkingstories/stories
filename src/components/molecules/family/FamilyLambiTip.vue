@@ -30,8 +30,8 @@ const picture = newPoseUrl('zeigen')
   flex: none
   display: grid
   place-items: center
-  width: 48px
-  height: 48px
+  width: 44px
+  height: 44px
   padding: 0
   border: 1.5px solid rgba(255, 255, 255, 0.4)
   border-radius: 50%
@@ -41,8 +41,8 @@ const picture = newPoseUrl('zeigen')
   -webkit-tap-highlight-color: transparent
 
   img
-    width: 38px
-    height: 38px
+    width: 34px
+    height: 34px
     object-fit: contain
 
   &:disabled

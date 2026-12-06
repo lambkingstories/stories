@@ -420,9 +420,10 @@ function hideBroken(e: Event) {
         @leave="leaveGame"
       )
         //- a touch screen: play with the phone turned (full screen)
-        template(v-slot:actions)
-          //- "Lambi, help me": she shows a card she is sure about (three times a round)
+        //- "Lambi, help me": she shows a card she is sure about (three times a round)
+        template(v-slot:tools)
           FamilyLambiTip(:left="tips" :disabled="lambiTurn || busy" @tip="tip")
+        template(v-slot:actions)
           button(v-if="canTurn" type="button" class="fm-rotate" :aria-label="full ? t('app.family.rotateBack') : t('app.family.rotate')" :title="full ? t('app.family.rotateBack') : t('app.family.rotate')" @click="toggle")
             svg(viewBox="0 0 24 24" width="24" height="24" aria-hidden="true")
               rect(x="7" y="3" width="10" height="18" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.8")
