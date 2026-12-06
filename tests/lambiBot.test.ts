@@ -6,7 +6,7 @@ import { createI18n } from 'vue-i18n'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import messages from '@/i18n/app'
 import { withGameTexts } from '@/i18n/bigGames'
-import { AUTO_START, BOT_LEVELS, BOT_THINK_MS, FIXED_LEVELS, LAMBI_SEAT, LEVEL_SKILL, MemoryMind, botAnswer, botOrderPick, botWord, nextSkill, roundWinner, skillOf, type FixedLevel } from '@/utils/lambiBot'
+import { AUTO_START, BOT_LEVELS, BOT_THINK_MS, FIXED_LEVELS, LAMBI_SEAT, LEVEL_SKILL, MemoryMind, botAnswer, botOrderPick, botWord, nextSkill, roundWinner, skillOf, type FixedLevel , leadLimit, leadOf, merciful} from '@/utils/lambiBot'
 import { buildMemory, isMatch, parseMemorySnap, MEMORY_SIZES } from '@/utils/memoryGame'
 import { parseOrderSnap } from '@/utils/orderRace'
 import { mulberry32 } from '@/utils/familyCode'
@@ -80,12 +80,73 @@ describe("Lamby's game rules", () => {
     const rand = mulberry32(3)
     const share = (l: FixedLevel) => Array.from({ length: 2000 }, () => botAnswer(2, 4, LEVEL_SKILL[l], rand)).filter((a) => a === 2).length / 2000
     const s = { easy: share('easy'), medium: share('medium'), strong: share('strong') }
-    expect(s.easy).toBeGreaterThan(0.35)
-    expect(s.easy).toBeLessThan(0.55)
+    expect(s.easy).toBeGreaterThan(0.2)
+    expect(s.easy).toBeLessThan(0.4)
     expect(s.medium).toBeGreaterThan(s.easy)
     expect(s.strong).toBeGreaterThan(0.85)
     expect(botAnswer(1, 3, 0, () => 0.99)).not.toBe(1)
     for (let i = 0; i < 50; i++) expect([0, 1, 2, 3]).toContain(botAnswer(0, 4, 0, rand))
+  })
+
+  it('is a playmate, not a champion: ahead by too much she slips on purpose, and the easy level wins rarely against a small child (Anton 6.12.2026: nine pairs in a row on "easy")', () => {
+    // the limits grow with her level; the strong level has no mercy
+    expect(leadLimit(0)).toBeLessThan(leadLimit(0.5))
+    expect(leadLimit(1)).toBe(Infinity)
+    expect(merciful(0, { lead: 2 })).toBe(true)
+    expect(merciful(0, { lead: 1 })).toBe(false)
+    expect(merciful(0, { lead: 0, streak: 2 })).toBe(true)
+    expect(merciful(1, { lead: 9, streak: 9 })).toBe(false)
+    expect(leadOf([3, 1, 6])).toBe(3)
+    // too far ahead: a wrong answer, a wrong card, a pass; always, whatever the dice say
+    expect(botAnswer(2, 4, 0, () => 0, { lead: 5 })).not.toBe(2)
+    expect(botOrderPick('b', ['a', 'b', 'c'], 0, () => 0, { lead: 5 })).not.toBe('b')
+    expect(botWord(['ab', 'cde'], 0, () => 0, { lead: 5 })).toBeNull()
+    const cards = Array.from({ length: 8 }, (_, id) => ({ id, scene: Math.floor(id / 2) }))
+    for (let i = 0; i < 20; i++) {
+      const mind = new MemoryMind(0, mulberry32(i + 1))
+      mind.see(1, 0)
+      mind.see(0, 0)
+      // she knows the partner of the open card, but is far ahead: it is never the partner
+      expect(mind.pick(cards, [0], [], { lead: 5 })).not.toBe(1)
+    }
+    // a whole round of "find the pairs": on easy she finds only a few in a row, never nine
+    let longest = 0
+    let total = 0
+    let childTotal = 0
+    for (let seed = 1; seed <= 60; seed++) {
+      const rand = mulberry32(seed * 31)
+      const order = Array.from({ length: 20 }, (_, i) => i).sort(() => rand() - 0.5)
+      const deck = order.map((n, id) => ({ id, scene: Math.floor(n / 2) }))
+      const mind = new MemoryMind(0, rand)
+      const found: number[] = []
+      const score = [0, 0]
+      let turn = 0
+      let streak = 0
+      while (found.length < 20) {
+        const open: number[] = []
+        for (let k = 0; k < 2; k++) {
+          const hidden = deck.filter((c) => !open.includes(c.id) && !found.includes(c.id))
+          const id = turn === 1 ? mind.pick(deck, open, found, { lead: leadOf([score[0]!, score[1]!]), streak })! : hidden[Math.floor(rand() * hidden.length)]!.id
+          open.push(id)
+          mind.see(id, deck[id]!.scene)
+        }
+        if (deck[open[0]!]!.scene === deck[open[1]!]!.scene) {
+          found.push(...open)
+          mind.forget(open)
+          score[turn]!++
+          streak = turn === 1 ? streak + 1 : 0
+          longest = Math.max(longest, turn === 1 ? streak : 0)
+        } else {
+          turn = 1 - turn
+          streak = 0
+        }
+      }
+      total += score[1]!
+      childTotal += score[0]!
+    }
+    expect(longest).toBeLessThanOrEqual(3)
+    // (the child here turns cards at random and has no memory at all: even then she is not far ahead)
+    expect(total / 60).toBeLessThanOrEqual(childTotal / 60 + 1.2)
   })
 
   it('in the order race she taps the next card or (by her level) another one that lies there', () => {

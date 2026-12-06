@@ -33,7 +33,7 @@ import useLambiPlayer from '@/use/useLambiPlayer'
 import useGameWins from '@/use/useGameWins'
 import FamilyLambiMate from '@/components/molecules/family/FamilyLambiMate.vue'
 import FamilyLambiTip from '@/components/molecules/family/FamilyLambiTip.vue'
-import { BOT_THINK_MS, LAMBI_NAME, LAMBI_SEAT, MemoryMind, roundWinner, type BotLevel } from '@/utils/lambiBot'
+import { BOT_THINK_MS, LAMBI_NAME, LAMBI_SEAT, MemoryMind, leadOf, roundWinner, type BotLevel } from '@/utils/lambiBot'
 import { prependBaseUrl } from '@/utils/function'
 
 const { t, locale } = useI18n({ useScope: 'global' })
@@ -284,6 +284,7 @@ const tips = ref(TIPS)
 const tipCard = ref<number | null>(null)
 let tipTimer: ReturnType<typeof setTimeout> | undefined
 function newMinds() {
+  lambiStreak = 0
   mind = lambiLevel.value ? new MemoryMind(lambiPlay.skillOf(lambiLevel.value)) : null
   tipMind = new MemoryMind(1)
   tips.value = TIPS
@@ -303,6 +304,8 @@ function tip() {
   clearTimeout(tipTimer)
   tipTimer = setTimeout(() => (tipCard.value = null), 2200)
 }
+/** How many pairs she has found in a row in this turn (she lets the child catch up, see `merciful`). */
+let lambiStreak = 0
 let botTimer: ReturnType<typeof setTimeout> | undefined
 const lambiTurn = computed(() => !!lambiLevel.value && phase.value === 'play' && turn.value === playerCount.value)
 watch(lambiTurn, (on) => lambiPlay.setThinking(on))
@@ -311,7 +314,7 @@ watch([lambiTurn, busy, () => open.value.length, () => found.value.length], () =
   if (!lambiTurn.value || busy.value || found.value.length === cards.value.length) return
   botTimer = setTimeout(() => {
     if (!lambiTurn.value || busy.value) return
-    const id = mind?.pick(cards.value, open.value, found.value)
+    const id = mind?.pick(cards.value, open.value, found.value, { lead: leadOf(scores.value), streak: lambiStreak })
     const card = id === null || id === undefined ? undefined : cards.value[id]
     if (card) flip(card, true)
   }, BOT_THINK_MS)
@@ -339,12 +342,14 @@ function flip(c: MemoryCard, byLambi = false) {
     tipMind.forget([a.id, b.id])
     if (lambiLevel.value) lambiPlay.feel(byLambi ? 'glad' : 'cheer')
     scores.value[turn.value] = (scores.value[turn.value] ?? 0) + 1
+    lambiStreak = byLambi ? lambiStreak + 1 : 0
     open.value = []
     persist()
     setTimeout(() => play('found'), 380)
     if (found.value.length === cards.value.length) endSoon()
     return
   }
+  lambiStreak = 0
   if (byLambi) lambiPlay.feel('oops', 1000)
   persist()
   hideSoon()

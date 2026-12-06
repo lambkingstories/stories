@@ -58,7 +58,7 @@ import {
 import useLambiPlayer from '@/use/useLambiPlayer'
 import useGameWins from '@/use/useGameWins'
 import FamilyLambiMate from '@/components/molecules/family/FamilyLambiMate.vue'
-import { BOT_THINK_MS, LAMBI_NAME, LAMBI_SEAT, botWord, isBotLevel, roundWinner, type BotLevel } from '@/utils/lambiBot'
+import { BOT_THINK_MS, LAMBI_NAME, LAMBI_SEAT, botWord, isBotLevel, leadOf, roundWinner, type BotLevel } from '@/utils/lambiBot'
 
 const { t, tm, rt, locale } = useI18n({ useScope: 'global' })
 const router = useRouter()
@@ -316,7 +316,7 @@ watch([lambiTurn, phase, turnDone], () => {
       return
     }
     const open = puzzleOf(cur).words.map((w) => w.key).filter((k) => !cur.progress.found.includes(k))
-    const word = botWord(open, lambiPlay.skillOf(lambiLevel.value))
+    const word = botWord(open, lambiPlay.skillOf(lambiLevel.value), Math.random, { lead: leadOf(game.value?.scores ?? []) })
     if (word) onWord(word, true)
     // no word, or one that did not count (its squares were filled by shown letters): she passes, so the game never stands still
     if (!turnDone.value) {

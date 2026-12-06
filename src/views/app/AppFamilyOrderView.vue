@@ -47,7 +47,7 @@ import useLambiPlayer from '@/use/useLambiPlayer'
 import useGameWins from '@/use/useGameWins'
 import FamilyLambiMate from '@/components/molecules/family/FamilyLambiMate.vue'
 import FamilyLambiTip from '@/components/molecules/family/FamilyLambiTip.vue'
-import { BOT_THINK_MS, LAMBI_NAME, LAMBI_SEAT, botOrderPick, roundWinner, type BotLevel } from '@/utils/lambiBot'
+import { BOT_THINK_MS, LAMBI_NAME, LAMBI_SEAT, botOrderPick, leadOf, roundWinner, type BotLevel } from '@/utils/lambiBot'
 
 const { t, locale } = useI18n({ useScope: 'global' })
 const router = useRouter()
@@ -296,7 +296,7 @@ watch([lambiTurn, phase, () => picked.value.length, () => tried.value.length, do
     // a card that was wrong for this place is not tapped a second time
     const open = left.value.filter((x) => !tried.value.includes(x))
     const right = r.titles[picked.value.length]!
-    pick(botOrderPick(right, open.includes(right) ? open : [right], lambiPlay.skillOf(lambiLevel.value)), true)
+    pick(botOrderPick(right, open.includes(right) ? open : [right], lambiPlay.skillOf(lambiLevel.value), Math.random, { lead: leadOf(scores.value) }), true)
   }, phase.value === 'handover' ? BOT_THINK_MS * 1.6 : BOT_THINK_MS)
 })
 watch(lambiTurn, (on) => lambiPlay.setThinking(on))

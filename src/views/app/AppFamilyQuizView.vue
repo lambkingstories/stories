@@ -52,7 +52,7 @@ import { KIND_COUNT, newKindCode, readKindCode } from '@/utils/quizCode'
 import useLambiPlayer from '@/use/useLambiPlayer'
 import useGameWins from '@/use/useGameWins'
 import FamilyLambiMate from '@/components/molecules/family/FamilyLambiMate.vue'
-import { BOT_THINK_MS, LAMBI_NAME, LAMBI_SEAT, botAnswer, isBotLevel, roundWinner, type BotLevel } from '@/utils/lambiBot'
+import { BOT_THINK_MS, LAMBI_NAME, LAMBI_SEAT, botAnswer, isBotLevel, leadOf, roundWinner, type BotLevel } from '@/utils/lambiBot'
 
 type Mode = 'table' | 'code'
 const MODES: Mode[] = ['table', 'code']
@@ -410,7 +410,7 @@ watch([lambiTurn, index], () => {
   botTimer = setTimeout(() => {
     const q = current.value
     if (!lambiTurn.value || !q || !lambiLevel.value) return
-    choose(botAnswer(q.answer, q.options.length, lambiPlay.skillOf(lambiLevel.value)), true)
+    choose(botAnswer(q.answer, q.options.length, lambiPlay.skillOf(lambiLevel.value), Math.random, { lead: leadOf(scores.value) }), true)
   }, BOT_THINK_MS * 2)
 })
 watch(lambiTurn, (on) => lambiPlay.setThinking(on))
