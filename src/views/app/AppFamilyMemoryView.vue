@@ -29,6 +29,9 @@ import type { ActivityLocale } from '@/data/activityWords'
 import { ranking } from '@/utils/familyQuiz'
 import { MEMORY_MAX_PLAYERS, MEMORY_SIZES, MEMORY_SIZE_LIST, bestColumns, buildMemory, isMatch, nextPlayer, parseMemorySnap, type MemoryCard, type MemorySize, type MemorySnap } from '@/utils/memoryGame'
 import useLandscapePlay from '@/use/useLandscapePlay'
+import FamilyLambiCard from '@/components/molecules/family/FamilyLambiCard.vue'
+import useLambiPlayer from '@/use/useLambiPlayer'
+import { BOT_THINK_MS, LAMBI_NAME, LAMBI_SEAT, MemoryMind, type BotLevel } from '@/utils/lambiBot'
 import { prependBaseUrl } from '@/utils/function'
 
 const { t, locale } = useI18n({ useScope: 'global' })
@@ -65,7 +68,13 @@ onMounted(() => {
 })
 
 const nameOfPlayer = (i: number) => names.value[i]?.trim() || t('app.family.player', { n: i + 1 })
-const players = computed(() => Array.from({ length: playerCount.value }, (_, i) => nameOfPlayer(i)))
+// Lambi plays along (Anton 6.12.2026): she has the seat after the people; her level in the round that runs (null = she does not play)
+const lambiPlay = useLambiPlayer()
+const lambiLevel = ref<BotLevel | null>(null)
+const seatCount = computed(() => playerCount.value + (lambiLevel.value ? 1 : 0))
+/** The number of the travel token of a place in the round (Lambi has her own picture). */
+const seatOf = (i: number) => (lambiLevel.value && i === playerCount.value ? LAMBI_SEAT : i)
+const players = computed(() => [...Array.from({ length: playerCount.value }, (_, i) => nameOfPlayer(i)), ...(lambiLevel.value ? [LAMBI_NAME] : [])])
 /** The five lines of "How to play". */
 const rules = computed(() => [1, 2, 3, 4, 5].map((n) => t(`app.bigGames.memoryFlow.rule${n}`)))
 
@@ -137,8 +146,8 @@ const boardStyle = computed(() => ({ '--fm-cols': board.value.cols, '--fm-w': `$
 
 /** The chips in the bar of the game: the figure, the name and the pairs of everybody (alone: the moves); the person on turn shines. */
 const barPlayers = computed(() =>
-  playerCount.value > 1
-    ? players.value.map((name, i) => ({ name, score: scores.value[i] ?? 0, index: i, turn: i === turn.value }))
+  seatCount.value > 1
+    ? players.value.map((name, i) => ({ name, score: scores.value[i] ?? 0, index: seatOf(i), turn: i === turn.value }))
     : [{ name: t('app.memory.moves'), score: moves.value, index: 0, turn: false }]
 )
 const barSub = computed(() => `${t('app.memory.pairsFound')} ${pairsFound.value}/${pairsTotal.value}`)
@@ -149,19 +158,19 @@ const placing = computed(() => {
   return ranking(players.value, scores.value).map((p) => {
     const index = players.value.findIndex((n, i) => !used.has(i) && n === p.name && (scores.value[i] ?? 0) === p.score)
     used.add(index)
-    return { ...p, index: Math.max(0, index) }
+    return { ...p, index: seatOf(Math.max(0, index)) }
   })
 })
 const winners = computed(() => placing.value.filter((p) => p.rank === 1))
 const headline = computed(() =>
-  playerCount.value === 1
+  seatCount.value === 1
     ? t('app.memory.soloEnd', { moves: moves.value })
     : winners.value.length > 1
       ? t('app.family.winners', { names: winners.value.map((w) => w.name).join(' & ') })
       : t('app.family.winner', { name: winners.value[0]?.name ?? '' })
 )
 /** The podium: the people by their pairs; one person alone gets the golden disc and the moves in the headline. */
-const rows = computed(() => (playerCount.value === 1 ? [] : placing.value.map((p) => ({ rank: p.rank, name: p.name, score: t('app.memory.pairsOf', p.score), index: p.index }))))
+const rows = computed(() => (seatCount.value === 1 ? [] : placing.value.map((p) => ({ rank: p.rank, name: p.name, score: t('app.memory.pairsOf', p.score), index: p.index }))))
 
 function start() {
   try {
@@ -170,13 +179,16 @@ function start() {
     // the names are not remembered in a private window
   }
   clearTimeout(hideTimer)
+  clearTimeout(botTimer)
+  lambiLevel.value = lambiPlay.on.value ? lambiPlay.level.value : null
+  mind = lambiLevel.value ? new MemoryMind(lambiLevel.value) : null
   cards.value = buildMemory(pairsTotal.value)
   open.value = []
   found.value = []
   turn.value = 0
   moves.value = 0
   busy.value = false
-  scores.value = Array.from({ length: playerCount.value }, () => 0)
+  scores.value = Array.from({ length: seatCount.value }, () => 0)
   phase.value = 'play'
   persist()
 }
@@ -194,7 +206,8 @@ function persist() {
     found: [...found.value],
     turn: turn.value,
     scores: [...scores.value],
-    moves: moves.value
+    moves: moves.value,
+    lambi: lambiLevel.value
   })
 }
 
@@ -208,7 +221,7 @@ function hideSoon() {
   clearTimeout(hideTimer)
   hideTimer = setTimeout(() => {
     open.value = []
-    turn.value = nextPlayer(turn.value, playerCount.value, false)
+    turn.value = nextPlayer(turn.value, seatCount.value, false)
     busy.value = false
     persist()
   }, 1100)
@@ -232,8 +245,12 @@ function resume() {
   }
   play('tap')
   clearTimeout(hideTimer)
+  clearTimeout(botTimer)
   size.value = s.size
   playerCount.value = s.playerCount
+  lambiLevel.value = s.lambi ?? null
+  // (what she had in mind is gone with the pause: she starts afresh, like somebody who comes back to the table)
+  mind = lambiLevel.value ? new MemoryMind(lambiLevel.value) : null
   names.value = Array.from({ length: MEMORY_MAX_PLAYERS }, (_, i) => s.names[i] ?? '')
   cards.value = s.cards.map((c) => ({ ...c }))
   open.value = [...s.open]
@@ -247,10 +264,29 @@ function resume() {
   else if (found.value.length === cards.value.length) endSoon()
 }
 
-function flip(c: MemoryCard) {
+// ── Lambi's turn: she turns two cards like everybody else, a little slowly, so that the child sees them ────────────────
+let mind: MemoryMind | null = null
+let botTimer: ReturnType<typeof setTimeout> | undefined
+const lambiTurn = computed(() => !!lambiLevel.value && phase.value === 'play' && turn.value === playerCount.value)
+watch([lambiTurn, busy, () => open.value.length, () => found.value.length], () => {
+  clearTimeout(botTimer)
+  if (!lambiTurn.value || busy.value || found.value.length === cards.value.length) return
+  botTimer = setTimeout(() => {
+    if (!lambiTurn.value || busy.value) return
+    const id = mind?.pick(cards.value, open.value, found.value)
+    const card = id === null || id === undefined ? undefined : cards.value[id]
+    if (card) flip(card, true)
+  }, BOT_THINK_MS)
+})
+
+function flip(c: MemoryCard, byLambi = false) {
   if (phase.value !== 'play' || busy.value || isFace(c)) return
+  // while Lambi is on turn the cards are hers
+  if (lambiTurn.value && !byLambi) return
   play('flip')
   open.value = [...open.value, c.id]
+  // she sees every card that is turned over, as everybody at the table does
+  mind?.see(c.id, c.scene)
   if (open.value.length < 2) {
     persist()
     return
@@ -259,6 +295,7 @@ function flip(c: MemoryCard) {
   const [a, b] = open.value.map((id) => cards.value[id]!) as [MemoryCard, MemoryCard]
   if (isMatch(a, b)) {
     found.value = [...found.value, a.id, b.id]
+    mind?.forget([a.id, b.id])
     scores.value[turn.value] = (scores.value[turn.value] ?? 0) + 1
     open.value = []
     persist()
@@ -271,6 +308,7 @@ function flip(c: MemoryCard) {
 }
 onBeforeUnmount(() => {
   clearTimeout(hideTimer)
+  clearTimeout(botTimer)
   ro?.disconnect()
 })
 
@@ -278,6 +316,7 @@ onBeforeUnmount(() => {
 function leaveGame() {
   // nothing may still turn cards or end the round while the title screen is shown: the kept state has all of it
   clearTimeout(hideTimer)
+  clearTimeout(botTimer)
   busy.value = false
   phase.value = 'start'
 }
@@ -333,8 +372,8 @@ function hideBroken(e: Event) {
 
     //- ===== 3. the cards (the board is as big as the screen allows) =====
     div(v-if="playing && !locked" ref="playEl" class="fm-play")
-      p(v-if="playerCount > 1" class="fm-sr" aria-live="polite") {{ t('app.family.turn', { name: players[turn] ?? '' }) }}
-      div(class="fm-board" :style="boardStyle")
+      p(v-if="seatCount > 1" class="fm-sr" aria-live="polite") {{ t('app.family.turn', { name: players[turn] ?? '' }) }}
+      div(:class="['fm-board', { 'is-lambi': lambiTurn }]" :style="boardStyle" data-test="memory-board")
         button(
           v-for="c in cards"
           :key="c.id"
@@ -393,6 +432,7 @@ function hideBroken(e: Event) {
               FamilyChip(v-for="s in MEMORY_SIZE_LIST" :key="s" class="fm-size" :selected="size === s" @click="size = s; play('tap')")
                 span(class="fm-size-name") {{ t(`app.memory.size_${s}`) }}
                 span(class="fm-size-pairs") {{ t('app.memory.pairs', { n: MEMORY_SIZES[s].pairs }) }}
+          FamilyLambiCard
 
       //- ===== 4. the end: the podium =====
       FamilyPodium(

@@ -4,6 +4,7 @@
  */
 import { MEMORY_SCENES } from '@/data/memoryScenes'
 import { shuffle } from '@/utils/familyQuiz'
+import { isBotLevel, type BotLevel } from '@/utils/lambiBot'
 
 export type MemorySize = 'small' | 'medium' | 'large'
 export const MEMORY_SIZES: Record<MemorySize, { cols: number; pairs: number }> = {
@@ -47,6 +48,8 @@ export interface MemorySnap {
   turn: number
   scores: number[]
   moves: number
+  /** Lambi plays along (her level); she has the seat after the people, so `scores` has one entry more. */
+  lambi?: BotLevel | null
 }
 
 const isInt = (v: unknown, min: number, max: number): v is number => typeof v === 'number' && Number.isInteger(v) && v >= min && v <= max
@@ -79,10 +82,13 @@ export function parseMemorySnap(raw: unknown, scenes: number = MEMORY_SCENES.len
   if ([...foundScenes.values()].some((n) => n !== 2)) return null
   // two cards that are turned over and form a pair would have been taken at once
   if (s.open.length === 2 && isMatch(cards[s.open[0]!]!, cards[s.open[1]!]!)) return null
-  if (!isInt(s.turn, 0, s.playerCount - 1) || !isInt(s.moves, 0, 100000)) return null
-  if (!Array.isArray(s.scores) || s.scores.length !== s.playerCount || !s.scores.every((x) => isInt(x, 0, total))) return null
+  if (s.lambi !== undefined && s.lambi !== null && !isBotLevel(s.lambi)) return null
+  const lambi = isBotLevel(s.lambi) ? s.lambi : null
+  const seats = s.playerCount + (lambi ? 1 : 0)
+  if (!isInt(s.turn, 0, seats - 1) || !isInt(s.moves, 0, 100000)) return null
+  if (!Array.isArray(s.scores) || s.scores.length !== seats || !s.scores.every((x) => isInt(x, 0, total))) return null
   if ((s.scores as number[]).reduce((a, b) => a + b, 0) !== found.length / 2) return null
-  return { size, playerCount: s.playerCount, names: s.names as string[], cards, open: s.open, found, turn: s.turn, scores: s.scores as number[], moves: s.moves }
+  return { size, playerCount: s.playerCount, names: s.names as string[], cards, open: s.open, found, turn: s.turn, scores: s.scores as number[], moves: s.moves, ...(lambi ? { lambi } : {}) }
 }
 
 /**

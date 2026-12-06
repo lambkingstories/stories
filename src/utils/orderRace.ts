@@ -4,6 +4,7 @@
  * parts (the round, the mixing, the points), so they can be tested.
  */
 import type { Journey } from '@/types/adventure'
+import { isBotLevel, type BotLevel } from '@/utils/lambiBot'
 import { MAX_PLAYERS, shuffle } from '@/utils/familyQuiz'
 
 export const ORDER_COUNTS = [4, 5, 6] as const
@@ -84,6 +85,8 @@ export interface OrderSnap {
   names: string[]
   turn: number
   scores: number[]
+  /** Lambi plays along (her level); she has the seat after the people, so `scores` has one entry more. */
+  lambi?: BotLevel | null
   round: OrderRound | null
   mixed: string[]
   picked: string[]
@@ -102,9 +105,12 @@ export function parseOrderSnap(raw: unknown): OrderSnap | null {
   const phase: OrderSnap['phase'] = s.phase === 'play' ? 'play' : 'handover'
   if (!isInt(s.playerCount, 1, MAX_PLAYERS) || !isInt(s.rounds, 1, 99) || !(ORDER_ROUND_CHOICES as readonly number[]).includes(s.rounds)) return null
   if (!isInt(s.count, 1, 99) || !(ORDER_COUNTS as readonly number[]).includes(s.count)) return null
-  if (typeof s.only !== 'string' || !isTexts(s.names, MAX_PLAYERS) || !isInt(s.turn, 0, s.playerCount * s.rounds - 1)) return null
-  if (!Array.isArray(s.scores) || s.scores.length !== s.playerCount || !s.scores.every((x) => isInt(x, 0, 100000))) return null
-  const base = { phase, playerCount: s.playerCount, rounds: s.rounds, count: s.count, only: s.only, names: s.names, turn: s.turn, scores: s.scores as number[] }
+  if (s.lambi !== undefined && s.lambi !== null && !isBotLevel(s.lambi)) return null
+  const lambi = isBotLevel(s.lambi) ? s.lambi : null
+  const seats = s.playerCount + (lambi ? 1 : 0)
+  if (typeof s.only !== 'string' || !isTexts(s.names, MAX_PLAYERS) || !isInt(s.turn, 0, seats * s.rounds - 1)) return null
+  if (!Array.isArray(s.scores) || s.scores.length !== seats || !s.scores.every((x) => isInt(x, 0, 100000))) return null
+  const base = { phase, playerCount: s.playerCount, rounds: s.rounds, count: s.count, only: s.only, names: s.names, turn: s.turn, scores: s.scores as number[], ...(lambi ? { lambi } : {}) }
 
   const r = s.round as Record<string, unknown> | null | undefined
   if (phase === 'handover') return { ...base, round: null, mixed: [], picked: [], missed: [], tried: [] }

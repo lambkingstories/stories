@@ -11,7 +11,7 @@
  * people are ranked. A round that was left can be taken up again (`useFamilySave`); leaving a running round (after "End the game?") goes to the
  * title screen, from there to the games.
  */
-import { computed, nextTick, onMounted, reactive, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import MapTable from '@/components/molecules/map/MapTable.vue'
@@ -49,6 +49,9 @@ import {
 } from '@/utils/familyQuiz'
 import { DAILY_QUESTIONS, ROUND_QUESTIONS, dailySeed, dayKey, mulberry32, showCode } from '@/utils/familyCode'
 import { KIND_COUNT, newKindCode, readKindCode } from '@/utils/quizCode'
+import FamilyLambiCard from '@/components/molecules/family/FamilyLambiCard.vue'
+import useLambiPlayer from '@/use/useLambiPlayer'
+import { BOT_THINK_MS, LAMBI_NAME, LAMBI_SEAT, botAnswer, isBotLevel, type BotLevel } from '@/utils/lambiBot'
 
 type Mode = 'table' | 'code'
 const MODES: Mode[] = ['table', 'code']
@@ -125,11 +128,25 @@ const poolShare = computed(() => (poolTotal.value ? Math.min(1, pool.value.lengt
 const nameOf = (i: number) => names[i]?.trim() || t('app.family.player', { n: i + 1 })
 /** With the round code every person plays alone on their own phone. */
 const count = computed(() => (mode.value === 'code' ? 1 : playerCount.value))
-const players = computed(() => Array.from({ length: count.value }, (_, i) => nameOf(i)))
-const maxRounds = computed(() => roundsFor(Math.max(...ROUND_CHOICES), playerCount.value, pool.value.length))
+// Lambi plays along (Anton 6.12.2026; one device, everybody for themselves): she has the seat after the people. Her level in the round that runs (null = she does not play)
+const lambiPlay = useLambiPlayer()
+const lambiLevel = ref<BotLevel | null>(null)
+/** On the players page: she would play in the round that is set up now. */
+const lambiLobby = computed(() => mode.value === 'table' && !teams.value && lambiPlay.on.value)
+/** The seats of the round that is set up (the people, and Lambi). */
+const lobbySeats = computed(() => playerCount.value + (lambiLobby.value ? 1 : 0))
+/** The seats of the round that runs. */
+const seats = computed(() => count.value + (lambiLevel.value ? 1 : 0))
+const seatOf = (i: number) => (lambiLevel.value && i === count.value ? LAMBI_SEAT : i)
+const players = computed(() => [...Array.from({ length: count.value }, (_, i) => nameOf(i)), ...(lambiLevel.value ? [LAMBI_NAME] : [])])
+// without her at least two people are needed
+watch(lambiLobby, (on) => {
+  if (!on && playerCount.value < MIN_PLAYERS) playerCount.value = MIN_PLAYERS
+})
+const maxRounds = computed(() => roundsFor(Math.max(...ROUND_CHOICES), lobbySeats.value, pool.value.length))
 const useTeams = computed(() => mode.value === 'table' && teams.value)
 const today = dayKey()
-const roundsText = computed(() => t('app.family.roundsNote', { n: Math.min(rounds.value, maxRounds.value) * playerCount.value }))
+const roundsText = computed(() => t('app.family.roundsNote', { n: Math.min(rounds.value, maxRounds.value) * lobbySeats.value }))
 
 /** The seats of the map hand over the changed names. */
 function setNames(next: string[]) {
@@ -158,9 +175,9 @@ const scores = ref<number[]>([])
 const picked = ref(-1)
 
 const current = computed(() => questions.value[index.value])
-const who = computed(() => playerOf(index.value, count.value))
+const who = computed(() => playerOf(index.value, seats.value))
 const whoName = computed(() => players.value[who.value] ?? '')
-const nextName = computed(() => players.value[playerOf(index.value + 1, count.value)] ?? '')
+const nextName = computed(() => players.value[playerOf(index.value + 1, seats.value)] ?? '')
 const isLast = computed(() => index.value >= questions.value.length - 1)
 const placing = computed(() => ranking(players.value, scores.value))
 const winners = computed(() => placing.value.filter((p) => p.rank === 1))
@@ -187,7 +204,7 @@ const teamHeadline = computed(() => {
 // the end on the map: the ranking with the token of every person (the same order as `ranking`, which sorts by score and keeps the seats' order)
 const rankRows = computed<FamilyPodiumRow[]>(() => {
   const order = players.value.map((_, i) => i).sort((a, b) => (scores.value[b] ?? 0) - (scores.value[a] ?? 0))
-  return placing.value.map((p, k) => ({ rank: p.rank, name: p.name, score: t('app.family.points', p.score), index: order[k] ?? 0 }))
+  return placing.value.map((p, k) => ({ rank: p.rank, name: p.name, score: t('app.family.points', p.score), index: seatOf(order[k] ?? 0) }))
 })
 /** With two teams the podium has the two teams (a figure of their people stands for them), the single players are listed below it. */
 const teamRows = computed<FamilyPodiumRow[]>(() => {
@@ -211,7 +228,7 @@ const endHeadline = computed(() => {
 })
 
 /** The chips in the bar of the game: the figure, the name and the points of everybody; the one whose turn it is shines (with the round code there is only one person, no turns). */
-const barPlayers = computed(() => players.value.map((name, i) => ({ name, score: scores.value[i] ?? 0, index: i, turn: mode.value === 'table' && i === who.value })))
+const barPlayers = computed(() => players.value.map((name, i) => ({ name, score: scores.value[i] ?? 0, index: seatOf(i), turn: mode.value === 'table' && i === who.value })))
 /** The four lines of "How to play". */
 const rules = computed(() => [1, 2, 3, 4].map((n) => t(`app.bigGames.familyFlow.quizRule${n}`)))
 
@@ -238,6 +255,8 @@ interface Snap {
   phase: 'ask' | 'reveal'
   roundCode: string
   isDaily: boolean
+  /** Lambi plays along (her level); she has the seat after the people. */
+  lambi?: BotLevel | null
 }
 const keep = useFamilySave<Snap>('quiz', 1)
 
@@ -260,7 +279,8 @@ function persist() {
     picked: picked.value,
     phase: phase.value,
     roundCode: roundCode.value,
-    isDaily: isDaily.value
+    isDaily: isDaily.value,
+    lambi: lambiLevel.value
   })
 }
 
@@ -277,6 +297,7 @@ function resume() {
   playerCount.value = Math.min(MAX_PLAYERS, Math.max(1, s.playerCount))
   setNames(s.names)
   teams.value = !!s.teams
+  lambiLevel.value = s.mode === 'table' && !s.teams && isBotLevel(s.lambi) && s.scores.length === s.playerCount + 1 ? s.lambi : null
   rounds.value = s.rounds
   questions.value = s.questions
   index.value = s.index
@@ -313,11 +334,13 @@ function begin(list: FamilyQuestion[], playersCount: number) {
 
 function start() {
   saveNames()
-  const r = roundsFor(rounds.value, playerCount.value, pool.value.length)
+  const n = lobbySeats.value
+  const r = roundsFor(rounds.value, n, pool.value.length)
   if (r <= 0) return
   roundCode.value = ''
   isDaily.value = false
-  begin(pickQuestions(pool.value, r * playerCount.value), playerCount.value)
+  lambiLevel.value = lambiLobby.value ? lambiPlay.level.value : null
+  begin(pickQuestions(pool.value, r * n), n)
 }
 
 // the round code: the same code gives the same questions in the same order on every phone
@@ -327,6 +350,7 @@ const dailyReady = computed(() => bank.value.length >= DAILY_QUESTIONS)
 
 function startRound(list: FamilyQuestion[], seed: number, n: number) {
   saveNames()
+  lambiLevel.value = null
   begin(pickQuestions(list, n, mulberry32(seed)), 1)
 }
 
@@ -374,8 +398,24 @@ function saveDaily() {
 }
 const dailyDoneToday = computed(() => dailyResult.value?.day === today)
 
-function choose(i: number) {
+// ── Lambi's turn: she reads the question for a moment and then taps an answer (by her level she knows it or guesses) ────
+const lambiTurn = computed(() => !!lambiLevel.value && phase.value === 'ask' && who.value === count.value)
+let botTimer: ReturnType<typeof setTimeout> | undefined
+watch([lambiTurn, index], () => {
+  clearTimeout(botTimer)
+  if (!lambiTurn.value) return
+  botTimer = setTimeout(() => {
+    const q = current.value
+    if (!lambiTurn.value || !q || !lambiLevel.value) return
+    choose(botAnswer(q.answer, q.options.length, lambiLevel.value), true)
+  }, BOT_THINK_MS * 2)
+})
+onBeforeUnmount(() => clearTimeout(botTimer))
+
+function choose(i: number, byLambi = false) {
   if (phase.value !== 'ask' || !current.value) return
+  // her question is hers
+  if (lambiTurn.value && !byLambi) return
   picked.value = i
   const ok = i === current.value.answer
   if (ok) scores.value[who.value] = (scores.value[who.value] ?? 0) + 1
@@ -446,7 +486,7 @@ const questionSize = computed(() => {
         game="quiz"
         :count="count"
         :names="names"
-        :min="MIN_PLAYERS"
+        :min="lambiLobby ? 1 : MIN_PLAYERS"
         :max="MAX_PLAYERS"
         :fixed="mode === 'code'"
         :team-option="mode === 'table'"
@@ -486,6 +526,7 @@ const questionSize = computed(() => {
               div(class="fq-marks" role="radiogroup")
                 FamilyChip(v-for="r in ROUND_CHOICES" :key="r" round :selected="rounds === r" :disabled="r > maxRounds" @click="rounds = r") {{ r }}
               span(class="fq-fine") {{ roundsText }}
+            FamilyLambiCard(v-if="!teams")
 
           //- several phones: the quiz of the day, a new round, join with a code
           div(v-else class="fq-things")
@@ -508,7 +549,7 @@ const questionSize = computed(() => {
           div(class="fq-meta")
             p(v-if="mode === 'code'" class="fq-chip") {{ isDaily ? t('app.family.codeChipDaily') : t('app.family.codeChip', { code: showCode(roundCode) }) }}
             p(v-else class="fq-turn")
-              MapToken(:index="who" :size="38" lit)
+              MapToken(:index="seatOf(who)" :size="38" lit)
               span {{ t('app.family.turn', { name: whoName }) }}
           FamilyQuestionCard(
             :key="index"
@@ -521,7 +562,7 @@ const questionSize = computed(() => {
           )
         div(class="fq-answers")
           div(v-for="(o, i) in current?.options ?? []" :key="index + '-' + i" class="fq-rise" :style="{ animationDelay: i * 70 + 'ms' }")
-            FamilyChoice(:index="i" :text="o" :state="choiceState(i)" :disabled="phase === 'reveal'" @click="choose(i)")
+            FamilyChoice(:index="i" :text="o" :state="choiceState(i)" :disabled="phase === 'reveal' || lambiTurn" @click="choose(i)")
         div(v-if="phase === 'reveal'" class="fq-reveal")
           FamilyCard(:tone="right ? 'right' : 'wrong'" class="fq-verdict" compact)
             span(role="status" :class="['fq-verdict-t', { 'is-right': right }]") {{ right ? t('app.family.right') : t('app.family.wrong') }}

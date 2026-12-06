@@ -4,6 +4,7 @@ import { computed, ref } from 'vue'
 import { prependBaseUrl } from '@/utils/function'
 import { TOKEN_COLORS } from './tokenColors'
 import { tokenOf } from '@/use/useFamilyTokens'
+import { LAMBI_SEAT } from '@/utils/lambiBot'
 
 /**
  * `index` is the SEAT of a player (0 for the first one): the token that seat has chosen is shown (see useFamilyTokens). With `raw` the index
@@ -11,14 +12,16 @@ import { tokenOf } from '@/use/useFamilyTokens'
  */
 const props = withDefaults(defineProps<{ index: number; size?: number; lit?: boolean; dim?: boolean; raw?: boolean }>(), { size: 56, lit: false, dim: false, raw: false })
 const token = computed(() => (props.raw ? ((props.index % 8) + 8) % 8 : tokenOf(props.index)))
-const src = computed(() => prependBaseUrl(`images/familie/figuren/figur-${token.value + 1}.webp`))
-const color = computed(() => TOKEN_COLORS[token.value])
+/** Lambi's own seat (she plays along): her picture instead of one of the eight figures. */
+const isLambi = computed(() => !props.raw && props.index === LAMBI_SEAT)
+const src = computed(() => (isLambi.value ? prependBaseUrl('images/maskottchen/sitzen.webp') : prependBaseUrl(`images/familie/figuren/figur-${token.value + 1}.webp`)))
+const color = computed(() => (isLambi.value ? '#1d666a' : TOKEN_COLORS[token.value]))
 /** The picture is missing: a colored disc stands in. */
 const failed = ref(false)
 </script>
 
 <template lang="pug">
-  span(:class="['mtk', { 'is-lit': lit, 'is-dim': dim, 'is-failed': failed }]" :style="{ width: size + 'px', height: size + 'px', '--c': color }")
+  span(:class="['mtk', { 'is-lit': lit, 'is-dim': dim, 'is-failed': failed, 'is-lambi': isLambi }]" :style="{ width: size + 'px', height: size + 'px', '--c': color }")
     img(:src="src" alt="" draggable="false" @error="failed = true")
 </template>
 

@@ -8,7 +8,7 @@
  * The course of a real game: the title screen (`start`), the players page (`lobby`: who plays, how many stations, how many turns, which
  * adventure), the game (`handover` "whose turn", `play`; the bar of the game in its colour) and the end (`result`: podium).
  */
-import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import MapTable from '@/components/molecules/map/MapTable.vue'
@@ -43,6 +43,10 @@ import {
   type OrderSnap
 } from '@/utils/orderRace'
 
+import FamilyLambiCard from '@/components/molecules/family/FamilyLambiCard.vue'
+import useLambiPlayer from '@/use/useLambiPlayer'
+import { BOT_THINK_MS, LAMBI_NAME, LAMBI_SEAT, botOrderPick, type BotLevel } from '@/utils/lambiBot'
+
 const { t } = useI18n({ useScope: 'global' })
 const router = useRouter()
 const { displayName, hasCustomName } = useUserName()
@@ -63,6 +67,7 @@ function goBack() {
 /** Leaving a running round (the bar of the game asked first): to the title screen, the round stays kept ("Continue"). */
 function toStart() {
   clearTimeout(wobbleTimer)
+  clearTimeout(botTimer)
   wobble.value = null
   phase.value = 'start'
 }
@@ -100,10 +105,15 @@ function setNames(next: string[]) {
 }
 
 const nameOf = (i: number) => names.value[i]?.trim() || t('app.family.player', { n: i + 1 })
-const players = computed(() => Array.from({ length: playerCount.value }, (_, i) => nameOf(i)))
+// Lambi plays along (Anton 6.12.2026): she has the seat after the people; her level in the round that runs (null = she does not play)
+const lambiPlay = useLambiPlayer()
+const lambiLevel = ref<BotLevel | null>(null)
+const seatCount = computed(() => playerCount.value + (lambiLevel.value ? 1 : 0))
+const seatOf = (i: number) => (lambiLevel.value && i === playerCount.value ? LAMBI_SEAT : i)
+const players = computed(() => [...Array.from({ length: playerCount.value }, (_, i) => nameOf(i)), ...(lambiLevel.value ? [LAMBI_NAME] : [])])
 const journeyOptions = computed(() => orderJourneys(journeys, count.value))
 const canStart = computed(() => journeyOptions.value.length > 0 && (!only.value || journeyOptions.value.includes(only.value)))
-const totalTurns = computed(() => playerCount.value * rounds.value)
+const totalTurns = computed(() => seatCount.value * rounds.value)
 
 function pickCount(n: number) {
   count.value = n
@@ -133,7 +143,7 @@ const wobble = ref<string | null>(null)
 const result = ref<OrderScore | null>(null)
 let wobbleTimer: ReturnType<typeof setTimeout> | undefined
 
-const who = computed(() => turn.value % playerCount.value)
+const who = computed(() => turn.value % seatCount.value)
 const whoName = computed(() => players.value[who.value] ?? '')
 const isLast = computed(() => turn.value >= totalTurns.value - 1)
 const left = computed(() => mixed.value.filter((x) => !picked.value.includes(x)))
@@ -141,8 +151,8 @@ const done = computed(() => !!round.value && picked.value.length === round.value
 const routeMax = computed(() => rounds.value * (count.value + ORDER_BONUS))
 
 /** The chips in the bar of the game: figure, name and points of everybody; the one on turn shines. */
-const barPlayers = computed(() => players.value.map((name, i) => ({ name, score: scores.value[i] ?? 0, index: i, turn: i === who.value })))
-const routePlayers = computed(() => players.value.map((name, i) => ({ name, value: scores.value[i] ?? 0, index: i, turn: i === who.value })))
+const barPlayers = computed(() => players.value.map((name, i) => ({ name, score: scores.value[i] ?? 0, index: seatOf(i), turn: i === who.value })))
+const routePlayers = computed(() => players.value.map((name, i) => ({ name, value: scores.value[i] ?? 0, index: seatOf(i), turn: i === who.value })))
 
 /** The ranking with the number of the token of each person. */
 const placing = computed(() => {
@@ -150,12 +160,12 @@ const placing = computed(() => {
   return ranking(players.value, scores.value).map((p) => {
     const index = players.value.findIndex((n, i) => !used.has(i) && n === p.name && (scores.value[i] ?? 0) === p.score)
     used.add(index)
-    return { ...p, index: Math.max(0, index) }
+    return { ...p, index: seatOf(Math.max(0, index)) }
   })
 })
 const winners = computed(() => placing.value.filter((p) => p.rank === 1))
 const headline = computed(() =>
-  playerCount.value === 1
+  seatCount.value === 1
     ? t('app.order.soloEnd', { points: t('app.family.points', scores.value[0] ?? 0) })
     : winners.value.length > 1
       ? t('app.family.winners', { names: winners.value.map((w) => w.name).join(' & ') })
@@ -182,6 +192,7 @@ function persist() {
   save.save({
     phase: phase.value,
     playerCount: playerCount.value,
+    lambi: lambiLevel.value,
     rounds: rounds.value,
     count: count.value,
     only: only.value,
@@ -198,7 +209,7 @@ function persist() {
 
 /** The kept round, if it is still good. */
 const kept = computed(() => parseOrderSnap(save.saved.value))
-const keptInfo = computed(() => (!locked.value && kept.value ? t('app.order.turnOf', { n: kept.value.turn + 1, total: kept.value.playerCount * kept.value.rounds }) : ''))
+const keptInfo = computed(() => (!locked.value && kept.value ? t('app.order.turnOf', { n: kept.value.turn + 1, total: (kept.value.playerCount + (kept.value.lambi ? 1 : 0)) * kept.value.rounds }) : ''))
 
 function resume() {
   const s = kept.value
@@ -209,6 +220,7 @@ function resume() {
   play('tap')
   clearTimeout(wobbleTimer)
   playerCount.value = s.playerCount
+  lambiLevel.value = s.lambi ?? null
   rounds.value = s.rounds
   count.value = s.count
   only.value = s.only
@@ -233,7 +245,8 @@ function start() {
     // the names are not remembered in a private window
   }
   if (!canStart.value) return
-  scores.value = Array.from({ length: playerCount.value }, () => 0)
+  lambiLevel.value = lambiPlay.on.value ? lambiPlay.level.value : null
+  scores.value = Array.from({ length: seatCount.value }, () => 0)
   turn.value = 0
   phase.value = 'handover'
   persist()
@@ -257,9 +270,33 @@ function finish() {
   play(result.value.all ? 'fanfare' : 'star')
 }
 
-function pick(title: string) {
+// ── Lambi's turn: she starts her row by herself and taps one card after the other (by her level she knows the next one or guesses) ──
+const lambiTurn = computed(() => !!lambiLevel.value && playing.value && who.value === playerCount.value)
+let botTimer: ReturnType<typeof setTimeout> | undefined
+watch([lambiTurn, phase, () => picked.value.length, () => tried.value.length, done], () => {
+  clearTimeout(botTimer)
+  if (!lambiTurn.value || done.value) return
+  botTimer = setTimeout(() => {
+    if (!lambiTurn.value || !lambiLevel.value) return
+    if (phase.value === 'handover') {
+      go()
+      return
+    }
+    const r = round.value
+    if (!r || done.value) return
+    // a card that was wrong for this place is not tapped a second time
+    const open = left.value.filter((x) => !tried.value.includes(x))
+    const right = r.titles[picked.value.length]!
+    pick(botOrderPick(right, open.includes(right) ? open : [right], lambiLevel.value), true)
+  }, phase.value === 'handover' ? BOT_THINK_MS * 1.6 : BOT_THINK_MS)
+})
+onBeforeUnmount(() => clearTimeout(botTimer))
+
+function pick(title: string, byLambi = false) {
   const r = round.value
   if (!r || done.value || picked.value.includes(title)) return
+  // her row is hers
+  if (lambiTurn.value && !byLambi) return
   const k = picked.value.length
   if (title === r.titles[k]) {
     picked.value = [...picked.value, title]
@@ -388,6 +425,7 @@ function hide(e: Event) {
                 option(value="") {{ t('app.family.eveningAll') }}
                 option(v-for="j in journeyOptions" :key="j" :value="j") {{ j }}
               span(class="fo-caret" aria-hidden="true")
+          FamilyLambiCard
 
           FamilyCard(compact)
             span(class="fo-fine") {{ t('app.order.rule') }}
@@ -395,17 +433,17 @@ function hide(e: Event) {
       //- ===== 3a. whose turn =====
       div(v-else-if="phase === 'handover'" class="fo-hand")
         FamilyCard(class="fo-handcard")
-          MapToken(:index="who" :size="104" lit)
+          MapToken(:index="seatOf(who)" :size="104" lit)
           h2(class="fo-big") {{ t('app.family.turn', { name: whoName }) }}
-          p(v-if="playerCount > 1" class="fo-fine") {{ t('app.order.handover', { name: whoName }) }}
-        MapRoute(v-if="playerCount > 1" :players="routePlayers" :max="routeMax" class="fo-wide")
-        FamilyButton(class="fo-show" @click="go") {{ t('app.order.show') }}
+          p(v-if="seatCount > 1" class="fo-fine") {{ t('app.order.handover', { name: whoName }) }}
+        MapRoute(v-if="seatCount > 1" :players="routePlayers" :max="routeMax" class="fo-wide")
+        FamilyButton(class="fo-show" :disabled="lambiTurn" @click="go") {{ t('app.order.show') }}
 
       //- ===== 3b. bring the cards in order =====
       div(v-else-if="phase === 'play'" class="fo-play")
         div(class="fo-meta")
           p(class="fo-turn")
-            MapToken(:index="who" :size="38" lit)
+            MapToken(:index="seatOf(who)" :size="38" lit)
             span {{ t('app.family.turn', { name: whoName }) }}
           p(class="fo-chip") {{ t('app.family.fromAdventure', { name: round?.journey ?? '' }) }}
           p(v-if="!done" class="fo-task") {{ t('app.order.task') }}
