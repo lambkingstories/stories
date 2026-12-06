@@ -2,7 +2,7 @@ name: Android Build & Sign
 
 # Builds the signed Play Store bundle (.aab) and an installable .apk.
 # Upload the .aab by hand in the Play Console (Test and release -> Closed testing).
-# Last build request: 2026-11-23 (1.2.1 final: 21 adventures and Josef (the kings series, 431 MB), one lock on closed adventures, language flags, one look for the Plus sign, paintings on locked pages hidden, reading mode for coloring books, New for you flow, start page with 8 places).
+# Last build request: 2026-12-07 (1.3.2: app name Lamby, new logo, tab Spielen, Lamby plays along and draws, monthly price 2,99).
 #
 # Needs the repository secrets ANDROID_KEYSTORE_BASE64 (the release keystore,
 # base64) and ANDROID_KEYSTORE_PASSWORD (store = key password; alias `lambking`).
