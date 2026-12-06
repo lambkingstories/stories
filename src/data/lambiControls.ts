@@ -75,16 +75,16 @@ const PLAY: Control[] = [
 
 const MAIN: Control[] = [
   // the big pictures at the top: what is on the one that is shown now
-  c('.hero-slide[data-slide="welcome"]', 'Die großen Bilder oben: Hier wirst du begrüßt. Wisch zur Seite, dann findest du unseren Bücher-Shop und LambKing Plus.', 'The big pictures at the top: here you are welcomed. Swipe sideways to find our book shop and LambKing Plus.', 'Las imágenes grandes de arriba: aquí te damos la bienvenida. Desliza para ver nuestra tienda de libros y LambKing Plus.'),
+  c('.hero-slide[data-slide="welcome"]', 'Die großen Bilder oben: Hier wirst du begrüßt. Wisch zur Seite, dann findest du unseren Bücher-Shop und Lamby Plus.', 'The big pictures at the top: here you are welcomed. Swipe sideways to find our book shop and Lamby Plus.', 'Las imágenes grandes de arriba: aquí te damos la bienvenida. Desliza para ver nuestra tienda de libros y Lamby Plus.'),
   c('.hero-slide[data-slide="shop"]', 'Hier geht es zu unserem Shop im Internet. Der ist für Erwachsene.', 'This leads to our shop on the internet. It is for grown-ups.', 'Por aquí se va a nuestra tienda en internet. Es para adultos.'),
-  c('.hero-slide[data-slide="plus"]', 'Hier geht es um LambKing Plus. Das ist ein Bereich für Erwachsene.', 'This is about LambKing Plus. It is a part for grown-ups.', 'Aquí se trata de LambKing Plus. Es una parte para adultos.'),
-  c('.hero-slide[data-slide="sponsors"]', 'Hier siehst du, wer LambKing unterstützt.', 'Here you see who supports LambKing.', 'Aquí ves quién apoya a LambKing.'),
+  c('.hero-slide[data-slide="plus"]', 'Hier geht es um Lamby Plus. Das ist ein Bereich für Erwachsene.', 'This is about Lamby Plus. It is a part for grown-ups.', 'Aquí se trata de Lamby Plus. Es una parte para adultos.'),
+  c('.hero-slide[data-slide="sponsors"]', 'Hier siehst du, wer Lamby unterstützt.', 'Here you see who supports Lamby.', 'Aquí ves quién apoya a Lamby.'),
   c('[data-tile-id="adventure"]', 'Dein Abenteuer: Tipp hier und geh los.', 'Your adventure: tap here and go.', 'Tu aventura: toca aquí y empieza.'),
   c('[data-tile-id="book"]', 'Lesen: Hier geht es zu deinem Buch.', 'Reading: this takes you to your book.', 'Leer: por aquí se va a tu libro.'),
   c('[data-tile-id="picture"]', 'Malen: Hier malst du ein Bild.', 'Painting: paint a picture here.', 'Pintar: aquí pintas un dibujo.'),
   c('[data-tile-id="games"]', 'Deine Spiele aus den Abenteuern.', 'Your games from the adventures.', 'Tus juegos de las aventuras.'),
   c('[data-tile-id="family"]', 'Spiele für die ganze Familie.', 'Games for the whole family.', 'Juegos para toda la familia.'),
-  c('.app-head .brand', 'Das Zeichen von LambKing. Ein Tipp darauf bringt dich zum Start.', 'The sign of LambKing. Tap it to get to the start.', 'El signo de LambKing. Tócalo para ir al inicio.'),
+  c('.app-head .brand', 'Das Zeichen von Lamby. Ein Tipp darauf bringt dich zum Start.', 'The sign of Lamby. Tap it to get to the start.', 'El signo de Lamby. Tócalo para ir al inicio.'),
   c('.app-head .head-right', 'Das bist du! Tipp auf dein Bild, dann kommst du zu „Ich“.', 'That is you! Tap your picture to get to “Me”.', '¡Ese eres tú! Toca tu imagen para ir a «Yo».'),
   c('.hg-grid', 'Hier suchst du aus, was du tun möchtest. Hältst du eine Kachel lange fest, kannst du sie verschieben.', 'Choose what you want to do here. Hold a tile and you can move it.', 'Aquí eliges qué hacer. Mantén una ficha y podrás moverla.'),
   c('.journey-row', 'Deine Abenteuer: Tipp eins an und geh los.', 'Your adventures: tap one and go.', 'Tus aventuras: toca una y empieza.'),

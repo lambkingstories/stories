@@ -4,7 +4,7 @@
  *   1. "Go on": one big card with the adventure the child is in (or the first one), so playing starts with one tap
  *   2. "Continue": the last book and the last picture (with a real cover when nothing was begun yet)
  *   3. the journey through the Bible, then the newest books
- *   4. last: the card for grown-ups (the shop, the sponsors, LambKing Plus)
+ *   4. last: the card for grown-ups (the shop, the sponsors, Lamby Plus)
  * (Anton 10.11.2026: the page began with advertising instead of playing; the three doors only repeated the bar below.)
  * The look follows the day/night theme (assets/css/theme.css). Support and shop links leave the app: they go through
  * `openExternal`, which asks the parents first. The design is neutral so that other publishers can have shelves, too.
@@ -94,7 +94,7 @@ onMounted(() => {
 
 const { userName } = useUserName()
 
-// The slides on top of the page: first the welcome (a short greeting, Anton 12.11.2026), then the shop, LambKing Plus and the sponsors when there are some.
+// The slides on top of the page: first the welcome (a short greeting, Anton 12.11.2026), then the shop, Lamby Plus and the sponsors when there are some.
 const slides = computed(() => {
   const list: HeroSlide[] = [
     {
@@ -106,7 +106,7 @@ const slides = computed(() => {
     },
     { id: 'shop', image: prependBaseUrl('images/bg/welcome-bg-3.webp'), title: t('app.main.welcomeTitle2'), text: t('app.home.shopText') }
   ]
-  // LambKing Plus is the second slide (Anton 11.11.2026), the rest is on the Plus page. The app does not ask for gifts here any more
+  // Lamby Plus is the second slide (Anton 11.11.2026), the rest is on the Plus page. The app does not ask for gifts here any more
   // (Anton 10.11.2026): voluntary support is one small line at the end of the window for parents.
   if (PREMIUM_TEASER) {
     list.push({ id: 'plus', image: prependBaseUrl('images/bg/willkommen-plus-4.webp'), title: t('app.main.plusTitle'), text: t('app.main.plusText') })
@@ -328,7 +328,7 @@ function openBook(bookId: string) {
     AppHeader
 
     main(class="home-body")
-      //- first: LambKing Plus, the shop and the sponsors, as slides
+      //- first: Lamby Plus, the shop and the sponsors, as slides
       HomeHero(:slides="slides" :label="t('app.home.slideLabel')")
         template(#actions="{ id }")
           button(v-if="id === 'plus'" type="button" class="lk-btn hero-shop" @click="openPlus")

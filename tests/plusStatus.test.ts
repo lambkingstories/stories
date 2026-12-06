@@ -1,5 +1,5 @@
 /**
- * LambKing Plus shown in "Ich" (Anton 21.11.2026): the card says whether the subscription runs, which plan, until when, whether it renews, and that the free version
+ * Lamby Plus shown in "Ich" (Anton 21.11.2026): the card says whether the subscription runs, which plan, until when, whether it renews, and that the free version
  * is back when it ends. The store is asked again when the app comes back to the front, so the end shows without a restart.
  */
 import { readFileSync } from 'node:fs'

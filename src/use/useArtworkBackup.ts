@@ -87,7 +87,7 @@ export async function deliverBackup(blob: Blob, filename: string): Promise<void>
   const file = new File([blob], filename, { type: 'application/zip' })
   if (typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] })) {
     try {
-      await navigator.share({ files: [file], title: 'LambKing Bilder' })
+      await navigator.share({ files: [file], title: 'Lamby Bilder' })
       return
     } catch (err) {
       if ((err as Error).name === 'AbortError') return
@@ -109,9 +109,9 @@ export async function restoreBackup(file: File): Promise<{ restored: number; kep
   const entries = await unzip(new Uint8Array(await file.arrayBuffer()))
   const byName = new Map(entries.map((e) => [e.name, e.data]))
   const raw = byName.get(INDEX)
-  if (!raw) throw new Error('This is not a LambKing backup.')
+  if (!raw) throw new Error('This is not a Lamby backup.')
   const index = JSON.parse(new TextDecoder().decode(raw)) as BackupIndex
-  if (index.app !== 'lambking' || !Array.isArray(index.works)) throw new Error('This is not a LambKing backup.')
+  if (index.app !== 'lambking' || !Array.isArray(index.works)) throw new Error('This is not a Lamby backup.')
   let restored = 0
   let kept = 0
   for (const w of index.works) {

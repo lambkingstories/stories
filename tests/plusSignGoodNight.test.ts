@@ -1,5 +1,5 @@
 /**
- * "Good night" is part of LambKing Plus (the stories are read aloud), so it carries the Plus sign from the start: on its tile in "Lesen" and
+ * "Good night" is part of Lamby Plus (the stories are read aloud), so it carries the Plus sign from the start: on its tile in "Lesen" and
  * at the top of its own page, not only after a story was picked. Without the Plus teaser (nothing for sale yet) there is no sign.
  */
 import { flushPromises, mount } from '@vue/test-utils'

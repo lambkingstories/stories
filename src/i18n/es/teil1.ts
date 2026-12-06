@@ -7,7 +7,7 @@ export default {
         pointsShort: '{n} / {max}',
         soonLabel: 'pronto',
         plusBadge: 'Plus',
-        plusBadgeLabel: 'Necesita LambKing Plus',
+        plusBadgeLabel: 'Necesita Lamby Plus',
         timelineLabel: 'Línea de tiempo de la Biblia',
         viewLabel: 'Vista',
         viewList: 'Lista',

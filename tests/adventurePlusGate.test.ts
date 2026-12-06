@@ -1,6 +1,6 @@
 /**
  * An adventure of Plus without Plus (Anton, 17 Nov 2026): the Plus window comes at once, before anything is downloaded; the button in the
- * window of the adventure says so ("About LambKing Plus") instead of "Begin adventure".
+ * window of the adventure says so ("About Lamby Plus") instead of "Begin adventure".
  */
 import { flushPromises, mount } from '@vue/test-utils'
 import { createI18n } from 'vue-i18n'
@@ -38,7 +38,7 @@ describe('a Plus adventure without Plus', () => {
     await flushPromises()
     await w.get('button.tile').trigger('click')
     await flushPromises()
-    const button = Array.from(document.body.querySelectorAll('button')).find((b) => /Mehr über LambKing Plus/.test(b.textContent ?? ''))
+    const button = Array.from(document.body.querySelectorAll('button')).find((b) => /Mehr über Lamby Plus/.test(b.textContent ?? ''))
     expect(button, 'the button of the window says it is Plus').toBeTruthy()
     expect(document.body.textContent).not.toContain('Abenteuer beginnen')
     button!.click()

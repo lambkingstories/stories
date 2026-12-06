@@ -1,5 +1,5 @@
 /**
- * The offer of LambKing Plus as the page for parents shows it. Until the purchase is wired up (stage 2) these are only the words on
+ * The offer of Lamby Plus as the page for parents shows it. Until the purchase is wired up (stage 2) these are only the words on
  * the page; then the price of the store (per country, in the local money) replaces them. The introductory price is a time-limited
  * offer that is switched on in App Store Connect / Play Console (the store charges it, not the app). The page only says so while the
  * offer runs: put the last day of the offer into `introUntil` (the same day as in the stores), and the sentence goes by itself.

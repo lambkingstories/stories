@@ -357,7 +357,7 @@ function isCrazyGamesUrl() {
 
     //- One shared parental-gate dialog, opened from anywhere via requireParent().
     ParentalGateModal
-    //- "LambKing Plus" hint for locked features; only reachable with VITE_PREMIUM_TEASER=true.
+    //- "Lamby Plus" hint for locked features; only reachable with VITE_PREMIUM_TEASER=true.
     PremiumSheet
     //- Android: waiting screen while the Google Play pack with the pictures and sounds is still downloading (renders nothing elsewhere).
     MediaPackGate

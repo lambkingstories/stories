@@ -1,5 +1,5 @@
 /**
- * Buying LambKing Plus and single coloring books: the choice of the offer, the reading of what the store says is owned, the answer
+ * Buying Lamby Plus and single coloring books: the choice of the offer, the reading of what the store says is owned, the answer
  * when the store cannot be reached, and the way a purchase runs (parental gate first, acknowledge, Plus on afterwards).
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'

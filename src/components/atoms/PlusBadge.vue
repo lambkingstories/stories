@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * The sign for everything that belongs to LambKing Plus: a golden crown and the word "Plus" on a shining golden plate.
+ * The sign for everything that belongs to Lamby Plus: a golden crown and the word "Plus" on a shining golden plate.
  * There is no lock on it: Plus is something special to look forward to, not something that is shut.
  * It looks the same everywhere in the app, one size and one glint (Anton 22.11.2026): no small and big plates.
  * Whoever has Plus does not see it any more (Anton, 18.11.2026): the sign is only there to show what Plus would open, and it comes back when

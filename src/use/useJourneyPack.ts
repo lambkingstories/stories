@@ -80,7 +80,7 @@ export default function useJourneyPack() {
   /** Downloads all files of the journey. Resolves `true` when everything is there. */
   async function download(journey: Journey): Promise<boolean> {
     if (busy.value) return false
-    // an adventure behind LambKing Plus is never loaded without Plus: the Plus sheet opens instead, before a single file is fetched
+    // an adventure behind Lamby Plus is never loaded without Plus: the Plus sheet opens instead, before a single file is fetched
     if (isJourneyPlusLocked(journey.id)) {
       showUpsell('adventure')
       return false

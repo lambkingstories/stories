@@ -1,5 +1,5 @@
 /**
- * Premium ("LambKing Plus") switchboard. Everything that will sit behind the
+ * Premium ("Lamby Plus") switchboard. Everything that will sit behind the
  * subscription asks this file, so turning the subscription on later is
  * one change here and not a hunt through the views.
  *
@@ -19,7 +19,7 @@
  *
  * Today nothing is for sale, so by default every feature is free and no lock is
  * shown. Build flags change that without touching code:
- *   - `VITE_PREMIUM_TEASER=true`: lock the premium features and show the "LambKing Plus" sheet when a locked item is tapped.
+ *   - `VITE_PREMIUM_TEASER=true`: lock the premium features and show the "Lamby Plus" sheet when a locked item is tapped.
  *   - `VITE_PREMIUM_PREVIEW=true`: behave as a subscriber (to test the unlocked UI).
  *   - `VITE_PLUS_TEST=true`: the test build: the Plus page has a switch "Plus on / off" (kept on the device), so the locks and the
  *     unlocked app can be tried on a phone without any purchase.
@@ -80,7 +80,7 @@ const upsellContext = ref<UpsellContext | null>(null)
 /** The feature the open sheet is about, `null` while the sheet is closed. */
 const upsellFeature = ref<PremiumFeature | null>(null)
 
-/** True when the person has LambKing Plus (or is allowed everything): the subscription, or the test switch. */
+/** True when the person has Lamby Plus (or is allowed everything): the subscription, or the test switch. */
 export function isPlus(): boolean {
   return PREVIEW || testPlus.value || subscribed.value
 }
@@ -161,7 +161,7 @@ export function setTestBook(bookId: string, on: boolean) {
   }
 }
 
-/** Open the "LambKing Plus" sheet for a locked feature (only when the teaser is on). */
+/** Open the "Lamby Plus" sheet for a locked feature (only when the teaser is on). */
 export function showUpsell(feature: PremiumFeature, context?: UpsellContext) {
   if (!PREMIUM_TEASER) return
   upsellContext.value = context ?? null

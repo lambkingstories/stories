@@ -60,7 +60,7 @@ onMounted(() => {
 
 const lang = computed<Locale>(() => (contentLocale(locale.value)))
 
-// LambKing Plus: the card says whether the subscription runs (and until when), or that this is the free version. The end of a subscription needs nothing
+// Lamby Plus: the card says whether the subscription runs (and until when), or that this is the free version. The end of a subscription needs nothing
 // from the child: the store says "not any more" and the app is the free one again (`usePurchases` asks again when the app comes back to the front).
 const { plusOn, plusInfo } = usePremium()
 const showPlusCard = PREMIUM_TEASER
@@ -322,7 +322,7 @@ const tileImg = (path: string) => prependBaseUrl(`images/${path}.webp`)
             span(class="my-tile-title") {{ t('app.journal.title') }}
             span(class="my-tile-sub") {{ t('app.profile.tileJournalSub') }}
 
-      //- LambKing Plus: runs (plan, until when) or "free version" with the way to the Plus page
+      //- Lamby Plus: runs (plan, until when) or "free version" with the way to the Plus page
       section(v-if="settingsPage && showPlusCard" :class="['plus-card', { 'is-on': plusOn }]" data-test="plus-card" aria-labelledby="plus-card-title")
         div(class="plus-card-head")
           h3(id="plus-card-title" class="plus-card-title") {{ plusOn ? t('app.profile.plusCardTitle') : t('app.profile.plusFreeTitle') }}

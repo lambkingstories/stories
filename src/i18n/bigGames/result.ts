@@ -13,7 +13,7 @@ export default {
     miniSome: '{n} von {max} Etappen-Spielen sind frei. Für die anderen holst du in der Etappe drei Sterne.',
     nextHead: 'Weiter geht’s',
     nextButton: 'Abenteuer öffnen',
-    nextPlus: 'Mit LambKing Plus'
+    nextPlus: 'Mit Lamby Plus'
   },
   en: {
     pointsHead: 'How you got your points',
@@ -28,7 +28,7 @@ export default {
     miniSome: '{n} of {max} stage games are unlocked. For the others, win three stars on the stage.',
     nextHead: 'Up next',
     nextButton: 'Open adventure',
-    nextPlus: 'With LambKing Plus'
+    nextPlus: 'With Lamby Plus'
   },
   es: {
     pointsHead: 'Cómo lograste tus puntos',
@@ -43,6 +43,6 @@ export default {
     miniSome: '{n} de {max} juegos de etapa están abiertos. Para los demás, gana tres estrellas en la etapa.',
     nextHead: 'Sigue',
     nextButton: 'Abrir aventura',
-    nextPlus: 'Con LambKing Plus'
+    nextPlus: 'Con Lamby Plus'
   }
 }

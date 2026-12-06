@@ -146,7 +146,7 @@ type ViewMode = 'detail' | 'listen'
 // Deep-link support: `/app/book/:id?mode=listen` opens the audio
 // player directly (used by the "Anhören" CTA on the Weiterlesen
 // hero). Defaults to the standard detail screen otherwise.
-// Listening to the stories is a LambKing Plus feature once the subscription is on
+// Listening to the stories is a Lamby Plus feature once the subscription is on
 // (always allowed until then, see `usePremium`).
 const { hasFeature, showUpsell } = usePremium()
 const mode = ref<ViewMode>(route.query.mode === 'listen' && hasFeature('readAloud') ? 'listen' : 'detail')

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Small sheet shown when a child taps something locked behind LambKing Plus.
+ * Small sheet shown when a child taps something locked behind Lamby Plus.
  * It is only reachable when `VITE_PREMIUM_TEASER=true` (see `usePremium`).
  * For a coloring book it offers the two ways to open it (Plus, or this one book); for everything else one way to the page about Plus.
  * Every way to spend money goes through the parental gate (inside `usePurchases` and `requireParent`).

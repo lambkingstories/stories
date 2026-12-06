@@ -310,7 +310,7 @@ onBeforeUnmount(() => {
       div(class="gn-moon")
         ZIconography(name="moon" :size="64")
       h1(class="gn-title") {{ t('app.goodnight.title') }}
-      //- Good night is a part of LambKing Plus: it says so from the start, not only after a story was picked
+      //- Good night is a part of Lamby Plus: it says so from the start, not only after a story was picked
       p(v-if="!hasFeature('readAloud')" class="gn-plus")
         PlusBadge
       p(class="gn-sub") {{ t('app.goodnight.sub') }}

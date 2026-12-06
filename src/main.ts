@@ -127,7 +127,7 @@ app.use(i18n)
 // (a build that keeps the media of some adventures outside the program file first finds the folder of them: `initMediaSplit`, a few seconds at most, never fails)
 void Promise.all([Promise.race([loadPreviewJourneys(), new Promise((resolve) => setTimeout(resolve, 1000))]), userLanguage.value === 'es' ? loadSpanish() : undefined, initMediaSplit()]).finally(() => app.mount('#app'))
 
-// In the app from the store: ask the store what the person owns (LambKing Plus, single coloring books). Loaded only there, so the web bundle never carries it.
+// In the app from the store: ask the store what the person owns (Lamby Plus, single coloring books). Loaded only there, so the web bundle never carries it.
 if (import.meta.env.VITE_APP_NATIVE === 'true') {
   void import('@/use/usePurchases').then((m) => {
     void m.refreshOwned()

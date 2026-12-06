@@ -9,7 +9,7 @@ import { BIG_GAMES, type BigGameId } from '@/data/bigGames'
 /** The five tiles of the start page since the beginning (they begin on the page). */
 export const CORE_TILES = ['adventure', 'book', 'picture', 'games', 'family'] as const
 /**
- * Shortcuts that can be added: the stage games, the collector cards, the diary, the good-night stories, the coloring books, LambKing Plus and
+ * Shortcuts that can be added: the stage games, the collector cards, the diary, the good-night stories, the coloring books, Lamby Plus and
  * every one of the seven family games on its own.
  */
 export const EXTRA_TILES = ['stageGames', 'cards', 'journal', 'goodnight', 'coloringBooks', 'plus', 'quiz', 'activity', 'who', 'order', 'bingo', 'memory', 'wortreise'] as const

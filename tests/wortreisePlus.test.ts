@@ -1,5 +1,5 @@
 /**
- * The Wortreise is part of LambKing Plus like the other family games (except the quiz): without Plus the page shows the lock, and the hub opens the
+ * The Wortreise is part of Lamby Plus like the other family games (except the quiz): without Plus the page shows the lock, and the hub opens the
  * Plus sheet instead of the game.
  */
 import { describe, expect, it, vi } from 'vitest'
@@ -30,7 +30,7 @@ describe('Wortreise and Plus', () => {
     showUpsell.mockClear()
     const w = mount(AppFamilyWortreiseView, opts)
     await flushPromises()
-    expect(w.text()).toContain('gehört zu LambKing Plus')
+    expect(w.text()).toContain('gehört zu Lamby Plus')
     expect(w.find('.wr-setup').exists()).toBe(false)
     // the lock card has its own button, and the pill "Play" of the title screen opens the Plus sheet too
     await w.find('.wr-lock').trigger('click')

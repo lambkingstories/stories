@@ -1,5 +1,5 @@
 /**
- * A pack of an adventure behind LambKing Plus is never loaded without Plus: asking for it opens the Plus sheet and fetches nothing.
+ * A pack of an adventure behind Lamby Plus is never loaded without Plus: asking for it opens the Plus sheet and fetches nothing.
  * (The 15 MB used to be loaded first and the Plus sheet came only at "Weiter" on the map.)
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'

@@ -107,7 +107,7 @@ export const JESUS_PATH: Record<'de' | 'en', JesusPathTexts> = {
       },
       {
         title: 'He stays with you',
-        text: 'Jesus promised: I am with you. You can talk to him in bed at night, on the way to school, anywhere. Read in the Bible what Jesus did and said; here in LambKing you find his stories. And tell someone you trust what you read today.',
+        text: 'Jesus promised: I am with you. You can talk to him in bed at night, on the way to school, anywhere. Read in the Bible what Jesus did and said; here in Lamby you find his stories. And tell someone you trust what you read today.',
         verse: { text: 'And, lo, I am with you alway, even unto the end of the world.', ref: 'Matthew 28:20' }
       }
     ]

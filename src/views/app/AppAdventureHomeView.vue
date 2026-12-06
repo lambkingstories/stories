@@ -59,7 +59,7 @@ const items = computed(() =>
       begun,
       /** every stage is gone through: the tile gets its own colour (Anton, 12.11.2026) */
       finished: begun && next === null,
-      /** the adventure comes with LambKing Plus: it is marked in the list, before it is opened */
+      /** the adventure comes with Lamby Plus: it is marked in the list, before it is opened */
       plus: isJourneyPlusLocked(j.id)
     }
   })

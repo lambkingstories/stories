@@ -29,7 +29,7 @@ export default {
     goodnightMeta: 'Zum Einschlafen',
     coloringBooks: 'Malbücher',
     coloringBooksMeta: 'Zum Ausmalen',
-    plus: 'LambKing Plus',
+    plus: 'Lamby Plus',
     plusMeta: 'Alles in der App',
     familyMeta: 'Mit der Familie'
   },
@@ -62,7 +62,7 @@ export default {
     goodnightMeta: 'To fall asleep',
     coloringBooks: 'Coloring books',
     coloringBooksMeta: 'To color in',
-    plus: 'LambKing Plus',
+    plus: 'Lamby Plus',
     plusMeta: 'Everything in the app',
     familyMeta: 'With the family'
   },
@@ -95,7 +95,7 @@ export default {
     goodnightMeta: 'Para dormirse',
     coloringBooks: 'Libros para colorear',
     coloringBooksMeta: 'Para colorear',
-    plus: 'LambKing Plus',
+    plus: 'Lamby Plus',
     plusMeta: 'Todo en la app',
     familyMeta: 'En familia'
   }

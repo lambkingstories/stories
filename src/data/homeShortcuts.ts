@@ -5,7 +5,7 @@
 import type { HomeTileId } from '@/utils/homeTiles'
 
 export interface HomeShortcut {
-  /** The route name, or `null` for LambKing Plus (it goes through the parental gate, which the start page handles). */
+  /** The route name, or `null` for Lamby Plus (it goes through the parental gate, which the start page handles). */
   to: string | null
   /** The painted symbol (under `public/`). */
   image: string

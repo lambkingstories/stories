@@ -1,8 +1,8 @@
 /**
- * The products of LambKing Plus as they have to be created in the stores. The ids here and the ids in App Store Connect / Play Console
+ * The products of Lamby Plus as they have to be created in the stores. The ids here and the ids in App Store Connect / Play Console
  * must be exactly the same, or the store answers "product not found".
  *
- * Apple: one subscription group "LambKing Plus" with four auto-renewable subscriptions (year, month, and the same two for the family, with
+ * Apple: one subscription group "Lamby Plus" with four auto-renewable subscriptions (year, month, and the same two for the family, with
  * "Family Sharing" switched on for the two family ones), and one non-consumable in-app purchase per coloring book (`bookProductId`).
  * Product ids cannot be changed or used again after they were created, so they are short and plain (lowercase letters, digits and
  * underscores, which both stores accept).

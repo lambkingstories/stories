@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * The page about LambKing Plus, meant for parents (it is reached from the window for parents and from the slide on the start page).
+ * The page about Lamby Plus, meant for parents (it is reached from the window for parents and from the slide on the start page).
  * Made to show off what Plus brings (Anton, 18.11.2026: "the advantages must be clear, beautiful and distinct"): the whole title picture with the
  * promise on it, four big colourful cards for what Plus brings, then the two prices with the buttons, what stays free as a list of ticks, why it
  * exists, and the small print the stores ask for. In the test build a switch lets Anton try the app with Plus on and off.

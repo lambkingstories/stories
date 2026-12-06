@@ -564,7 +564,7 @@ function openNext() {
 }
 
 onMounted(() => {
-  // a stage behind LambKing Plus cannot be reached by a link either: back to the map, with the Plus sheet
+  // a stage behind Lamby Plus cannot be reached by a link either: back to the map, with the Plus sheet
   const j = journey.value
   const at = j && stage.value ? j.stages.indexOf(stage.value) : -1
   if (j && at >= 0 && !freePlay.value && isStagePlusLocked(j.id, at)) {

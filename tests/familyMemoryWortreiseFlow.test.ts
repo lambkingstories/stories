@@ -234,7 +234,7 @@ describe('Find the Pairs and Plus', () => {
     const { default: View } = await import('@/views/app/AppFamilyMemoryView.vue')
     const w = mount(View, opts)
     await flushPromises()
-    expect(w.text()).toContain('gehört zu LambKing Plus')
+    expect(w.text()).toContain('gehört zu Lamby Plus')
     expect(w.find('.fam-start-how').exists()).toBe(false)
     await w.find('.fm-lock').trigger('click')
     expect(showUpsell).toHaveBeenCalledWith('family')

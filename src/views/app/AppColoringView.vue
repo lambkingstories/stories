@@ -17,7 +17,7 @@
  * The five tools sit in a rail next to the page (below it on a phone held
  * upright) and the pencils stand in a case underneath, so a child never has
  * to open a menu. The "big pencil box" and other extras sit behind
- * LambKing Plus (see `usePremium`).
+ * Lamby Plus (see `usePremium`).
  *
  * The view also accepts a `?source=<url>&type=image|pdf` query so the
  * BookDetail "Use in coloring app" CTA can drop straight into the
@@ -652,7 +652,7 @@ async function exportBackup() {
       backupMessage.value = t('app.coloring.backupEmpty')
       return
     }
-    await deliverBackup(blob, `LambKing-Bilder-${new Date().toISOString().slice(0, 10)}.zip`)
+    await deliverBackup(blob, `Lamby-Bilder-${new Date().toISOString().slice(0, 10)}.zip`)
     backupMessage.value = t('app.coloring.backupDone', { n: count })
   } catch (err) {
     console.error('backup failed', err)

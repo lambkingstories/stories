@@ -12,7 +12,7 @@ import { forgetStory, trackStory } from '@/use/useStoryVoice'
 import usePremium from '@/use/usePremium'
 import { prependBaseUrl } from '@/utils/function'
 
-// `plusOnly`: the read-aloud button of a book in the reading area comes with LambKing Plus; in the adventures (which sit behind
+// `plusOnly`: the read-aloud button of a book in the reading area comes with Lamby Plus; in the adventures (which sit behind
 // Plus as a whole) it is free.
 const props = defineProps<{ text: string[]; audio?: string; plusOnly?: boolean }>()
 const { t } = useI18n({ useScope: 'global' })

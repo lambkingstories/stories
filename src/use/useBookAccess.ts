@@ -4,7 +4,7 @@
  *   - Stories (and every book that is not a coloring book) are free in full, with reading aloud.
  *   - A coloring book: the first picture. Only the book in `FREE_COLORING_BOOKS` (Band 1 of the Buntstift series, "Gott erschafft die Welt") is free in full.
  *
- * The rest opens with the subscription (LambKing Plus) or when the single book was bought. All of this only
+ * The rest opens with the subscription (Lamby Plus) or when the single book was bought. All of this only
  * applies when `VITE_PREMIUM_TEASER=true` (see `usePremium`): while nothing can be bought yet, a book is
  * free in full, so nobody gets stuck in front of a lock they cannot open.
  */

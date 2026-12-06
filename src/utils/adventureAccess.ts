@@ -1,6 +1,6 @@
 /**
  * Which adventures are free. Four adventures are free in full (Anton 10.11.2026: four, so that Plus stays worth it) (all their stages and the exam at the end); every other adventure
- * comes with LambKing Plus as a whole. Only applies with `VITE_PREMIUM_TEASER=true` (see `usePremium`). To change them, change
+ * comes with Lamby Plus as a whole. Only applies with `VITE_PREMIUM_TEASER=true` (see `usePremium`). To change them, change
  * `FREE_JOURNEYS` (the ids of the adventures, see the `id` of every file in `data/adventures`).
  */
 import { PREMIUM_TEASER, hasFeature } from '@/use/usePremium'

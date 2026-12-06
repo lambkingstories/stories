@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * The parents' window, opened by the "Eltern" button: a floating, softly rounded window with the companion lamb on its rim.
- * It collects everything that is meant for grown-ups: LambKing Plus, the shop, the settings (and, as one small line at the end,
+ * It collects everything that is meant for grown-ups: Lamby Plus, the shop, the settings (and, as one small line at the end,
  * voluntary support: PayPal, Ko-fi, on iOS the in-app tip)
  * and the legal texts. Everything that leaves the app goes through `openExternal`, which asks the parental gate first.
  * The symbols (PayPal, Ko-fi, shop, settings, shield) are pictures in `public/images/icons/ui/`.

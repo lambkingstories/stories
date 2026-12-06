@@ -207,7 +207,7 @@ async function shareVideo() {
 }
 
 async function deliver(blob: Blob, type: string) {
-  const name = `LambKing-Zeitraffer-${new Date().toISOString().slice(0, 10)}.${videoExtension(type)}`
+  const name = `Lamby-Zeitraffer-${new Date().toISOString().slice(0, 10)}.${videoExtension(type)}`
   const file = new File([blob], name, { type: type.split(';')[0] })
   if (navigator.canShare?.({ files: [file] })) {
     try {

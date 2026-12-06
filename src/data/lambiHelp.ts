@@ -61,7 +61,7 @@ export const HELP: Area[] = [
       q('book', l('Wie finde ich ein Buch?', 'How do I find a book?', '¿Cómo encuentro un libro?'),
         l('Geh auf „Lesen“ und dann auf „Bücher“. Ich zeige es dir gern.', 'Go to “Read” and then to “Books”. I am happy to show you.', 'Ve a «Leer» y luego a «Libros». Te lo enseño con gusto.'), { tour: 'buch' }),
       q('aloud', l('Kann die App mir vorlesen?', 'Can the app read to me?', '¿La app puede leerme?'),
-        l('Ja. In den Abenteuern tippst du auf „Vorlesen“. In Büchern gibt es „Anhören“ mit LambKing Plus. Selber lesen ist immer gratis.', 'Yes. In the adventures tap “Read aloud”. In books there is “Listen” with LambKing Plus. Reading yourself is always free.', 'Sí. En las aventuras toca «Leer en voz alta». En los libros hay «Escuchar» con LambKing Plus. Leer tú mismo siempre es gratis.')),
+        l('Ja. In den Abenteuern tippst du auf „Vorlesen“. In Büchern gibt es „Anhören“ mit Lamby Plus. Selber lesen ist immer gratis.', 'Yes. In the adventures tap “Read aloud”. In books there is “Listen” with Lamby Plus. Reading yourself is always free.', 'Sí. En las aventuras toca «Leer en voz alta». En los libros hay «Escuchar» con Lamby Plus. Leer tú mismo siempre es gratis.')),
       q('letters', l('Kann ich die Buchstaben größer machen?', 'Can I make the letters bigger?', '¿Puedo agrandar las letras?'),
         l('Ja. Beim Lesen eines Buchs gibt es Knöpfe für die Schriftgröße.', 'Yes. While reading a book there are buttons for the size of the letters.', 'Sí. Al leer un libro hay botones para el tamaño de la letra.')),
       q('night', l('Was ist die Gute-Nacht-Geschichte?', 'What is the good-night story?', '¿Qué es el cuento de buenas noches?'),
@@ -86,7 +86,7 @@ export const HELP: Area[] = [
       q('offline', l('Geht das auch ohne Internet?', 'Does it work without internet?', '¿Funciona sin internet?'),
         l('Ja. Wenn du ein Abenteuer einmal geöffnet hast, läuft es auch ohne Internet.', 'Yes. Once you have opened an adventure, it works without internet, too.', 'Sí. Cuando has abierto una aventura una vez, funciona también sin internet.')),
       q('free', l('Welche Abenteuer sind gratis?', 'Which adventures are free?', '¿Qué aventuras son gratis?'),
-        l('Adam und Eva, Noah, Weihnachten und Ostern sind ganz gratis. Die anderen gehören zu LambKing Plus.', 'Adam and Eve, Noah, Christmas and Easter are completely free. The others belong to LambKing Plus.', 'Adán y Eva, Noé, Navidad y Pascua son gratis del todo. Las demás son de LambKing Plus.'), { tour: 'abenteuer' })
+        l('Adam und Eva, Noah, Weihnachten und Ostern sind ganz gratis. Die anderen gehören zu Lamby Plus.', 'Adam and Eve, Noah, Christmas and Easter are completely free. The others belong to Lamby Plus.', 'Adán y Eva, Noé, Navidad y Pascua son gratis del todo. Las demás son de Lamby Plus.'), { tour: 'abenteuer' })
     ]
   },
   {
@@ -168,17 +168,17 @@ export const HELP: Area[] = [
   },
   {
     id: 'plus',
-    label: l('LambKing Plus', 'LambKing Plus', 'LambKing Plus'),
+    label: l('Lamby Plus', 'Lamby Plus', 'Lamby Plus'),
     icon: 'icons/navi/plus',
     questions: [
-      q('plus', l('Was ist LambKing Plus?', 'What is LambKing Plus?', '¿Qué es LambKing Plus?'),
+      q('plus', l('Was ist Lamby Plus?', 'What is Lamby Plus?', '¿Qué es Lamby Plus?'),
         l('Mit Plus gibt es noch mehr in der App: alle Abenteuer, Bücher zum Anhören und alle Malbücher. Plus kaufen Erwachsene.', 'Plus adds more to the app: all adventures, books to listen to and all coloring books. Grown-ups buy Plus.', 'Con Plus hay más en la app: todas las aventuras, libros para escuchar y todos los libros para colorear. Lo compran los adultos.')),
       q('plusgets', l('Was bekomme ich mit Plus?', 'What do I get with Plus?', '¿Qué hay con Plus?'),
         l('Alle Abenteuer mit ihren Karten, die Bücher zum Anhören, alle Bilder der Malbücher, mehr Farben, Glitzerstifte und die Familienspiele.', 'All adventures with their cards, the books to listen to, every picture of the coloring books, more colors, glitter pens and the family games.', 'Todas las aventuras con sus cartas, los libros para escuchar, todos los dibujos, más colores, lápices con brillo y los juegos en familia.')),
       q('plusfree', l('Was ist ohne Plus gratis?', 'What is free without Plus?', '¿Qué es gratis sin Plus?'),
         l('Alle Geschichten zum Selberlesen, vier Abenteuer, die Mal-App mit zwölf Farben, das Familien-Quiz mit deinem Stand und deine Sterne.', 'All stories to read yourself, four adventures, the painting app with twelve colors, the family quiz with your progress, and your stars.', 'Todas las historias para leer, cuatro aventuras, la app de pintar con doce colores, el quiz con tu avance y tus estrellas.')),
       q('plushow', l('Wie bekommt man Plus?', 'How do you get Plus?', '¿Cómo se consigue Plus?'),
-        l('Das machen Mama oder Papa unter „Ich“ bei LambKing Plus. Es kostet Geld, vorher kommt eine Aufgabe für Erwachsene, und man kann es wieder beenden.', 'Mum or dad do that under “Me”, at LambKing Plus. It costs money, first there is a task for grown-ups, and it can be ended again.', 'Lo hacen mamá o papá en «Yo», en LambKing Plus. Cuesta dinero, antes hay una tarea para adultos y se puede terminar.')),
+        l('Das machen Mama oder Papa unter „Ich“ bei Lamby Plus. Es kostet Geld, vorher kommt eine Aufgabe für Erwachsene, und man kann es wieder beenden.', 'Mum or dad do that under “Me”, at Lamby Plus. It costs money, first there is a task for grown-ups, and it can be ended again.', 'Lo hacen mamá o papá en «Yo», en Lamby Plus. Cuesta dinero, antes hay una tarea para adultos y se puede terminar.')),
       q('single', l('Kann man Bücher einzeln kaufen?', 'Can you buy single books?', '¿Se pueden comprar libros sueltos?'),
         l('Ja, manche Bücher können Erwachsene einzeln kaufen. Du findest sie unter „Lesen“ bei „Bücher“.', 'Yes, grown-ups can buy some books one by one. You find them under “Read” in “Books”.', 'Sí, algunos libros los pueden comprar los adultos sueltos. Están en «Leer», en «Libros».'), { tour: 'buch' })
     ]

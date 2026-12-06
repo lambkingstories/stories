@@ -1,5 +1,5 @@
 /**
- * Buying LambKing Plus (the subscription, per year or per month) and single coloring books through the store of the phone:
+ * Buying Lamby Plus (the subscription, per year or per month) and single coloring books through the store of the phone:
  * StoreKit on iOS, Play Billing on Android, both through `@choochmeque/tauri-plugin-iap-api`. In the browser (and on the desktop)
  * there is nothing to buy: `PURCHASES_AVAILABLE` is false and the Plus page only says where Plus can be bought.
  *
@@ -294,7 +294,7 @@ async function buy(productId: string, type: 'subs' | 'inapp', offerToken?: strin
   }
 }
 
-/** Buys LambKing Plus: for a year or for a month, for one person or for the family. */
+/** Buys Lamby Plus: for a year or for a month, for one person or for the family. */
 export async function buyPlus(plan: PlusPlan): Promise<void> {
   if (!prices.value[plan]) await loadPlusProducts()
   if (isIOS) return buy(PLUS_PRODUCTS.ios[plan], 'subs')
