@@ -6,12 +6,10 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import useLambi from '@/use/useLambi'
-import useLambiNeeds, { FOODS, type Food } from '@/use/useLambiNeeds'
+import useLambiNeeds from '@/use/useLambiNeeds'
 import { hushLambi, lambiMouth, lambiTalking, lambiVolume, soundIsOn, speakLambi, turnSoundOff, turnSoundOn } from '@/use/useLambiVoice'
 import { CORNER_UI } from '@/data/lambiControls'
 import { STALL_UI } from '@/data/lambiStall'
-import { stallThings } from '@/data/lambiPlay'
-import useLambiPlayer from '@/use/useLambiPlayer'
 import { toLang } from '@/utils/lambiBrain'
 import { prependBaseUrl } from '@/utils/function'
 import { newPoseUrl, speakingPose } from '@/utils/lambyPoses'
@@ -50,17 +48,6 @@ function goOrCome() {
 // her food: while she eats she stands at the manger and munches (two pictures one after the other)
 const needs = useLambiNeeds()
 
-// her stall grows (Anton 6.12.2026): for rounds played with her it gets things; each one is a painted picture (Codex) at its place in the stall.
-// A picture that is not there yet is simply left out.
-const THING_PLACE: Record<string, { left: string; top: string; width: string }> = {
-  glocke: { left: '46%', top: '4%', width: '9%' },
-  decke: { left: '52%', top: '70%', width: '20%' },
-  laterne: { left: '13%', top: '26%', width: '8%' },
-  blumen: { left: '80%', top: '66%', width: '14%' },
-  bild: { left: '38%', top: '34%', width: '13%' }
-}
-const things = computed(() => stallThings(useLambiPlayer().rounds.value).have.filter((t) => THING_PLACE[t.id] && !gone.value.includes(t.id)))
-const gone = ref<string[]>([])
 const meal = computed(() => (home.value ? needs.busy.value : null))
 const munch = ref(0)
 let munchTimer: ReturnType<typeof setInterval> | undefined
@@ -75,31 +62,30 @@ onBeforeUnmount(() => {
 })
 const lambPose = computed(() => (meal.value ? (`essen-${munch.value + 1}` as const) : lambiTalking.value ? (speakingPose('sitzen', lambiMouth.value) ?? 'sitzen') : 'sitzen'))
 
-// feeding: she is hungry once an hour; the child can give her hay, an apple, grass or a carrot (if nobody does, she goes to the stall by herself after a
-// while). The buttons are painted pictures (Anton 6.12.2026: "not as writing, painted"); a picture that is not there yet shows its name instead.
+// feeding: she is hungry once an hour; then the small round carrot at the bottom right of her stall is bright and the child can tap it (if nobody
+// does, she goes to the stall by herself after a while). Anton 6.12.2026: no row of food buttons, one small carrot is enough.
 const now = ref(Date.now())
 let clock: ReturnType<typeof setInterval> | undefined
 onMounted(() => (clock = setInterval(() => (now.value = Date.now()), 20000)))
 onBeforeUnmount(() => clearInterval(clock))
-const wants = computed(() => needs.wants(now.value))
-const feedLine = computed(() => (wants.value.eat ? ui.value.wantsEat : ui.value.satisfied))
-const foodUrl = (f: Food) => prependBaseUrl(`images/maskottchen/futter/${f}.webp`)
-/** The pictures of the food that could not be loaded (not painted yet): their names stand there instead. */
-const noPicture = ref<Food[]>([])
+const hungry = computed(() => needs.wants(now.value).eat)
 // the child has fed her and she is on her way (shown at once, so that it does not look as if nothing happened)
-const coming = ref<Food | null>(null)
+const coming = ref(false)
 let comingTimer: ReturnType<typeof setTimeout> | undefined
 watch(() => needs.busy.value, (b) => {
-  if (b) coming.value = null
+  if (b) coming.value = false
 })
-function feed(food: Food) {
-  if (!wants.value.eat || needs.busy.value || coming.value) return
-  needs.feed(food)
+const canFeed = computed(() => hungry.value && !needs.busy.value && !coming.value)
+function feed() {
+  if (!canFeed.value) return
+  needs.feed()
   now.value = Date.now()
-  coming.value = food
+  coming.value = true
   clearTimeout(comingTimer)
-  comingTimer = setTimeout(() => (coming.value = null), 15000)
+  comingTimer = setTimeout(() => (coming.value = false), 15000)
 }
+/** One line below the picture: what she does, or that she is hungry. */
+const stateLine = computed(() => (meal.value ? ui.value.eating : coming.value ? ui.value.coming : hungry.value ? ui.value.wantsEat : home.value ? ui.value.inside : ui.value.outside))
 
 const mute = computed(() => !soundIsOn())
 const percent = computed(() => Math.round(lambiVolume() * 100))
@@ -125,31 +111,23 @@ function onSlide(e: Event) {
     h3(id="stall-title" class="stall-title") {{ part === 'settings' ? ui.settingsTitle : ui.title }}
 
     div(v-if="showScene && level !== 'off'" class="stall-block" data-test="stall-house")
-      div(v-if="house || home" :class="['stall-scene', { 'has-house': house }]" aria-hidden="true")
-        img(v-if="house" class="stall-house-img" :src="prependBaseUrl('images/maskottchen/stall.webp')" alt="" draggable="false" @error="house = false")
-        template(v-if="house")
-          img(v-for="th in things" :key="th.id" class="stall-thing" :style="THING_PLACE[th.id]" :src="prependBaseUrl(`images/maskottchen/stall-dinge/${th.id}.webp`)" alt="" draggable="false" :data-test="`stall-thing-${th.id}`" @error="gone = [...gone, th.id]")
-        img(v-if="house && meal && needs.food.value !== 'heu' && !noPicture.includes(needs.food.value)" class="stall-food" :src="foodUrl(needs.food.value)" alt="" draggable="false" data-test="stall-food")
-        img(v-if="home" :class="['stall-lamb', meal ? `is-${meal}` : '']" :src="newPoseUrl(lambPose)" alt="" draggable="false" data-test="stall-lamb")
+      div(class="stall-view")
+        div(v-if="house || home" :class="['stall-scene', { 'has-house': house }]" aria-hidden="true")
+          img(v-if="house" class="stall-house-img" :src="prependBaseUrl('images/maskottchen/stall.webp')" alt="" draggable="false" @error="house = false")
+          img(v-if="home" :class="['stall-lamb', meal ? `is-${meal}` : '']" :src="newPoseUrl(lambPose)" alt="" draggable="false" data-test="stall-lamb")
+        //- her carrot: small and round at the bottom right of the stall; bright while she is hungry, pale while she is full
+        button(
+          type="button"
+          :class="['stall-carrot', { 'is-hungry': canFeed, 'is-given': coming || !!meal, 'is-loose': !(house || home) }]"
+          data-test="stall-carrot"
+          :aria-label="hungry ? ui.wantsEat : ui.satisfied"
+          :disabled="!canFeed"
+          @click="feed"
+        )
+          img(:src="prependBaseUrl('images/maskottchen/futter/karotte.webp')" alt="" draggable="false")
       div(class="stall-where")
-        span(class="stall-hint" data-test="stall-state") {{ meal === 'eat' ? ui.eating : meal === 'drink' ? ui.drinking : home ? ui.inside : ui.outside }}
+        span(:class="['stall-hint', { 'is-hungry': canFeed }]" data-test="stall-state") {{ stateLine }}
         button(type="button" :class="['stall-mute', { 'is-on': home }]" data-test="stall-go" @click="goOrCome") {{ home ? ui.comeOut : ui.goIn }}
-      //- hay and water: the child feeds her (Anton 6.12.2026)
-      div(class="stall-feed" data-test="stall-feed")
-        p(:class="['stall-feed-line', { 'is-hungry': wants.eat }]" data-test="stall-feed-line") {{ meal ? ui.eating : coming ? ui.coming : feedLine }}
-        div(class="stall-feed-btns")
-          button(
-            v-for="f in FOODS"
-            :key="f"
-            type="button"
-            :class="['stall-feed-btn', { 'is-given': coming === f }]"
-            :data-test="`feed-${f}`"
-            :aria-label="ui.foods[f]"
-            :disabled="!wants.eat || !!needs.busy.value || !!coming"
-            @click="feed(f)"
-          )
-            img(v-if="!noPicture.includes(f)" class="stall-feed-pic" :src="foodUrl(f)" alt="" draggable="false" @error="noPicture.push(f)")
-            span(v-else class="stall-feed-name") {{ ui.foods[f] }}
 
     div(v-if="showSettings" class="stall-block")
       span(class="stall-label") {{ ui.level }}
@@ -254,11 +232,6 @@ function onSlide(e: Event) {
     border-radius: 18px
     overflow: hidden
 
-.stall-thing
-  position: absolute
-  height: auto
-  pointer-events: none
-
 .stall-house-img
   position: absolute
   inset: 0
@@ -283,71 +256,70 @@ function onSlide(e: Event) {
     &.is-eat
       left: 64%
 
-// what the child gave her lies in the straw in front of her
-.stall-food
+// the picture of the stall, with her carrot on it
+.stall-view
+  position: relative
+
+// her carrot: a small round button at the bottom right of the stall
+.stall-carrot
   position: absolute
-  left: 80%
-  bottom: 6%
-  width: 13%
-  height: auto
-  pointer-events: none
-
-.stall-feed
-  display: flex
-  flex-direction: column
-  gap: 8px
-  margin-top: 4px
-
-.stall-feed-line
-  margin: 0
-  font-size: 0.95rem
-  font-weight: 700
-  color: var(--lk-muted)
-
-  &.is-hungry
-    color: #1d666a
-
-.stall-feed-btns
-  display: grid
-  grid-template-columns: repeat(4, minmax(0, 1fr))
-  gap: 10px
-
-// a painted picture of the food on a round plate; while she is full the plates are pale
-.stall-feed-btn
+  right: 10px
+  bottom: 10px
   display: grid
   place-items: center
-  aspect-ratio: 1
-  min-height: 56px
-  padding: 6px
+  width: 52px
+  height: 52px
+  padding: 8px
   border: 2px solid var(--lk-line)
-  border-radius: 20px
+  border-radius: 50%
   background: var(--lk-surface)
-  color: var(--lk-text)
-  font-weight: 800
-  font-size: 0.9rem
-  cursor: pointer
   box-shadow: var(--lk-shadow)
+  cursor: pointer
   -webkit-tap-highlight-color: transparent
   touch-action: manipulation
 
-  &.is-given
+  img
+    width: 100%
+    height: 100%
+    object-fit: contain
+
+  // (no picture of the stall and she is out: the carrot stands alone)
+  &.is-loose
+    position: static
+    margin-left: auto
+
+  &.is-hungry, &.is-given
     border-color: var(--lk-accent)
 
   &:disabled
-    box-shadow: none
     cursor: default
 
   &:disabled:not(.is-given)
-    opacity: 0.45
+    opacity: 0.55
+    box-shadow: none
 
-.stall-feed-pic
-  width: 100%
-  height: 100%
-  object-fit: contain
+    img
+      filter: grayscale(0.7)
 
-.stall-feed-name
-  overflow-wrap: anywhere
-  line-height: 1.1
+  &:focus-visible
+    outline: 3px solid var(--lk-accent)
+    outline-offset: 2px
+
+@media (prefers-reduced-motion: no-preference)
+  .stall-carrot.is-hungry
+    animation: stall-carrot-nod 2.4s ease-in-out infinite
+
+@keyframes stall-carrot-nod
+  0%, 70%, 100%
+    transform: none
+  80%
+    transform: translateY(-5px) rotate(-8deg)
+  90%
+    transform: translateY(0) rotate(6deg)
+
+.stall-hint.is-hungry
+  font-weight: 700
+  color: var(--lk-text)
 
 .stall-where
   display: flex

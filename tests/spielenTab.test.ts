@@ -44,44 +44,50 @@ describe('the tab Spielen', () => {
     expect(routeToNav('app-settings')).toBe('profile')
   })
 
-  it('shows Lambi\'s stall at the top, with both feeding buttons off while she is not hungry', async () => {
+  it('shows Lambi\'s stall at the very bottom, below the games, with one small carrot that is off while she is not hungry', async () => {
     route.name = 'app-gameroom'
     const { default: Room } = await import('@/views/app/AppGameRoomView.vue')
     const w = mount(Room, opts)
     await flushPromises()
     expect(w.get('[data-test="games-title"]').text()).toBe('Spielen')
-    expect(w.find('[data-test="lambi-stall"]').exists()).toBe(true)
-    expect(w.find('.stall-feed').exists()).toBe(true)
-    // four painted foods (hay, apple, grass, carrot), no water (Anton 6.12.2026)
-    for (const f of ['heu', 'apfel', 'gras', 'karotte']) expect(w.get(`[data-test="feed-${f}"]`).attributes('disabled')).toBeDefined()
-    expect(w.find('[data-test="feed-water"]').exists()).toBe(false)
-    expect(w.get('[data-test="stall-feed-line"]').text()).toBe('Lambi ist satt.')
+    const stall = w.get('[data-test="lambi-stall"]')
+    const rooms = w.findAll('.gr-room')
+    expect(rooms[rooms.length - 1]!.element.compareDocumentPosition(stall.element) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    // below the stall: who has won how often
+    expect(stall.element.compareDocumentPosition(w.get('[data-test="game-wins"]').element) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    // one carrot, no row of food buttons, no water, no game of the day, no trophy shelf, no things for the stall (Anton 6.12.2026)
+    const carrot = w.get('[data-test="stall-carrot"]')
+    expect(carrot.attributes('disabled')).toBeDefined()
+    expect(carrot.attributes('aria-label')).toBe('Lambi ist satt.')
+    expect(carrot.get('img').attributes('src')).toContain('images/maskottchen/futter/karotte.webp')
+    expect(carrot.text()).toBe('')
+    expect(w.findAll('[data-test^="feed-"]')).toHaveLength(0)
+    expect(w.find('[data-test="lambi-day"]').exists()).toBe(false)
+    expect(w.find('[data-test="lambi-shelf"]').exists()).toBe(false)
+    expect(w.find('.stall-thing').exists()).toBe(false)
     w.unmount()
   })
 
-  it('lets the child feed her as soon as she is hungry: one of four foods, each a picture with its name for those who cannot see it', async () => {
+  it('lets the child feed her as soon as she is hungry: a tap on the carrot, and at once she is on her way', async () => {
     useLambiNeeds().reset(Date.now() - 3 * HOUR_MS)
     route.name = 'app-gameroom'
     const { default: Room } = await import('@/views/app/AppGameRoomView.vue')
     const w = mount(Room, opts)
     await flushPromises()
-    const apple = w.get('[data-test="feed-apfel"]')
-    expect(apple.attributes('disabled')).toBeUndefined()
-    expect(apple.attributes('aria-label')).toBe('Apfel')
-    // the button is a picture, not writing; only while the picture is missing its name stands there
-    expect(apple.get('img.stall-feed-pic').attributes('src')).toContain('images/maskottchen/futter/apfel.webp')
-    expect(apple.text()).toBe('')
-    await apple.get('img').trigger('error')
-    expect(w.get('[data-test="feed-apfel"]').text()).toBe('Apfel')
+    const carrot = w.get('[data-test="stall-carrot"]')
+    expect(carrot.attributes('disabled')).toBeUndefined()
+    expect(carrot.classes()).toContain('is-hungry')
+    expect(carrot.attributes('aria-label')).toBe('Lambi hat Hunger. Gib ihr eine Möhre.')
+    expect(w.get('[data-test="stall-state"]').text()).toBe('Lambi hat Hunger. Gib ihr eine Möhre.')
     const before = useLambiNeeds().fed.value.n
-    await apple.trigger('click')
+    await carrot.trigger('click')
     expect(useLambiNeeds().fed.value.n).toBe(before + 1)
-    expect(useLambiNeeds().fed.value.food).toBe('apfel')
-    // at once she is "on her way" and all the plates wait
-    expect(w.get('[data-test="stall-feed-line"]').text()).toContain('kommt gleich')
-    for (const f of ['heu', 'apfel', 'gras', 'karotte']) expect(w.get(`[data-test="feed-${f}"]`).attributes('disabled')).toBeDefined()
-    await w.get('[data-test="feed-karotte"]').trigger('click')
-    expect(useLambiNeeds().fed.value.food).toBe('apfel')
+    expect(useLambiNeeds().fed.value.food).toBe('karotte')
+    // at once she is "on her way" and the carrot waits
+    expect(w.get('[data-test="stall-state"]').text()).toContain('kommt gleich')
+    expect(w.get('[data-test="stall-carrot"]').attributes('disabled')).toBeDefined()
+    await w.get('[data-test="stall-carrot"]').trigger('click')
+    expect(useLambiNeeds().fed.value.n).toBe(before + 1)
     w.unmount()
   })
 })

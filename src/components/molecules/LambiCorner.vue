@@ -23,6 +23,7 @@ import useChrome from '@/use/useChrome'
 import useLambi from '@/use/useLambi'
 import useUserName from '@/use/useUserName'
 import { pickLine, toLang, withName } from '@/utils/lambiBrain'
+import { heard } from '@/utils/lambiFresh'
 import { newPoseUrl, oldPoseOf, oldPoseUrl, speakingPose, type NewPose } from '@/utils/lambyPoses'
 
 const { locale } = useI18n({ useScope: 'global' })
@@ -55,9 +56,13 @@ const walkScene = computed<LambiScene>(() => {
   if (name === 'app-adventure') return 'adventure'
   if (name === 'app-coloring') return 'coloring'
   if (name === 'app-profile') return 'profile'
+  if (name === 'app-settings') return 'settings'
+  if (name === 'app-gameroom') return 'games'
   return 'other'
 })
 const scene = computed<LambiScene>(() => cornerScene.value ?? walkScene.value)
+/** What she can explain on this screen (a new thing only once its words are recorded). */
+const controls = computed(() => CONTROLS[scene.value].filter((c) => !c.fresh || heard(c.say[lang.value], lang.value)))
 const on = computed(() => lambi.enabled.value && !lambi.pinned.value)
 
 type Mode = 'idle' | 'menu' | 'say' | 'explain' | 'ask'
@@ -458,7 +463,7 @@ function endExplain() {
   pose.value = 'sitzen'
 }
 function showAll() {
-  tour.value = CONTROLS[scene.value].filter((c) => reachable(c) && !(c.open && c.find === c.open))
+  tour.value = controls.value.filter((c) => reachable(c) && !(c.open && c.find === c.open))
   tourAt.value = -1
   void step()
 }
@@ -506,7 +511,7 @@ function pick(e: MouseEvent) {
   tour.value = []
   tourAt.value = -1
   single.value = false
-  const hit = CONTROLS[scene.value].find((c) => nodes(c.find).some((n) => n === under || n.contains(under)))
+  const hit = controls.value.find((c) => nodes(c.find).some((n) => n === under || n.contains(under)))
   if (!hit) {
     describe(under as HTMLElement)
     return
@@ -528,10 +533,6 @@ function answer(question: Question) {
   const from = area.value
   pose.value = 'winken'
   say(question.a[lang.value], 14000, [{ key: 'more', label: UI[lang.value].another!, run: () => openAsk(from) }])
-}
-function explainFromAsk() {
-  quiet()
-  startExplain()
 }
 
 function offer() {
@@ -685,7 +686,7 @@ onBeforeUnmount(() => {
     //- the questions about the app (the same list as in the window of the roaming Lambi)
     div(v-if="mode === 'ask'" class="lc-sheet" role="dialog" :aria-label="HELP_UI[lang].ask" data-test="lambi-corner-ask")
       button(type="button" class="lc-sheet-close" :aria-label="ui.close" data-test="corner-ask-close" @click="quiet") ✕
-      LambiQuestions(:lang="lang" :area="area" @update:area="area = $event" @ask="answer" @explain="explainFromAsk")
+      LambiQuestions(:lang="lang" :area="area" @update:area="area = $event" @ask="answer")
     //- explaining: a clear pane over the screen (nothing is pressed or painted by accident), the frame, and Lambi with his words
     div(v-if="mode === 'explain'" class="lc-explain" data-test="lambi-explain")
       div(class="lc-pane" :class="{ 'is-dim': !frame }" data-test="lambi-pane" @click="pick")

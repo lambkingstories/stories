@@ -1,15 +1,15 @@
 /**
  * Lambi's food (Anton 6.12.2026): once an hour she gets hungry on her own and goes to her stall to eat. The child does not have to do anything and nothing
  * is asked of it: she looks after herself (the old rule "nothing to look after", 5.12.2026, is about that: she never begs). The child may feed her while she
- * is hungry: hay, an apple, grass or a carrot (painted buttons; the water was taken out again the same day, Anton: "das mit Wasser mach lieber weg").
+ * is hungry: a carrot (one small round button in the stall; four foods and the water were taken out again the same day, Anton: "die Essens-Buttons
+ * sollen weg sein, ein kleines rundes Möhren-Symbol rechts unten im Stall reicht").
  * The time is kept in the memory of the phone; a long pause does not make her hungry many times, only once.
  */
 import { computed, reactive, ref } from 'vue'
 
 export type Need = 'eat'
-/** What the child can give her. The pictures of the buttons come from Codex (`images/maskottchen/futter/<id>.webp`). */
-export const FOODS = ['heu', 'apfel', 'gras', 'karotte'] as const
-export type Food = (typeof FOODS)[number]
+/** What she eats: the carrot of the child, or her own hay. */
+export type Food = 'heu' | 'karotte'
 export const HOUR_MS = 3600000
 /** She is hungry for this long before she goes to the stall by herself (so that the child has the time to feed her, Anton 6.12.2026). */
 export const AUTO_GRACE_MS = 10 * 60 * 1000
@@ -70,9 +70,9 @@ export default function useLambiNeeds() {
     fed: computed(() => fed.value),
     /** What she eats (what the child gave her last; hay when she went by herself). */
     food: computed(() => fed.value.food),
-    /** The child gives her something to eat. */
-    feed(food: Food) {
-      fed.value = { n: fed.value.n + 1, kind: 'eat', food }
+    /** The child gives her a carrot. */
+    feed() {
+      fed.value = { n: fed.value.n + 1, kind: 'eat', food: 'karotte' }
     },
     /** She goes to eat by herself: then it is her hay. */
     ownMeal() {

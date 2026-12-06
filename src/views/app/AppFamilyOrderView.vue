@@ -43,12 +43,10 @@ import {
   type OrderSnap
 } from '@/utils/orderRace'
 
-import FamilyLambiCard from '@/components/molecules/family/FamilyLambiCard.vue'
 import useLambiPlayer from '@/use/useLambiPlayer'
+import useGameWins from '@/use/useGameWins'
 import FamilyLambiMate from '@/components/molecules/family/FamilyLambiMate.vue'
 import FamilyLambiTip from '@/components/molecules/family/FamilyLambiTip.vue'
-import { LAMBI_PLAY_UI } from '@/data/lambiPlay'
-import { toLang } from '@/utils/lambiBrain'
 import { BOT_THINK_MS, LAMBI_NAME, LAMBI_SEAT, botOrderPick, roundWinner, type BotLevel } from '@/utils/lambiBot'
 
 const { t, locale } = useI18n({ useScope: 'global' })
@@ -112,11 +110,8 @@ function setNames(next: string[]) {
 const nameOf = (i: number) => names.value[i]?.trim() || t('app.family.player', { n: i + 1 })
 // Lambi plays along (Anton 6.12.2026): she has the seat after the people; her level in the round that runs (null = she does not play)
 const lambiPlay = useLambiPlayer()
+const wins = useGameWins()
 const lambiLevel = ref<BotLevel | null>(null)
-/** She and the people are one team in this round (no winner, the points are counted together). */
-const together = ref(false)
-const lambiUi = computed(() => LAMBI_PLAY_UI[toLang(String(locale.value))])
-const teamPoints = computed(() => scores.value.reduce((a, b) => a + b, 0))
 const seatCount = computed(() => playerCount.value + (lambiLevel.value ? 1 : 0))
 const seatOf = (i: number) => (lambiLevel.value && i === playerCount.value ? LAMBI_SEAT : i)
 const players = computed(() => [...Array.from({ length: playerCount.value }, (_, i) => nameOf(i)), ...(lambiLevel.value ? [LAMBI_NAME] : [])])
@@ -161,9 +156,7 @@ const routeMax = computed(() => rounds.value * (count.value + ORDER_BONUS))
 
 /** The chips in the bar of the game: figure, name and points of everybody; the one on turn shines. */
 const barPlayers = computed(() =>
-  together.value
-    ? [{ name: lambiUi.value.team, score: teamPoints.value, index: seatOf(who.value), turn: true }]
-    : players.value.map((name, i) => ({ name, score: scores.value[i] ?? 0, index: seatOf(i), turn: i === who.value })))
+  players.value.map((name, i) => ({ name, score: scores.value[i] ?? 0, index: seatOf(i), turn: i === who.value })))
 const routePlayers = computed(() => players.value.map((name, i) => ({ name, value: scores.value[i] ?? 0, index: seatOf(i), turn: i === who.value })))
 
 /** The ranking with the number of the token of each person. */
@@ -177,15 +170,13 @@ const placing = computed(() => {
 })
 const winners = computed(() => placing.value.filter((p) => p.rank === 1))
 const headline = computed(() =>
-  together.value
-    ? lambiUi.value.togetherEnd.replace('{n}', t('app.family.points', teamPoints.value))
-    : seatCount.value === 1
+  seatCount.value === 1
     ? t('app.order.soloEnd', { points: t('app.family.points', scores.value[0] ?? 0) })
     : winners.value.length > 1
       ? t('app.family.winners', { names: winners.value.map((w) => w.name).join(' & ') })
       : t('app.family.winner', { name: winners.value[0]?.name ?? '' })
 )
-const rows = computed<FamilyPodiumRow[]>(() => (together.value ? [] : placing.value.map((p) => ({ rank: p.rank, name: p.name, score: t('app.family.points', p.score), index: p.index }))))
+const rows = computed<FamilyPodiumRow[]>(() => (placing.value.map((p) => ({ rank: p.rank, name: p.name, score: t('app.family.points', p.score), index: p.index }))))
 /** The lines of "How to play": what the race does anyway. */
 const rules = computed(() => [t('app.bigGames.orderFlow.ruleMix'), t('app.order.task'), t('app.bigGames.orderFlow.ruleWrong'), t('app.order.rule'), t('app.bigGames.orderFlow.ruleTurns')])
 
@@ -207,7 +198,6 @@ function persist() {
     phase: phase.value,
     playerCount: playerCount.value,
     lambi: lambiLevel.value,
-    together: together.value,
     rounds: rounds.value,
     count: count.value,
     only: only.value,
@@ -236,7 +226,6 @@ function resume() {
   clearTimeout(wobbleTimer)
   playerCount.value = s.playerCount
   lambiLevel.value = s.lambi ?? null
-  together.value = !!s.lambi && s.together === true
   tips.value = TIPS
   rounds.value = s.rounds
   count.value = s.count
@@ -262,9 +251,7 @@ function start() {
     // the names are not remembered in a private window
   }
   if (!canStart.value) return
-  lambiPlay.played('order')
   lambiLevel.value = lambiPlay.on.value ? lambiPlay.level.value : null
-  together.value = !!lambiLevel.value && lambiPlay.together.value
   tips.value = TIPS
   scores.value = Array.from({ length: seatCount.value }, () => 0)
   turn.value = 0
@@ -368,11 +355,13 @@ function next() {
     play('familyResult')
     phase.value = 'result'
     save.clear()
-    // her trophy shelf, and "like me": she gets a little better or eases off
+    // the statistics on the page "Spielen": who has won how often
+    if (seatCount.value > 1) wins.record('order', winners.value.map((w) => w.name))
+    // "like me": she gets a little better or eases off
     if (lambiLevel.value) {
-      const won = together.value ? 'together' : roundWinner(scores.value)
+      const won = roundWinner(scores.value)
       lambiPlay.finish(won, lambiLevel.value)
-      lambiPlay.feel(won === 'lambi' ? 'glad' : 'cheer', 2600, won === 'lambi' ? 'iWon' : won === 'child' ? 'youWon' : won === 'tie' ? 'even' : 'together')
+      lambiPlay.feel(won === 'lambi' ? 'glad' : 'cheer', 2600, won === 'lambi' ? 'iWon' : won === 'child' ? 'youWon' : 'even')
     }
     return
   }
@@ -454,6 +443,7 @@ function hide(e: Event) {
       FamilyLobby(
         v-else-if="phase === 'lobby'"
         game="order"
+        :lambi="true"
         :count="playerCount"
         :names="names"
         :min="1"
@@ -481,7 +471,6 @@ function hide(e: Event) {
                 option(value="") {{ t('app.family.eveningAll') }}
                 option(v-for="j in journeyOptions" :key="j" :value="j") {{ j }}
               span(class="fo-caret" aria-hidden="true")
-          FamilyLambiCard
 
           FamilyCard(compact)
             span(class="fo-fine") {{ t('app.order.rule') }}

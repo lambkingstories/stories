@@ -10,6 +10,7 @@ import { AUTO_START, BOT_LEVELS, BOT_THINK_MS, FIXED_LEVELS, LAMBI_SEAT, LEVEL_S
 import { buildMemory, isMatch, parseMemorySnap, MEMORY_SIZES } from '@/utils/memoryGame'
 import { parseOrderSnap } from '@/utils/orderRace'
 import { mulberry32 } from '@/utils/familyCode'
+import useGameWins from '@/use/useGameWins'
 import useLambiPlayer from '@/use/useLambiPlayer'
 import { LAMBI_PLAY_UI } from '@/data/lambiPlay'
 
@@ -174,6 +175,7 @@ describe('Lambi at the table of "Find the pairs"', () => {
     vi.useFakeTimers()
     localStorage.clear()
     useLambiPlayer().reset()
+    useGameWins().reset()
   })
   afterEach(() => {
     vi.useRealTimers()
@@ -186,9 +188,9 @@ describe('Lambi at the table of "Find the pairs"', () => {
     await flushPromises()
     await w.find('.fam-start-play').trigger('click')
     await flushPromises()
-    expect(w.find('[data-test="lambi-play"]').exists()).toBe(true)
+    expect(w.find('[data-test="lambi-seat"]').exists()).toBe(true)
     expect(w.find('[data-test="lambi-level-easy"]').exists()).toBe(false)
-    await w.get('[data-test="lambi-play-versus"]').trigger('click')
+    await w.get('[data-test="lambi-seat"]').trigger('click')
     await w.get('[data-test="lambi-level-strong"]').trigger('click')
     expect(useLambiPlayer().on.value).toBe(true)
     expect(useLambiPlayer().level.value).toBe('strong')
@@ -239,7 +241,7 @@ describe('Lambi at the table of "Find the pairs"', () => {
     await flushPromises()
     await w.find('.fam-start-play').trigger('click')
     await flushPromises()
-    await w.get('[data-test="lambi-play-versus"]').trigger('click')
+    await w.get('[data-test="lambi-seat"]').trigger('click')
     const one = w.findAll('.fam-lobby-count *').find((b) => b.text().trim() === '1' && b.element.children.length === 0)
     await one?.trigger('click')
     await w.find('.fam-lobby-go button').trigger('click')
@@ -263,8 +265,10 @@ describe('Lambi at the table of "Find the pairs"', () => {
     }
     expect(vm.phase).toBe('result')
     expect(herTurns).toBeGreaterThan(0)
-    const s = useLambiPlayer().stats.value
-    expect(s.child + s.lambi + s.tie).toBe(1)
+    // the round is in the statistics of the page "Spielen": somebody has won it
+    const rows = useGameWins().rows.value
+    expect(rows.map((r) => r.game)).toEqual(['order'])
+    expect(rows[0]!.players.length).toBeGreaterThan(0)
     w.unmount()
   })
 })

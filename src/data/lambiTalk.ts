@@ -12,17 +12,21 @@ type L3<T> = Record<LambiLang, T>
  */
 export type TourId =
   | 'malen' | 'abenteuer' | 'lesen' | 'ich' | 'start' | 'spiele' | 'gutenacht' | 'sammlung' | 'familie' | 'jesus'
-  | 'ausstellung' | 'meinebilder' | 'freimalen' | 'foto' | 'malbuch' | 'buchmalen' | 'buch' | 'auszeichnungen' | 'dankbuch' | 'sprache'
+  | 'ausstellung' | 'meinebilder' | 'freimalen' | 'foto' | 'malbuch' | 'buchmalen' | 'buch' | 'auszeichnungen' | 'dankbuch' | 'sprache' | 'einstellungen' | 'stall' | 'statistik'
 
 /** A button on the way: `find` are CSS selectors, tried in this order; `tab:<name>` is a button of the tab bar. */
 export interface TourStep {
   find: string[]
   say: L3<string>
+  /** Better words that wait for their recording (see `utils/lambiFresh`); until then `say` is said. */
+  fresh?: L3<string>
 }
 /** What is framed at the end, on the screen of the place. */
 export interface TourMark {
   find: string
   say: L3<string>
+  /** Better words that wait for their recording; until then `say` is said. */
+  fresh?: L3<string>
   /** A tap on it leads on to another way. */
   then?: TourId
   /** A tap on it opens the painting sheet: Lambi comes along and has ideas there. */
@@ -54,8 +58,11 @@ const TAB = {
 const press = (find: string[], de: string, en: string, es: string): TourStep => ({ find, say: { de, en, es } })
 const mark = (find: string, de: string, en: string, es: string, more: Partial<TourMark> = {}): TourMark => ({ find, say: { de, en, es }, ...more })
 
-// (the games are the tab "Spielen" now, Anton 6.12.2026; the recorded sentence stays until the new one is recorded)
-const MY_GAMES = press(['tab:spielen'], 'Jetzt auf „Meine Spiele“.', 'Now tap “My games”.', 'Ahora toca «Mis juegos».')
+// Since 6.12.2026 the games are the tab "Spielen" and the settings are behind the gear of "Me". Their sentences are not recorded yet: until then she
+// says the recorded "Here it is!" at the button (never the old "Meine Spiele", which is not there any more).
+const HERE: L3<string> = { de: 'Hier ist es!', en: 'Here it is!', es: '¡Aquí está!' }
+const MY_GAMES: TourStep = { find: ['tab:spielen'], say: HERE, fresh: { de: 'Tipp unten auf „Spielen“.', en: 'Tap “Play” below.', es: 'Toca «Jugar» abajo.' } }
+const GEAR: TourStep = { find: ['[data-test="open-settings"]'], say: HERE, fresh: { de: 'Jetzt auf das Zahnrad.', en: 'Now tap the gear.', es: 'Ahora toca la rueda.' } }
 const MY_REWARDS = press(['[data-guide="me-rewards"]'], 'Jetzt auf „Meine Belohnungen“.', 'Now tap “My rewards”.', 'Ahora toca «Mis premios».')
 const FIRST_PICTURE = mark('[data-test="first-go"]', 'Male zuerst ein Bild: Tipp hier.', 'Paint a picture first: tap here.', 'Primero pinta un dibujo: toca aquí.', { paints: true })
 
@@ -155,11 +162,32 @@ export const TOURS: Record<TourId, Tour> = {
     steps: [TAB.abenteuer, press(['.jesus-row'], 'Jetzt hier auf „Wer ist Jesus?“.', 'Now tap “Who is Jesus?” here.', 'Ahora toca «¿Quién es Jesús?».')]
   },
   sprache: {
-    route: 'app-profile',
+    route: 'app-settings',
     label: { de: 'Sprache ändern', en: 'Change the language', es: 'Cambiar el idioma' },
     arrived: { de: 'Hier änderst du die Sprache.', en: 'You change the language here.', es: 'Aquí cambias el idioma.' },
-    steps: [TAB.ich],
+    steps: [TAB.ich, GEAR],
     mark: [mark('[data-guide="me-language"]', 'Hier änderst du die Sprache.', 'You change the language here.', 'Aquí cambias el idioma.')]
+  },
+  einstellungen: {
+    route: 'app-settings',
+    label: { de: 'Einstellungen', en: 'Settings', es: 'Ajustes' },
+    arrived: HERE,
+    steps: [TAB.ich, GEAR],
+    mark: [{ find: '.settings-card', say: HERE, fresh: { de: 'Das sind die Einstellungen.', en: 'These are the settings.', es: 'Estos son los ajustes.' } }]
+  },
+  stall: {
+    route: 'app-gameroom',
+    label: { de: 'Lambis Stall', en: 'Lambi’s stall', es: 'El establo de Lambi' },
+    arrived: HERE,
+    steps: [MY_GAMES],
+    mark: [{ find: '[data-guide="games-stall"]', say: HERE, fresh: { de: 'Das ist mein Stall.', en: 'This is my stall.', es: 'Este es mi establo.' } }]
+  },
+  statistik: {
+    route: 'app-gameroom',
+    label: { de: 'Wer hat gewonnen?', en: 'Who has won?', es: '¿Quién ha ganado?' },
+    arrived: HERE,
+    steps: [MY_GAMES],
+    mark: [{ find: '[data-guide="games-wins"]', say: HERE, fresh: { de: 'Hier steht, wer wie oft gewonnen hat.', en: 'Here you see who has won how often.', es: 'Aquí ves quién ha ganado cuántas veces.' } }]
   }
 }
 

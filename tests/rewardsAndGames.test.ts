@@ -95,9 +95,9 @@ describe('"Meine Spiele": three rooms', () => {
     const w = mount(GameRoom, opts)
     await flushPromises()
     expect(w.get('[data-test="games-title"]').text()).toBe('Spielen')
-    // Lambi's stall is at the very top, above the three cards
+    // Lambi's stall is at the very bottom, below the three cards (Anton 6.12.2026)
     expect(w.find('.gr-stall').exists()).toBe(true)
-    expect(w.find('.gr-stall').element.compareDocumentPosition(w.find('.gr-room').element) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(w.find('.gr-room').element.compareDocumentPosition(w.find('.gr-stall').element) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(w.findAll('.gr-room').map((r) => r.attributes('data-room'))).toEqual(['adventure', 'stage', 'family'])
     expect(w.findAll('.gr-name').map((n) => n.text())).toEqual(['Abenteuer-Spiele', 'Etappen-Spiele', 'Familien-Spiele'])
     expect(targets(w).map((t) => t.name)).toEqual(['app-games-adventure', 'app-games-stage', 'app-family'])

@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import messages from '@/i18n/app'
 import LambiStall from '@/components/molecules/LambiStall.vue'
 import useLambi from '@/use/useLambi'
-import useLambiNeeds, { AUTO_GRACE_MS, dueNeed, firstNeeds, FOODS, HOUR_MS, MEAL_MS, readNeeds } from '@/use/useLambiNeeds'
+import useLambiNeeds, { AUTO_GRACE_MS, dueNeed, firstNeeds, HOUR_MS, MEAL_MS, readNeeds } from '@/use/useLambiNeeds'
 import { STALL_UI } from '@/data/lambiStall'
 
 const i18n = createI18n({ legacy: false, locale: 'de', fallbackLocale: 'de', messages: messages as never, missingWarn: false, fallbackWarn: false })
@@ -54,8 +54,8 @@ describe('when she is hungry', () => {
   it('eats what the child gave her; when she goes by herself it is her hay', () => {
     const needs = useLambiNeeds()
     needs.reset(1000)
-    expect(FOODS).toEqual(['heu', 'apfel', 'gras', 'karotte'])
-    needs.feed('karotte')
+    // the child gives a carrot (one small button in the stall, no row of foods)
+    needs.feed()
     expect(needs.food.value).toBe('karotte')
     const n = needs.fed.value.n
     needs.ownMeal()

@@ -5,7 +5,10 @@
  * next free figure; two players never have the same one: `useFamilyTokens` swaps) and the name field, the choice "alone / in two teams" (with
  * `team-option`), a slot `settings` for the cards of the settings of the game (questions, time, size ...), and fixed at the bottom the big teal capsule
  * (sticky, safe area kept). The game name never stands in here. `fixed` = no choice of the number (one fixed number of cards, e.g. one person with the
- * round code); `hide-go` = no capsule (the game brings its own buttons in the `settings` slot).
+ * round code); `hide-go` = no capsule (the game brings its own buttons in the `settings` slot). `lambi` = the game has a seat for Lambi: her
+ * figure stands after the people ("Lambi spielt mit", Anton 6.12.2026: she is picked where the figures are picked); a tap takes her into the round
+ * or out of it, and only while she plays the lobby asks how well she plays. The choice is the same in all games (`useLambiPlayer`); the parents can
+ * switch her off as a player, then her seat is not there.
  * Events: `update:count`, `update:names`, `update:teams`, `go`.
  */
 import { computed } from 'vue'
@@ -16,6 +19,10 @@ import FamilyChip from './FamilyChip.vue'
 import MapToken from '@/components/molecules/map/MapToken.vue'
 import { MAP_MAX_PLAYERS } from '@/components/molecules/map/tokenColors'
 import useFamilyTokens from '@/use/useFamilyTokens'
+import useLambiPlayer from '@/use/useLambiPlayer'
+import { LAMBI_PLAY_UI } from '@/data/lambiPlay'
+import { toLang } from '@/utils/lambiBrain'
+import { LAMBI_SEAT, type BotLevel } from '@/utils/lambiBot'
 import useSfx from '@/use/useSfx'
 import type { FamilyGameKey } from './familyGames'
 
@@ -43,16 +50,32 @@ const props = withDefaults(
     canGo?: boolean
     /** No capsule at all. */
     hideGo?: boolean
+    /** The game has a seat for Lambi. */
+    lambi?: boolean
   }>(),
-  { title: '', min: 1, max: MAP_MAX_PLAYERS, fixed: false, placeholderKey: 'app.family.player', teamOption: false, teams: false, teamOf: (seat: number) => seat % 2, goLabel: '', canGo: true, hideGo: false }
+  { title: '', min: 1, max: MAP_MAX_PLAYERS, fixed: false, placeholderKey: 'app.family.player', teamOption: false, teams: false, teamOf: (seat: number) => seat % 2, goLabel: '', canGo: true, hideGo: false, lambi: false }
 )
 const emit = defineEmits<{ 'update:count': [n: number]; 'update:names': [names: string[]]; 'update:teams': [on: boolean]; go: [] }>()
-const { t } = useI18n({ useScope: 'global' })
+const { t, locale } = useI18n({ useScope: 'global' })
 const { tokens, setToken } = useFamilyTokens()
 const { play } = useSfx()
 
 const heading = computed(() => props.title || t('app.bigGames.familyFlow.whoPlays'))
 const seats = computed(() => Array.from({ length: props.count }, (_, i) => i))
+
+// Lambi's seat (after the people)
+const lambiPlay = useLambiPlayer()
+const lambiUi = computed(() => LAMBI_PLAY_UI[toLang(String(locale.value))])
+const lambiSeat = computed(() => props.lambi && lambiPlay.allowed.value)
+const lambiOn = computed(() => lambiSeat.value && lambiPlay.on.value)
+function toggleLambi() {
+  lambiPlay.setOn(!lambiPlay.on.value)
+  void play('tap')
+}
+function setLambiLevel(l: BotLevel) {
+  lambiPlay.setLevel(l)
+  void play('tap')
+}
 
 function setName(i: number, v: string) {
   const next = props.names.slice()
@@ -98,7 +121,7 @@ function pickTeams(on: boolean) {
             FamilyChip(v-if="n >= min" round :selected="count === n" :aria-label="String(n)" @click="emit('update:count', n)") {{ n }}
 
         //- a card for every player: the big figure (a tap gives the next one) and the name
-        ul(:class="['fam-lobby-seats', 'is-' + Math.min(count, 4)]")
+        ul(:class="['fam-lobby-seats', 'is-' + Math.min(count + (lambiSeat ? 1 : 0), 4)]")
           li(v-for="i in seats" :key="i" :class="['fam-lobby-seat', { 'has-team': teamOption && teams }]")
             span(v-if="teamOption && teams" :class="['fam-lobby-team', 'is-team-' + teamOf(i)]") {{ t('app.family.team', { n: teamOf(i) + 1 }) }}
             button(type="button" class="fam-lobby-fig" :aria-label="t('app.bigGames.familyFlow.figureNext')" @click="nextFigure(i)")
@@ -114,7 +137,22 @@ function pickTeams(on: boolean) {
               :aria-label="t(placeholderKey, { n: i + 1 })"
               @input="onInput(i, $event)"
             )
+          //- Lambi's seat: a tap and she plays along (or leaves the round again)
+          li(v-if="lambiSeat" :class="['fam-lobby-guest', { 'is-on': lambiOn }]")
+            button(type="button" class="fam-lobby-lambi" :aria-pressed="lambiOn" data-test="lambi-seat" @click="toggleLambi")
+              span(class="fam-lobby-fig fam-lobby-lambi-fig")
+                span(class="fam-lobby-fig-in")
+                  MapToken(:index="LAMBI_SEAT" :size="80")
+              span(class="fam-lobby-lambi-name")
+                span(class="fam-lobby-lambi-mark" aria-hidden="true")
+                | {{ lambiUi.title }}
         p(v-if="count > 0" class="fam-lobby-hint") {{ t('app.bigGames.familyFlow.figureHint') }}
+
+        //- how well Lambi plays (only while she plays along)
+        FamilyCard(v-if="lambiOn" :title="lambiUi.how" data-test="lambi-levels")
+          div(class="fam-lobby-lambi-levels" role="radiogroup" :aria-label="lambiUi.how")
+            FamilyChip(v-for="l in lambiPlay.levels.value" :key="l" class="fam-lobby-lambi-level" :selected="lambiPlay.level.value === l" :data-test="`lambi-level-${l}`" @click="setLambiLevel(l)") {{ lambiUi.levels[l] }}
+          span(class="fam-lobby-note" data-test="lambi-level-hint") {{ lambiUi.hints[lambiPlay.level.value] }}
 
         //- alone or in two teams
         div(v-if="teamOption" class="fam-lobby-teams" role="radiogroup" :aria-label="t('app.family.teamsOn')")
@@ -182,7 +220,7 @@ function pickTeams(on: boolean) {
   padding: 0
   list-style: none
 
-.fam-lobby-seat
+.fam-lobby-seat, .fam-lobby-guest
   position: relative
   box-sizing: border-box
   display: flex
@@ -285,6 +323,113 @@ function pickTeams(on: boolean) {
     border-right: 5px solid transparent
     border-bottom: 7px solid var(--fam-on-accent)
     transform: rotate(60deg)
+
+// Lambi's seat: one big button (her figure and "Lambi spielt mit"); pale while she is not in the round
+.fam-lobby-guest
+  padding: 0
+  border-style: dashed
+
+  &.is-on
+    border-style: solid
+    border-color: var(--fam-accent)
+
+.fam-lobby-lambi
+  display: flex
+  flex-direction: column
+  align-items: center
+  gap: 8px
+  width: 100%
+  height: 100%
+  padding: 14px 10px 12px
+  border: 0
+  border-radius: inherit
+  background: transparent
+  color: var(--fam-ink)
+  font: inherit
+  cursor: pointer
+  touch-action: manipulation
+  -webkit-tap-highlight-color: transparent
+
+  &:focus-visible
+    outline: 3px solid var(--fam-focus)
+    outline-offset: 3px
+
+  &:active .fam-lobby-lambi-fig
+    transform: scale(0.95)
+
+.fam-lobby-lambi-fig
+  cursor: inherit
+  opacity: 0.5
+  filter: grayscale(0.6)
+
+  .is-on &
+    opacity: 1
+    filter: none
+
+.fam-lobby-lambi-name
+  box-sizing: border-box
+  display: flex
+  align-items: center
+  justify-content: center
+  gap: 8px
+  width: 100%
+  min-height: 48px
+  padding: 4px 10px
+  border: 1.5px solid var(--fam-line-strong)
+  border-radius: var(--fam-r-field)
+  font-size: 1rem
+  font-weight: 800
+  line-height: 1.15
+  text-align: center
+
+  .is-on &
+    border-color: var(--fam-accent)
+    background: var(--fam-accent)
+    color: var(--fam-on-accent)
+
+// the sign in front of the words: a plus (take her in), a tick while she plays (drawn by borders)
+.fam-lobby-lambi-mark
+  position: relative
+  flex: none
+  width: 18px
+  height: 18px
+
+  &::before, &::after
+    content: ''
+    position: absolute
+    left: 50%
+    top: 50%
+    width: 14px
+    height: 3px
+    border-radius: 2px
+    background: currentColor
+    transform: translate(-50%, -50%)
+
+  &::after
+    transform: translate(-50%, -50%) rotate(90deg)
+
+  .is-on &::before
+    left: 2px
+    top: 0
+    width: 7px
+    height: 12px
+    border: solid currentColor
+    border-width: 0 3px 3px 0
+    border-radius: 0
+    background: transparent
+    transform: translate(2px, 0) rotate(45deg)
+
+  .is-on &::after
+    display: none
+
+.fam-lobby-lambi-levels
+  display: flex
+  flex-wrap: wrap
+  gap: 8px
+
+.fam-lobby-lambi-level
+  flex: 1 1 0
+  min-width: 72px
 
 .fam-lobby-name
   box-sizing: border-box

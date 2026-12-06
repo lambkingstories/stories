@@ -40,11 +40,11 @@ describe('what can be asked', () => {
 })
 
 describe('doing something together', () => {
-  it('is apart from asking: its own button in the menu and its own side of the window', () => {
-    expect(guide).toContain("key: 'ask', kind: 'soft'")
-    expect(guide).toContain("key: 'together', kind: 'soft'")
-    expect(guide).toContain('data-test="mode-ask"')
-    expect(guide).toContain('data-test="mode-together"')
+  it('is apart from asking: its own button in the menu and its own window (no switch between the two inside one window)', () => {
+    expect(guide).toContain("key: 'ask', kind: 'soft', label: helpUi.value.ask")
+    expect(guide).toContain("key: 'together', kind: 'soft', label: helpUi.value.together")
+    expect(guide).not.toContain('lg-switch')
+    expect(guide).not.toContain('data-test="mode-ask"')
     for (const l of ['de', 'en', 'es'] as const) expect(HELP_UI[l].ask).not.toBe(HELP_UI[l].together)
   })
 

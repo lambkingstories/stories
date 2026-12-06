@@ -1,6 +1,7 @@
 /**
- * Thirteen ideas for Lambi (Anton 6.12.2026): her place under the stall (game of the day, trophy shelf, the stall grows, favourite game), the
- * parents' switch, "like me", playing together, her sleep at "Good night", the field she paints, and her words that stay silent without a recording.
+ * Ideas for Lambi (Anton 6.12.2026): she plays along as an opponent with a seat of her own on the players page, "like me", the parents' switch, the
+ * statistics below her stall (who has won how often), her sleep at "Good night", the field she paints, and her words that stay silent without a
+ * recording. The game of the day, the trophy shelf, the things for the stall and the team mode were taken out again the same day.
  */
 import { flushPromises, mount } from '@vue/test-utils'
 import { createI18n } from 'vue-i18n'
@@ -11,7 +12,8 @@ import { withGameTexts } from '@/i18n/bigGames'
 import useLambi from '@/use/useLambi'
 import useLambiPlayer, { readLambiPlayer } from '@/use/useLambiPlayer'
 import { AUTO_START, LEVEL_SKILL } from '@/utils/lambiBot'
-import { LAMBI_GAMES, LAMBI_PLAY_UI, PAINTED_SAYS, PLAY_MORE, PLAY_SAYS, STALL_THINGS, gameOfDay, stallThings } from '@/data/lambiPlay'
+import useGameWins, { WIN_NAMES_MAX, addWins, readGameWins } from '@/use/useGameWins'
+import { LAMBI_PLAY_UI, PAINTED_SAYS, PLAY_MORE, PLAY_SAYS } from '@/data/lambiPlay'
 import { CORNER_UI } from '@/data/lambiControls'
 import { clipsFor } from '@/use/useLambiVoice'
 import { FIELD_MAX_SHARE, emptyFields, pickField } from '@/utils/lambiPaintField'
@@ -30,6 +32,7 @@ const player = useLambiPlayer()
 beforeEach(() => {
   localStorage.clear()
   player.reset()
+  useGameWins().reset()
   useLambi().reset()
   push.mockClear()
 })
@@ -39,20 +42,11 @@ afterEach(() => {
 })
 
 describe('what is kept about Lambi as a player', () => {
-  it('reads the first version (on, three levels) and anything broken without a fuss', () => {
+  it('reads the older versions (on, three levels; a team mode) and anything broken without a fuss', () => {
     expect(readLambiPlayer(JSON.stringify({ on: true, level: 'strong' }))).toMatchObject({ mode: 'versus', level: 'strong', allowed: true, maxLevel: 'strong' })
     expect(readLambiPlayer('{nonsense')).toMatchObject({ mode: 'off', level: 'auto', skill: AUTO_START })
-    expect(readLambiPlayer(JSON.stringify({ mode: 'together', stats: { child: -3, lambi: 2.5, tie: 'x', together: 4 }, maxLevel: 'huge' })).stats).toEqual({ child: 0, lambi: 0, tie: 0, together: 4 })
-  })
-
-  it('counts how the rounds ended, for her shelf', () => {
-    player.finish('child', 'easy')
-    player.finish('child', 'easy')
-    player.finish('lambi', 'easy')
-    player.finish('tie', 'easy')
-    player.finish('together', 'auto')
-    expect(player.stats.value).toEqual({ child: 2, lambi: 1, tie: 1, together: 1 })
-    expect(player.rounds.value).toBe(5)
+    // the team mode is gone: who had it keeps her at the table, as an opponent
+    expect(readLambiPlayer(JSON.stringify({ mode: 'together', stats: { together: 4 }, maxLevel: 'huge' }))).toEqual({ mode: 'versus', level: 'auto', skill: AUTO_START, allowed: true, maxLevel: 'strong' })
   })
 
   it('"like me": she gets better when the child wins and eases off when she wins, only at that level', () => {
@@ -65,13 +59,10 @@ describe('what is kept about Lambi as a player', () => {
     const now = player.skillOf('auto')
     player.finish('child', 'medium')
     expect(player.skillOf('auto')).toBe(now)
-    // a round together does not move it either
-    player.finish('together', 'auto')
-    expect(player.skillOf('auto')).toBe(now)
   })
 
   it('the parents can take her out of the games and cap how well she plays', () => {
-    player.setMode('versus')
+    player.setOn(true)
     player.setLevel('strong')
     player.setMaxLevel('easy')
     expect(player.level.value).toBe('easy')
@@ -81,11 +72,10 @@ describe('what is kept about Lambi as a player', () => {
     player.setAllowed(false)
     expect(player.on.value).toBe(false)
     expect(player.mode.value).toBe('off')
-    expect(player.together.value).toBe(false)
   })
 
   it('does not sit at the table while Lambi is switched off in the whole app', () => {
-    player.setMode('versus')
+    player.setOn(true)
     expect(player.on.value).toBe(true)
     useLambi().setEnabled(false)
     expect(player.allowed.value).toBe(false)
@@ -94,77 +84,96 @@ describe('what is kept about Lambi as a player', () => {
     expect(player.on.value).toBe(true)
   })
 
-  it('knows the game the child starts most often, from the second time on', () => {
-    player.played('quiz')
-    expect(player.favourite.value).toBeNull()
-    player.played('memory')
-    player.played('memory')
-    expect(player.favourite.value).toBe('memory')
+  it('keeps all of it on the device', () => {
+    player.setOn(true)
+    player.setLevel('medium')
+    expect(readLambiPlayer(localStorage.getItem('lk-lambi-player-v1'))).toMatchObject({ mode: 'versus', level: 'medium' })
   })
 
-  it('keeps all of it on the device', () => {
-    player.setMode('together')
-    player.finish('together', 'auto')
-    player.played('order')
-    expect(readLambiPlayer(localStorage.getItem('lk-lambi-player-v1'))).toMatchObject({ mode: 'together', stats: { together: 1 }, plays: { order: 1 } })
+  it('is an opponent only: no team mode, no game of the day, no trophy shelf, no things for the stall', () => {
+    const src = ['src/use/useLambiPlayer.ts', 'src/data/lambiPlay.ts', 'src/components/molecules/LambiStall.vue', 'src/views/app/AppGameRoomView.vue'].map((p) => readFileSync(p, 'utf-8')).join('\n')
+    expect(src).not.toMatch(/gameOfDay|STALL_THINGS|stallThings|shelfTitle|togetherEnd|LambiPlayPlace|setMode\(/)
+    for (const v of ['Memory', 'Quiz', 'Order', 'Wortreise']) expect(readFileSync(`src/views/app/AppFamily${v}View.vue`, 'utf-8')).not.toMatch(/together\.value|FamilyLambiCard/)
   })
 })
 
-describe('her place under the stall', () => {
-  it('has one game of the day that stays the same all day and changes from day to day', () => {
-    const a = gameOfDay(new Date(2026, 11, 6, 7, 0))
-    expect(gameOfDay(new Date(2026, 11, 6, 22, 30)).id).toBe(a.id)
-    const week = new Set([0, 1, 2, 3].map((d) => gameOfDay(new Date(2026, 11, 6 + d, 12)).id))
-    expect(week.size).toBe(LAMBI_GAMES.length)
-  })
-
-  it('lets the stall grow with the rounds played', () => {
-    expect(stallThings(0)).toMatchObject({ have: [], next: { id: 'glocke' } })
-    expect(stallThings(8).have.map((t) => t.id)).toEqual(['glocke', 'decke'])
-    expect(stallThings(1000).next).toBeNull()
-    expect(STALL_THINGS.map((t) => t.rounds)).toEqual([...STALL_THINGS.map((t) => t.rounds)].sort((x, y) => x - y))
-  })
-
-  it('shows the game of the day, the shelf with the counts and the next thing for the stall', async () => {
-    player.finish('child', 'easy')
-    player.finish('lambi', 'easy')
-    player.finish('together', 'easy')
-    const { default: Place } = await import('@/components/molecules/LambiPlayPlace.vue')
-    const w = mount(Place, opts)
-    await flushPromises()
-    expect(w.get('[data-test="lambi-day-name"]').text().length).toBeGreaterThan(2)
-    expect(w.get('[data-test="shelf-child"]').text()).toBe('1')
-    expect(w.get('[data-test="shelf-lambi"]').text()).toBe('1')
-    expect(w.get('[data-test="shelf-together"]').text()).toBe('1')
-    // three rounds: the bell is there, the blanket comes next
-    expect(w.get('.lpp-have').text()).toContain('Glocke')
-    expect(w.get('[data-test="lambi-things"]').text()).toContain('Noch 5× mit Lambi spielen, dann kommt: eine warme Decke')
-    expect(w.find('[data-test="lambi-fav"]').exists()).toBe(false)
-    w.unmount()
-  })
-
-  it('starts the game of the day with her at the table', async () => {
-    const { default: Place } = await import('@/components/molecules/LambiPlayPlace.vue')
-    const w = mount(Place, opts)
-    expect(player.on.value).toBe(false)
-    await w.get('[data-test="lambi-day-go"]').trigger('click')
+describe('Lambi on the players page', () => {
+  it('is picked where the figures are: a tap on her seat takes her in, then the lobby asks how well she plays', async () => {
+    const { default: Lobby } = await import('@/components/molecules/family/FamilyLobby.vue')
+    const w = mount(Lobby, { ...opts, props: { game: 'memory', count: 1, names: [''], lambi: true } })
+    const seat = w.get('[data-test="lambi-seat"]')
+    expect(seat.text()).toBe('Lambi spielt mit')
+    expect(seat.attributes('aria-pressed')).toBe('false')
+    expect(w.find('[data-test="lambi-levels"]').exists()).toBe(false)
+    // her seat stands after the seats of the people, and is not one of them
+    expect(w.findAll('.fam-lobby-seat')).toHaveLength(1)
+    await seat.trigger('click')
     expect(player.on.value).toBe(true)
-    expect(push).toHaveBeenCalledWith({ name: gameOfDay().route })
+    expect(w.get('[data-test="lambi-seat"]').attributes('aria-pressed')).toBe('true')
+    expect(w.findAll('[data-test^="lambi-level-"]').filter((c) => c.element.tagName === 'BUTTON').map((c) => c.text())).toEqual(['Leicht', 'Mittel', 'Stark', 'Wie ich'])
+    await w.get('[data-test="lambi-level-strong"]').trigger('click')
+    expect(player.level.value).toBe('strong')
+    // a second tap takes her out again
+    await w.get('[data-test="lambi-seat"]').trigger('click')
+    expect(player.on.value).toBe(false)
+    expect(w.find('[data-test="lambi-levels"]').exists()).toBe(false)
     w.unmount()
   })
 
-  it('offers the favourite game once there is one, and nothing of her games when the parents said no', async () => {
-    player.played('wortreise')
-    player.played('wortreise')
-    const { default: Place } = await import('@/components/molecules/LambiPlayPlace.vue')
-    const w = mount(Place, opts)
-    await w.get('[data-test="lambi-fav-go"]').trigger('click')
-    expect(push).toHaveBeenCalledWith({ name: 'app-family-wortreise' })
+  it('has no seat in a game without her, and none when the parents said no', async () => {
+    const { default: Lobby } = await import('@/components/molecules/family/FamilyLobby.vue')
+    const without = mount(Lobby, { ...opts, props: { game: 'bingo', count: 2, names: ['', ''] } })
+    expect(without.find('[data-test="lambi-seat"]').exists()).toBe(false)
+    without.unmount()
     player.setAllowed(false)
-    await flushPromises()
-    expect(w.find('[data-test="lambi-day"]').exists()).toBe(false)
-    expect(w.find('[data-test="lambi-shelf"]').exists()).toBe(false)
+    const w = mount(Lobby, { ...opts, props: { game: 'memory', count: 1, names: [''], lambi: true } })
+    expect(w.find('[data-test="lambi-seat"]').exists()).toBe(false)
     w.unmount()
+  })
+})
+
+describe('who has won how often', () => {
+  it('counts a win under the name of the players page, for every game by itself', () => {
+    const wins = useGameWins()
+    wins.record('memory', ['Mia'])
+    wins.record('memory', ['Lambi'])
+    wins.record('memory', ['Mia'])
+    wins.record('quiz', ['Papa', 'Mia'])
+    expect(wins.rows.value).toEqual([
+      { game: 'memory', players: [{ name: 'Mia', wins: 2 }, { name: 'Lambi', wins: 1 }] },
+      { game: 'quiz', players: [{ name: 'Mia', wins: 1 }, { name: 'Papa', wins: 1 }] }
+    ])
+    expect(readGameWins(localStorage.getItem('lk-game-wins-v1')).memory).toEqual({ Mia: 2, Lambi: 1 })
+  })
+
+  it('reads anything broken without a fuss and keeps only a few names for a game', () => {
+    expect(readGameWins('{nonsense')).toEqual({ memory: {}, quiz: {}, order: {}, wortreise: {} })
+    expect(readGameWins(JSON.stringify({ memory: { Mia: 2, '': 3, Bo: -1, Li: 1.5 }, chess: { A: 1 } }))).toEqual({ memory: { Mia: 2 }, quiz: {}, order: {}, wortreise: {} })
+    const w = readGameWins(null)
+    for (let i = 0; i < WIN_NAMES_MAX + 3; i++) addWins(w, 'order', [`Kind ${i}`])
+    addWins(w, 'order', ['Kind 0'])
+    expect(Object.keys(w.order)).toHaveLength(WIN_NAMES_MAX)
+    // the one who has just won is never dropped
+    expect(w.order[`Kind ${WIN_NAMES_MAX + 2}`]).toBe(1)
+  })
+
+  it('stands below her stall on the page "Spielen", as plain numbers; empty at first', async () => {
+    const { default: Card } = await import('@/components/molecules/GameWinsCard.vue')
+    const w = mount(Card, opts)
+    expect(w.get('.gw-title').text()).toBe('Wer hat wie oft gewonnen?')
+    expect(w.find('[data-test="wins-empty"]').exists()).toBe(true)
+    useGameWins().record('order', ['Mia'])
+    useGameWins().record('order', ['Mia'])
+    useGameWins().record('order', ['Lambi'])
+    await flushPromises()
+    expect(w.find('[data-test="wins-empty"]').exists()).toBe(false)
+    expect(w.get('[data-test="wins-order"] .gw-name').text()).toBe('Reihenfolge-Rennen')
+    expect(w.findAll('[data-test="wins-order"] .gw-player').map((p) => p.text())).toEqual(['Mia2', 'Lambi1'])
+    w.unmount()
+    const room = readFileSync('src/views/app/AppGameRoomView.vue', 'utf-8')
+    // the games first, her stall at the very bottom, the statistics below it
+    expect(room.indexOf('router-link(')).toBeLessThan(room.indexOf('LambiStall(part="scene"'))
+    expect(room.indexOf('LambiStall(part="scene"')).toBeLessThan(room.indexOf('GameWinsCard('))
   })
 })
 
@@ -180,18 +189,13 @@ describe('the parents\' switch', () => {
     w.unmount()
   })
 
-  it('hides her card on the players\' page and her tip button then', async () => {
-    const { default: Card } = await import('@/components/molecules/family/FamilyLambiCard.vue')
+  it('hides her tip button then', async () => {
     const { default: Tip } = await import('@/components/molecules/family/FamilyLambiTip.vue')
-    const card = mount(Card, opts)
     const tip = mount(Tip, { ...opts, props: { left: 3 } })
-    expect(card.find('[data-test="lambi-play-versus"]').exists()).toBe(true)
     expect(tip.find('[data-test="lambi-tip"]').exists()).toBe(true)
     player.setAllowed(false)
     await flushPromises()
-    expect(card.find('[data-test="lambi-play-versus"]').exists()).toBe(false)
     expect(tip.find('[data-test="lambi-tip"]').exists()).toBe(false)
-    card.unmount()
     tip.unmount()
   })
 })
@@ -280,7 +284,8 @@ describe('her words while playing', () => {
       for (const g of Object.values(PLAY_SAYS)) expect(g[l].length).toBeGreaterThan(0)
       for (const m of Object.values(PLAY_MORE)) expect(m[l].length).toBeGreaterThan(3)
       expect(PAINTED_SAYS[l].length).toBeGreaterThan(3)
-      expect(LAMBI_PLAY_UI[l].modes).toBeTruthy()
+      expect(LAMBI_PLAY_UI[l].winsTitle.length).toBeGreaterThan(5)
+      expect(LAMBI_PLAY_UI[l].winsEmpty.length).toBeGreaterThan(20)
     }
   })
 

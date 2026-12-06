@@ -1,9 +1,10 @@
 <script setup lang="ts">
 /**
- * "Spielen": a main page of the tab bar and Lambi's own place (Anton 6.12.2026). At the top Lambi's stall (where the child gives her hay and water), below the games of the child (Anton, 17.11.2026), three big picture cards, each one leads to a page of its own:
+ * "Spielen": a main page of the tab bar and Lambi's own place (Anton 6.12.2026). At the top the games of the child (Anton, 17.11.2026), three big picture cards, each one leads to a page of its own:
  *  - the adventure games (the big reward games; a free wish for one shows on the card),
  *  - the stage games (the small games of the stages; one opens with the three stars of its stage),
  *  - the family games (quiz, activity, memory and the others; nothing of them changed).
+ * At the very bottom Lambi's stall (with her small carrot) and below it the statistics: who has won how often in which family game (Anton 6.12.2026).
  * Nothing lies one below the other any more (the old single page was eight thousand pixels long). The old names "Minispiele", "Bonusspiele" and
  * "Spielzimmer" are gone. This page is the tab "Spielen" (it was reached from "Me" before) and is reached from the games card of the start page.
  * The route name is still `app-gameroom` (so every old link arrives), the address is `/app/spiele`.
@@ -13,7 +14,7 @@ import { useI18n } from 'vue-i18n'
 import AppHeader from '@/components/molecules/AppHeader.vue'
 import LkCompanion from '@/components/atoms/LkCompanion.vue'
 import LambiStall from '@/components/molecules/LambiStall.vue'
-import LambiPlayPlace from '@/components/molecules/LambiPlayPlace.vue'
+import GameWinsCard from '@/components/molecules/GameWinsCard.vue'
 import { journeys } from '@/data/adventures'
 import useAdventure from '@/use/useAdventure'
 import useGameWishes from '@/use/useGameWishes'
@@ -77,10 +78,6 @@ const rooms = computed<Room[]>(() => [
         p(class="gr-subtitle") {{ t('app.profile.playSub') }}
       LkCompanion(class="gr-lamb" pose="zeigen" :size="92")
     div(class="gr-wrap")
-      //- Lambi's stall at the very top: the games are her place, and the child looks after her here
-      LambiStall(part="scene" class="gr-stall" data-guide="games-stall")
-      //- her game of the day, her trophy shelf, what her stall has got, and what the child likes to play
-      LambiPlayPlace
       router-link(
         v-for="r in rooms"
         :key="r.key"
@@ -98,6 +95,9 @@ const rooms = computed<Room[]>(() => [
             span {{ t('app.bigGames.wishes', { n: wish.wishes.value.free }, wish.wishes.value.free) }}
           span(v-else-if="r.count" class="gr-count") {{ r.count }}
         span(class="gr-go" aria-hidden="true") ›
+      //- Lambi's stall at the very bottom (her carrot is in it), and below it who has won how often
+      LambiStall(part="scene" class="gr-stall" data-guide="games-stall")
+      GameWinsCard(data-guide="games-wins")
 </template>
 
 <style scoped lang="sass">

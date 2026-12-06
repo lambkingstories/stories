@@ -29,11 +29,9 @@ import type { ActivityLocale } from '@/data/activityWords'
 import { ranking } from '@/utils/familyQuiz'
 import { MEMORY_MAX_PLAYERS, MEMORY_SIZES, MEMORY_SIZE_LIST, bestColumns, buildMemory, isMatch, nextPlayer, parseMemorySnap, type MemoryCard, type MemorySize, type MemorySnap } from '@/utils/memoryGame'
 import useLandscapePlay from '@/use/useLandscapePlay'
-import FamilyLambiCard from '@/components/molecules/family/FamilyLambiCard.vue'
 import useLambiPlayer from '@/use/useLambiPlayer'
+import useGameWins from '@/use/useGameWins'
 import FamilyLambiMate from '@/components/molecules/family/FamilyLambiMate.vue'
-import { LAMBI_PLAY_UI } from '@/data/lambiPlay'
-import { toLang } from '@/utils/lambiBrain'
 import FamilyLambiTip from '@/components/molecules/family/FamilyLambiTip.vue'
 import { BOT_THINK_MS, LAMBI_NAME, LAMBI_SEAT, MemoryMind, roundWinner, type BotLevel } from '@/utils/lambiBot'
 import { prependBaseUrl } from '@/utils/function'
@@ -74,10 +72,8 @@ onMounted(() => {
 const nameOfPlayer = (i: number) => names.value[i]?.trim() || t('app.family.player', { n: i + 1 })
 // Lambi plays along (Anton 6.12.2026): she has the seat after the people; her level in the round that runs (null = she does not play)
 const lambiPlay = useLambiPlayer()
+const wins = useGameWins()
 const lambiLevel = ref<BotLevel | null>(null)
-/** She and the people are one team in this round (no winner, the moves count). */
-const together = ref(false)
-const lambiUi = computed(() => LAMBI_PLAY_UI[toLang(String(locale.value))])
 const seatCount = computed(() => playerCount.value + (lambiLevel.value ? 1 : 0))
 /** The number of the travel token of a place in the round (Lambi has her own picture). */
 const seatOf = (i: number) => (lambiLevel.value && i === playerCount.value ? LAMBI_SEAT : i)
@@ -153,9 +149,7 @@ const boardStyle = computed(() => ({ '--fm-cols': board.value.cols, '--fm-w': `$
 
 /** The chips in the bar of the game: the figure, the name and the pairs of everybody (alone: the moves); the person on turn shines. */
 const barPlayers = computed(() =>
-  together.value
-    ? [{ name: lambiUi.value.team, score: pairsFound.value, index: seatOf(turn.value), turn: true }]
-    : seatCount.value > 1
+  seatCount.value > 1
       ? players.value.map((name, i) => ({ name, score: scores.value[i] ?? 0, index: seatOf(i), turn: i === turn.value }))
       : [{ name: t('app.memory.moves'), score: moves.value, index: 0, turn: false }]
 )
@@ -172,16 +166,14 @@ const placing = computed(() => {
 })
 const winners = computed(() => placing.value.filter((p) => p.rank === 1))
 const headline = computed(() =>
-  together.value
-    ? lambiUi.value.togetherMoves.replace('{n}', String(moves.value))
-    : seatCount.value === 1
+  seatCount.value === 1
     ? t('app.memory.soloEnd', { moves: moves.value })
     : winners.value.length > 1
       ? t('app.family.winners', { names: winners.value.map((w) => w.name).join(' & ') })
       : t('app.family.winner', { name: winners.value[0]?.name ?? '' })
 )
 /** The podium: the people by their pairs; one person alone gets the golden disc and the moves in the headline. */
-const rows = computed(() => (seatCount.value === 1 || together.value ? [] : placing.value.map((p) => ({ rank: p.rank, name: p.name, score: t('app.memory.pairsOf', p.score), index: p.index }))))
+const rows = computed(() => (seatCount.value === 1 ? [] : placing.value.map((p) => ({ rank: p.rank, name: p.name, score: t('app.memory.pairsOf', p.score), index: p.index }))))
 
 function start() {
   try {
@@ -191,9 +183,7 @@ function start() {
   }
   clearTimeout(hideTimer)
   clearTimeout(botTimer)
-  lambiPlay.played('memory')
   lambiLevel.value = lambiPlay.on.value ? lambiPlay.level.value : null
-  together.value = !!lambiLevel.value && lambiPlay.together.value
   newMinds()
   cards.value = buildMemory(pairsTotal.value)
   open.value = []
@@ -220,8 +210,7 @@ function persist() {
     turn: turn.value,
     scores: [...scores.value],
     moves: moves.value,
-    lambi: lambiLevel.value,
-    together: together.value
+    lambi: lambiLevel.value
   })
 }
 
@@ -248,11 +237,13 @@ function endSoon() {
     phase.value = 'done'
     save.clear()
     play('familyResult')
-    // her trophy shelf, and "like me": she gets a little better or eases off
+    // the statistics on the page "Spielen": who has won how often
+    if (seatCount.value > 1) wins.record('memory', winners.value.map((w) => w.name))
+    // "like me": she gets a little better or eases off
     if (lambiLevel.value) {
-      const won = together.value ? 'together' : roundWinner(scores.value)
+      const won = roundWinner(scores.value)
       lambiPlay.finish(won, lambiLevel.value)
-      lambiPlay.feel(won === 'lambi' ? 'glad' : 'cheer', 2600, won === 'lambi' ? 'iWon' : won === 'child' ? 'youWon' : won === 'tie' ? 'even' : 'together')
+      lambiPlay.feel(won === 'lambi' ? 'glad' : 'cheer', 2600, won === 'lambi' ? 'iWon' : won === 'child' ? 'youWon' : 'even')
     }
   }, 1100)
 }
@@ -269,7 +260,6 @@ function resume() {
   size.value = s.size
   playerCount.value = s.playerCount
   lambiLevel.value = s.lambi ?? null
-  together.value = !!s.lambi && s.together === true
   // (what she had in mind is gone with the pause: she starts afresh, like somebody who comes back to the table)
   newMinds()
   names.value = Array.from({ length: MEMORY_MAX_PLAYERS }, (_, i) => s.names[i] ?? '')
@@ -478,6 +468,7 @@ function hideBroken(e: Event) {
       FamilyLobby(
         v-else-if="phase === 'lobby'"
         game="memory"
+        :lambi="true"
         :count="playerCount"
         :names="names"
         :min="1"
@@ -492,7 +483,6 @@ function hideBroken(e: Event) {
               FamilyChip(v-for="s in MEMORY_SIZE_LIST" :key="s" class="fm-size" :selected="size === s" @click="size = s; play('tap')")
                 span(class="fm-size-name") {{ t(`app.memory.size_${s}`) }}
                 span(class="fm-size-pairs") {{ t('app.memory.pairs', { n: MEMORY_SIZES[s].pairs }) }}
-          FamilyLambiCard
 
       //- ===== 4. the end: the podium =====
       FamilyPodium(
@@ -500,7 +490,7 @@ function hideBroken(e: Event) {
         game="memory"
         :headline="headline"
         :rows="rows"
-        :winner-index="together ? 0 : (winners[0]?.index ?? 0)"
+        :winner-index="winners[0]?.index ?? 0"
         @again="again"
         @change="phase = 'lobby'"
         @exit="toGames"

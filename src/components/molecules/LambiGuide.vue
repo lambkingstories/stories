@@ -17,6 +17,7 @@ import useLambi from '@/use/useLambi'
 import { ALONG_SAYS } from '@/data/lambiAlong'
 import { INVITES, MOODS, MOOD_ASK, PAGE_NAMES, REACT, TOURS, UI, INTRO, type Invite, type TourId } from '@/data/lambiTalk'
 import { lambiMayWalkOn, nextTip, pickLine, toLang, withName } from '@/utils/lambiBrain'
+import { freshOr } from '@/utils/lambiFresh'
 import { HELP_UI, PAINT_GO, TOGETHER, areaForPage, type AreaId, type Question, type TogetherId } from '@/data/lambiHelp'
 import LambiQuestions from '@/components/molecules/LambiQuestions.vue'
 import LambiSound from '@/components/atoms/LambiSound.vue'
@@ -1072,8 +1073,8 @@ const BAA_SHARE = 0.45
 function menuChips(): Chip[] {
   return [
     { key: 'explain', kind: 'main', label: ui.value.explainPage!, run: explainPage },
-    { key: 'ask', kind: 'soft', label: ui.value.menuAsk!, run: openQuestions },
-    { key: 'together', kind: 'soft', label: ui.value.play!, run: () => openPanel('together') },
+    { key: 'ask', kind: 'soft', label: helpUi.value.ask, run: openQuestions },
+    { key: 'together', kind: 'soft', label: helpUi.value.together, run: () => openPanel('together') },
     waiting.value
       ? { key: 'walk', kind: 'quiet', label: helpUi.value.goOn, run: walkAgain }
       : { key: 'wait', kind: 'quiet', label: helpUi.value.waitHere, run: waitHere },
@@ -1481,7 +1482,7 @@ async function guideStep() {
     for (const m of tour.mark ?? []) {
       const el = find(m.find)
       if (el) {
-        found = { el, mark: true, then: m.then, paints: m.paints, say: m.say[lang.value] }
+        found = { el, mark: true, then: m.then, paints: m.paints, say: freshOr(m.fresh?.[lang.value], m.say[lang.value], lang.value) }
         break
       }
     }
@@ -1510,7 +1511,7 @@ async function guideStep() {
       for (const selector of step.find) {
         const el = find(selector)
         if (el) {
-          found = { el, mark: false, say: step.say[lang.value] }
+          found = { el, mark: false, say: freshOr(step.fresh?.[lang.value], step.say[lang.value], lang.value) }
           break
         }
       }
@@ -2571,11 +2572,9 @@ const pillText = computed(() => {
   //- the windows (they stay on the screen): the questions (buttons only), what to do together, the way
   div(v-if="visible && panel" class="lg-sheet" :class="`is-${panel}`" role="dialog" :aria-label="ui.title" data-test="lambi-panel")
     button(type="button" class="lg-close" :aria-label="ui.close" @click="panel === 'pick' ? endGuide(false) : closePanel()") ✕
-    //- asking and doing something together: two clearly different sides of the same window
-    div(v-if="panel === 'ask' || panel === 'together'" class="lg-switch" role="tablist")
-      button(type="button" role="tab" class="lg-mode is-ask" :aria-selected="panel !== 'together'" data-test="mode-ask" @click="openQuestions") {{ helpUi.ask }}
-      button(type="button" role="tab" class="lg-mode is-together" :aria-selected="panel === 'together'" data-test="mode-together" @click="openPanel('together')") {{ helpUi.together }}
-    LambiQuestions(v-if="panel === 'ask'" :lang="lang" :area="topic" @update:area="openTopic" @ask="ask" @explain="explainPage")
+    //- asking and doing something together are two windows of their own, each with its own button in her menu (Anton 6.12.2026: simple, not
+    //- two things in one window)
+    LambiQuestions(v-if="panel === 'ask'" :lang="lang" :area="topic" @update:area="openTopic" @ask="ask")
     template(v-if="panel === 'together'")
       h2(class="lg-h") {{ helpUi.togetherTitle }}
       template(v-for="g in togetherGroups" :key="g.id")
@@ -2825,14 +2824,17 @@ const pillText = computed(() => {
   justify-content: center
   margin-top: 8px
 
-// the menu: one line for the main thing, then the three small ones in a row
+// the menu: three big buttons one below the other (explain this page, a question, do something together)
 .lg-chips.is-menu
   display: grid
-  grid-template-columns: repeat(3, auto)
+  grid-template-columns: 1fr
+  gap: 6px
   min-width: 214px
 
   .lg-chip
-    padding: 0 9px
+    min-height: 40px
+    padding: 0 12px
+    font-size: 0.88rem
     white-space: nowrap
 
 .lg-chip
@@ -3075,34 +3077,6 @@ const pillText = computed(() => {
   font-size: 0.9rem
   font-weight: 800
   color: var(--lk-muted, #5f6a7a)
-
-.lg-switch
-  display: grid
-  grid-template-columns: 1fr 1fr
-  gap: 3px
-  margin: 0 44px 10px 0
-  padding: 3px
-  border-radius: 999px
-  background: #f1ede2
-
-.lg-mode
-  min-height: 32px
-  padding: 1px 6px
-  border: 0
-  border-radius: 999px
-  background: transparent
-  color: #5d6678
-  font: inherit
-  font-weight: 700
-  font-size: 0.72rem
-  line-height: 1.1
-  cursor: pointer
-  touch-action: manipulation
-
-.lg-mode[aria-selected='true']
-  background: #fff
-  color: #1f2a3a
-  box-shadow: 0 1px 4px rgba(31, 58, 95, 0.18)
 
 .lg-acts
   display: grid
