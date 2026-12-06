@@ -49,7 +49,7 @@ describe('doing something together', () => {
   })
 
   it('always answers first, and only then begins', () => {
-    expect(TOGETHER.map((t) => t.id)).toEqual(['paint', 'adventure', 'story', 'night', 'tag', 'hide', 'treasure', 'trick', 'verse'])
+    expect(TOGETHER.map((t) => t.id)).toEqual(['paint', 'adventure', 'story', 'night', 'memory', 'quiz', 'order', 'wortreise', 'tag', 'hide', 'treasure', 'trick', 'verse'])
     for (const t of [...TOGETHER.map((t) => t.say), PAINT_GO.free, PAINT_GO.book]) for (const l of ['de', 'en', 'es'] as const) expect(t[l].length).toBeGreaterThan(10)
     expect(guide).toContain('void announce(line, begin[id]')
     expect(guide).toMatch(/const stays = say\(line, 2400\)\s*\n\s*if \(!\(await wait\(stays - 300\)\)/)

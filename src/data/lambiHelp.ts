@@ -115,6 +115,8 @@ export const HELP: Area[] = [
         l('Ganze Bücher mit Bibelgeschichten zum Ausmalen. Der erste Band ist gratis.', 'Whole books with Bible stories to color in. The first one is free.', 'Libros enteros con historias de la Biblia para colorear. El primero es gratis.'), { tour: 'malbuch' }),
       q('send', l('Kann ich mein Bild verschicken?', 'Can I send my picture?', '¿Puedo enviar mi dibujo?'),
         l('Tipp im Bild oben auf die drei Punkte. Beim Verschicken muss dir ein Erwachsener helfen.', 'Tap the three dots at the top of your picture. For sending, a grown-up has to help you.', 'Toca los tres puntos arriba en tu dibujo. Para enviarlo te tiene que ayudar un adulto.')),
+      q('doodle', l('Malst du etwas für mich?', 'Will you draw something for me?', '¿Dibujas algo por mí?'),
+        l('Ja! Auf einem leeren Blatt tippst du mich an und dann auf „Mal etwas vor“. Dann male ich ein kleines Bild, und du machst weiter.', 'Yes! On an empty sheet, tap me and then “Draw something”. Then I draw a little picture, and you go on.', '¡Sí! En una hoja en blanco, tócame y luego «Dibuja algo». Entonces dibujo una imagen pequeña y tú sigues.')),
       q('lapse', l('Kann ich sehen, wie ich gemalt habe?', 'Can I see how I painted?', '¿Puedo ver cómo he pintado?'),
         l('Ja. Wenn dein Bild fertig ist, zeigt dir ein kurzer Film, wie es Strich für Strich entstanden ist.', 'Yes. When your picture is finished, a short film shows how it grew stroke by stroke.', 'Sí. Cuando el dibujo está terminado, una película corta muestra cómo creció trazo a trazo.'))
     ]
@@ -249,13 +251,13 @@ export function areaForPage(route: string): AreaId | null {
 }
 
 /** What can be done together. Before it begins he says that he is glad to (`say`), and only then he goes. */
-export type TogetherId = 'paint' | 'adventure' | 'story' | 'night' | 'tag' | 'hide' | 'treasure' | 'trick' | 'verse'
+export type TogetherId = 'paint' | 'adventure' | 'story' | 'night' | 'memory' | 'quiz' | 'order' | 'wortreise' | 'tag' | 'hide' | 'treasure' | 'trick' | 'verse'
 export interface Together {
   id: TogetherId
   label: L3<string>
   icon: string
-  /** With Lambi himself (a game with him) or something in the app. */
-  group: 'lambi' | 'app'
+  /** With Lambi himself (a game with him), a family game in which she sits at the table, or something in the app. */
+  group: 'lambi' | 'games' | 'app'
   say: L3<string>
 }
 const t = (id: TogetherId, group: Together['group'], icon: string, label: L3<string>, say: L3<string>): Together => ({ id, group, icon, label, say })
@@ -269,6 +271,15 @@ export const TOGETHER: Together[] = [
     l('Gern! Lass uns zusammen eine Geschichte aussuchen. Komm mit.', 'I would love to! Let us choose a story together. Come with me.', '¡Con gusto! Vamos a elegir una historia juntos. Ven.')),
   t('night', 'app', 'icons/navi/lesen', l('Gute Nacht', 'Good night', 'Buenas noches'),
     l('Okay, machen wir es uns gemütlich. Ich zeige dir die Gute-Nacht-Geschichte.', 'Okay, let us get cosy. I will show you the good-night story.', 'Vale, pongámonos cómodos. Te enseño el cuento de buenas noches.')),
+  // the family games in which she plays against the child (Anton 6.12.2026: they belong in this window); she is the second player there
+  t('memory', 'games', 'familie/symbole/memory', l('Paare finden', 'Find the Pairs', 'Parejas'),
+    l('Au ja, wir spielen Paare finden!', 'Hooray, let us play Find the Pairs!', '¡Bien, vamos a jugar a las parejas!')),
+  t('quiz', 'games', 'familie/symbole/quiz', l('Quiz', 'Quiz', 'Quiz'),
+    l('Au ja, wir spielen das Quiz!', 'Hooray, let us play the quiz!', '¡Bien, vamos a jugar al quiz!')),
+  t('order', 'games', 'familie/symbole/order', l('Reihenfolge', 'Order race', 'Orden'),
+    l('Au ja, wir spielen das Reihenfolge-Rennen!', 'Hooray, let us play the order race!', '¡Bien, vamos a jugar a la carrera del orden!')),
+  t('wortreise', 'games', 'familie/symbole/wortreise', l('Wortreise', 'Word Journey', 'Palabras'),
+    l('Au ja, wir spielen Wortreise!', 'Hooray, let us play Word Journey!', '¡Bien, vamos a jugar al viaje de palabras!')),
   t('tag', 'lambi', 'maskottchen/neu/huepf-2', l('Fangen', 'Tag', 'Pillar'),
     l('Au ja, lass uns Fangen spielen!', 'Hooray, let us play tag!', '¡Bien, vamos a jugar a pillar!')),
   t('hide', 'lambi', 'maskottchen/neu/blick', l('Verstecken', 'Hide and seek', 'Escondite'),
@@ -287,8 +298,8 @@ export const PAINT_GO: Record<'free' | 'book', L3<string>> = {
   book: l('Super, ein Buch! Komm, wir gehen zusammen hin.', 'Super, a book! Come, we will go there together.', '¡Genial, un libro! Ven, vamos juntos.')
 }
 
-export const HELP_UI: L3<{ greet: string; ask: string; together: string; askTitle: string; togetherTitle: string; withLambi: string; inApp: string; more: string; other: string; waitHere: string; goOn: string; waiting: string }> = {
-  de: { greet: 'Was möchtest du?', ask: 'Ich habe eine Frage', together: 'Zusammen etwas machen', askTitle: 'Was möchtest du wissen?', togetherTitle: 'Was machen wir zusammen?', withLambi: 'Mit Lambi spielen', inApp: 'Zusammen in der App', more: 'Mehr Fragen', other: 'Andere Themen', waitHere: 'Warte hier', goOn: 'Lauf wieder', waiting: 'Ich warte hier.' },
-  en: { greet: 'What would you like?', ask: 'I have a question', together: 'Do something together', askTitle: 'What would you like to know?', togetherTitle: 'What shall we do together?', withLambi: 'Play with Lambi', inApp: 'Together in the app', more: 'More questions', other: 'Other topics', waitHere: 'Wait here', goOn: 'Walk again', waiting: 'I am waiting here.' },
-  es: { greet: '¿Qué te gustaría?', ask: 'Tengo una pregunta', together: 'Hacer algo juntos', askTitle: '¿Qué quieres saber?', togetherTitle: '¿Qué hacemos juntos?', withLambi: 'Jugar con Lambi', inApp: 'Juntos en la app', more: 'Más preguntas', other: 'Otros temas', waitHere: 'Espera aquí', goOn: 'Vuelve a pasear', waiting: 'Te espero aquí.' }
+export const HELP_UI: L3<{ greet: string; ask: string; together: string; askTitle: string; togetherTitle: string; withLambi: string; withGames: string; inApp: string; more: string; other: string; waitHere: string; goOn: string; waiting: string }> = {
+  de: { greet: 'Was möchtest du?', ask: 'Ich habe eine Frage', together: 'Zusammen etwas machen', askTitle: 'Was möchtest du wissen?', togetherTitle: 'Was machen wir zusammen?', withLambi: 'Mit Lambi spielen', withGames: 'Familien-Spiele mit Lambi', inApp: 'Zusammen in der App', more: 'Mehr Fragen', other: 'Andere Themen', waitHere: 'Warte hier', goOn: 'Lauf wieder', waiting: 'Ich warte hier.' },
+  en: { greet: 'What would you like?', ask: 'I have a question', together: 'Do something together', askTitle: 'What would you like to know?', togetherTitle: 'What shall we do together?', withLambi: 'Play with Lambi', withGames: 'Family games with Lambi', inApp: 'Together in the app', more: 'More questions', other: 'Other topics', waitHere: 'Wait here', goOn: 'Walk again', waiting: 'I am waiting here.' },
+  es: { greet: '¿Qué te gustaría?', ask: 'Tengo una pregunta', together: 'Hacer algo juntos', askTitle: '¿Qué quieres saber?', togetherTitle: '¿Qué hacemos juntos?', withLambi: 'Jugar con Lambi', withGames: 'Juegos en familia con Lambi', inApp: 'Juntos en la app', more: 'Más preguntas', other: 'Otros temas', waitHere: 'Espera aquí', goOn: 'Vuelve a pasear', waiting: 'Te espero aquí.' }
 }

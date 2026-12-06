@@ -53,6 +53,24 @@ const felt = ref<{ n: number; mood: LambiMood; say?: LambiEndSay }>({ n: 0, mood
 let moodTimer: ReturnType<typeof setTimeout> | undefined
 let thinking = false
 
+/** The games she can play in: she is only at the table from the start there when the child came to the game through her (her menu "Zusammen etwas machen"). */
+export const LAMBI_GAME_ROUTES = ['app-family-memory', 'app-family-quiz', 'app-family-order', 'app-family-wortreise'] as const
+const INVITE_MS = 20000
+let invitedAt = 0
+/** She was invited and the players page has not made room for her yet (one person, she is the second). */
+let welcome = false
+
+/** A screen was opened (called by the router): entering a game from outside, she sits at the table only when she was invited; else she is not asked for. */
+export function lambiRouteChanged(to?: string | null, from?: string | null) {
+  const game = (n?: string | null) => !!n && (LAMBI_GAME_ROUTES as readonly string[]).includes(n)
+  if (!game(to) || game(from)) return
+  const invited = Date.now() - invitedAt < INVITE_MS
+  invitedAt = 0
+  welcome = invited
+  state.mode = invited ? 'versus' : 'off'
+  keep()
+}
+
 function keep() {
   try {
     localStorage.setItem(KEY, JSON.stringify(state))
@@ -82,6 +100,16 @@ export default function useLambiPlayer() {
     levels: computed<BotLevel[]>(() => [...FIXED_LEVELS.filter((l) => LEVEL_SKILL[l] <= LEVEL_SKILL[state.maxLevel]), 'auto']),
     mood: computed(() => mood.value),
     felt: computed(() => felt.value),
+    /** Her menu leads the child to a game: she will sit at the table there, as the second player. */
+    invite() {
+      invitedAt = Date.now()
+    },
+    /** The players page asks once whether she came with an invitation (then it starts with one person and her). */
+    takeWelcome(): boolean {
+      const w = welcome && state.mode !== 'off'
+      welcome = false
+      return w
+    },
     setOn(v: boolean) {
       state.mode = v ? 'versus' : 'off'
       keep()

@@ -17,6 +17,7 @@ import useLambi from '@/use/useLambi'
 import { ALONG_SAYS } from '@/data/lambiAlong'
 import { INVITES, MOODS, MOOD_ASK, PAGE_NAMES, REACT, TOURS, UI, INTRO, type Invite, type TourId } from '@/data/lambiTalk'
 import { lambiMayWalkOn, nextTip, pickLine, toLang, withName } from '@/utils/lambiBrain'
+import useLambiPlayer from '@/use/useLambiPlayer'
 import { freshOr } from '@/utils/lambiFresh'
 import { HELP_UI, PAINT_GO, TOGETHER, areaForPage, type AreaId, type Question, type TogetherId } from '@/data/lambiHelp'
 import LambiQuestions from '@/components/molecules/LambiQuestions.vue'
@@ -1143,6 +1144,7 @@ const picture = (icon: string) => prependBaseUrl(`images/${icon}.webp`)
 const together = computed(() => TOGETHER.filter((t) => t.id !== 'verse' || hasVerse.value))
 const togetherGroups = computed(() => [
   { id: 'app', title: helpUi.value.inApp, items: together.value.filter((t) => t.group === 'app') },
+  { id: 'games', title: helpUi.value.withGames, items: together.value.filter((t) => t.group === 'games') },
   { id: 'lambi', title: helpUi.value.withLambi, items: together.value.filter((t) => t.group === 'lambi') }
 ])
 /** "Explain this page": he steps aside and the corner Lambi points at the things of the screen (see `LambiCorner`). */
@@ -1259,7 +1261,17 @@ function choose(id: TogetherId) {
     ])
     return
   }
-  const begin: Record<Exclude<TogetherId, 'paint' | 'trick'>, () => void> = {
+  // a family game: she comes along and sits at the table as the second player (the players page starts with one person and her)
+  const GAME_ROUTE: Partial<Record<TogetherId, string>> = { memory: 'app-family-memory', quiz: 'app-family-quiz', order: 'app-family-order', wortreise: 'app-family-wortreise' }
+  const gameRoute = GAME_ROUTE[id]
+  if (gameRoute) {
+    void announce(line, () => {
+      useLambiPlayer().invite()
+      void router.push({ name: gameRoute })
+    })
+    return
+  }
+  const begin: Partial<Record<TogetherId, () => void>> = {
     adventure: startAlong,
     story: () => startGuide('lesen'),
     night: () => startGuide('gutenacht'),
@@ -1268,7 +1280,7 @@ function choose(id: TogetherId) {
     treasure: () => void startTreasure(),
     verse: openVerse
   }
-  void announce(line, begin[id], id === 'night' || id === 'verse')
+  void announce(line, begin[id]!, id === 'night' || id === 'verse')
 }
 
 // ── "Go to your stall" (Anton 3.12.2026): she says so, leaps onto "Spielen" (her stall is there) and is gone until "Come out" is tapped in the stall

@@ -101,6 +101,7 @@ import useAwards from '@/use/useAwards'
 import { AWARDS, type AwardId } from '@/utils/awards'
 import confetti from 'canvas-confetti'
 import { buildBackup, deliverBackup, restoreBackup } from '@/use/useArtworkBackup'
+import { doodleStrokes, pickDoodle } from '@/utils/lambiDoodle'
 import { emptyFields, pickField } from '@/utils/lambiPaintField'
 import { buildRegionMap, gapFor, labelAt, paintedShare, regionMaskAlpha, type RegionMap } from '@/utils/coloringRegions'
 import { paintStars, partialStars } from '@/utils/adventureScore'
@@ -1717,6 +1718,54 @@ watch(
     if (n > before) lambiPaintsField()
   }
 )
+/** "Draw something for me" (the menu of the Lambi at an empty sheet): she draws a little picture stroke by stroke with the pen and the colour that are chosen (the same strokes
+ * as the child's: each one can be undone). Meanwhile the sheet is hers: nothing is painted by accident. */
+let lambiDrawing = false
+const sleepMs = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))
+async function lambiDraws() {
+  const dc = drawCanvas.value
+  if (!dc || !drawCtx || !hasImage.value || lambiDrawing || drawing) return
+  lambiDrawing = true
+  try {
+    commitStamp()
+    // a pen is needed: not the paint can, the eraser, the dropper or the stamps
+    if (!makesShapes(activeTool.value)) backToPaint()
+    const ctx = drawCtx
+    const busy = (cx: number, cy: number, half: number) => {
+      const x0 = Math.max(0, Math.floor(cx - half)), y0 = Math.max(0, Math.floor(cy - half))
+      const w = Math.min(dc.width - x0, Math.ceil(half * 2)), h = Math.min(dc.height - y0, Math.ceil(half * 2))
+      if (w < 2 || h < 2) return 1
+      const d = ctx.getImageData(x0, y0, w, h).data
+      let n = 0
+      for (let i = 3; i < d.length; i += 4 * 17) if (d[i]! > 24) n++
+      return n / Math.ceil(d.length / (4 * 17))
+    }
+    const spot = pickDoodle(dc.width, dc.height, busy)
+    const strokes = doodleStrokes(spot.id, spot.cx, spot.cy, spot.half, Math.max(3, brushPx() * 0.6))
+    for (const pts of strokes) {
+      if (!hasImage.value) break
+      beginStroke({ x: pts[0]!.x, y: pts[0]!.y, pressure: 0.7, pen: false })
+      for (let i = 1; i < pts.length; i++) {
+        continueStroke({ x: pts[i]!.x, y: pts[i]!.y, pressure: 0.7, pen: false })
+        if (i % 5 === 0) {
+          flushStroke()
+          await sleepMs(16)
+        }
+      }
+      finishStroke()
+      await sleepMs(90)
+    }
+  } finally {
+    finishStroke()
+    lambiDrawing = false
+  }
+}
+watch(
+  () => lambiAtSheet.drawRequest.value,
+  (n, before) => {
+    if (n > before) void lambiDraws()
+  }
+)
 
 const navTotal = computed(() => (bookCtx.value ? bookCtx.value.pages.length : pdfDoc ? totalPages.value : 1))
 const navCurrent = computed(() => (bookCtx.value ? bookCtx.value.index + 1 : currentPage.value))
@@ -2630,6 +2679,7 @@ function followPenButton(e: PointerEvent) {
 }
 
 function onPointerDown(e: PointerEvent) {
+  if (lambiDrawing) return
   ignoreUntilUp = false
   if (e.pointerType === 'pen') lastPenAt = Date.now()
   if (!hasImage.value) return
@@ -2769,6 +2819,7 @@ function onPaper(cx: number, cy: number): boolean {
 }
 
 function onTouchStart(e: TouchEvent) {
+  if (lambiDrawing) return
   ignoreUntilUp = false
   if (!hasImage.value) return
   e.preventDefault()

@@ -7,11 +7,12 @@
  * (sticky, safe area kept). The game name never stands in here. `fixed` = no choice of the number (one fixed number of cards, e.g. one person with the
  * round code); `hide-go` = no capsule (the game brings its own buttons in the `settings` slot). `lambi` = the game has a seat for Lambi: her
  * figure stands after the people ("Lambi spielt mit", Anton 6.12.2026: she is picked where the figures are picked); a tap takes her into the round
- * or out of it, and only while she plays the lobby asks how well she plays. The choice is the same in all games (`useLambiPlayer`); the parents can
+ * (with one person) or out of it, and only while she plays her window shows the small level buttons. She is not asked for from the start: only when the
+ * child came to the game through her menu (`lambiRouteChanged`). The choice is the same in all games (`useLambiPlayer`); the parents can
  * switch her off as a player, then her seat is not there.
  * Events: `update:count`, `update:names`, `update:teams`, `go`.
  */
-import { computed } from 'vue'
+import { computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import FamilyButton from './FamilyButton.vue'
 import FamilyCard from './FamilyCard.vue'
@@ -69,9 +70,16 @@ const lambiUi = computed(() => LAMBI_PLAY_UI[toLang(String(locale.value))])
 const lambiSeat = computed(() => props.lambi && lambiPlay.allowed.value)
 const lambiOn = computed(() => lambiSeat.value && lambiPlay.on.value)
 function toggleLambi() {
-  lambiPlay.setOn(!lambiPlay.on.value)
+  const on = !lambiPlay.on.value
+  lambiPlay.setOn(on)
+  // she is the second player: with her one person is enough (not two people and her)
+  if (on) emit('update:count', 1)
   void play('tap')
 }
+// came to the game through her menu: one person and her
+onMounted(() => {
+  if (lambiSeat.value && lambiPlay.takeWelcome()) emit('update:count', 1)
+})
 function setLambiLevel(l: BotLevel) {
   lambiPlay.setLevel(l)
   void play('tap')
@@ -137,8 +145,8 @@ function pickTeams(on: boolean) {
               :aria-label="t(placeholderKey, { n: i + 1 })"
               @input="onInput(i, $event)"
             )
-          //- Lambi's seat: a tap and she plays along (or leaves the round again)
-          li(v-if="lambiSeat" :class="['fam-lobby-guest', { 'is-on': lambiOn }]")
+          //- Lambi's seat, one window: a tap and she plays along (or leaves the round again); while she plays the small level buttons are in it
+          li(v-if="lambiSeat" :class="['fam-lobby-guest', { 'is-on': lambiOn }]" data-test="lambi-guest")
             button(type="button" class="fam-lobby-lambi" :aria-pressed="lambiOn" data-test="lambi-seat" @click="toggleLambi")
               span(class="fam-lobby-fig fam-lobby-lambi-fig")
                 span(class="fam-lobby-fig-in")
@@ -146,13 +154,9 @@ function pickTeams(on: boolean) {
               span(class="fam-lobby-lambi-name")
                 span(class="fam-lobby-lambi-mark" aria-hidden="true")
                 | {{ lambiUi.title }}
+            div(v-if="lambiOn" class="fam-lobby-lambi-levels" role="radiogroup" :aria-label="lambiUi.how" data-test="lambi-levels")
+              button(v-for="l in lambiPlay.levels.value" :key="l" type="button" role="radio" :aria-checked="lambiPlay.level.value === l" :title="lambiUi.hints[l]" :class="['fam-lobby-lambi-level', { 'is-on': lambiPlay.level.value === l }]" :data-test="`lambi-level-${l}`" @click="setLambiLevel(l)") {{ lambiUi.levels[l] }}
         p(v-if="count > 0" class="fam-lobby-hint") {{ t('app.bigGames.familyFlow.figureHint') }}
-
-        //- how well Lambi plays (only while she plays along)
-        FamilyCard(v-if="lambiOn" :title="lambiUi.how" data-test="lambi-levels")
-          div(class="fam-lobby-lambi-levels" role="radiogroup" :aria-label="lambiUi.how")
-            FamilyChip(v-for="l in lambiPlay.levels.value" :key="l" class="fam-lobby-lambi-level" :selected="lambiPlay.level.value === l" :data-test="`lambi-level-${l}`" @click="setLambiLevel(l)") {{ lambiUi.levels[l] }}
-          span(class="fam-lobby-note" data-test="lambi-level-hint") {{ lambiUi.hints[lambiPlay.level.value] }}
 
         //- alone or in two teams
         div(v-if="teamOption" class="fam-lobby-teams" role="radiogroup" :aria-label="t('app.family.teamsOn')")
@@ -425,11 +429,31 @@ function pickTeams(on: boolean) {
 .fam-lobby-lambi-levels
   display: flex
   flex-wrap: wrap
-  gap: 8px
+  justify-content: center
+  gap: 4px
+  padding: 0 8px 10px
 
+// the small level buttons inside her window
 .fam-lobby-lambi-level
-  flex: 1 1 0
-  min-width: 72px
+  flex: 1 1 auto
+  min-height: 32px
+  padding: 2px 10px
+  border: 1.5px solid var(--fam-line-strong)
+  border-radius: 999px
+  background: var(--fam-field)
+  color: var(--fam-ink)
+  font: inherit
+  font-size: 0.8rem
+  font-weight: 700
+  line-height: 1.1
+  cursor: pointer
+  touch-action: manipulation
+  -webkit-tap-highlight-color: transparent
+
+  &.is-on
+    border-color: var(--fam-accent)
+    background: var(--fam-accent)
+    color: var(--fam-on-accent)
 
 .fam-lobby-name
   box-sizing: border-box

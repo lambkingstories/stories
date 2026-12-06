@@ -246,6 +246,18 @@ function say(line: string, ms: number, withButtons: typeof buttons.value = [], i
 function paintField() {
   quiet()
   lambi.askPaintField()
+  afterPainting()
+}
+/** She draws a little picture on the free sheet (the painting app does it with the chosen pen and colour). */
+function draw() {
+  quiet()
+  lambi.askDraw()
+  pose.value = 'stift'
+  // her words come when the picture is done
+  setTimeout(afterPainting, 4200)
+}
+function afterPainting() {
+  if (mode.value !== 'idle') return
   pose.value = 'freuen'
   const line = PAINTED_SAYS[lang.value]
   if (clipsFor([line], lang.value).length) say(line, 3000, [], true)
@@ -261,6 +273,8 @@ function menu() {
     list.push({ key: 'idea', kind: 'together', label: ui.value.idea, run: idea })
     // she paints one empty field in the colour that is chosen (the painting app does it); only in a picture of a coloring book: a free sheet has no fields
     if (lambi.sheet.value?.page) list.push({ key: 'paint-field', kind: 'together', label: ui.value.paintField, run: paintField })
+    // on an empty sheet she draws something to start with (Anton 6.12.2026: "Lambi soll auch malen können")
+    else list.push({ key: 'draw', kind: 'together', label: ui.value.draw, run: draw })
     // asked for, so he can be sent away again
     list.push({ key: 'bye', label: ui.value.bye, run: () => (quiet(), lambi.sendAwayFromSheet()) })
   }
@@ -562,6 +576,8 @@ function offer() {
     idea()
     clearTimeout(closer)
     closer = setTimeout(quiet, 16000)
+    // led here by her: she stays at the sheet (the child can send her away); before she vanished after her idea and could not be asked for a picture
+    lambi.stayAtSheet()
     lambi.setPaintWithMe(false)
   }
 }

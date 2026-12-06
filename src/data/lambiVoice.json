@@ -475,7 +475,12 @@
   "Fertig! Jetzt bist du dran.": "926b63d7a370.mp3",
   "Unten sind sechs Knöpfe: Start, Lesen, Abenteuer, Malen, Spielen und Ich. Du kannst auch mit dem Finger zur Seite wischen.": "a5e92b3c7366.mp3",
   "Unten auf „Spielen“. Holst du in einer Etappe drei Sterne, wird ihr Spiel bei den Etappen-Spielen frei.": "333aefc8c43d.mp3",
-  "„Spielen“: alle deine Spiele und mein Stall.": "2fa70c4e8d2d.mp3"
+  "„Spielen“: alle deine Spiele und mein Stall.": "2fa70c4e8d2d.mp3",
+  "Au ja, wir spielen Paare finden!": "76a7724c2870.mp3",
+  "Au ja, wir spielen das Quiz!": "46a16ecc1e03.mp3",
+  "Au ja, wir spielen das Reihenfolge-Rennen!": "24bff9c9edb1.mp3",
+  "Au ja, wir spielen Wortreise!": "1133564b80de.mp3",
+  "Ja! Auf einem leeren Blatt tippst du mich an und dann auf „Mal etwas vor“. Dann male ich ein kleines Bild, und du machst weiter.": "91051f5113ba.mp3"
  },
  "en": {
   "Hello! I am Lambi.": "83033a921848.mp3",
@@ -954,6 +959,11 @@
   "A tie! We are just as good.": "97b0daa8e95f.mp3",
   "Done! Now it is your turn.": "82565c2e5305.mp3",
   "My carrot: when it is bright, I am hungry. Then tap it.": "a6ba939d3229.mp3",
-  "My turn!": "1334f2af8341.mp3"
+  "My turn!": "1334f2af8341.mp3",
+  "Hooray, let us play Find the Pairs!": "372eb502ca57.mp3",
+  "Hooray, let us play the quiz!": "73545dca025e.mp3",
+  "Hooray, let us play the order race!": "df155c20d5c2.mp3",
+  "Hooray, let us play Word Journey!": "6e9c0f255f2f.mp3",
+  "Yes! On an empty sheet, tap me and then “Draw something”. Then I draw a little picture, and you go on.": "255c114a1a38.mp3"
  }
 }

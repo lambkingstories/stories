@@ -10,7 +10,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import messages from '@/i18n/app'
 import { withGameTexts } from '@/i18n/bigGames'
 import useLambi from '@/use/useLambi'
-import useLambiPlayer, { readLambiPlayer } from '@/use/useLambiPlayer'
+import useLambiPlayer, { lambiRouteChanged, readLambiPlayer } from '@/use/useLambiPlayer'
+import { DOODLE_IDS, DOODLES, doodleStrokes, pickDoodle } from '@/utils/lambiDoodle'
+import { TOGETHER } from '@/data/lambiHelp'
 import { AUTO_START, LEVEL_SKILL } from '@/utils/lambiBot'
 import useGameWins, { WIN_NAMES_MAX, addWins, readGameWins } from '@/use/useGameWins'
 import { LAMBI_PLAY_UI, PAINTED_SAYS, PLAY_MORE, PLAY_SAYS } from '@/data/lambiPlay'
@@ -98,19 +100,24 @@ describe('what is kept about Lambi as a player', () => {
 })
 
 describe('Lambi on the players page', () => {
-  it('is picked where the figures are: a tap on her seat takes her in, then the lobby asks how well she plays', async () => {
+  it('is picked where the figures are: one window with her figure, a tap takes her in (with one person), the small level buttons are inside it', async () => {
     const { default: Lobby } = await import('@/components/molecules/family/FamilyLobby.vue')
-    const w = mount(Lobby, { ...opts, props: { game: 'memory', count: 1, names: [''], lambi: true } })
+    const w = mount(Lobby, { ...opts, props: { game: 'memory', count: 2, names: ['', ''], lambi: true } })
     const seat = w.get('[data-test="lambi-seat"]')
     expect(seat.text()).toBe('Lambi spielt mit')
     expect(seat.attributes('aria-pressed')).toBe('false')
     expect(w.find('[data-test="lambi-levels"]').exists()).toBe(false)
     // her seat stands after the seats of the people, and is not one of them
-    expect(w.findAll('.fam-lobby-seat')).toHaveLength(1)
+    expect(w.findAll('.fam-lobby-seat')).toHaveLength(2)
     await seat.trigger('click')
     expect(player.on.value).toBe(true)
+    // with her one person is enough (not two people and her)
+    expect(w.emitted('update:count')?.at(-1)).toEqual([1])
     expect(w.get('[data-test="lambi-seat"]').attributes('aria-pressed')).toBe('true')
-    expect(w.findAll('[data-test^="lambi-level-"]').filter((c) => c.element.tagName === 'BUTTON').map((c) => c.text())).toEqual(['Leicht', 'Mittel', 'Stark', 'Wie ich'])
+    // the levels are small buttons inside her own window, not a card of their own
+    const guest = w.get('[data-test="lambi-guest"]')
+    expect(guest.findAll('[data-test^="lambi-level-"]').map((c) => c.text())).toEqual(['Leicht', 'Mittel', 'Stark', 'Wie ich'])
+    expect(w.findAll('.fam-card')).toHaveLength(0)
     await w.get('[data-test="lambi-level-strong"]').trigger('click')
     expect(player.level.value).toBe('strong')
     // a second tap takes her out again
@@ -118,6 +125,26 @@ describe('Lambi on the players page', () => {
     expect(player.on.value).toBe(false)
     expect(w.find('[data-test="lambi-levels"]').exists()).toBe(false)
     w.unmount()
+  })
+
+  it('is not asked for from the start: only a game that was reached through her menu has her at the table, as the second player', async () => {
+    const { default: Lobby } = await import('@/components/molecules/family/FamilyLobby.vue')
+    player.setOn(true)
+    // entering a game from outside without her menu: she is not there
+    lambiRouteChanged('app-family-memory', 'app-family')
+    expect(player.on.value).toBe(false)
+    // her menu leads the child there: she sits down, and the players page starts with one person
+    player.invite()
+    lambiRouteChanged('app-family-quiz', 'app-gameroom')
+    expect(player.on.value).toBe(true)
+    const w = mount(Lobby, { ...opts, props: { game: 'quiz', count: 2, names: ['', ''], lambi: true } })
+    expect(w.emitted('update:count')?.at(-1)).toEqual([1])
+    w.unmount()
+    // between two screens of the same game nothing changes, and the invitation counts once
+    lambiRouteChanged('app-family-quiz', 'app-family-quiz')
+    expect(player.on.value).toBe(true)
+    lambiRouteChanged('app-family-order', 'app-family')
+    expect(player.on.value).toBe(false)
   })
 
   it('has no seat in a game without her, and none when the parents said no', async () => {
@@ -129,6 +156,40 @@ describe('Lambi on the players page', () => {
     const w = mount(Lobby, { ...opts, props: { game: 'memory', count: 1, names: [''], lambi: true } })
     expect(w.find('[data-test="lambi-seat"]').exists()).toBe(false)
     w.unmount()
+  })
+})
+
+describe('her menu: the family games and the little picture she draws', () => {
+  it('has the four family games in the window "Zusammen etwas machen", each with its own sentence', () => {
+    const games = TOGETHER.filter((t) => t.group === 'games')
+    expect(games.map((g) => g.id)).toEqual(['memory', 'quiz', 'order', 'wortreise'])
+    for (const g of games) for (const l of ['de', 'en', 'es'] as const) expect(g.say[l].length).toBeGreaterThan(10)
+    const guide = readFileSync('src/components/molecules/LambiGuide.vue', 'utf-8')
+    expect(guide).toContain('useLambiPlayer().invite()')
+  })
+
+  it('draws on an empty sheet: every motif is a few strokes inside the square, and the place is the emptiest of a few', () => {
+    for (const id of DOODLE_IDS) {
+      expect(DOODLES[id].length, id).toBeGreaterThan(0)
+      for (const s of DOODLES[id]) for (const p of s) expect(Math.max(Math.abs(p.x), Math.abs(p.y)), id).toBeLessThanOrEqual(1.0001)
+      const strokes = doodleStrokes(id, 500, 400, 100, 4)
+      expect(strokes.length).toBe(DOODLES[id].length)
+      for (const s of strokes) for (let i = 1; i < s.length; i++) expect(Math.hypot(s[i]!.x - s[i - 1]!.x, s[i]!.y - s[i - 1]!.y)).toBeLessThanOrEqual(4.01)
+    }
+    // the left half is full, so she draws on the right
+    let n = 0
+    const rand = () => ((n = (n * 7 + 3) % 11) / 11)
+    const spot = pickDoodle(1000, 800, (x) => (x < 500 ? 1 : 0), rand)
+    expect(spot.cx).toBeGreaterThan(500)
+    expect(spot.half).toBeGreaterThan(50)
+  })
+
+  it('stays at the sheet when she led the child there (before she vanished after her idea), and offers to draw only on an empty sheet', () => {
+    const corner = readFileSync('src/components/molecules/LambiCorner.vue', 'utf-8')
+    expect(corner).toMatch(/lambi\.stayAtSheet\(\)\s+lambi\.setPaintWithMe\(false\)/)
+    expect(corner).toContain("key: 'draw'")
+    const view = readFileSync('src/views/app/AppColoringView.vue', 'utf-8')
+    expect(view).toContain('lambiAtSheet.drawRequest.value')
   })
 })
 

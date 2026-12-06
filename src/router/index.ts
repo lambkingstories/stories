@@ -1,4 +1,5 @@
 import { createRouter, createWebHashHistory, type RouteRecordRaw } from 'vue-router'
+import { lambiRouteChanged } from '@/use/useLambiPlayer'
 import { ensureAdventurePack } from '@/utils/mediaSplit'
 import AppHomeView from '@/views/app/AppHomeView.vue'
 import AppWelcomeView from '@/views/app/AppWelcomeView.vue'
@@ -146,6 +147,7 @@ const remoteURL = import.meta.env.VITE_APP_REMOTE_URL
 // --- THE ROUTER HOOK ---
 // Android: the pictures and sounds of an adventure are a Play pack that is downloaded when the adventure is opened (a waiting screen shows the progress; nothing
 // happens elsewhere: the function answers at once)
+router.afterEach((to, from) => lambiRouteChanged(typeof to.name === 'string' ? to.name : null, typeof from.name === 'string' ? from.name : null))
 router.beforeEach(async (to) => {
   const id = typeof to.params.journeyId === 'string' ? to.params.journeyId : ''
   if (id && !(await ensureAdventurePack(id))) return false
