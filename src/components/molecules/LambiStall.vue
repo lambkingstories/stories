@@ -3,7 +3,7 @@
  * "Lambi's stall" in the settings (Anton 3.12.2026): how busy he is (active, less active, not there), how loud he speaks or whether he is mute, and in a few
  * words how he is used. His loudness is his own; as long as nobody has touched it he is as loud as the reading voice.
  */
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import useLambi from '@/use/useLambi'
 import useLambiNeeds from '@/use/useLambiNeeds'
@@ -14,6 +14,12 @@ import { toLang } from '@/utils/lambiBrain'
 import { prependBaseUrl } from '@/utils/function'
 import { newPoseUrl, speakingPose } from '@/utils/lambyPoses'
 
+/**
+ * `part`: the whole stall (default), only the painted stall with the feeding (the page "Spielen", Lambi's own place), or only her settings ("Me").
+ */
+const props = withDefaults(defineProps<{ part?: 'all' | 'scene' | 'settings' }>(), { part: 'all' })
+const showScene = computed(() => props.part !== 'settings')
+const showSettings = computed(() => props.part !== 'scene')
 const { locale } = useI18n({ useScope: 'global' })
 const lambi = useLambi()
 const lang = computed(() => toLang(String(locale.value)))
@@ -52,6 +58,19 @@ watch(meal, (m) => {
 onBeforeUnmount(() => clearInterval(munchTimer))
 const lambPose = computed(() => (meal.value ? (`essen-${munch.value + 1}` as const) : lambiTalking.value ? (speakingPose('sitzen', lambiMouth.value) ?? 'sitzen') : 'sitzen'))
 
+// feeding: she is hungry or thirsty once an hour; the child can give her hay and water (if nobody does, she goes to the stall by herself after a while)
+const now = ref(Date.now())
+let clock: ReturnType<typeof setInterval> | undefined
+onMounted(() => (clock = setInterval(() => (now.value = Date.now()), 20000)))
+onBeforeUnmount(() => clearInterval(clock))
+const wants = computed(() => needs.wants(now.value))
+const feedLine = computed(() => (wants.value.eat && wants.value.drink ? ui.value.wantsBoth : wants.value.eat ? ui.value.wantsEat : wants.value.drink ? ui.value.wantsDrink : ui.value.satisfied))
+function feed(kind: 'eat' | 'drink') {
+  if (!wants.value[kind] || needs.busy.value) return
+  needs.feed(kind)
+  now.value = Date.now()
+}
+
 const mute = computed(() => !soundIsOn())
 const percent = computed(() => Math.round(lambiVolume() * 100))
 /** A sentence of his own, so that one hears how loud he is now. */
@@ -72,17 +91,23 @@ function onSlide(e: Event) {
 
 <template lang="pug">
   section(class="stall" data-test="lambi-stall" aria-labelledby="stall-title")
-    h3(id="stall-title" class="stall-title") {{ ui.title }}
+    h3(id="stall-title" class="stall-title") {{ part === 'settings' ? ui.settingsTitle : ui.title }}
 
-    div(v-if="level !== 'off'" class="stall-block" data-test="stall-house")
+    div(v-if="showScene && level !== 'off'" class="stall-block" data-test="stall-house")
       div(v-if="house || home" :class="['stall-scene', { 'has-house': house }]" aria-hidden="true")
         img(v-if="house" class="stall-house-img" :src="prependBaseUrl('images/maskottchen/stall.webp')" alt="" draggable="false" @error="house = false")
         img(v-if="home" :class="['stall-lamb', meal ? `is-${meal}` : '']" :src="newPoseUrl(lambPose)" alt="" draggable="false" data-test="stall-lamb")
       div(class="stall-where")
         span(class="stall-hint" data-test="stall-state") {{ meal === 'eat' ? ui.eating : meal === 'drink' ? ui.drinking : home ? ui.inside : ui.outside }}
         button(type="button" :class="['stall-mute', { 'is-on': home }]" data-test="stall-go" @click="goOrCome") {{ home ? ui.comeOut : ui.goIn }}
+      //- hay and water: the child feeds her (Anton 6.12.2026)
+      div(class="stall-feed" data-test="stall-feed")
+        p(:class="['stall-feed-line', { 'is-hungry': wants.eat || wants.drink }]" data-test="stall-feed-line") {{ meal === 'eat' ? ui.eating : meal === 'drink' ? ui.drinking : feedLine }}
+        div(class="stall-feed-btns")
+          button(type="button" class="stall-feed-btn" data-test="feed-hay" :disabled="!wants.eat || !!needs.busy.value" @click="feed('eat')") {{ ui.hay }}
+          button(type="button" class="stall-feed-btn" data-test="feed-water" :disabled="!wants.drink || !!needs.busy.value" @click="feed('drink')") {{ ui.water }}
 
-    div(class="stall-block")
+    div(v-if="showSettings" class="stall-block")
       span(class="stall-label") {{ ui.level }}
       div(class="stall-seg" role="radiogroup" :aria-label="ui.level")
         button(
@@ -97,14 +122,14 @@ function onSlide(e: Event) {
         ) {{ ui.levels[l] }}
       span(class="stall-hint" data-test="stall-level-hint") {{ ui.levelHints[level] }}
 
-    div(v-if="level !== 'off'" class="stall-block" data-test="stall-sound")
+    div(v-if="showSettings && level !== 'off'" class="stall-block" data-test="stall-sound")
       span(class="stall-label") {{ ui.volume }}
       div(class="stall-sound")
         button(type="button" :class="['stall-mute', { 'is-on': mute }]" :aria-pressed="mute" data-test="stall-mute" @click="toggleMute") {{ mute ? ui.unmute : ui.mute }}
         input(type="range" class="stall-range" min="0" max="100" step="5" :value="percent" :aria-label="ui.volume" data-test="stall-volume" @input="onSlide" @change="probe")
         span(class="stall-val") {{ mute ? ui.silent : `${percent} %` }}
 
-    div(class="stall-block")
+    div(v-if="showSettings" class="stall-block")
       span(class="stall-label") {{ ui.howTitle }}
       dl(class="stall-how" data-test="stall-how")
         div(v-for="row in ui.how" :key="row[0]" class="stall-row")
@@ -210,6 +235,44 @@ function onSlide(e: Event) {
       left: 64%
     &.is-drink
       left: 27%
+
+.stall-feed
+  display: flex
+  flex-direction: column
+  gap: 8px
+  margin-top: 4px
+
+.stall-feed-line
+  margin: 0
+  font-size: 0.95rem
+  font-weight: 700
+  color: var(--lk-muted)
+
+  &.is-hungry
+    color: #1d666a
+
+.stall-feed-btns
+  display: flex
+  gap: 10px
+
+.stall-feed-btn
+  flex: 1
+  min-height: 52px
+  border: 0
+  border-radius: 16px
+  background: linear-gradient(180deg, #34908d, #1d666a)
+  color: #fff
+  font-weight: 800
+  font-size: 1rem
+  cursor: pointer
+  box-shadow: 0 4px 12px rgba(29, 102, 106, 0.35)
+  -webkit-tap-highlight-color: transparent
+
+  &:disabled
+    background: var(--lk-surface-2)
+    color: var(--lk-muted)
+    box-shadow: none
+    cursor: default
 
 .stall-where
   display: flex

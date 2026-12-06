@@ -1,17 +1,18 @@
 <script setup lang="ts">
 /**
- * "Meine Spiele": the overview of the games of the child (Anton, 17.11.2026), three big picture cards, each one leads to a page of its own:
+ * "Spielen": a main page of the tab bar and Lambi's own place (Anton 6.12.2026). At the top Lambi's stall (where the child gives her hay and water), below the games of the child (Anton, 17.11.2026), three big picture cards, each one leads to a page of its own:
  *  - the adventure games (the big reward games; a free wish for one shows on the card),
  *  - the stage games (the small games of the stages; one opens with the three stars of its stage),
  *  - the family games (quiz, activity, memory and the others; nothing of them changed).
  * Nothing lies one below the other any more (the old single page was eight thousand pixels long). The old names "Minispiele", "Bonusspiele" and
- * "Spielzimmer" are gone. This page is reached from "Me" (the tile "My games") and from the games card of the start page.
+ * "Spielzimmer" are gone. This page is the tab "Spielen" (it was reached from "Me" before) and is reached from the games card of the start page.
  * The route name is still `app-gameroom` (so every old link arrives), the address is `/app/spiele`.
  */
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRouter } from 'vue-router'
-import LkPageHead from '@/components/molecules/LkPageHead.vue'
+import AppHeader from '@/components/molecules/AppHeader.vue'
+import LkCompanion from '@/components/atoms/LkCompanion.vue'
+import LambiStall from '@/components/molecules/LambiStall.vue'
 import { journeys } from '@/data/adventures'
 import useAdventure from '@/use/useAdventure'
 import useGameWishes from '@/use/useGameWishes'
@@ -19,14 +20,8 @@ import { rewardGames } from '@/utils/rewards'
 import { prependBaseUrl } from '@/utils/function'
 
 const { t } = useI18n({ useScope: 'global' })
-const router = useRouter()
 const adv = useAdventure()
 const wish = useGameWishes()
-
-function goBack() {
-  if (window.history.length > 1) router.back()
-  else void router.push({ name: 'app-profile' })
-}
 
 const bigOpen = computed(() => wish.states.value.filter((s) => s.open).length)
 const stage = computed(() => rewardGames(journeys, adv.progressOf))
@@ -73,9 +68,16 @@ const rooms = computed<Room[]>(() => [
 </script>
 
 <template lang="pug">
-  div(class="app-page min-h-screen w-full")
-    LkPageHead(:title="t('app.profile.myGames')" :subtitle="t('app.profile.myGamesSub')" @back="goBack")
+  div(class="app-page gr-page min-h-screen w-full")
+    AppHeader
+    div(class="gr-head")
+      div
+        h1(class="gr-title" data-test="games-title") {{ t('app.profile.playTitle') }}
+        p(class="gr-subtitle") {{ t('app.profile.playSub') }}
+      LkCompanion(class="gr-lamb" pose="zeigen" :size="92")
     div(class="gr-wrap")
+      //- Lambi's stall at the very top: the games are her place, and the child looks after her here
+      LambiStall(part="scene" class="gr-stall" data-guide="games-stall")
       router-link(
         v-for="r in rooms"
         :key="r.key"
@@ -96,10 +98,34 @@ const rooms = computed<Room[]>(() => [
 </template>
 
 <style scoped lang="sass">
+.gr-head
+  display: flex
+  align-items: flex-end
+  justify-content: space-between
+  max-width: 760px
+  margin: 0 auto
+  padding: 0 20px
+  min-height: 92px
+
+.gr-title
+  margin: 0
+  font-weight: 800
+  font-size: 1.9rem
+  line-height: 1.1
+
+.gr-subtitle
+  margin: 2px 0 8px
+  color: var(--lk-muted)
+  font-size: 1rem
+  max-width: 24rem
+
+.gr-lamb
+  margin-bottom: -6px
+
 .gr-wrap
   max-width: 760px
   margin: 0 auto
-  padding: 6px 16px 120px
+  padding: 6px 16px calc(8rem + env(safe-area-inset-bottom, 0px))
   display: flex
   flex-direction: column
   gap: 14px

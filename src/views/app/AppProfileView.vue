@@ -3,7 +3,7 @@ import useTheme, { type PaletteName, type ThemeChoice } from '@/use/useTheme'
 import { sizedImage } from '@/utils/sizedImage'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import AppHeader from '@/components/molecules/AppHeader.vue'
 import ParentSheet from '@/components/molecules/ParentSheet.vue'
 import LkCompanion from '@/components/atoms/LkCompanion.vue'
@@ -37,6 +37,9 @@ import LambiStall from '@/components/molecules/LambiStall.vue'
 const { t, locale } = useI18n({ useScope: 'global' })
 
 const router = useRouter()
+const route = useRoute()
+/** The same view is "Me" (achievements, Lambi, favourites) and, behind the gear, the page with all the settings. */
+const settingsPage = computed(() => route.name === 'app-settings')
 const { watchListIds, removeFromWatchList } = useModels()
 const apiBooks = useApiBooks()
 const { userLanguage } = useUser()
@@ -219,19 +222,24 @@ const tileImg = (path: string) => prependBaseUrl(`images/${path}.webp`)
     AppHeader
     div(class="profile-head")
       div
-        h1(class="profile-title") {{ t('app.nav.profile') }}
-        p(class="profile-sub") {{ t('app.profile.settings') }}
-      LkCompanion(class="profile-lamb" pose="winken" :size="92")
+        h1(class="profile-title" data-test="profile-title") {{ settingsPage ? t('app.profile.settingsTitle') : t('app.nav.profile') }}
+        p(class="profile-sub") {{ settingsPage ? t('app.profile.settingsSub') : t('app.profile.meSub') }}
+      //- the gear: all the settings are behind it (Anton 6.12.2026); in the settings the way back to "Me"
+      div(v-if="!settingsPage" class="profile-tools")
+        LkCompanion(class="profile-lamb" pose="winken" :size="80")
+        router-link(:to="{ name: 'app-settings' }" class="profile-gear" data-test="open-settings" :aria-label="t('app.profile.settingsOpen')")
+          ZIconography(name="settings" :size="28")
+      router-link(v-else :to="{ name: 'app-profile' }" class="profile-back" data-test="settings-back") ‹ {{ t('app.profile.settingsBack') }}
 
     div(class="profile-content")
       //- the parents' area (support us, shop, settings, legal) lives here; every link in it asks the parental gate on its own
-      button(type="button" class="parent-open lk-btn lk-btn--outline lk-btn--full" @click="parentOpen = true")
+      button(v-if="settingsPage" type="button" class="parent-open lk-btn lk-btn--outline lk-btn--full" @click="parentOpen = true")
         ZIconography(name="lock" :size="22")
         span {{ t('app.parent.button') }}
       ParentSheet(:open="parentOpen" @close="parentOpen = false")
 
       //- ===== Profile card =====
-      div(class="profile-card")
+      div(v-if="!settingsPage" class="profile-card")
         div(class="profile-row")
           div(class="avatar-wrap")
             img(
@@ -303,16 +311,11 @@ const tileImg = (path: string) => prependBaseUrl(`images/${path}.webp`)
 
 
       //- the child's own places: "My rewards" and "My games" (everything the adventures give), and the thank-you book
-      nav(class="my-tiles" :aria-label="t('app.profile.myPlaces')")
-        router-link(:to="{ name: 'app-collection' }" class="my-tile" data-guide="me-rewards")
+      nav(v-if="!settingsPage" class="my-tiles" :aria-label="t('app.profile.myPlaces')")
+        router-link(:to="{ name: 'app-collection' }" class="my-tile my-tile--wide-first" data-guide="me-rewards")
           img(:src="tileImg('icons/kacheln/kachel-karten-c')" alt="" class="my-tile-img" draggable="false")
-          span(class="my-tile-title") {{ t('app.profile.myRewards') }}
+          span(class="my-tile-title") {{ t('app.profile.myAchievements') }}
           span(class="my-tile-sub") {{ t('app.collection.quickSub') }}
-        router-link(:to="{ name: 'app-gameroom' }" :class="['my-tile', { 'is-wish': gameWishes.free > 0 }]" data-guide="me-games")
-          img(:src="tileImg('icons/kacheln/kachel-mini-c')" alt="" class="my-tile-img is-small" draggable="false")
-          span(v-if="gameWishes.free > 0" class="my-tile-badge" aria-hidden="true") {{ gameWishes.free }}
-          span(class="my-tile-title") {{ t('app.profile.myGames') }}
-          span(class="my-tile-sub") {{ gameWishes.free > 0 ? t('app.bigGames.wishes', { n: gameWishes.free }, gameWishes.free) : t('app.profile.tileGamesSub') }}
         router-link(:to="{ name: 'app-journal' }" class="my-tile my-tile--wide" data-guide="me-journal")
           img(:src="tileImg('icons/kacheln/kachel-ich-tagebuch')" alt="" class="my-tile-img" draggable="false")
           span(class="my-tile-text")
@@ -320,7 +323,7 @@ const tileImg = (path: string) => prependBaseUrl(`images/${path}.webp`)
             span(class="my-tile-sub") {{ t('app.profile.tileJournalSub') }}
 
       //- LambKing Plus: runs (plan, until when) or "free version" with the way to the Plus page
-      section(v-if="showPlusCard" :class="['plus-card', { 'is-on': plusOn }]" data-test="plus-card" aria-labelledby="plus-card-title")
+      section(v-if="settingsPage && showPlusCard" :class="['plus-card', { 'is-on': plusOn }]" data-test="plus-card" aria-labelledby="plus-card-title")
         div(class="plus-card-head")
           h3(id="plus-card-title" class="plus-card-title") {{ plusOn ? t('app.profile.plusCardTitle') : t('app.profile.plusFreeTitle') }}
           span(v-if="plusOn" class="plus-card-badge" data-test="plus-badge") {{ t('app.profile.plusActive') }}
@@ -331,16 +334,16 @@ const tileImg = (path: string) => prependBaseUrl(`images/${path}.webp`)
           button(v-if="plusOn && plusInfo" type="button" class="plus-card-manage" data-test="plus-manage" @click="manageSubscription") {{ t('app.plus.manage') }}
 
       //- only in the test build: unlock all the adventures to try the cards and the big games
-      TestUnlock(v-if="PLUS_TEST")
+      TestUnlock(v-if="settingsPage && PLUS_TEST")
 
       //- only in the test build of "media outside the program file" (1.3 test): leads to the page that shows whether the media load
-      router-link(v-if="MEDIA_TEST_LINK" :to="{ name: 'app-media-test' }" class="lk-btn lk-btn--full" data-test="media-test-link") Medien-Test (nur Test-Fassung)
+      router-link(v-if="settingsPage && MEDIA_TEST_LINK" :to="{ name: 'app-media-test' }" class="lk-btn lk-btn--full" data-test="media-test-link") Medien-Test (nur Test-Fassung)
 
       //- the settings, and under them Lambi's stall (one column, also on a phone held sideways)
       div(class="settings-col")
         //- ===== Settings (collapsible) =====
         div(
-          v-if="settingsOpen"
+          v-if="settingsPage && settingsOpen"
           class="settings-card"
         )
           h3(class="card-section-title") {{ t('app.profile.settings') }}
@@ -400,10 +403,12 @@ const tileImg = (path: string) => prependBaseUrl(`images/${path}.webp`)
           //    template(v-if="useLocalBackend") {{ t('app.profile.localBackendOn', { url: localBase }) }}
           //    template(v-else) {{ t('app.profile.localBackendOff', { url: remoteBase }) }}
           //  span(class="backend-hint") {{ t('app.profile.localBackendHint') }}
-        LambiStall
+        //- her settings stay under "Me" (Anton 6.12.2026); the painted stall and the feeding are in "Spielen"
+        LambiStall(v-if="!settingsPage" part="settings")
 
       //- ===== Favorites (Merkliste) =====
       section(
+        v-if="!settingsPage"
         id="favorites-section"
         class="favorites-section"
       )
@@ -519,6 +524,43 @@ button
 
 .profile-lamb
   margin-bottom: -6px
+
+.profile-tools
+  display: flex
+  align-items: flex-end
+  gap: 10px
+
+// the gear: the way to all the settings
+.profile-gear
+  display: grid
+  place-items: center
+  width: 56px
+  height: 56px
+  margin-bottom: 4px
+  border-radius: 50%
+  background: linear-gradient(180deg, #34908d, #1d666a)
+  color: #fff
+  box-shadow: 0 4px 12px rgba(29, 102, 106, 0.45)
+  -webkit-tap-highlight-color: transparent
+
+  :deep(.z-icon-outline)
+    color: #fff
+
+.profile-back
+  display: inline-flex
+  align-items: center
+  min-height: 44px
+  margin-bottom: 4px
+  padding: 0 18px
+  border-radius: 999px
+  border: 1px solid var(--lk-line)
+  background: var(--lk-surface)
+  color: #1d666a
+  font-weight: 800
+  text-decoration: none
+
+.my-tile--wide-first
+  grid-column: 1 / -1
 
 .profile-header
   padding: max(env(safe-area-inset-top), 0.75rem) 20px 8px

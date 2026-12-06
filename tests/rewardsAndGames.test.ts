@@ -62,13 +62,14 @@ afterEach(() => {
 })
 
 describe('"Me": the tiles', () => {
-  it('has the tiles "Meine Belohnungen" and "Meine Spiele" and the thank-you book, and nothing else about rewards', async () => {
+  it('has the tiles "Meine Errungenschaften" and the thank-you book (the games are the tab "Spielen" now, Anton 6.12.2026), and nothing else about rewards', async () => {
     const { default: Profile } = await import('@/views/app/AppProfileView.vue')
     const w = mount(Profile, opts)
     await flushPromises()
     const tiles = w.findAll('.my-tile')
-    expect(tiles.map((t) => t.find('.my-tile-title').text())).toEqual(['Meine Belohnungen', 'Meine Spiele', 'Mein Dankbuch'])
-    expect(targets(w).map((t) => t.name).filter(Boolean)).toEqual(expect.arrayContaining(['app-collection', 'app-gameroom', 'app-journal']))
+    expect(tiles.map((t) => t.find('.my-tile-title').text())).toEqual(['Meine Errungenschaften', 'Mein Dankbuch'])
+    expect(targets(w).map((t) => t.name).filter(Boolean)).toEqual(expect.arrayContaining(['app-collection', 'app-journal']))
+    expect(targets(w).map((t) => t.name)).not.toContain('app-gameroom')
     // the build number stands quietly at the bottom
     expect(w.find('[data-testid="build-stamp"]').exists()).toBe(true)
     // the old tiles are gone
@@ -76,17 +77,13 @@ describe('"Me": the tiles', () => {
     w.unmount()
   })
 
-  it('"Meine Spiele" glows and says so when a game may be picked', async () => {
+  it('has no tile for the games and no wish badge any more: the wish is shown on the card of the adventure games in "Spielen"', async () => {
     const { default: Profile } = await import('@/views/app/AppProfileView.vue')
-    const none = mount(Profile, opts)
-    await flushPromises()
-    expect(none.find('.my-tile-badge').exists()).toBe(false)
-    none.unmount()
     giveStars(45)
     const w = mount(Profile, opts)
     await flushPromises()
-    expect(w.get('.my-tile-badge').text()).toBe('1')
-    expect(text(w.get('.my-tile.is-wish'))).toContain('Du darfst ein Spiel aussuchen!')
+    expect(w.find('.my-tile-badge').exists()).toBe(false)
+    expect(w.find('[data-guide="me-games"]').exists()).toBe(false)
     w.unmount()
   })
 })
@@ -97,7 +94,10 @@ describe('"Meine Spiele": three rooms', () => {
     giveStars(45)
     const w = mount(GameRoom, opts)
     await flushPromises()
-    expect(w.text()).toContain('Meine Spiele')
+    expect(w.get('[data-test="games-title"]').text()).toBe('Spielen')
+    // Lambi's stall is at the very top, above the three cards
+    expect(w.find('.gr-stall').exists()).toBe(true)
+    expect(w.find('.gr-stall').element.compareDocumentPosition(w.find('.gr-room').element) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(w.findAll('.gr-room').map((r) => r.attributes('data-room'))).toEqual(['adventure', 'stage', 'family'])
     expect(w.findAll('.gr-name').map((n) => n.text())).toEqual(['Abenteuer-Spiele', 'Etappen-Spiele', 'Familien-Spiele'])
     expect(targets(w).map((t) => t.name)).toEqual(['app-games-adventure', 'app-games-stage', 'app-family'])
@@ -142,10 +142,11 @@ describe('"Meine Spiele": three rooms', () => {
     w.unmount()
   })
 
-  it('the routes: the rooms belong to "Me", and the family page too', () => {
-    expect(routeToNav('app-games-adventure')).toBe('profile')
-    expect(routeToNav('app-games-stage')).toBe('profile')
-    expect(routeToNav('app-family')).toBe('profile')
+  it('the routes: the rooms and the family page belong to the tab "Spielen"', () => {
+    expect(routeToNav('app-gameroom')).toBe('spielen')
+    expect(routeToNav('app-games-adventure')).toBe('spielen')
+    expect(routeToNav('app-games-stage')).toBe('spielen')
+    expect(routeToNav('app-family')).toBe('spielen')
   })
 })
 
@@ -235,8 +236,9 @@ describe('the old ways lead to the new places', () => {
     expect(router.getRoutes().some((r) => r.path === '/app/familie' && r.name === 'app-family')).toBe(true)
   })
 
-  it('the tab bar keeps "Me" active on the new pages', () => {
-    for (const name of ['app-collection', 'app-gameroom', 'app-awards', 'app-profile']) expect(routeToNav(name)).toBe('profile')
+  it('the tab bar keeps "Me" active on the pages of "Me" and the settings, and "Spielen" on the game room', () => {
+    for (const name of ['app-collection', 'app-settings', 'app-awards', 'app-profile']) expect(routeToNav(name)).toBe('profile')
+    expect(routeToNav('app-gameroom')).toBe('spielen')
   })
 
   it('the start page card for the games leads to "Meine Spiele"', async () => {

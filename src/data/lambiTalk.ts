@@ -54,7 +54,8 @@ const TAB = {
 const press = (find: string[], de: string, en: string, es: string): TourStep => ({ find, say: { de, en, es } })
 const mark = (find: string, de: string, en: string, es: string, more: Partial<TourMark> = {}): TourMark => ({ find, say: { de, en, es }, ...more })
 
-const MY_GAMES = press(['[data-guide="me-games"]'], 'Jetzt auf „Meine Spiele“.', 'Now tap “My games”.', 'Ahora toca «Mis juegos».')
+// (the games are the tab "Spielen" now, Anton 6.12.2026; the recorded sentence stays until the new one is recorded)
+const MY_GAMES = press(['tab:spielen'], 'Jetzt auf „Meine Spiele“.', 'Now tap “My games”.', 'Ahora toca «Mis juegos».')
 const MY_REWARDS = press(['[data-guide="me-rewards"]'], 'Jetzt auf „Meine Belohnungen“.', 'Now tap “My rewards”.', 'Ahora toca «Mis premios».')
 const FIRST_PICTURE = mark('[data-test="first-go"]', 'Male zuerst ein Bild: Tipp hier.', 'Paint a picture first: tap here.', 'Primero pinta un dibujo: toca aquí.', { paints: true })
 
@@ -126,12 +127,12 @@ export const TOURS: Record<TourId, Tour> = {
     arrived: { de: 'Mach es dir bequem. Gute Nacht!', en: 'Make yourself comfortable. Good night!', es: 'Ponte cómodo. ¡Buenas noches!' },
     steps: [TAB.lesen, press(['.read-hub .door.is-goodnight'], 'Jetzt hier zur Gute-Nacht-Geschichte.', 'Now tap here for the good-night story.', 'Ahora toca aquí para el cuento.')]
   },
-  spiele: { route: 'app-gameroom', label: { de: 'Spielzimmer', en: 'Game room', es: 'Sala de juegos' }, arrived: { de: 'Das ist das Spielzimmer. Hier warten deine Spiele.', en: 'This is the game room. Your games are waiting here.', es: 'Esta es la sala de juegos. Aquí te esperan tus juegos.' }, steps: [TAB.ich, MY_GAMES] },
+  spiele: { route: 'app-gameroom', label: { de: 'Spielzimmer', en: 'Game room', es: 'Sala de juegos' }, arrived: { de: 'Das ist das Spielzimmer. Hier warten deine Spiele.', en: 'This is the game room. Your games are waiting here.', es: 'Esta es la sala de juegos. Aquí te esperan tus juegos.' }, steps: [MY_GAMES] },
   familie: {
     route: 'app-family',
     label: { de: 'Familienspiele', en: 'Family games', es: 'Juegos en familia' },
     arrived: { de: 'Hier könnt ihr zusammen spielen.', en: 'Here you can play together.', es: 'Aquí podéis jugar juntos.' },
-    steps: [TAB.ich, MY_GAMES, press(['[data-room="family"]'], 'Jetzt auf die Familienspiele.', 'Now tap the family games.', 'Ahora toca los juegos en familia.')]
+    steps: [MY_GAMES, press(['[data-room="family"]'], 'Jetzt auf die Familienspiele.', 'Now tap the family games.', 'Ahora toca los juegos en familia.')]
   },
   sammlung: { route: 'app-collection', label: { de: 'Meine Belohnungen', en: 'My rewards', es: 'Mis premios' }, arrived: { de: 'Hier liegen deine Belohnungen.', en: 'Here are your rewards.', es: 'Aquí están tus premios.' }, steps: [TAB.ich, MY_REWARDS] },
   auszeichnungen: {

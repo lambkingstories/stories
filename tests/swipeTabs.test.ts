@@ -18,16 +18,18 @@ describe('a swipe between the main pages', () => {
   })
 
   it('goes along the tab bar and stops at both ends', () => {
-    expect(TAB_ORDER).toEqual(['home', 'series', 'abenteuer', 'malen', 'profile'])
+    expect(TAB_ORDER).toEqual(['home', 'series', 'abenteuer', 'malen', 'spielen', 'profile'])
     expect(neighbourTab('app-main', 'next')).toBe('series')
     expect(neighbourTab('app-adventure', 'prev')).toBe('series')
-    expect(neighbourTab('app-coloring', 'next')).toBe('profile')
+    expect(neighbourTab('app-coloring', 'next')).toBe('spielen')
+    expect(neighbourTab('app-gameroom', 'next')).toBe('profile')
+    expect(neighbourTab('app-profile', 'prev')).toBe('spielen')
     expect(neighbourTab('app-main', 'prev')).toBeNull()
     expect(neighbourTab('app-profile', 'next')).toBeNull()
   })
 
   it('does nothing on the pages behind a main page', () => {
-    for (const name of ['app-books', 'app-adventure-map', 'app-adventure-stage', 'app-reader', 'app-gameroom']) {
+    for (const name of ['app-books', 'app-adventure-map', 'app-adventure-stage', 'app-reader', 'app-games-adventure']) {
       expect(neighbourTab(name, 'next')).toBeNull()
       expect(neighbourTab(name, 'prev')).toBeNull()
     }

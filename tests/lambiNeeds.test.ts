@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import messages from '@/i18n/app'
 import LambiStall from '@/components/molecules/LambiStall.vue'
 import useLambi from '@/use/useLambi'
-import useLambiNeeds, { dueNeed, firstNeeds, HOUR_MS, MEAL_MS, readNeeds } from '@/use/useLambiNeeds'
+import useLambiNeeds, { AUTO_GRACE_MS, dueNeed, firstNeeds, HOUR_MS, MEAL_MS, readNeeds } from '@/use/useLambiNeeds'
 import { STALL_UI } from '@/data/lambiStall'
 
 const i18n = createI18n({ legacy: false, locale: 'de', fallbackLocale: 'de', messages: messages as never, missingWarn: false, fallbackWarn: false })
@@ -38,13 +38,18 @@ describe('when she is hungry and thirsty', () => {
   it('a meal sets the time to now, and a visit to the stall is remembered until the meal is over', () => {
     const needs = useLambiNeeds()
     needs.reset(1000)
-    expect(needs.due(1000 + HOUR_MS)).toBe('eat')
+    // after an hour she is hungry (the child can feed her), ten minutes later she goes to the stall by herself;
+    // the thirst began half an hour earlier (first start), so it is already past its grace
+    expect(needs.wants(1000 + HOUR_MS)).toEqual({ eat: true, drink: true })
+    expect(needs.due(1000 + HOUR_MS)).toBe('drink')
+    expect(needs.due(1000 + HOUR_MS - 1)).toBe('drink')
+    expect(needs.due(1000 + HOUR_MS + AUTO_GRACE_MS)).toBe('eat')
     needs.setVisit('eat')
     expect(needs.visit.value).toBe('eat')
     needs.setBusy('eat')
     needs.finish('eat', 1000 + HOUR_MS)
     expect(needs.busy.value).toBeNull()
-    expect(needs.due(1000 + HOUR_MS)).toBe('drink')
+    expect(needs.wants(1000 + HOUR_MS)).toEqual({ eat: false, drink: true })
     expect(MEAL_MS.eat).toBeGreaterThan(20000)
   })
 })

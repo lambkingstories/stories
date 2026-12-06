@@ -60,10 +60,10 @@ describe('the rule for one step', () => {
     expect(decideNav('app-book', {}, null, null)).toBe('series')
     expect(decideNav('app-coloring-books', {}, null, null)).toBe('malen')
     expect(decideNav('app-coloring-books', { from: 'read' }, null, null)).toBe('series')
-    expect(decideNav('app-family-quiz', {}, null, null)).toBe('abenteuer')
+    expect(decideNav('app-family-quiz', {}, null, null)).toBe('spielen')
   })
-  it('every place that belongs to a tab is one of the five', () => {
-    for (const nav of Object.values(OWN_TAB)) expect(['home', 'series', 'abenteuer', 'malen', 'profile']).toContain(nav)
+  it('every place that belongs to a tab is one of the six', () => {
+    for (const nav of Object.values(OWN_TAB)) expect(['home', 'series', 'abenteuer', 'malen', 'spielen', 'profile']).toContain(nav)
   })
 })
 
@@ -121,13 +121,12 @@ describe('the ways through the app', () => {
     expect(lit()).toBe('malen')
   })
 
-  it('Ich → my games → a big game: Ich stays lit', async () => {
+  it('Spielen → a big game: Spielen stays lit', async () => {
     const r = await start('/app')
-    await go(r, 'app-profile')
     await go(r, 'app-gameroom')
-    expect(lit()).toBe('profile')
+    expect(lit()).toBe('spielen')
     await go(r, 'app-big-game')
-    expect(lit()).toBe('profile')
+    expect(lit()).toBe('spielen')
   })
 
   it('Start → the family games → a quiz: Start stays lit', async () => {

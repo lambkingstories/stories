@@ -111,7 +111,6 @@ const COLORING: Control[] = [
 const PROFILE: Control[] = [
   c('.profile-card', 'Dein Bild und dein Name. Beides kannst du ändern.', 'Your picture and your name. You can change both.', 'Tu imagen y tu nombre. Puedes cambiar las dos cosas.'),
   c('[data-guide="me-rewards"]', 'Deine Belohnungen: Sammelkarten, Pokale und Auszeichnungen.', 'Your rewards: collector cards, cups and awards.', 'Tus premios: cartas, copas y medallas.'),
-  c('[data-guide="me-games"]', 'Deine Spiele: Hier kannst du sie wieder spielen.', 'Your games: play them again here.', 'Tus juegos: aquí puedes jugarlos otra vez.'),
   c('[data-guide="me-journal"]', 'Dein Dankbuch.', 'Your thank-you book.', 'Tu libro de gratitud.'),
   c('[data-guide="me-language"]', 'Hier änderst du die Sprache.', 'Change the language here.', 'Aquí cambias el idioma.'),
   c('.parent-open', 'Das ist für Mama und Papa.', 'That is for mum and dad.', 'Eso es para mamá y papá.')

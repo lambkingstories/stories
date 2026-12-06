@@ -127,6 +127,8 @@ const routes: RouteRecordRaw[] = [
   { path: '/app/adventure/:journeyId/statistik', name: 'app-adventure-stats', component: AppAdventureStatsView },
   { path: '/app/adventure/:journeyId/:stageId', name: 'app-adventure-stage', component: AppAdventureStageView },
   { path: '/app/profile', name: 'app-profile', component: AppProfileView },
+  // all the settings in one place, behind the gear of "Me" (Anton 6.12.2026)
+  { path: '/app/einstellungen', name: 'app-settings', component: AppProfileView },
   { path: '/app/legal', name: 'app-legal', component: AppLegalView },
   { path: '/app/medientest', name: 'app-media-test', component: AppMediaTestView },
   { path: '/app/plus', name: 'app-plus', component: AppPlusView },

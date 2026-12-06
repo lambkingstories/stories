@@ -3,10 +3,12 @@
  * does not have to do anything and nothing is asked of it: she looks after herself (the old rule "nothing to look after", 5.12.2026, is about that: she never begs).
  * The times are kept in the memory of the phone; a long pause does not make her hungry many times, only once.
  */
-import { computed, reactive } from 'vue'
+import { computed, reactive, ref } from 'vue'
 
 export type Need = 'eat' | 'drink'
 export const HOUR_MS = 3600000
+/** She is hungry or thirsty for this long before she goes to the stall by herself (so that the child has the time to feed her, Anton 6.12.2026). */
+export const AUTO_GRACE_MS = 10 * 60 * 1000
 /** How long a meal lasts in the stall (ms). */
 export const MEAL_MS: Record<Need, number> = { eat: 50000, drink: 35000 }
 
@@ -36,16 +38,18 @@ export function readNeeds(raw: string | null, now: number): Saved {
   return firstNeeds(now)
 }
 
-/** What she wants now, if anything: hunger first, thirst after it. */
-export function dueNeed(last: { eat: number; drink: number }, now: number): Need | null {
-  if (now - last.eat >= HOUR_MS) return 'eat'
-  if (now - last.drink >= HOUR_MS) return 'drink'
+/** What she wants now, if anything: hunger first, thirst after it. With `grace` only what has been wanted for that long. */
+export function dueNeed(last: { eat: number; drink: number }, now: number, grace = 0): Need | null {
+  if (now - last.eat >= HOUR_MS + grace) return 'eat'
+  if (now - last.drink >= HOUR_MS + grace) return 'drink'
   return null
 }
 
 const state = reactive<Saved>(readNeeds(typeof localStorage === 'undefined' ? null : localStorage.getItem(KEY), Date.now()))
 /** What she does in the stall right now (not kept). */
 const busy = reactive<{ value: Need | null }>({ value: null })
+/** The child has given her hay or water (a counter, so that the same thing twice in a row is noticed). */
+const fed = ref<{ n: number; kind: Need }>({ n: 0, kind: 'eat' })
 
 function save() {
   try {
@@ -59,7 +63,15 @@ export default function useLambiNeeds() {
   return {
     busy: computed(() => busy.value),
     visit: computed(() => state.visit),
-    due: (now = Date.now()) => dueNeed(state, now),
+    /** What she goes to the stall for by herself (after the time of grace). */
+    due: (now = Date.now()) => dueNeed(state, now, AUTO_GRACE_MS),
+    /** What she is hungry or thirsty for now: the child can feed her. */
+    wants: (now = Date.now()): Record<Need, boolean> => ({ eat: now - state.eat >= HOUR_MS, drink: now - state.drink >= HOUR_MS }),
+    fed: computed(() => fed.value),
+    /** The child gives her hay or water. */
+    feed(kind: Need) {
+      fed.value = { n: fed.value.n + 1, kind }
+    },
     setBusy(kind: Need | null) {
       busy.value = kind
     },

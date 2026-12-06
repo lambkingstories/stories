@@ -1,5 +1,5 @@
 /**
- * Swiping between the five main pages (Anton 4.12.2026): a finger drawn to the left opens the next page of the tab bar, to the right the one before.
+ * Swiping between the six main pages (Anton 4.12.2026): a finger drawn to the left opens the next page of the tab bar, to the right the one before.
  * Only on the main pages themselves. Whatever moves sideways by its own right keeps the finger: rows of pictures, sliders, Lambi, the tile that is being
  * sorted, windows and sheets, the painting.
  */
@@ -9,13 +9,14 @@ import type { AppNavId } from '@/use/useAppNav'
 export type SwipeDirection = 'next' | 'prev'
 
 /** The order of the tab bar. */
-export const TAB_ORDER: readonly AppNavId[] = ['home', 'series', 'abenteuer', 'malen', 'profile']
+export const TAB_ORDER: readonly AppNavId[] = ['home', 'series', 'abenteuer', 'malen', 'spielen', 'profile']
 
 const TAB_OF_PAGE: Readonly<Record<string, AppNavId>> = {
   'app-main': 'home',
   'app-read': 'series',
   'app-adventure': 'abenteuer',
   'app-coloring': 'malen',
+  'app-gameroom': 'spielen',
   'app-profile': 'profile'
 }
 

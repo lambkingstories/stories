@@ -8,7 +8,7 @@ import { APPEAR_MAIN_MS, APPEAR_OTHER_MS, appearsAfter, COME_DELAY_MAX_MS, newTr
 
 describe('her way between the pages', () => {
   it('knows where the pages lie, also the pages behind them', () => {
-    expect(['app-main', 'app-read', 'app-adventure', 'app-coloring', 'app-profile'].map(pageIndex)).toEqual([0, 1, 2, 3, 4])
+    expect(['app-main', 'app-read', 'app-adventure', 'app-coloring', 'app-gameroom', 'app-profile'].map(pageIndex)).toEqual([0, 1, 2, 3, 4, 5])
     expect(pageIndex('app-books')).toBe(1)
   })
 

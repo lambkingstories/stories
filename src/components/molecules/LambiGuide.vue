@@ -73,7 +73,7 @@ const ui = computed(() => UI[lang.value])
 
 /** His size on the screen (px high): bigger on a tablet (Anton 3.12.2026: "make Lambi a bit bigger"). */
 const SIZE = typeof window !== 'undefined' && Math.min(window.innerWidth, window.innerHeight) >= 600 ? 120 : 96
-const TAB_INDEX: Record<string, number> = { start: 0, lesen: 1, abenteuer: 2, malen: 3, ich: 4 }
+const TAB_INDEX: Record<string, number> = { start: 0, lesen: 1, abenteuer: 2, malen: 3, spielen: 4, ich: 5 }
 /** The least room above his feet: below this his head would be cut off at the top of the screen. */
 const HEAD = SIZE + 30
 /** How fast he walks (px per millisecond): a calm stroll, and a quicker walk when he shows the way. */
@@ -1341,6 +1341,24 @@ function endMeal(kind: Need) {
     lambi.unpin()
   }
 }
+// the child has given her hay or water: she goes to the stall and eats or drinks (at home she does it where she is; with Lambi switched off nothing is seen, the time just counts)
+watch(
+  () => needs.fed.value.n,
+  () => {
+    const kind = needs.fed.value.kind
+    if (needs.busy.value) return
+    if (!lambi.enabled.value) {
+      needs.finish(kind)
+      return
+    }
+    if (lambi.pinned.value) {
+      startMeal(kind)
+      return
+    }
+    if (goingHome) return
+    void goToStall(kind)
+  }
+)
 function checkNeeds() {
   if (needs.busy.value) return
   // an app that was closed during a meal: she goes on with it

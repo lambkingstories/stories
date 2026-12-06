@@ -1,6 +1,6 @@
 /**
  * Shared bottom-nav config + routing helpers for every "app/*" view.
- * Centralises the 5-item LambKing nav (Start, Lesen, Abenteuer, Malen, Ich) so each view only needs to call `useAppNav(t)` and pass the
+ * Centralises the 6-item LambKing nav (Start, Lesen, Abenteuer, Malen, Spielen, Ich) so each view only needs to call `useAppNav(t)` and pass the
  * returned `navItems` / `activeNav` / `onNav` into `<ZBottomNav>`.
  */
 import { computed, ref, type ComputedRef } from 'vue'
@@ -8,12 +8,12 @@ import { useRoute, useRouter, type RouteLocationNormalized, type Router } from '
 import type { ComposerTranslation } from 'vue-i18n'
 import { prependBaseUrl } from '@/utils/function'
 
-export type AppNavId = 'home' | 'series' | 'abenteuer' | 'malen' | 'profile'
+export type AppNavId = 'home' | 'series' | 'abenteuer' | 'malen' | 'spielen' | 'profile'
 
 export interface AppNavItem {
   id: AppNavId
   label: string
-  icon: 'home' | 'series' | 'compass' | 'headphones' | 'brush' | 'profile'
+  icon: 'home' | 'series' | 'compass' | 'headphones' | 'brush' | 'grid' | 'profile'
   /** A painted (coloured) picture instead of the tinted icon, for the highlight of the app. */
   image?: string
 }
@@ -33,13 +33,15 @@ export function routeToNav(name: string, query?: Record<string, unknown>): AppNa
     || name === 'app-series'
     || name === 'app-all-new-books'
   ) return 'series'
-  if (name === 'app-adventure' || name === 'app-adventure-map' || name === 'app-adventure-stage' || name === 'app-adventure-stats' || name === 'app-family-quiz' || name === 'app-family-activity' || name === 'app-family-who' || name === 'app-family-order' || name === 'app-family-bingo' || name === 'app-family-memory' || name === 'app-family-wortreise') return 'abenteuer'
+  if (name === 'app-adventure' || name === 'app-adventure-map' || name === 'app-adventure-stage' || name === 'app-adventure-stats') return 'abenteuer'
+  // the games are Lambi's own place (Anton 6.12.2026): the game room, its lists and all the family games
+  if (name === 'app-gameroom' || name === 'app-games-adventure' || name === 'app-games-stage' || name === 'app-family' || name === 'app-family-quiz' || name === 'app-family-activity' || name === 'app-family-who' || name === 'app-family-order' || name === 'app-family-bingo' || name === 'app-family-memory' || name === 'app-family-wortreise') return 'spielen'
   // the good-night stories belong to "Lesen"
   if (name === 'app-goodnight') return 'series'
   // the coloring books: the door in "Lesen" leads there with `?from=read`, and then the tab bar keeps "Lesen" (Anton 22.11.2026); from "Malen" it shows "Malen"
   if (name === 'app-coloring-books' || name === 'app-coloring-book') return query?.from === 'read' ? 'series' : 'malen'
   if (name === 'app-coloring') return 'malen'
-  if (name === 'app-profile' || name === 'app-legal' || name === 'app-plus' || name === 'app-awards' || name === 'app-parents' || name === 'app-collection' || name === 'app-gameroom' || name === 'app-games-adventure' || name === 'app-games-stage' || name === 'app-family' || name === 'app-journal' || name === 'app-voices' || name === 'app-media-test') return 'profile'
+  if (name === 'app-profile' || name === 'app-legal' || name === 'app-plus' || name === 'app-awards' || name === 'app-parents' || name === 'app-collection' || name === 'app-settings' || name === 'app-journal' || name === 'app-voices' || name === 'app-media-test') return 'profile'
   return 'home'
 }
 
@@ -57,6 +59,7 @@ export const OWN_TAB: Readonly<Record<string, AppNavId>> = {
   'app-adventure-stage': 'abenteuer',
   'app-adventure-stats': 'abenteuer',
   'app-coloring': 'malen',
+  'app-gameroom': 'spielen',
   'app-profile': 'profile'
 }
 
@@ -124,6 +127,7 @@ const ROUTE_BY_NAV: Record<AppNavId, string> = {
   series: 'app-read',
   abenteuer: 'app-adventure',
   malen: 'app-coloring',
+  spielen: 'app-gameroom',
   profile: 'app-profile'
 }
 
@@ -140,6 +144,7 @@ export default function useAppNav(t: ComposerTranslation): {
     { id: 'series', label: t('app.nav.series'), icon: 'series', image: symbol('lesen') },
     { id: 'abenteuer', label: t('app.nav.abenteuer'), icon: 'compass', image: symbol('abenteuer') },
     { id: 'malen', label: t('app.nav.color'), icon: 'brush', image: symbol('malen') },
+    { id: 'spielen', label: t('app.nav.games'), icon: 'grid', image: symbol('spielen') },
     { id: 'profile', label: t('app.nav.profile'), icon: 'profile', image: symbol('ich') },
   ])
 
