@@ -1389,6 +1389,7 @@ export default {
     plusFree5: 'Estrellas y premios.',
     priceTitle: 'Elige cómo quieres ayudar',
     cheaper: 'Mejor precio',
+    priceLoading: 'Cargando precio',
     chooseYear: 'Elegir el año',
     chooseMonth: 'Elegir el mes',
     priceYear: 'Por año',

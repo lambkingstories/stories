@@ -14,7 +14,7 @@ import usePremium, { PLUS_TEST } from '@/use/usePremium'
 import { plusOffer, PLUS_FAMILY } from '@/data/plus'
 import { yearIsCheaper } from '@/utils/priceCompare'
 import { MANAGE_URL, TERMS_URL } from '@/data/plusProducts'
-import usePurchases, { shownIntro } from '@/use/usePurchases'
+import usePurchases, { shownIntro, shownPrice } from '@/use/usePurchases'
 import { isIOS } from '@/utils/platform'
 import { openExternal } from '@/utils/openExternal'
 import { prependBaseUrl } from '@/utils/function'
@@ -28,13 +28,13 @@ function goBack() {
   else void router.push({ name: 'app-main' })
 }
 
-const { status, prices, available, loadPlusProducts, buyPlus, restoreAll, resetPurchaseStatus } = usePurchases()
+const { status, available, loadPlusProducts, buyPlus, restoreAll, resetPurchaseStatus } = usePurchases()
 onMounted(() => {
   resetPurchaseStatus()
   void loadPlusProducts()
 })
-/** The price of a plan in the money of the store, as long as the store has not answered the text of the page. */
-const priceOf = (plan: 'year' | 'month' | 'familyYear' | 'familyMonth') => prices.value[plan] ?? plusOffer[plan]
+/** The price of a plan in the money of the store of this country; in the app "loading" until the store has answered (never a wrong amount). */
+const priceOf = (plan: 'year' | 'month' | 'familyYear' | 'familyMonth') => shownPrice(plan, plusOffer[plan], t('app.plus.priceLoading'))
 const manageUrl = computed(() => (isIOS ? MANAGE_URL.ios : MANAGE_URL.android))
 const busy = computed(() => status.value === 'purchasing')
 

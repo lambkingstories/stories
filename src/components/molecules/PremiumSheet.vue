@@ -8,7 +8,7 @@
 import { computed, onMounted, onUnmounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import usePremium, { PLUS_TEST, setTestBook } from '@/use/usePremium'
-import usePurchases, { shownIntro } from '@/use/usePurchases'
+import usePurchases, { shownIntro, shownPrice } from '@/use/usePurchases'
 import { plusOffer } from '@/data/plus'
 import { yearIsCheaper } from '@/utils/priceCompare'
 import { bookProductId } from '@/data/plusProducts'
@@ -25,9 +25,9 @@ const crown = prependBaseUrl('images/icons/navi/plus.webp')
 
 /** The single book of the open sheet can be bought for good (in the app from the store; the test build pretends). */
 const bookId = computed(() => upsellContext.value?.bookId ?? '')
-const bookPrice = computed(() => purchases.prices.value[bookProductId(bookId.value)] ?? plusOffer.book)
-const monthPrice = computed(() => purchases.prices.value.month ?? plusOffer.month)
-const yearPrice = computed(() => purchases.prices.value.year ?? plusOffer.year)
+const bookPrice = computed(() => shownPrice(bookProductId(bookId.value), plusOffer.book, t('app.plus.priceLoading')))
+const monthPrice = computed(() => shownPrice('month', plusOffer.month, t('app.plus.priceLoading')))
+const yearPrice = computed(() => shownPrice('year', plusOffer.year, t('app.plus.priceLoading')))
 const canBuyBook = computed(() => !!bookId.value && (purchases.available || PLUS_TEST))
 watch(bookId, (id) => {
   purchases.resetPurchaseStatus()

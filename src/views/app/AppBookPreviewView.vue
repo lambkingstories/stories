@@ -16,7 +16,7 @@ import { storeBookEdition, storeBooks } from '@/data/storeBooks'
 import useContentLanguage from '@/use/useContentLanguage'
 import { bookProductId } from '@/data/plusProducts'
 import usePremium, { PLUS_TEST } from '@/use/usePremium'
-import usePurchases from '@/use/usePurchases'
+import usePurchases, { shownPrice } from '@/use/usePurchases'
 import { requireParent } from '@/use/useParentalGate'
 import { goBackTo } from '@/utils/navBack'
 import { openExternal } from '@/utils/openExternal'
@@ -40,7 +40,7 @@ const purchases = usePurchases()
 const owned = computed(() => !!book.value?.digital && ownsBook(book.value.id))
 /** The whole book is read (the route "lesen", and the book is owned); anything else is the look inside. */
 const fullBook = computed(() => route.name === 'app-book-read' && owned.value)
-const price = computed(() => (book.value?.digital ? (purchases.prices.value[bookProductId(book.value.id)] ?? book.value.digital.price) : ''))
+const price = computed(() => (book.value?.digital ? shownPrice(bookProductId(book.value.id), book.value.digital.price, t('app.plus.priceLoading')) : ''))
 
 function goBack() {
   goBackTo(router, { name: 'app-books' })

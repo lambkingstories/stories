@@ -14,7 +14,7 @@
 -->
 <plist version="1.0">
 <dict>
-  <!-- the name under the icon (the store name is "Lamby: Bibelgeschichten" / "Lamby: Bible Stories") -->
+  <!-- the name under the icon (the store name is "Lamby: Bibel Abenteuer" / "Lamby: Bible Adventures") -->
   <key>CFBundleDisplayName</key>
   <string>Lamby</string>
   <key>NSCameraUsageDescription</key>

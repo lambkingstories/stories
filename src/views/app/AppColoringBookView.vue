@@ -23,7 +23,7 @@ import { cacheUrlToBlobUrl } from '@/use/useBookCache'
 import { allowedPages, freePageCount } from '@/use/useBookAccess'
 import { rememberFreePages } from '@/use/artworkAccess'
 import usePremium from '@/use/usePremium'
-import usePurchases from '@/use/usePurchases'
+import usePurchases, { shownPrice } from '@/use/usePurchases'
 import { plusOffer } from '@/data/plus'
 import { yearIsCheaper } from '@/utils/priceCompare'
 import { bookProductId } from '@/data/plusProducts'
@@ -82,10 +82,10 @@ const pageLocked = computed(() => isLockedPage(index.value))
 const bookLocked = computed(() => pages.value.length > 0 && allowed.value < pages.value.length)
 
 const purchases = usePurchases()
-const bookPrice = computed(() => purchases.prices.value[bookProductId(bookId.value)] ?? plusOffer.book)
+const bookPrice = computed(() => shownPrice(bookProductId(bookId.value), plusOffer.book, t('app.plus.priceLoading')))
 // the prices of the country of the store (the page's own words only until the store has answered)
-const monthPrice = computed(() => purchases.prices.value.month ?? plusOffer.month)
-const yearPrice = computed(() => purchases.prices.value.year ?? plusOffer.year)
+const monthPrice = computed(() => shownPrice('month', plusOffer.month, t('app.plus.priceLoading')))
+const yearPrice = computed(() => shownPrice('year', plusOffer.year, t('app.plus.priceLoading')))
 watch(bookId, (id) => {
   purchases.resetPurchaseStatus()
   if (id) void purchases.loadPlusProducts()

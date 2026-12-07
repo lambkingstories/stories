@@ -181,7 +181,7 @@ const NAV_ROUTES = new Set([
   'app-adventure-map',
   'app-adventure-stage',
   'app-legal',
-  'app-plus',
+  // (not 'app-plus': on the subscription page nothing lies over the prices; the back arrow at the top leads out, Anton and Dot 7.12.2026)
   'app-awards',
   'app-parents',
   'app-collection',

@@ -29,4 +29,17 @@ describe('prices of the stores, country by country', () => {
       expect(readFileSync(f, 'utf-8'), f).toContain('yearIsCheaper(')
     }
   })
+
+  it('in the app a price comes from the store or says "loading": never the euro number of the page (Anton and Dot, 7.12.2026)', () => {
+    for (const f of ['src/views/app/AppColoringBookView.vue', 'src/views/app/AppPlusView.vue', 'src/components/molecules/PremiumSheet.vue', 'src/views/app/AppBookPreviewView.vue']) {
+      const src = readFileSync(f, 'utf-8')
+      expect(src, f).toContain('shownPrice(')
+      expect(src, f).not.toMatch(/\?\? *(plusOffer|book\.value\.digital\.price)/)
+    }
+    const store = readFileSync('src/use/usePurchases.ts', 'utf-8')
+    expect(store).toContain('prices.value[key] ?? (PURCHASES_AVAILABLE ? loading : pageText)')
+    // and the subscription page has no tab bar over its prices
+    const app = readFileSync('src/App.vue', 'utf-8')
+    expect(app.slice(app.indexOf('const NAV_ROUTES'), app.indexOf('const showAppNav'))).not.toMatch(/^\s*'app-plus',/m)
+  })
 })
