@@ -12,6 +12,7 @@ import LkPageHead from '@/components/molecules/LkPageHead.vue'
 import PlusBadge from '@/components/atoms/PlusBadge.vue'
 import usePremium, { PLUS_TEST } from '@/use/usePremium'
 import { plusOffer, PLUS_FAMILY } from '@/data/plus'
+import { yearIsCheaper } from '@/utils/priceCompare'
 import { MANAGE_URL, TERMS_URL } from '@/data/plusProducts'
 import usePurchases, { shownIntro } from '@/use/usePurchases'
 import { isIOS } from '@/utils/platform'
@@ -91,7 +92,7 @@ const hero = img('bg/willkommen-plus-4')
       h2(class="plus-h") {{ t('app.plus.priceTitle') }}
       div(class="plus-plans")
         div(class="plus-plan is-year")
-          span(class="plus-badge") {{ t('app.plus.cheaper') }}
+          span(v-if="yearIsCheaper(priceOf('year'), priceOf('month'))" class="plus-badge") {{ t('app.plus.cheaper') }}
           span(class="plus-plan-name") {{ t('app.plus.priceYear') }}
           strong(v-if="shownIntro('year')" class="plus-plan-price")
             s(class="plus-old") {{ priceOf('year') }}
@@ -140,7 +141,8 @@ const hero = img('bg/willkommen-plus-4')
         p {{ t('app.plus.whyShort') }}
 
       //- the small print
-      p(class="plus-note") {{ t('app.plus.priceBook') }}: {{ plusOffer.book }}. {{ t('app.plus.priceNote') }}
+      //- (in the app the store shows each book's own price in the money of the country: no fixed euro figure there)
+      p(class="plus-note") {{ available ? '' : `${t('app.plus.priceBook')}: ${plusOffer.book}. ` }}{{ t('app.plus.priceNote') }}
       router-link(:to="{ name: 'app-features' }" class="plus-link plus-more") {{ t('app.features.title') }}
 
       //- the rest of the purchase (only in the app from the store): every button asks the parental gate first

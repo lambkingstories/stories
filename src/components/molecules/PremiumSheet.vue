@@ -10,6 +10,7 @@ import { useI18n } from 'vue-i18n'
 import usePremium, { PLUS_TEST, setTestBook } from '@/use/usePremium'
 import usePurchases, { shownIntro } from '@/use/usePurchases'
 import { plusOffer } from '@/data/plus'
+import { yearIsCheaper } from '@/utils/priceCompare'
 import { bookProductId } from '@/data/plusProducts'
 import { openExternal } from '@/utils/openExternal'
 import { prependBaseUrl } from '@/utils/function'
@@ -91,7 +92,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
               span(class="premium-opt-price") {{ monthPrice }}
               span(class="premium-opt-sub") {{ t('app.premium.optPlusMonth') }}
             button(type="button" class="premium-opt is-plus is-best" @click="openPlusPage")
-              span(class="premium-badge") {{ t('app.plus.cheaper') }}
+              span(v-if="yearIsCheaper(yearPrice, monthPrice)" class="premium-badge") {{ t('app.plus.cheaper') }}
               span(class="premium-opt-name") {{ t('app.premium.optPlus') }}
               span(class="premium-opt-price") {{ shownIntro('year') ?? yearPrice }}
               span(class="premium-opt-sub")
