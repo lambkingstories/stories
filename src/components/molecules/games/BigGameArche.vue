@@ -373,8 +373,8 @@ function playStep(step: Step, bonusStep = false) {
       }
       const c = cellXY(m.idx)
       burst(px(c.x), py(c.y), '#ffe27a', 14, 220, true)
-      play('star', 0.8)
     }
+    if (step.made.length) play('star', 0.8)
     for (const e of step.effects) {
       const c = cellXY(e.idx)
       if (e.type === 'doveH' || e.type === 'doveV') {

@@ -4,7 +4,8 @@
  * words how he is used. His loudness is his own; as long as nobody has touched it he is as loud as the reading voice.
  * Since 8.12.2026 (Anton) her settings and the words about her are at the stall itself, on the page "Spielen": a round button at the top right of the
  * card opens them in a window. The carrot: tapped, she runs home across the page (when she is out), sits down in her stall and eats it up bite by bite.
- * Three carrots can be given one after the other, then she says "thank you, I am full" (Anton 8.12.2026). The carrot nods while she is hungry.
+ * One carrot an hour: after it she says "thank you, I am full" and walks out again (Anton 8.12.2026). The carrot nods while she is hungry and is
+ * pale until she takes the next one.
  */
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -86,8 +87,8 @@ onBeforeUnmount(() => {
   clearInterval(walkTimer)
   clearTimeout(arriveTimer)
   clearTimeout(fullTimer)
-  // left in the middle of her way: she arrives all the same and eats
-  if (walker.value) {
+  // left in the middle of her way home: she arrives all the same and eats
+  if (walker.value && !walker.value.out) {
     needs.setVisit('eat')
     needs.feed()
   }
@@ -110,7 +111,7 @@ const left = computed(() => {
   return needs.carrotsLeft(now.value)
 })
 /** She is on her way across the page: where her feet are, how she looks, and how long the way takes. */
-const walker = ref<{ x: number; y: number; step: number; back: boolean; ms: number } | null>(null)
+const walker = ref<{ x: number; y: number; step: number; back: boolean; ms: number; out: boolean } | null>(null)
 let walkTimer: ReturnType<typeof setInterval> | undefined
 let arriveTimer: ReturnType<typeof setTimeout> | undefined
 const scene = ref<HTMLElement | null>(null)
@@ -140,26 +141,20 @@ function feed() {
   }
   void runHome()
 }
-/** From the far corner of the screen to her place in the stall, then she sits down and eats. */
-async function runHome() {
-  hushLambi()
-  lambi.setAlong(false)
-  lambi.pin(0, 0)
-  await nextTick()
+/** Her place in the stall and a point beyond the edge of the screen: the two ends of her way. */
+function wayEnds() {
   const r = scene.value?.getBoundingClientRect()
-  // (she was out: after the meal she goes out again)
-  const arrive = () => {
-    needs.setVisit('eat')
-    needs.feed()
-  }
-  if (!r || !r.width || reducedMotion()) {
-    arrive()
-    return
-  }
-  const to = { x: r.left + r.width / 2, y: r.bottom - r.height * 0.05 }
-  const fromLeft = to.x > window.innerWidth * 0.35
-  const from = { x: fromLeft ? -70 : window.innerWidth + 70, y: Math.max(150, to.y - window.innerHeight * 0.45) }
-  walker.value = { ...from, step: 0, back: !fromLeft, ms: 0 }
+  if (!r || !r.width || reducedMotion()) return null
+  const stall = { x: r.left + r.width / 2, y: r.bottom - r.height * 0.05 }
+  const left = stall.x > window.innerWidth * 0.35
+  const edge = { x: left ? -70 : window.innerWidth + 70, y: Math.max(150, stall.y - window.innerHeight * 0.45) }
+  return { stall, edge, left }
+}
+/** She walks from one end to the other, over the whole page. */
+function walk(from: { x: number; y: number }, to: { x: number; y: number }, back: boolean, out: boolean, then?: () => void) {
+  clearInterval(walkTimer)
+  clearTimeout(arriveTimer)
+  walker.value = { ...from, step: 0, back, ms: 0, out }
   let n = 0
   walkTimer = setInterval(() => walker.value && (walker.value.step = ++n % 4), 130)
   // (one frame later, so that the way is seen)
@@ -169,19 +164,48 @@ async function runHome() {
     arriveTimer = setTimeout(() => {
       clearInterval(walkTimer)
       walker.value = null
-      arrive()
+      then?.()
     }, WALK_MS)
   }, 40)
 }
-// the last carrot is eaten up: she says thank you
+/** From the far corner of the screen to her place in the stall, then she sits down and eats. */
+async function runHome() {
+  hushLambi()
+  lambi.setAlong(false)
+  lambi.pin(0, 0)
+  await nextTick()
+  // (she was out: after the meal she goes out again)
+  const arrive = () => {
+    needs.setVisit('eat')
+    needs.feed()
+  }
+  const way = wayEnds()
+  if (!way) {
+    arrive()
+    return
+  }
+  walk(way.edge, way.stall, !way.left, false, arrive)
+}
+// the carrot is eaten up: she says thank you, and when she leaves the stall after it she is seen walking out
+let leaving = false
 watch(
   () => needs.busy.value,
   (is, was) => {
-    if (was && !is && needs.food.value === 'karotte' && home.value && !needs.carrotsLeft()) sayFull()
+    if (was && !is && needs.food.value === 'karotte' && home.value) {
+      leaving = true
+      sayFull()
+    }
   }
 )
+watch(home, async (is) => {
+  if (is || !leaving) return
+  leaving = false
+  await nextTick()
+  const way = wayEnds()
+  if (way) walk(way.stall, way.edge, way.left, true)
+})
 /** One line below the picture: what she does, or that she is hungry. */
-const stateLine = computed(() => (meal.value ? ui.value.eating : walker.value ? ui.value.coming : hungry.value && left.value ? ui.value.wantsEat : home.value ? ui.value.inside : ui.value.outside))
+const stateLine = computed(() => (meal.value ? ui.value.eating : walker.value && !walker.value.out ? ui.value.coming : hungry.value && left.value ? ui.value.wantsEat : home.value ? ui.value.inside : ui.value.outside))
 const gearSrc = prependBaseUrl('images/icons/ui/zahnrad.webp')
 
 const mute = computed(() => !soundIsOn())
@@ -223,15 +247,13 @@ function onSlide(e: Event) {
         //- her carrot: small and round at the bottom right of the stall; bright while she is hungry, pale while she is full
         button(
           type="button"
-          :class="['stall-carrot', { 'is-hungry': canFeed && hungry && left, 'is-given': !!walker || !!meal || !left, 'is-loose': !(house || home) }]"
+          :class="['stall-carrot', { 'is-hungry': canFeed && hungry && left, 'is-given': !!walker || !!meal, 'is-gone': !walker && !meal && !left, 'is-loose': !(house || home) }]"
           data-test="stall-carrot"
           :aria-label="hungry && left ? ui.wantsEat : ui.giveCarrot"
           :disabled="!canFeed"
           @click="feed"
         )
           img(:src="carrotPic(0)" alt="" draggable="false")
-          //- how many she still takes
-          span(v-if="left > 0 && left < 3" class="stall-left") {{ left }}
       div(class="stall-where")
         span(:class="['stall-hint', { 'is-hungry': canFeed && hungry && left }]" data-test="stall-state") {{ stateLine }}
         button(type="button" :class="['stall-mute', { 'is-on': home }]" data-test="stall-go" @click="goOrCome") {{ home ? ui.comeOut : ui.goIn }}
@@ -546,21 +568,6 @@ function onSlide(e: Event) {
   &.is-back
     transform: translate(-50%, -100%) scaleX(-1)
 
-.stall-left
-  position: absolute
-  top: -4px
-  right: -4px
-  min-width: 20px
-  height: 20px
-  padding: 0 5px
-  border-radius: 10px
-  display: grid
-  place-items: center
-  background: var(--lk-accent)
-  color: var(--lk-on-accent)
-  font-weight: 800
-  font-size: 0.75rem
-
 // her carrot: a small round button at the bottom right of the stall
 .stall-carrot
   position: absolute
@@ -579,9 +586,11 @@ function onSlide(e: Event) {
   -webkit-tap-highlight-color: transparent
   touch-action: manipulation
 
+  // (a fixed size: as a share of the button the tall picture stuck out of the circle)
   img
-    width: 100%
-    height: 100%
+    width: 30px
+    height: 30px
+    min-height: 0
     object-fit: contain
 
   // (no picture of the stall and she is out: the carrot stands alone)
@@ -601,6 +610,14 @@ function onSlide(e: Event) {
 
     img
       filter: grayscale(0.7)
+
+  // (she has had hers: pale until the hour is over; a tap still gets her "thank you")
+  &.is-gone
+    box-shadow: none
+
+    img
+      filter: grayscale(0.8)
+      opacity: 0.55
 
   &:focus-visible
     outline: 3px solid var(--lk-accent)

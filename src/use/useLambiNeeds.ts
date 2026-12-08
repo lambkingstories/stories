@@ -15,11 +15,11 @@ export const HOUR_MS = 3600000
 export const AUTO_GRACE_MS = 10 * 60 * 1000
 /** How long a meal lasts in the stall (ms): her own hay. */
 export const MEAL_MS: Record<Need, number> = { eat: 50000 }
-/** A carrot is eaten up in this time; three can be given, then she is full for an hour (Anton 8.12.2026). */
+/** A carrot is eaten up in this time; one an hour, then she is full (Anton 8.12.2026: "eine pro Stunde"). */
 export const CARROT_MS = 6000
-export const CARROT_MAX = 3
-/** She sits on for a while after a carrot (another one may come), then she goes out again if she was out before. */
-export const STAY_MS = 15000
+export const CARROT_MAX = 1
+/** After the carrot she says thank you, then she goes out again. */
+export const STAY_MS = 3000
 
 interface Saved {
   /** When she last ate (ms). */

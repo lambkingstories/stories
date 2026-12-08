@@ -117,7 +117,7 @@ describe('Lamby on the pages', () => {
     expect(guide).toContain('needTimer = setInterval(checkNeeds, 15000)')
   })
   it('comes out again after the meal, but stays at home when she was sent there, and goes on with a meal that an app that was closed left unfinished', () => {
-    // after her hay at once, after a carrot a little later (another one may come, Anton 8.12.2026)
+    // after her hay at once, after a carrot she says thank you first; also when she was at home (Anton 8.12.2026)
     expect(guide).toMatch(/function goOutAgain[\s\S]*?lambi\.unpin\(\)/)
     expect(guide).toMatch(/function endMeal[\s\S]*?if \(!needs\.visit\.value\) return[\s\S]*?setTimeout\(goOutAgain, STAY_MS\)[\s\S]*?else goOutAgain\(\)/)
     expect(guide).toMatch(/if \(lambi\.pinned\.value && needs\.visit\.value && !stayTimer\) \{\s+startMeal\(needs\.visit\.value\)/)
@@ -127,19 +127,20 @@ describe('Lamby on the pages', () => {
   })
 })
 
-// (Anton 8.12.2026: three carrots, then she says "thank you, I am full")
-describe('three carrots', () => {
-  it('takes three, then she is full for an hour', async () => {
+// (Anton 8.12.2026: one carrot an hour, then she says "thank you, I am full")
+describe('one carrot an hour', () => {
+  it('takes one, then she is full for an hour', async () => {
     const { default: useNeeds, CARROT_MAX, HOUR_MS: HOUR } = await import('@/use/useLambiNeeds')
     const needs = useNeeds()
     needs.reset()
     const t = Date.now()
-    expect(needs.carrotsLeft(t)).toBe(CARROT_MAX)
-    expect([needs.feed(t), needs.feed(t + 1), needs.feed(t + 2)]).toEqual([true, true, true])
-    expect(needs.carrotsLeft(t + 3)).toBe(0)
-    expect(needs.feed(t + 3)).toBe(false)
+    expect(CARROT_MAX).toBe(1)
+    expect(needs.carrotsLeft(t)).toBe(1)
+    expect(needs.feed(t)).toBe(true)
+    expect(needs.carrotsLeft(t + 1)).toBe(0)
+    expect(needs.feed(t + 1)).toBe(false)
     expect(needs.feed(t + HOUR + 10)).toBe(true)
-    expect(needs.carrotsLeft(t + HOUR + 11)).toBe(CARROT_MAX - 1)
+    expect(needs.carrotsLeft(t + HOUR + 11)).toBe(0)
     needs.reset()
   })
 

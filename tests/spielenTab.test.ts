@@ -92,6 +92,36 @@ describe('the tab Spielen', () => {
     w.unmount()
   })
 
+  it('takes one carrot, says thank you and walks out again (Anton 8.12.2026)', async () => {
+    const lambi = (await import('@/use/useLambi')).default()
+    const needs = useLambiNeeds()
+    needs.reset(Date.now())
+    lambi.pin(0, 0)
+    route.name = 'app-gameroom'
+    const { default: Room } = await import('@/views/app/AppGameRoomView.vue')
+    const w = mount(Room, opts)
+    await flushPromises()
+    vi.useFakeTimers()
+    const box = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue({ left: 20, top: 400, right: 360, bottom: 620, width: 340, height: 220, x: 20, y: 400, toJSON: () => ({}) } as DOMRect)
+    needs.feed()
+    needs.setBusy('eat')
+    await flushPromises()
+    needs.finish('eat')
+    await flushPromises()
+    expect(w.get('[data-test="stall-say"]').text()).toBe('Danke, ich bin satt!')
+    expect(w.get('[data-test="stall-carrot"]').classes()).toContain('is-gone')
+    lambi.unpin()
+    await flushPromises()
+    expect(document.querySelector('[data-test="stall-walker"]')).not.toBeNull()
+    expect(w.get('[data-test="stall-state"]').text()).toBe('Lamby ist unterwegs.')
+    await vi.advanceTimersByTimeAsync(2400)
+    expect(document.querySelector('[data-test="stall-walker"]')).toBeNull()
+    box.mockRestore()
+    vi.useRealTimers()
+    needs.reset()
+    w.unmount()
+  })
+
   it('has a round button at the stall that opens her settings and the words about her in a window (Anton 8.12.2026)', async () => {
     route.name = 'app-gameroom'
     const { default: Room } = await import('@/views/app/AppGameRoomView.vue')

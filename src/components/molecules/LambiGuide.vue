@@ -1336,7 +1336,7 @@ watch(pinned, (now, before) => {
 const needs = useLambiNeeds()
 let mealTimer: ReturnType<typeof setTimeout> | undefined
 let needTimer: ReturnType<typeof setInterval> | undefined
-/** After a carrot she sits on for a while, in case another one comes. */
+/** After a carrot she stays for her "thank you", then she goes out. */
 let stayTimer: ReturnType<typeof setTimeout> | undefined
 function startMeal(kind: Need) {
   clearTimeout(mealTimer)
@@ -1370,6 +1370,8 @@ watch(
       return
     }
     if (lambi.pinned.value) {
+      // also when she was at home: after the carrot she goes out (Anton 8.12.2026)
+      needs.setVisit(kind)
       startMeal(kind)
       return
     }

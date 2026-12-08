@@ -849,8 +849,11 @@ function runTurn(g: Game, turn: Turn, combo: { combo: Combo; a: number; b: numbe
   endOfTurn(g, turn, booster)
 }
 
-/** How many times new animals may fall in by chance and make a chain by themselves in one move; after that only "quiet" animals come in. */
-export const MAX_FREE_CASCADES = 1
+/**
+ * How many times new animals may fall in by chance and make a chain by themselves in one move. None: new animals are always "quiet". A move can
+ * still lead to one follow-up, when animals that were already on the board slide together; after that the board is quiet.
+ */
+export const MAX_FREE_CASCADES = 0
 
 /** Would an animal of kind `k` in cell `idx` make a row of three with the animals that stand around it now? */
 function formsRun(g: Game, idx: number, k: number): boolean {
@@ -870,10 +873,10 @@ function formsRun(g: Game, idx: number, k: number): boolean {
  * Makes the animals that fell in new in this step "quiet": none of them stands in a row of three (their kinds are changed where needed). So the
  * new animals never clear themselves, and a level is won by the moves of the child, not by a chain of chance.
  */
-function neutralize(g: Game, step: Step): void {
+function neutralize(g: Game, step: Step, all = false): void {
   const fresh = new Map<number, Step['falls'][number]>()
   // in a long chain the animals that only fell down count as new as well (they take another look: a chain must not go on and on)
-  const deep = step.cascade > MAX_FREE_CASCADES + 1
+  const deep = all || step.cascade > MAX_FREE_CASCADES + 1
   for (const f of step.falls) if ((f.spawned || deep) && f.kind < BASKET && f.special === NONE) fresh.set(f.id, f)
   if (!fresh.size) return
   const kinds = g.level.kinds
@@ -931,12 +934,15 @@ function endOfTurn(g: Game, turn: Turn, booster: boolean): void {
   turn.phase = g.phase
 }
 
-/** A water field spreads to a neighbouring animal (not a netted, caged or basket one). */
+/**
+ * A water field spreads to a neighbouring animal (not a netted, caged or basket one). Never into a cell where new animals come in: with water
+ * over the whole top nothing would fall any more, the board would run empty and the child would be stuck.
+ */
 function flood(g: Game): { idx: number; id: number } | null {
   const cand: number[] = []
   for (let idx = 0; idx < g.tiles.length; idx++) {
     const t = g.tiles[idx]
-    if (!t || t.net || t.cage || t.kind === BASKET) continue
+    if (!t || t.net || t.cage || t.kind === BASKET || isSource(g, idx)) continue
     if (neighbours(g, idx).some((n) => g.type[n] === WATER)) cand.push(idx)
   }
   if (!cand.length) return null
@@ -997,7 +1003,7 @@ export function shuffleBoard(g: Game): ShuffleMove[] {
       cells.forEach((cell) => {
         g.tiles[cell]!.kind = g.level.kinds[Math.floor(rnd(g) * g.level.kinds.length)]!
       })
-      for (let k = 0; k < 40 && (findMatchGroups(g).length || !hasMove(g)); k++) {
+      for (let k = 0; k < 400 && (findMatchGroups(g).length || !hasMove(g)); k++) {
         cells.forEach((cell) => {
           if (g.tiles[cell]!.special === NONE) g.tiles[cell]!.kind = g.level.kinds[Math.floor(rnd(g) * g.level.kinds.length)]!
         })
@@ -1058,45 +1064,35 @@ function runTurnRest(g: Game, turn: Turn): void {
 }
 
 /**
- * The bonus after a win: every move that was left turns an animal into a dove, one after the other the doves fly (points and jubilation).
- * Returns the steps for the screen; the board stays playable-free (the round is over).
+ * The bonus after a win: the moves that were left turn animals into doves and all of them fly at the same moment (one short step, points and
+ * jubilation). Nothing goes on by itself after that: the round is over.
  */
 export function bonusSteps(g: Game): Step[] {
-  const out: Step[] = []
-  if (g.phase !== 'won') return out
-  const n = Math.min(g.movesAtWin, 8)
-  for (let i = 0; i < n; i++) {
+  if (g.phase !== 'won') return []
+  const step = emptyStep(g, 1)
+  const queue: number[] = []
+  for (let i = 0; i < Math.min(g.movesAtWin, 5); i++) {
     const cand: number[] = []
     for (let idx = 0; idx < g.tiles.length; idx++) {
       const t = g.tiles[idx]
-      if (t && t.kind < BASKET && t.special === NONE) cand.push(idx)
+      if (t && t.kind < BASKET && t.special === NONE && !t.net) cand.push(idx)
     }
     if (!cand.length) break
     const idx = cand[Math.floor(rnd(g) * cand.length)]!
     const t = g.tiles[idx]!
     t.special = i % 2 === 0 ? DOVE_H : DOVE_V
-    const step = emptyStep(g, 1)
     step.made.push({ idx, id: t.id, special: t.special, kind: t.kind })
-    clearCells(g, [idx], step)
-    step.points = Math.round(step.points * 1.5)
-    settle(g, step)
-    // chain reactions that these clearings cause are cleared too (they count for the score)
-    g.score += step.points
-    step.score = g.score
-    step.progress = [...g.progress]
-    out.push(step)
-    for (let guard = 0; guard < 30; guard++) {
-      const groups = findMatchGroups(g)
-      if (!groups.length) break
-      const s2 = emptyStep(g, 2)
-      const q: number[] = []
-      for (const grp of groups) q.push(...grp.cells)
-      clearCells(g, q, s2)
-      finishStep(g, s2)
-      out.push(s2)
-    }
+    queue.push(idx)
   }
-  return out
+  if (!queue.length) return []
+  clearCells(g, queue, step)
+  step.points = Math.round(step.points * 1.5)
+  settle(g, step)
+  neutralize(g, step, true)
+  g.score += step.points
+  step.score = g.score
+  step.progress = [...g.progress]
+  return [step]
 }
 
 // ── checking a level ────────────────────────────────────────────────────────────────────────────────────────────────────────
