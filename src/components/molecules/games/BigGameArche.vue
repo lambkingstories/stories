@@ -9,6 +9,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref } from 'v
 import { useI18n } from 'vue-i18n'
 import useCanvasGuard from '@/use/useCanvasGuard'
 import AdvButton from '@/components/atoms/AdvButton.vue'
+import LambiTipButton from '@/components/atoms/LambiTipButton.vue'
 import AdventureStars from '@/components/molecules/AdventureStars.vue'
 import useBigGames, { howSeen, markHowSeen } from '@/use/useBigGames'
 import useSfx from '@/use/useSfx'
@@ -92,6 +93,8 @@ const level = ref(0)
 const paused = ref(false)
 const how = ref(false)
 const tip = ref('')
+/** Counts the tips Lamby has shown (she then points and speaks). */
+const lambyShown = ref(0)
 const levelStars = computed(() => progress.levels(ID))
 const pairs = computed(() => pairsOnBoard(levelStars.value, LEVELS.length))
 const firstOpen = () => {
@@ -136,6 +139,8 @@ let by = 0
 let ft = 10
 let vignette: CanvasGradient | null = null
 const side = ref(false)
+/** Room beside the helpers (a tablet): Lamby's bubble opens there and not upwards over the board. */
+const roomy = ref(false)
 
 interface Sprite {
   id: number
@@ -810,6 +815,17 @@ function useBooster(name: BoosterName) {
   mode.value = mode.value === name ? '' : name
 }
 
+/** Lamby's tip: the same two animals that wiggle by themselves after a while of waiting, shown at once. It costs nothing. */
+function askLamby() {
+  if (screen.value !== 'play' || paused.value || busy() || g.phase !== 'play') return
+  mode.value = ''
+  idle = 0
+  hintPair = hint(g)
+  if (!hintPair) return
+  lambyShown.value++
+  play('tap', 0.8)
+}
+
 // ── the loop and the drawing ────────────────────────────────────────────────────────────────────────────────────────────────
 let sizeObserver: ResizeObserver | null = null
 function resize() {
@@ -822,6 +838,7 @@ function resize() {
   c.width = Math.round(vw * dpr)
   c.height = Math.round(vh * dpr)
   side.value = vw > vh && vh <= 560
+  roomy.value = vw >= 700
   const hudR = hudEl.value?.getBoundingClientRect()
   const boostR = boostEl.value?.getBoundingClientRect()
   let left = 2
@@ -1377,6 +1394,7 @@ onBeforeUnmount(() => {
             span(v-else class="ag-goal-score") ★
             span(class="ag-goal-n" :key="hud.left[i]") {{ (hud.left[i] ?? 1) === 0 ? '✓' : hud.left[i] }}
       div(ref="boostEl" :class="['ag-boost', { 'is-side': side }]")
+        LambiTipButton(:shown="lambyShown" :bubble="side || roomy ? 'left' : 'above'" test-id="arche-tip" @ask="askLamby")
         button(
           v-for="b in BOOSTERS"
           :key="b"
@@ -1817,6 +1835,7 @@ onBeforeUnmount(() => {
   bottom: 0
   display: flex
   justify-content: center
+  align-items: center
   gap: 22px
   padding: 3px 10px max(6px, env(safe-area-inset-bottom))
 

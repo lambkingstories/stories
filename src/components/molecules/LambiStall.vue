@@ -3,12 +3,13 @@
  * "Lamby's stall" (Anton 3.12.2026): how busy he is (active, less active, not there), how loud he speaks or whether he is mute, and in a few
  * words how he is used. His loudness is his own; as long as nobody has touched it he is as loud as the reading voice.
  * Since 8.12.2026 (Anton) her settings and the words about her are at the stall itself, on the page "Spielen": a round button at the top right of the
- * card opens them in a window. The carrot can be given at any time (she comes and eats it); it only nods while she is hungry.
+ * card opens them in a window. The carrot: tapped, she runs home across the page (when she is out), sits down in her stall and eats it up bite by bite.
+ * Three carrots can be given one after the other, then she says "thank you, I am full" (Anton 8.12.2026). The carrot nods while she is hungry.
  */
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import useLambi from '@/use/useLambi'
-import useLambiNeeds from '@/use/useLambiNeeds'
+import useLambiNeeds, { CARROT_MS } from '@/use/useLambiNeeds'
 import { hushLambi, lambiMouth, lambiTalking, lambiVolume, soundIsOn, speakLambi, turnSoundOff, turnSoundOn } from '@/use/useLambiVoice'
 import { CORNER_UI } from '@/data/lambiControls'
 import { STALL_UI } from '@/data/lambiStall'
@@ -63,43 +64,124 @@ const needs = useLambiNeeds()
 const meal = computed(() => (home.value ? needs.busy.value : null))
 const munch = ref(0)
 let munchTimer: ReturnType<typeof setInterval> | undefined
+/** How far the carrot is eaten: 0 whole, 1 to 3 bitten off more and more, 4 gone. */
+const bite = ref(0)
+const carrotMeal = computed(() => !!meal.value && needs.food.value === 'karotte')
+function readBite() {
+  bite.value = carrotMeal.value ? Math.min(4, Math.floor(((Date.now() - needs.since.value) / CARROT_MS) * 4.6)) : 0
+}
 watch(meal, (m) => {
   clearInterval(munchTimer)
   munch.value = 0
-  if (m) munchTimer = setInterval(() => (munch.value = (munch.value + 1) % 2), 480)
+  readBite()
+  if (m)
+    munchTimer = setInterval(() => {
+      munch.value = (munch.value + 1) % 2
+      readBite()
+    }, 380)
 }, { immediate: true })
+const carrotPic = (n: number) => prependBaseUrl(`images/maskottchen/futter/${n ? `karotte-biss-${n}` : 'karotte'}.webp`)
 onBeforeUnmount(() => {
   clearInterval(munchTimer)
-  clearTimeout(comingTimer)
+  clearInterval(walkTimer)
+  clearTimeout(arriveTimer)
+  clearTimeout(fullTimer)
+  // left in the middle of her way: she arrives all the same and eats
+  if (walker.value) {
+    needs.setVisit('eat')
+    needs.feed()
+  }
   document.removeEventListener('keydown', onKey)
 })
-const lambPose = computed(() => (meal.value ? (`essen-${munch.value + 1}` as const) : lambiTalking.value ? (speakingPose('sitzen', lambiMouth.value) ?? 'sitzen') : 'sitzen'))
+const lambPose = computed(() =>
+  // (the carrot gone, she stops chewing at once)
+  meal.value && !(carrotMeal.value && bite.value >= 4) ? (`essen-${munch.value + 1}` as const) : lambiTalking.value ? (speakingPose('sitzen', lambiMouth.value) ?? 'sitzen') : 'sitzen'
+)
 
-// feeding: the small round carrot at the bottom right of her stall can be tapped at any time, then she comes and eats it (Anton 8.12.2026: "die Möhre
-// funktioniert nicht", it was only alive once an hour). She still gets hungry once an hour (then the carrot nods, and if nobody gives it she goes to
-// the stall by herself after a while). Anton 6.12.2026: no row of food buttons, one small carrot is enough.
+// feeding: the small round carrot at the bottom right of her stall can be tapped at any time (Anton 8.12.2026). She still gets hungry once an hour (then
+// the carrot nods, and if nobody gives it she goes to the stall by herself after a while). Anton 6.12.2026: no row of food buttons, one small carrot is enough.
 const now = ref(Date.now())
 let clock: ReturnType<typeof setInterval> | undefined
 onMounted(() => (clock = setInterval(() => (now.value = Date.now()), 20000)))
 onBeforeUnmount(() => clearInterval(clock))
 const hungry = computed(() => needs.wants(now.value).eat)
-// the child has fed her and she is on her way (shown at once, so that it does not look as if nothing happened)
-const coming = ref(false)
-let comingTimer: ReturnType<typeof setTimeout> | undefined
-watch(() => needs.busy.value, (b) => {
-  if (b) coming.value = false
+const left = computed(() => {
+  void needs.fed.value.n
+  return needs.carrotsLeft(now.value)
 })
-const canFeed = computed(() => !needs.busy.value && !coming.value)
+/** She is on her way across the page: where her feet are, how she looks, and how long the way takes. */
+const walker = ref<{ x: number; y: number; step: number; back: boolean; ms: number } | null>(null)
+let walkTimer: ReturnType<typeof setInterval> | undefined
+let arriveTimer: ReturnType<typeof setTimeout> | undefined
+const scene = ref<HTMLElement | null>(null)
+const reducedMotion = () => typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+const WALK_MS = 2200
+const canFeed = computed(() => !needs.busy.value && !walker.value)
+/** Her words beside her ("thank you, I am full"). */
+const bubble = ref('')
+let fullTimer: ReturnType<typeof setTimeout> | undefined
+function sayFull() {
+  bubble.value = ui.value.full
+  speakLambi([ui.value.full], lang.value)
+  clearTimeout(fullTimer)
+  fullTimer = setTimeout(() => (bubble.value = ''), 4200)
+}
 function feed() {
   if (!canFeed.value) return
-  needs.feed()
   now.value = Date.now()
-  coming.value = true
-  clearTimeout(comingTimer)
-  comingTimer = setTimeout(() => (coming.value = false), 15000)
+  if (!left.value) {
+    sayFull()
+    return
+  }
+  bubble.value = ''
+  if (home.value || !lambi.enabled.value) {
+    needs.feed()
+    return
+  }
+  void runHome()
 }
+/** From the far corner of the screen to her place in the stall, then she sits down and eats. */
+async function runHome() {
+  hushLambi()
+  lambi.setAlong(false)
+  lambi.pin(0, 0)
+  await nextTick()
+  const r = scene.value?.getBoundingClientRect()
+  // (she was out: after the meal she goes out again)
+  const arrive = () => {
+    needs.setVisit('eat')
+    needs.feed()
+  }
+  if (!r || !r.width || reducedMotion()) {
+    arrive()
+    return
+  }
+  const to = { x: r.left + r.width / 2, y: r.bottom - r.height * 0.05 }
+  const fromLeft = to.x > window.innerWidth * 0.35
+  const from = { x: fromLeft ? -70 : window.innerWidth + 70, y: Math.max(150, to.y - window.innerHeight * 0.45) }
+  walker.value = { ...from, step: 0, back: !fromLeft, ms: 0 }
+  let n = 0
+  walkTimer = setInterval(() => walker.value && (walker.value.step = ++n % 4), 130)
+  // (one frame later, so that the way is seen)
+  arriveTimer = setTimeout(() => {
+    if (!walker.value) return
+    walker.value = { ...walker.value, ...to, ms: WALK_MS }
+    arriveTimer = setTimeout(() => {
+      clearInterval(walkTimer)
+      walker.value = null
+      arrive()
+    }, WALK_MS)
+  }, 40)
+}
+// the last carrot is eaten up: she says thank you
+watch(
+  () => needs.busy.value,
+  (is, was) => {
+    if (was && !is && needs.food.value === 'karotte' && home.value && !needs.carrotsLeft()) sayFull()
+  }
+)
 /** One line below the picture: what she does, or that she is hungry. */
-const stateLine = computed(() => (meal.value ? ui.value.eating : coming.value ? ui.value.coming : hungry.value ? ui.value.wantsEat : home.value ? ui.value.inside : ui.value.outside))
+const stateLine = computed(() => (meal.value ? ui.value.eating : walker.value ? ui.value.coming : hungry.value && left.value ? ui.value.wantsEat : home.value ? ui.value.inside : ui.value.outside))
 const gearSrc = prependBaseUrl('images/icons/ui/zahnrad.webp')
 
 const mute = computed(() => !soundIsOn())
@@ -132,22 +214,39 @@ function onSlide(e: Event) {
 
     div(v-if="showScene && level !== 'off'" class="stall-block" data-test="stall-house")
       div(class="stall-view")
-        div(v-if="house || home" :class="['stall-scene', { 'has-house': house }]" aria-hidden="true")
+        div(v-if="house || home" ref="scene" :class="['stall-scene', { 'has-house': house }]" aria-hidden="true")
           img(v-if="house" class="stall-house-img" :src="prependBaseUrl('images/maskottchen/stall.webp')" alt="" draggable="false" @error="house = false")
-          img(v-if="home" :class="['stall-lamb', meal ? `is-${meal}` : '']" :src="newPoseUrl(lambPose)" alt="" draggable="false" data-test="stall-lamb")
+          img(v-if="home && !walker" :class="['stall-lamb', carrotMeal ? 'is-carrot' : meal ? `is-${meal}` : '']" :src="newPoseUrl(lambPose)" alt="" draggable="false" data-test="stall-lamb")
+          //- the carrot at her mouth, eaten up bite by bite
+          img(v-if="carrotMeal && bite < 4" :class="['stall-bite', `is-${bite}`]" :src="carrotPic(bite)" alt="" draggable="false" data-test="stall-bite" :data-bite="bite")
+        p(v-if="bubble" class="stall-say" role="status" data-test="stall-say") {{ bubble }}
         //- her carrot: small and round at the bottom right of the stall; bright while she is hungry, pale while she is full
         button(
           type="button"
-          :class="['stall-carrot', { 'is-hungry': canFeed && hungry, 'is-given': coming || !!meal, 'is-loose': !(house || home) }]"
+          :class="['stall-carrot', { 'is-hungry': canFeed && hungry && left, 'is-given': !!walker || !!meal || !left, 'is-loose': !(house || home) }]"
           data-test="stall-carrot"
-          :aria-label="hungry ? ui.wantsEat : ui.giveCarrot"
+          :aria-label="hungry && left ? ui.wantsEat : ui.giveCarrot"
           :disabled="!canFeed"
           @click="feed"
         )
-          img(:src="prependBaseUrl('images/maskottchen/futter/karotte.webp')" alt="" draggable="false")
+          img(:src="carrotPic(0)" alt="" draggable="false")
+          //- how many she still takes
+          span(v-if="left > 0 && left < 3" class="stall-left") {{ left }}
       div(class="stall-where")
-        span(:class="['stall-hint', { 'is-hungry': canFeed && hungry }]" data-test="stall-state") {{ stateLine }}
+        span(:class="['stall-hint', { 'is-hungry': canFeed && hungry && left }]" data-test="stall-state") {{ stateLine }}
         button(type="button" :class="['stall-mute', { 'is-on': home }]" data-test="stall-go" @click="goOrCome") {{ home ? ui.comeOut : ui.goIn }}
+
+    //- on her way home she runs over the whole page
+    Teleport(to="body")
+      img(
+        v-if="walker"
+        :class="['stall-walker', { 'is-back': walker.back }]"
+        :style="{ left: walker.x + 'px', top: walker.y + 'px', transitionDuration: walker.ms + 'ms' }"
+        :src="newPoseUrl(`lauf-${walker.step + 1}`)"
+        alt=""
+        draggable="false"
+        data-test="stall-walker"
+      )
 
     div(v-if="showSettings" class="stall-block")
       span(class="stall-label") {{ ui.level }}
@@ -393,6 +492,74 @@ function onSlide(e: Event) {
 // the picture of the stall, with her carrot on it
 .stall-view
   position: relative
+
+// the carrot she eats: its lower end at her mouth, it gets shorter towards it
+.stall-bite
+  position: absolute
+  left: 53%
+  bottom: 13%
+  height: 30%
+  width: auto
+  transform: rotate(112deg)
+  transition: left 0.2s ease
+  pointer-events: none
+
+  &.is-1
+    left: 50%
+
+  &.is-2
+    left: 47%
+
+  &.is-3
+    left: 41.5%
+
+.stall-say
+  position: absolute
+  left: 50%
+  top: 8px
+  transform: translateX(-50%)
+  width: max-content
+  max-width: 90%
+  margin: 0
+  padding: 8px 14px
+  border-radius: 16px
+  background: var(--lk-surface)
+  border: 1px solid var(--lk-line)
+  box-shadow: var(--lk-shadow)
+  color: var(--lk-text)
+  font-weight: 800
+  text-align: center
+
+.stall-walker
+  position: fixed
+  z-index: 80
+  width: 116px
+  height: 116px
+  object-fit: contain
+  // (left / top say where her feet are)
+  transform: translate(-50%, -100%)
+  transition-property: left, top
+  transition-timing-function: linear
+  pointer-events: none
+  filter: drop-shadow(0 6px 8px rgba(10, 30, 30, 0.3))
+
+  &.is-back
+    transform: translate(-50%, -100%) scaleX(-1)
+
+.stall-left
+  position: absolute
+  top: -4px
+  right: -4px
+  min-width: 20px
+  height: 20px
+  padding: 0 5px
+  border-radius: 10px
+  display: grid
+  place-items: center
+  background: var(--lk-accent)
+  color: var(--lk-on-accent)
+  font-weight: 800
+  font-size: 0.75rem
 
 // her carrot: a small round button at the bottom right of the stall
 .stall-carrot

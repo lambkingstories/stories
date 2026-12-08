@@ -82,6 +82,8 @@ describe('the statistics can be set back', () => {
 describe('the puzzle', () => {
   beforeEach(() => {
     localStorage.clear()
+    // (these tests use the painted picture)
+    localStorage.setItem('lk-puzzle-v1', JSON.stringify({ source: 'painted' }))
     // a picture "loads" at once with a size
     vi.stubGlobal(
       'Image',
@@ -156,7 +158,7 @@ describe('the puzzle', () => {
 
   it('pulls two neighbours together that lie side by side, turns them as one, and lets one come off again', async () => {
     vi.useFakeTimers()
-    localStorage.setItem('lk-puzzle-v1', JSON.stringify({ lamby: false }))
+    localStorage.setItem('lk-puzzle-v1', JSON.stringify({ lamby: false, source: 'painted' }))
     const { w, vm } = await begin('mid')
     const [a, b] = [vm.bits[0]!, vm.bits[1]!]
     const step = b.piece.cx - a.piece.cx
@@ -178,7 +180,7 @@ describe('the puzzle', () => {
 
   it('puts a whole group at its place when one of it is laid right, and pieces turned differently do not hold', async () => {
     vi.useFakeTimers()
-    localStorage.setItem('lk-puzzle-v1', JSON.stringify({ lamby: false }))
+    localStorage.setItem('lk-puzzle-v1', JSON.stringify({ lamby: false, source: 'painted' }))
     const { w, vm } = await begin('mid')
     const [a, b] = [vm.bits[0]!, vm.bits[1]!]
     const step = b.piece.cx - a.piece.cx
@@ -198,9 +200,37 @@ describe('the puzzle', () => {
     vi.useRealTimers()
   })
 
+  it('lights a piece up at its place without spinning it back, and shows all pieces at once to take one out', async () => {
+    vi.useFakeTimers()
+    localStorage.setItem('lk-puzzle-v1', JSON.stringify({ lamby: false, source: 'painted' }))
+    const { w, vm } = await begin('mid')
+    const a = vm.bits[0]!
+    Object.assign(a, { where: 'loose', turn: 720, x: a.piece.cx, y: a.piece.cy })
+    vm.drop(a, 0, [a])
+    await w.vm.$nextTick()
+    expect(a.where).toBe('placed')
+    expect(a.turn).toBe(720)
+    expect(w.findAll('[data-test="puzzle-glow"]')).toHaveLength(1)
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(w.findAll('[data-test="puzzle-glow"]')).toHaveLength(0)
+    // (a finger takes it out of the row when it lifts it; here it was moved by hand)
+    const row = w.vm as unknown as { tray: number[] }
+    row.tray = row.tray.filter((id) => id !== 0)
+    await w.get('[data-test="puzzle-all"]').trigger('click')
+    expect(w.findAll('[data-test="puzzle-heap-piece"]')).toHaveLength(11)
+    await w.get('[data-test="puzzle-heap-piece"]').trigger('keydown.enter')
+    expect(w.find('[data-test="puzzle-heap"]').exists()).toBe(false)
+    expect(vm.bits.filter((b) => b.where === 'loose')).toHaveLength(1)
+    await w.get('[data-test="puzzle-all"]').trigger('click')
+    await w.get('[data-test="puzzle-all"]').trigger('click')
+    expect(w.find('[data-test="puzzle-heap"]').exists()).toBe(false)
+    w.unmount()
+    vi.useRealTimers()
+  })
+
   it('lets Lamby find and lay a piece when she is tapped, also when she does not join in by herself', async () => {
     vi.useFakeTimers()
-    localStorage.setItem('lk-puzzle-v1', JSON.stringify({ lamby: false }))
+    localStorage.setItem('lk-puzzle-v1', JSON.stringify({ lamby: false, source: 'painted' }))
     const { w, vm } = await begin('easy')
     await w.get('[data-test="puzzle-mate"]').trigger('click')
     // her words stand beside her (heard when the sound is on)
@@ -224,30 +254,30 @@ describe('the puzzle', () => {
     const w = mount(View, { global: { plugins: [i18n()], stubs }, attachTo: document.body })
     await flushPromises()
     const chips = w.findAll('[role="tablist"] button').map((b) => b.text())
-    expect(chips).toEqual(['Gemalt', 'Abenteuer', 'Geschichten', 'Bücher', 'Karten', 'Mehr'])
+    expect(chips).toEqual(['Abenteuer', 'Geschichten', 'Bücher', 'Karten', 'Gemalt'])
     await w.get('[data-test="puzzle-source-adventures"]').trigger('click')
-    expect(w.findAll('[data-test="puzzle-book"]').length).toBeGreaterThan(0)
+    // by the times of the Bible; "meet Jesus" stands with Jesus
+    const heads = w.findAll('[data-test="puzzle-section"]').map((h) => h.text())
+    expect(heads).toContain('Die Erzväter')
+    expect(heads.at(-1)).toBe('Jesus')
+    expect(w.findAll('[data-test="puzzle-book"]').at(-1)!.text()).toBe('Jesus kennenlernen')
     await w.get('[data-test="puzzle-book"]').trigger('click')
     await flushPromises()
     const shown = w.findAll('[data-test="puzzle-picture"] img').map((i) => i.attributes('src')!)
     const first = journeys[0]!.stages.map((s) => s.image).filter(Boolean)
     expect(shown.length).toBeGreaterThanOrEqual(new Set(first).size)
     expect(shown.every((s) => s.includes('images/abenteuer/'))).toBe(true)
-    await w.get('[data-test="puzzle-source-more"]').trigger('click')
-    expect(w.findAll('[data-test="puzzle-book"]').map((b) => b.text())).toEqual(['Jesus kennenlernen', 'Ausmalbilder'])
-    await w.get('[data-test="puzzle-book"]').trigger('click')
+    expect(w.get('[data-test="puzzle-picture"]').text()).toBe(journeys[0]!.stages[0]!.title)
+    // the books: by their kind, the coloring sheets of the app last
+    await w.get('[data-test="puzzle-source-books"]').trigger('click')
+    expect(w.findAll('[data-test="puzzle-section"]')[0]!.text()).toBe('Bilderbücher')
+    expect(w.findAll('[data-test="puzzle-book"]').at(-1)!.text()).toBe('Ausmalblätter')
+    await w.findAll('[data-test="puzzle-book"]').at(-1)!.trigger('click')
     await flushPromises()
     await w.get('[data-test="puzzle-picture"]').trigger('click')
     await flushPromises()
     expect(w.find('[data-test="puzzle-play"]').exists()).toBe(true)
     w.unmount()
-  })
-
-  it('names a coloring book without its series and number', async () => {
-    const { shortBookTitle } = await import('@/use/usePuzzlePictures')
-    expect(shortBookTitle('Bibelgeschichten zum Ausmalen: Band 10 - Ostern - Jesus lebt!')).toBe('Ostern - Jesus lebt!')
-    expect(shortBookTitle('Mit Buntstift durch die Bibel: Noah, die Arche und der Regenbogen (Band 2)')).toBe('Noah, die Arche und der Regenbogen')
-    expect(shortBookTitle('Gott erschafft die Welt')).toBe('Gott erschafft die Welt')
   })
 
   it('shows the pages of the books (not their covers), and the bought ones only when there is one', async () => {

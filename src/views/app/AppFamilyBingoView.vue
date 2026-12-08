@@ -3,12 +3,16 @@
  * Bible bingo (Plus), in the light look of "Familien-Spiele v2": every player has a card with sixteen people of the Bible, one person after the
  * other is called (by name, or, harder, by three hints), and whoever has the person on the card ticks it. Whoever has a whole row, column or
  * diagonal calls "Bingo".
- * Two ways to play, both without any connection between the devices:
+ * Three ways to play, all without any connection between the devices:
  *  - `table`: one person reads aloud on one device (the host: the name, or the hints one by one) and plays with their own card on that
  *    device, too; the others have their cards on their own devices.
  *  - `code`: no host. A round code gives every phone the same order of people; everybody taps "Go" together, and every phone calls the
  *    people by itself, by its own clock (a new person every 20 seconds, or hints every 10 seconds). Bingo is checked on the phone against
  *    the people that were called by then.
+ *  - `solo`: one child against Lamby ("Against Lamby" on the title screen, only while she may play along). The phone calls the names, Lamby
+ *    has a card of her own. No clock runs against the child: while the person called is on its card and not ticked, the game waits; otherwise
+ *    the next one comes calmly by itself, or at once with "Next person". Only people that were called can be ticked. Whoever has a line
+ *    first calls "Bingo" (both with the same person: a tie), then the winner screen.
  * The people and their hints are in `data/whoAmI.ts`.
  * The course of a real game: the title screen (`start`), the page of the person on this phone (`lobby`: figure, name, the way, the level, "I read
  * aloud" / "I play" or the round code), the game (`host`, `card`, `ready`, `live`; the bar of the game in its colour) and the end (`won`, `over`).
@@ -29,10 +33,21 @@ import FamilyLobby from '@/components/molecules/family/FamilyLobby.vue'
 import FamilyGameBar from '@/components/molecules/family/FamilyGameBar.vue'
 import FamilyPodium from '@/components/molecules/family/FamilyPodium.vue'
 import BingoGrid from '@/components/molecules/BingoGrid.vue'
+import FamilyLambiMate from '@/components/molecules/family/FamilyLambiMate.vue'
+import FamilyLambiTip from '@/components/molecules/family/FamilyLambiTip.vue'
+import LambiSound from '@/components/atoms/LambiSound.vue'
+import useLambiPlayer from '@/use/useLambiPlayer'
+import useGameWins from '@/use/useGameWins'
+import { speakLambi } from '@/use/useLambiVoice'
+import { PLAY_MORE } from '@/data/lambiPlay'
+import { toLang } from '@/utils/lambiBrain'
+import { LAMBI_NAME, LAMBI_SEAT, type BotLevel } from '@/utils/lambiBot'
+import { newPoseUrl } from '@/utils/lambyPoses'
+import { prependBaseUrl } from '@/utils/function'
 import { PREMIUM_TEASER, hasFeature, showUpsell } from '@/use/usePremium'
 import { WHO_PEOPLE } from '@/data/whoAmI'
 import type { ActivityLocale } from '@/data/activityWords'
-import { BINGO_CELLS, drawOrder, hasBingo, isTrueBingo, liveIsOver, makeCard, parseBingoSnap, type BingoSnap } from '@/utils/bibleBingo'
+import { BINGO_CELLS, SOLO_CALM_MS, SOLO_HER_MS, SOLO_NEXT_MS, SOLO_SHOUT_MS, SOLO_TIPS, drawOrder, hasBingo, isTrueBingo, liveIsOver, makeCard, overlooks, parseBingoSnap, soloResult, type BingoSnap } from '@/utils/bibleBingo'
 import { mulberry32, newCode, readCode, showCode } from '@/utils/familyCode'
 import useFamilySave from '@/use/useFamilySave'
 import useLandscapePlay from '@/use/useLandscapePlay'
@@ -44,6 +59,9 @@ const router = useRouter()
 const { play } = useSfx()
 const { displayName, hasCustomName } = useUserName()
 const save = useFamilySave<BingoSnap>('bingo', 1)
+// Lamby as the opponent: only while she is switched on and the parents let her play
+const lambiPlay = useLambiPlayer()
+const wins = useGameWins()
 // a kept round of another shape (older app) is thrown away at once
 if (save.saved.value && !parseBingoSnap(save.saved.value)) save.clear()
 
@@ -59,6 +77,8 @@ function goBack() {
 /** Leaving a running round (the bar of the game asked first): the clock stops here, the round stays kept ("Continue"). */
 function toStart() {
   stopTimer()
+  stopSolo()
+  lambiPlay.calm()
   phase.value = 'start'
 }
 
@@ -72,6 +92,8 @@ const { full, canTurn, toggle: rotate } = useLandscapePlay()
 const lang = computed<ActivityLocale>(() => (locale.value.startsWith('en') ? 'en' : locale.value.startsWith('es') ? 'es' : 'de'))
 const nameOf = (i: number) => WHO_PEOPLE[i]!.name[lang.value]
 const factsOf = (i: number) => WHO_PEOPLE[i]!.facts[lang.value]
+const personPicture = (i: number) => prependBaseUrl(`images/spiele-personen/${String(i).padStart(2, '0')}.webp`)
+const vsPicture = newPoseUrl('winken')
 
 type Way = 'table' | 'code'
 type Level = 'name' | 'hints'
@@ -133,13 +155,15 @@ function pickLevel(l: Level) {
 }
 
 /** The course: title screen, the page of the person, the screens with a card, the end. */
-type Phase = 'start' | 'lobby' | 'host' | 'card' | 'ready' | 'live' | 'won' | 'over'
+type Phase = 'start' | 'lobby' | 'host' | 'card' | 'ready' | 'live' | 'solo' | 'won' | 'over'
 const phase = ref<Phase>('start')
 /** The screens with a card (the game runs: the bar of the game is on top and the turn button is shown). */
-const playing = computed(() => phase.value === 'host' || phase.value === 'card' || phase.value === 'ready' || phase.value === 'live')
+const playing = computed(() => phase.value === 'host' || phase.value === 'card' || phase.value === 'ready' || phase.value === 'live' || phase.value === 'solo')
 const withCard = computed(() => phase.value === 'host' || phase.value === 'card' || phase.value === 'live')
 /** How the last round was begun (what "Again" does). */
-const lastAs = ref<'host' | 'card' | 'code'>('host')
+const lastAs = ref<'host' | 'card' | 'code' | 'solo'>('host')
+/** Which way was won (what the end shows). */
+const wonAs = ref<'table' | 'code' | 'solo'>('code')
 
 // ── the card (the same for the table and the code game) ─────────────────────────────────────────────────────────
 const card = ref<number[]>(makeCard())
@@ -216,19 +240,21 @@ function startTable(as: 'host' | 'card') {
 /** Keeps this phone's round: the card with its ticks, and (at the table) what has been called, or (code) the code and the start. */
 function persist() {
   const p = phase.value
-  if (p !== 'host' && p !== 'card' && p !== 'ready' && p !== 'live') return
+  if (p !== 'host' && p !== 'card' && p !== 'ready' && p !== 'live' && p !== 'solo') return
+  const called = p === 'host' || p === 'solo'
   save.save({
-    way: p === 'host' || p === 'card' ? 'table' : 'code',
-    level: level.value,
+    way: p === 'solo' ? 'solo' : p === 'host' || p === 'card' ? 'table' : 'code',
+    level: p === 'solo' ? 'name' : level.value,
     phase: p,
     card: [...card.value],
     marked: [...marked.value],
-    order: p === 'host' ? [...order.value] : [],
-    step: p === 'host' ? step.value : 0,
+    order: called ? [...order.value] : [],
+    step: called ? step.value : 0,
     hintN: p === 'host' ? hintN.value : 1,
-    revealed: p === 'host' ? revealed.value : false,
+    revealed: p === 'host' ? revealed.value : p === 'solo',
     code: p === 'ready' || p === 'live' ? roundCode.value : '',
-    startedAt: p === 'live' ? startedAt.value : 0
+    startedAt: p === 'live' ? startedAt.value : 0,
+    ...(p === 'solo' ? { her: [...herCard.value], herMarked: [...herMarked.value] } : {})
   })
 }
 
@@ -238,6 +264,7 @@ watch(phase, () => (wallNow.value = Date.now()))
 const kept = computed(() => {
   const s = parseBingoSnap(save.saved.value)
   if (!s) return null
+  if (s.phase === 'solo' && !lambiPlay.allowed.value) return null
   if (s.phase === 'ready' || s.phase === 'live') {
     if (!readCode(s.code, sizeFor(s.level)).ok) return null
     if (s.phase === 'live' && liveIsOver(s.startedAt, wallNow.value, s.level === 'hints' ? HINTS_PERIOD : NAME_PERIOD)) return null
@@ -256,6 +283,7 @@ const keptInfo = computed(() => {
     const per = s.level === 'hints' ? HINTS_PERIOD : NAME_PERIOD
     return t('app.bingo.callOf', { n: Math.min(WHO_PEOPLE.length, Math.floor(Math.max(0, wallNow.value - s.startedAt) / per) + 1), total: WHO_PEOPLE.length })
   }
+  if (s.phase === 'solo') return `${t('app.bigGames.bingoFlow.vsLamby')} · ${t('app.bingo.callOf', { n: s.step + 1, total: s.order.length })}`
   return t('app.bingo.way_table')
 })
 
@@ -267,15 +295,28 @@ function resume() {
   }
   play('tap')
   stopTimer()
-  way.value = s.way
-  level.value = s.level
+  stopSolo()
+  if (s.way !== 'solo') {
+    way.value = s.way
+    level.value = s.level
+  }
   card.value = [...s.card]
   marked.value = [...s.marked]
   tableMessage.value = false
   hostMessage.value = ''
   wrongTry.value = false
   codeError.value = false
-  if (s.phase === 'host') {
+  if (s.phase === 'solo') {
+    lastAs.value = 'solo'
+    order.value = [...s.order]
+    step.value = s.step
+    herCard.value = [...s.her!]
+    herMarked.value = [...s.herMarked!]
+    herLevel.value = lambiPlay.level.value
+    tips.value = SOLO_TIPS
+    phase.value = 'solo'
+    callNow()
+  } else if (s.phase === 'host') {
     lastAs.value = 'host'
     order.value = [...s.order]
     step.value = s.step
@@ -306,6 +347,214 @@ function hostBingo() {
   hostMessage.value = isTrueBingo(card.value, marked.value, order.value.slice(0, step.value + 1)) ? 'yes' : 'no'
   play(hostMessage.value === 'yes' ? 'fanfare' : 'wrong')
 }
+
+/** At the table a bingo is confirmed (the reader's own card is checked by the phone, a card alone by the others): the winner screen can come. */
+const tableConfirmed = computed(() => {
+  if (phase.value === 'host') return hostMessage.value === 'yes' && isTrueBingo(card.value, marked.value, order.value.slice(0, step.value + 1))
+  return phase.value === 'card' && tableMessage.value && lineOnCard.value
+})
+function tableWin() {
+  wonAs.value = 'table'
+  wonAt.value = phase.value === 'host' ? step.value + 1 : 0
+  phase.value = 'won'
+  save.clear()
+  play('familyResult')
+}
+
+// ── alone against Lamby ─────────────────────────────────────────────────────────────────────────────────────────
+const herCard = ref<number[]>([])
+const herMarked = ref<boolean[]>(Array.from({ length: BINGO_CELLS }, () => false))
+const herLevel = ref<BotLevel>('auto')
+const herTickedCount = computed(() => herMarked.value.filter(Boolean).length)
+const herLine = computed(() => hasBingo(herMarked.value))
+/** She has a line and is calling "Bingo!". */
+const shouting = ref(false)
+const wrongTap = ref(false)
+const soloEnd = ref<'child' | 'lambi' | 'tie'>('child')
+const tips = ref(SOLO_TIPS)
+const tipPlace = ref<number | null>(null)
+/** The call she has looked at (she looks once at every person). */
+let herDone = -1
+let herTimer: ReturnType<typeof setTimeout> | undefined
+let nextTimer: ReturnType<typeof setTimeout> | undefined
+let wrongTimer: ReturnType<typeof setTimeout> | undefined
+let tipTimer: ReturnType<typeof setTimeout> | undefined
+
+const soloPerson = computed(() => order.value[step.value] ?? 0)
+const soloCalled = computed(() => order.value.slice(0, step.value + 1))
+/** A called person on the child's card that is not ticked (what Lamby's tip points at; -1: none). */
+const forgotten = computed(() => card.value.findIndex((person, p) => !marked.value[p] && soloCalled.value.includes(person)))
+
+function stopSolo() {
+  clearTimeout(herTimer)
+  clearTimeout(nextTimer)
+  clearTimeout(wrongTimer)
+  clearTimeout(tipTimer)
+  shouting.value = false
+  wrongTap.value = false
+  tipPlace.value = null
+}
+
+function startSolo() {
+  if (locked.value || !lambiPlay.allowed.value) return
+  play('tap')
+  stopTimer()
+  stopSolo()
+  lambiPlay.calm()
+  newCard()
+  herCard.value = makeCard()
+  herMarked.value = Array.from({ length: BINGO_CELLS }, () => false)
+  herLevel.value = lambiPlay.level.value
+  order.value = drawOrder()
+  step.value = 0
+  tips.value = SOLO_TIPS
+  lastAs.value = 'solo'
+  phase.value = 'solo'
+  callNow()
+}
+
+/** The person of this step is called: Lamby looks at her card a moment later. */
+function callNow() {
+  herDone = -1
+  persist()
+  lambiPlay.setThinking(true)
+  clearTimeout(herTimer)
+  herTimer = setTimeout(herTick, SOLO_HER_MS)
+  scheduleNext()
+}
+
+function herTick() {
+  clearTimeout(herTimer)
+  if (phase.value !== 'solo' || herDone === step.value) return
+  herDone = step.value
+  lambiPlay.setThinking(false)
+  const place = herCard.value.indexOf(soloPerson.value)
+  if (place >= 0 && !overlooks(lambiPlay.skillOf(herLevel.value))) {
+    herMarked.value = herMarked.value.map((m, i) => m || i === place)
+    persist()
+  }
+  if (herLine.value) scheduleNext()
+}
+
+/**
+ * When the next person comes by itself. Never while the child still has something to do: a line to call, or the person called on its card and
+ * not ticked yet (no time pressure; "Next person" is always there). Every tap on the card starts the waiting anew.
+ */
+function scheduleNext() {
+  clearTimeout(nextTimer)
+  if (phase.value !== 'solo' || shouting.value || lineOnCard.value) return
+  const place = card.value.indexOf(soloPerson.value)
+  if (place >= 0 && !marked.value[place]) return
+  // after the last person the round only ends by itself when Lamby has her line (the child may still look for people it forgot)
+  if (hostLast.value && !herLine.value) return
+  nextTimer = setTimeout(
+    () => {
+      // not while the app is in the background or "End the game?" is asked
+      if (document.visibilityState === 'hidden' || document.querySelector('.fam-bar-veil')) scheduleNext()
+      else nextName()
+    },
+    place >= 0 || herLine.value ? SOLO_NEXT_MS : SOLO_CALM_MS
+  )
+}
+
+function nextName() {
+  if (phase.value !== 'solo' || shouting.value || lineOnCard.value) return
+  clearTimeout(nextTimer)
+  herTick()
+  // everybody has been called: she looks over her card once more (all her people are among the called ones)
+  if (!herLine.value && hostLast.value) herMarked.value = herCard.value.map(() => true)
+  if (herLine.value) {
+    herCalls()
+    return
+  }
+  play('flip')
+  step.value++
+  wrongTap.value = false
+  tipPlace.value = null
+  callNow()
+}
+
+/** Lamby calls "Bingo!" (heard only when her voice is on), her card shows the line for a moment, then the end. */
+function herCalls() {
+  clearTimeout(nextTimer)
+  shouting.value = true
+  wrongTap.value = false
+  tipPlace.value = null
+  const lg = toLang(String(locale.value))
+  speakLambi([PLAY_MORE.bingo[lg]], lg)
+  play('found')
+  nextTimer = setTimeout(() => finishSolo('lambi'), SOLO_SHOUT_MS)
+}
+
+/** A tap on the child's card: only people that were called can be ticked (else the same word as for a wrong "Bingo!"). */
+function soloTap(p: number) {
+  if (phase.value !== 'solo' || shouting.value) return
+  if (!marked.value[p] && !soloCalled.value.includes(card.value[p]!)) {
+    play('familyWrong')
+    wrongTap.value = true
+    clearTimeout(wrongTimer)
+    wrongTimer = setTimeout(() => (wrongTap.value = false), 2600)
+    scheduleNext()
+    return
+  }
+  wrongTap.value = false
+  if (tipPlace.value === p) tipPlace.value = null
+  toggle(p)
+  scheduleNext()
+}
+
+/** The child's "Bingo!": if Lamby has her line with the same person, it is a tie. */
+function soloBingo() {
+  if (phase.value !== 'solo' || shouting.value || !isTrueBingo(card.value, marked.value, soloCalled.value)) return
+  herTick()
+  finishSolo(soloResult(true, herLine.value))
+}
+
+/** "Lamby, help me": she points at a person that was called and is still free on the child's card. */
+function tip() {
+  if (phase.value !== 'solo' || shouting.value || tips.value <= 0 || forgotten.value < 0) return
+  tips.value--
+  tipPlace.value = forgotten.value
+  play('tap')
+  lambiPlay.feel('cheer', 1500, 'tip')
+  clearTimeout(tipTimer)
+  tipTimer = setTimeout(() => (tipPlace.value = null), 2400)
+}
+
+function finishSolo(result: 'child' | 'lambi' | 'tie') {
+  stopSolo()
+  soloEnd.value = result
+  wonAt.value = step.value + 1
+  wonAs.value = 'solo'
+  phase.value = 'won'
+  save.clear()
+  play('familyResult')
+  // the statistics on the page "Spielen"; "like me": she gets a little better or eases off
+  wins.record('bingo', result === 'tie' ? [playerName.value, LAMBI_NAME] : [result === 'child' ? playerName.value : LAMBI_NAME])
+  lambiPlay.finish(result, herLevel.value)
+  lambiPlay.setThinking(false)
+  lambiPlay.feel(result === 'lambi' ? 'glad' : 'cheer', 2600, result === 'lambi' ? 'iWon' : result === 'child' ? 'youWon' : 'even')
+}
+
+const soloEnded = computed(() => phase.value === 'won' && wonAs.value === 'solo')
+/** Lamby is at the table (her picture pops up and she speaks) in the round against her and at its end. */
+const withLambi = computed(() => phase.value === 'solo' || soloEnded.value)
+const endRows = computed(() => {
+  if (!soloEnded.value) return []
+  const bingo = t('app.bingo.bingo')
+  return [
+    { rank: soloEnd.value === 'lambi' ? 2 : 1, name: playerName.value, score: soloEnd.value === 'lambi' ? `${tickedCount.value}/${BINGO_CELLS}` : bingo, index: 0 },
+    { rank: soloEnd.value === 'child' ? 2 : 1, name: LAMBI_NAME, score: soloEnd.value === 'child' ? `${herTickedCount.value}/${BINGO_CELLS}` : bingo, index: LAMBI_SEAT }
+  ].sort((a, b) => a.rank - b.rank)
+})
+const headline = computed(() => {
+  if (soloEnded.value) return t(`app.bigGames.bingoFlow.${soloEnd.value === 'child' ? 'youWon' : soloEnd.value === 'lambi' ? 'herWon' : 'tie'}`)
+  return phase.value === 'won' ? t('app.bingo.won') : t('app.bingo.over')
+})
+onBeforeUnmount(() => {
+  stopSolo()
+  lambiPlay.calm()
+})
 
 // ── the code game ───────────────────────────────────────────────────────────────────────────────────────────────
 const roundCode = ref('')
@@ -389,6 +638,7 @@ const revealedLive = computed(() => liveOrder.value.slice(0, Math.min(liveOrder.
 function callBingo() {
   if (isTrueBingo(card.value, marked.value, calledLive.value)) {
     wonAt.value = Math.min(liveOrder.value.length, step2.value + 1)
+    wonAs.value = 'code'
     stopTimer()
     phase.value = 'won'
     save.clear()
@@ -429,14 +679,22 @@ const call = computed(() => {
 const nameSize = computed(() => (nameOf(call.value.person).length > 13 ? '1.5rem' : '2rem'))
 
 // ── the bar of the game, the lines of "How to play", the end ────────────────────────────────────────────────────
-/** The person on this phone: figure, name and how many fields are ticked. */
-const barPlayers = computed(() => [{ name: playerName.value, score: `${tickedCount.value}/${BINGO_CELLS}`, index: 0 }])
+/** The person on this phone: figure, name and how many fields are ticked. Against Lamby: both, short (her tip button stays in the same row). */
+const barPlayers = computed(() =>
+  phase.value === 'solo'
+    ? [
+        { name: playerName.value, score: tickedCount.value, index: 0 },
+        { name: LAMBI_NAME, score: herTickedCount.value, index: LAMBI_SEAT }
+      ]
+    : [{ name: playerName.value, score: `${tickedCount.value}/${BINGO_CELLS}`, index: 0 }]
+)
 const rules = computed(() => [t('app.bigGames.bingoFlow.rule1'), t('app.bigGames.bingoFlow.rule2'), t('app.bingo.cardHelp'), t('app.bigGames.bingoFlow.rule4')])
 
 /** "Again": the same way once more (with a code: a new round with a new code). */
 function again() {
   play('tap')
   if (lastAs.value === 'code') newRound()
+  else if (lastAs.value === 'solo') startSolo()
   else startTable(lastAs.value)
 }
 
@@ -461,8 +719,12 @@ function onPlay() {
         :leave-text="t('app.bigGames.familyFlow.leaveKept')"
         @leave="toStart"
       )
+        //- "Lamby, help me": a person that was called and is still free on the card (three times a round)
+        template(v-if="phase === 'solo'" v-slot:tools)
+          FamilyLambiTip(:left="tips" :disabled="shouting || forgotten < 0" @tip="tip")
 
-    div(class="fb")
+    FamilyLambiMate(v-if="withLambi")
+    div(:class="['fb', { 'fb--solo': phase === 'solo' }]")
       //- ===== 1. the title screen (without Plus: "Play" opens the sheet of Plus, the note says why) =====
       FamilyStart(
         v-if="phase === 'start'"
@@ -474,6 +736,13 @@ function onPlay() {
         @play="onPlay"
         @resume="resume"
       )
+        //- one child alone: against Lamby, one tap and the round begins
+        template(v-if="!locked && lambiPlay.allowed.value" v-slot:second)
+          FamilyButton(class="fb-vs" data-test="bingo-vs-lambi" @click="startSolo")
+            span(class="fb-vs-row")
+              img(class="fb-vs-pic" :src="vsPicture" alt="" draggable="false")
+              span {{ t('app.bigGames.bingoFlow.vsLamby') }}
+          span(class="fb-fine") {{ t('app.bigGames.bingoFlow.vsText') }}
         template(v-if="locked" v-slot:extra)
           FamilyCard(compact class="fb-lock")
             span(class="fb-fine") {{ t('app.bingo.locked') }}
@@ -544,6 +813,7 @@ function onPlay() {
           FamilyButton(:class="['fb-bingo', { 'is-lit': lineOnCard }]" @click="phase === 'host' ? hostBingo() : callBingo()") {{ t('app.bingo.bingo') }}
           FamilyCard(v-if="phase === 'host' && hostMessage" compact :tone="hostMessage === 'yes' ? 'right' : 'wrong'" class="fb-msg" role="status") {{ hostMessage === 'yes' ? t('app.bingo.callAloud') : t('app.bingo.notYet') }}
           FamilyCard(v-if="phase === 'live' && wrongTry" compact tone="wrong" class="fb-msg" role="alert") {{ t('app.bingo.notTrue') }}
+          FamilyButton(v-if="phase === 'host' && tableConfirmed" class="fb-confirm" quiet @click="tableWin") {{ t('app.bigGames.bingoFlow.confirm') }}
 
         div(class="fb-rest")
           FamilyCard(v-if="call.names.length" compact class="fb-called")
@@ -560,6 +830,7 @@ function onPlay() {
           BingoGrid(class="fb-grid" :card="card" :marked="marked" @toggle="toggle")
           FamilyButton(:class="['fb-bingo', { 'is-lit': lineOnCard }]" @click="sayBingo") {{ t('app.bingo.bingo') }}
           FamilyCard(v-if="tableMessage" compact :tone="lineOnCard ? 'right' : 'wrong'" class="fb-msg" role="status") {{ lineOnCard ? t('app.bingo.callAloud') : t('app.bingo.notYet') }}
+          FamilyButton(v-if="tableConfirmed" class="fb-confirm" quiet @click="tableWin") {{ t('app.bigGames.bingoFlow.confirm') }}
         div(class="fb-rest")
           FamilyButton(quiet @click="newCard(); persist()") {{ t('app.bingo.newCard') }}
           FamilyButton(v-if="canTurn" quiet class="fb-rotate" @click="rotate") {{ full ? t('app.family.rotateBack') : t('app.family.rotate') }}
@@ -575,20 +846,51 @@ function onPlay() {
           BingoGrid(class="fb-grid" :card="card" :marked="marked" readonly)
           FamilyButton(class="fb-go" @click="go") {{ t('app.bingo.go') }}
 
-      //- ===== 4. the end: the person has "Bingo!", or all the people have been called =====
+      //- ===== 3d. alone against Lamby: the person called, her small card, the child's card, one big button =====
+      div(v-else-if="phase === 'solo'" class="fb-solo" data-test="bingo-solo")
+        div(:key="step" class="fb-solo-call" role="status" aria-live="polite")
+          img(class="fb-solo-pic" :src="personPicture(soloPerson)" alt="" draggable="false")
+          div(class="fb-solo-words")
+            span(class="fb-solo-count") {{ t('app.bingo.callOf', { n: step + 1, total: order.length }) }}
+            span(class="fb-solo-help") {{ t('app.bigGames.bingoFlow.vsHelp') }}
+          span(:class="['fb-solo-name', { 'is-long': nameOf(soloPerson).length > 11 }]") {{ nameOf(soloPerson) }}
+        div(:class="['fb-solo-her', { 'is-shouting': shouting }]" data-test="bingo-her")
+          span(class="fb-solo-her-title") {{ t('app.bigGames.bingoFlow.herCard') }}
+          BingoGrid(class="fb-solo-hergrid" :card="herCard" :marked="herMarked" readonly mini)
+          LambiSound(:lang="lang")
+        div(class="fb-solo-card")
+          BingoGrid(class="fb-solo-grid" :card="card" :marked="marked" :tip="tipPlace" @toggle="soloTap")
+          div(v-if="wrongTap" class="fb-solo-toast" role="alert") {{ t('app.bingo.notTrue') }}
+          div(v-if="shouting" class="fb-solo-toast is-bingo" role="alert") {{ t('app.bigGames.bingoFlow.herBingo') }}
+        div(class="fb-solo-act")
+          FamilyButton(v-if="lineOnCard" class="fb-bingo is-lit" @click="soloBingo") {{ t('app.bingo.bingo') }}
+          FamilyButton(v-else class="fb-solo-next" :disabled="shouting" @click="nextName") {{ hostLast ? t('app.bingo.finish') : t('app.bingo.nextPerson') }}
+
+      //- ===== 4. the end: somebody has "Bingo!", or all the people have been called =====
       FamilyPodium(
         v-else
         game="bingo"
-        :headline="phase === 'won' ? t('app.bingo.won') : t('app.bingo.over')"
+        :headline="headline"
+        :rows="endRows"
         :winner-index="phase === 'won' ? 0 : undefined"
         @again="again"
         @change="phase = 'lobby'"
         @exit="toGames"
       )
         template(v-slot:extra)
-          FamilyCard(compact)
-            span(class="fb-fine") {{ phase === 'won' ? t('app.bingo.wonText', { n: wonAt }) : t('app.bingo.overText') }}
-          BingoGrid(v-if="phase === 'won'" class="fb-grid fb-grid--small" :card="card" :marked="marked" readonly)
+          template(v-if="soloEnded")
+            span(class="fb-fine") {{ t('app.bigGames.bingoFlow.after', { n: wonAt }) }}
+            div(class="fb-ends")
+              figure(class="fb-end")
+                BingoGrid(:card="card" :marked="marked" readonly mini)
+                figcaption {{ t('app.bigGames.bingoFlow.yourCard') }}
+              figure(class="fb-end")
+                BingoGrid(:card="herCard" :marked="herMarked" readonly mini)
+                figcaption {{ t('app.bigGames.bingoFlow.herCard') }}
+          template(v-else)
+            FamilyCard(compact)
+              span(class="fb-fine") {{ phase !== 'won' ? t('app.bingo.overText') : wonAt ? t('app.bingo.wonText', { n: wonAt }) : t('app.bigGames.bingoFlow.confirmText') }}
+            BingoGrid(v-if="phase === 'won'" class="fb-grid fb-grid--small" :card="card" :marked="marked" readonly)
 </template>
 
 <style scoped lang="sass">
@@ -776,6 +1078,255 @@ function onPlay() {
   letter-spacing: 0.14em
   text-align: center
 
+// ── the title screen: "Against Lamby", big and gold ──
+.fb-vs.fb-vs
+  border-color: var(--fam-gold-deep)
+  background: var(--fam-gold)
+  color: var(--fam-on-gold)
+  box-shadow: 0 4px 0 var(--fam-gold-deep), 0 12px 18px -10px rgba(10, 40, 40, 0.55)
+  padding-top: 4px
+  padding-bottom: 4px
+
+.fb-vs-row
+  display: flex
+  align-items: center
+  justify-content: center
+  gap: 10px
+  font-size: 1.2rem
+
+.fb-vs-pic
+  width: 52px
+  height: 52px
+  object-fit: contain
+
+// ── alone against Lamby: upright, the call and her card on top, the child's card, the button ──
+.fb--solo
+  gap: 0
+  padding-bottom: 12px
+
+.fb-solo
+  display: grid
+  grid-template-columns: minmax(0, 1fr) 104px
+  grid-template-areas: 'call her' 'card card' 'act act'
+  gap: 10px
+  align-items: stretch
+  width: 100%
+
+// the person called: picture and a few words side by side, the name big over the whole width
+.fb-solo-call
+  grid-area: call
+  display: grid
+  grid-template-columns: auto minmax(0, 1fr)
+  align-content: center
+  align-items: center
+  gap: 6px 8px
+  min-width: 0
+  padding: 8px
+  border: 1.5px solid var(--fam-line)
+  border-radius: 20px
+  background: var(--fam-card)
+  box-shadow: var(--fam-shadow)
+  color: var(--fam-ink)
+
+.fb-solo-pic
+  width: 72px
+  height: 84px
+  border-radius: 14px
+  object-fit: cover
+
+.fb-solo-words
+  display: flex
+  flex-direction: column
+  align-items: center
+  gap: 6px
+  min-width: 0
+  text-align: center
+
+.fb-solo-count,
+.fb-solo-help,
+.fb-solo-her-title
+  color: var(--fam-muted)
+  font-size: 0.82rem
+  font-weight: 700
+  line-height: 1.2
+
+.fb-solo-name
+  grid-column: 1 / -1
+  min-width: 0
+  font-size: 1.75rem
+  font-weight: 800
+  line-height: 1.1
+  text-align: center
+  overflow-wrap: anywhere
+  hyphens: auto
+
+  &.is-long
+    font-size: 1.25rem
+
+.fb-solo-her
+  grid-area: her
+  display: flex
+  flex-direction: column
+  align-items: center
+  justify-content: center
+  gap: 4px
+
+.fb-solo-hergrid
+  width: 100%
+
+// the child's card: as wide as the page, but so that the button under it stays in sight on a short screen
+.fb-solo-card
+  grid-area: card
+  position: relative
+  justify-self: center
+  width: min(100%, max(17rem, calc((100dvh - 410px) / 1.08)))
+
+.fb-solo-grid
+  width: 100%
+
+.fb-solo-toast
+  position: absolute
+  left: 10px
+  right: 10px
+  top: 10px
+  z-index: 2
+  padding: 12px 14px
+  border: 2px solid var(--fam-bad)
+  border-radius: 18px
+  background: var(--fam-card)
+  box-shadow: var(--fam-shadow)
+  color: var(--fam-ink)
+  font-weight: 800
+  line-height: 1.3
+  text-align: center
+  pointer-events: none
+
+  &.is-bingo
+    top: 38%
+    border-color: var(--fam-gold-deep)
+    background: var(--fam-gold)
+    color: var(--fam-on-gold)
+    font-size: 1.5rem
+
+.fb-solo-act
+  grid-area: act
+  display: flex
+  justify-content: center
+
+  :deep(.fam-btn)
+    width: min(100%, 24rem)
+    max-width: 24rem
+
+// the two cards at the end
+.fb-ends
+  display: flex
+  justify-content: center
+  gap: 12px
+  width: 100%
+
+.fb-end
+  flex: 0 1 10rem
+  min-width: 0
+  margin: 0
+  color: var(--fam-muted)
+  font-size: 0.9rem
+  font-weight: 700
+  text-align: center
+
+// a short phone held upright: the top is lower, so that the button stays in sight
+@media (orientation: portrait) and (max-height: 700px)
+  .fb-solo
+    grid-template-columns: minmax(0, 1fr) 90px
+    row-gap: 8px
+
+  .fb-solo-call
+    padding: 6px 8px
+
+  .fb-solo-pic
+    width: 52px
+    height: 60px
+
+  .fb-solo-help
+    display: none
+
+  .fb-solo-card
+    width: min(100%, max(16.5rem, calc((100dvh - 380px) / 1.08)))
+
+// a screen that is wider than high: the call, her card and the button on the left, the child's card on the right
+@media (orientation: landscape) and (min-width: 700px)
+  .fb--solo
+    max-width: none
+
+  .fb-solo
+    grid-template-columns: minmax(0, 22rem) auto
+    grid-template-areas: 'call card' 'her card' 'act card'
+    grid-template-rows: auto auto auto
+    justify-content: center
+    align-content: center
+    column-gap: 24px
+
+  .fb-solo-her
+    justify-self: center
+    width: 170px
+
+  .fb-solo-act
+    align-self: start
+
+  .fb-solo-card
+    align-self: center
+    width: min(52vw, calc((100dvh - 215px) / 1.08))
+
+// a tablet held wide has room for a big picture of the person called
+@media (orientation: landscape) and (min-width: 1000px) and (min-height: 700px)
+  .fb-solo-pic
+    width: 128px
+    height: 150px
+
+  .fb-solo-name
+    font-size: 2.2rem
+
+    &.is-long
+      font-size: 1.6rem
+
+// a phone held wide: little height, her card beside its words
+@media (orientation: landscape) and (max-height: 520px)
+  .fb-solo
+    row-gap: 6px
+    column-gap: 16px
+
+  .fb-solo-call
+    grid-template-columns: auto minmax(0, 1fr) minmax(0, 1.4fr)
+
+  .fb-solo-pic
+    width: 52px
+    height: 62px
+
+  .fb-solo-name
+    grid-column: auto
+
+  .fb-solo-help
+    display: none
+
+  .fb-solo-her
+    display: grid
+    grid-template-columns: 88px auto
+    column-gap: 10px
+    align-items: center
+    width: auto
+
+    .fb-solo-her-title
+      align-self: end
+
+  .fb-solo-hergrid
+    grid-column: 1
+    grid-row: 1 / span 2
+
+  .fb-solo-card
+    width: min(52vw, calc(100dvh - 96px))
+
+  .fb-solo-grid
+    --bg-ratio: 1 / 1
+
 // movement only for those who do not ask for less
 @media (prefers-reduced-motion: no-preference)
   .fb-callcard
@@ -783,6 +1334,12 @@ function onPlay() {
 
   .fb-hint
     animation: fb-rise 0.4s ease-out both
+
+  .fb-solo-call
+    animation: fb-turn 0.4s ease-out both
+
+  .fb-solo-her.is-shouting
+    animation: fb-shine 0.8s ease-in-out 3
 
   .fb-bingo.is-lit
     animation: fb-shine 1.2s ease-in-out 2
@@ -861,6 +1418,11 @@ function onPlay() {
     grid-column: 1
     grid-row: 3
     max-width: none
+
+  .fb-confirm
+    grid-column: 1
+    grid-row: 5
+    justify-self: center
 
   .fb-rest
     grid-column: 1

@@ -271,7 +271,7 @@ describe('Lamby at the table of "Find the pairs"', () => {
     const second = scenes.find((c) => c.id !== 0 && c.scene !== scenes[0]!.scene)!.id
     await cards[0]!.trigger('click')
     await cards[second]!.trigger('click')
-    await vi.advanceTimersByTimeAsync(1200)
+    await vi.advanceTimersByTimeAsync(1900)
     expect(w.get('[data-test="memory-board"]').classes()).toContain('is-lambi')
     // while it is her turn a tap of the child does nothing
     await cards[1]!.trigger('click')

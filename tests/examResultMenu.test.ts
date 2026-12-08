@@ -139,7 +139,7 @@ describe('the stage games row of the result page', () => {
     await flushPromises()
     const row = w.get('.rw-mini')
     expect(row.classes()).toContain('is-done')
-    expect(row.text()).toContain('Alle Etappen-Spiele dieses Abenteuers sind frei')
+    expect(row.text()).toContain('Alle Minispiele dieses Abenteuers sind frei')
     expect(row.text()).not.toContain('kein eigenes')
     w.unmount()
   })

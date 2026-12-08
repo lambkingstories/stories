@@ -1,12 +1,11 @@
 <script setup lang="ts">
 /**
  * "Spielen": a main page of the tab bar and Lamby's own place (Anton 6.12.2026). At the top the games of the child (Anton, 17.11.2026), three big picture cards, each one leads to a page of its own:
- *  - the adventure games (the big reward games; a free wish for one shows on the card),
- *  - the stage games (the small games of the stages; one opens with the three stars of its stage),
- *  - the family games (quiz, activity, memory and the others; nothing of them changed).
+ *  - the family games first (quiz, puzzle, activity and the others),
+ *  - then the adventure games (the big reward games; a free wish for one shows on the card),
+ *  - and the mini games last (the small games of the stages; one opens with the three stars of its stage). Order and name: Anton 8.12.2026.
  * At the very bottom Lamby's stall (with her small carrot) and below it the statistics: who has won how often in which family game (Anton 6.12.2026).
- * Nothing lies one below the other any more (the old single page was eight thousand pixels long). The old names "Minispiele", "Bonusspiele" and
- * "Spielzimmer" are gone. This page is the tab "Spielen" (it was reached from "Me" before) and is reached from the games card of the start page.
+ * Nothing lies one below the other any more (the old single page was eight thousand pixels long). This page is the tab "Spielen" (it was reached from "Me" before) and is reached from the games card of the start page.
  * The route name is still `app-gameroom` (so every old link arrives), the address is `/app/spiele`.
  */
 import { computed } from 'vue'
@@ -42,6 +41,14 @@ interface Room {
 
 const rooms = computed<Room[]>(() => [
   {
+    key: 'family',
+    to: 'app-family',
+    title: t('app.family.hubTitle'),
+    sub: t('app.bigGames.rooms.familySub'),
+    count: '',
+    symbol: 'images/icons/kacheln/kachel-familie-c.webp'
+  },
+  {
     key: 'adventure',
     to: 'app-games-adventure',
     title: t('app.bigGames.title'),
@@ -57,14 +64,6 @@ const rooms = computed<Room[]>(() => [
     sub: t('app.bigGames.rooms.stageSub'),
     count: t('app.bigGames.rooms.openOf', { n: stageOpen.value, total: stage.value.length }),
     symbol: 'images/icons/kacheln/kachel-mini-c.webp'
-  },
-  {
-    key: 'family',
-    to: 'app-family',
-    title: t('app.family.hubTitle'),
-    sub: t('app.bigGames.rooms.familySub'),
-    count: '',
-    symbol: 'images/icons/kacheln/kachel-familie-c.webp'
   }
 ])
 </script>

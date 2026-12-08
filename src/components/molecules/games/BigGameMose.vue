@@ -9,6 +9,8 @@ import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import useCanvasGuard from '@/use/useCanvasGuard'
 import AdvButton from '@/components/atoms/AdvButton.vue'
+import LambiTipButton from '@/components/atoms/LambiTipButton.vue'
+import useLambi from '@/use/useLambi'
 import AdventureStars from '@/components/molecules/AdventureStars.vue'
 import GameIntroBox from '@/components/molecules/games/GameIntroBox.vue'
 import useBigGames, { howSeen, markHowSeen } from '@/use/useBigGames'
@@ -68,6 +70,9 @@ const chapterCard = ref(-1)
 let pendingCard = -1
 const hintText = ref('')
 const hintShown = ref(false)
+/** Lamby is the tip button (while she is switched on); `lambyShown` counts the tips shown. */
+const { enabled: lambyOn } = useLambi()
+const lambyShown = ref(0)
 let hintTimer = 0
 type ChapterText = { name: Parameters<typeof rt>[0]; ref: Parameters<typeof rt>[0]; story: Parameters<typeof rt>[0]; task: Parameters<typeof rt>[0] }
 const chapterTexts = computed(() => ((tm('app.bigGames.mose.chapters') as unknown as ChapterText[]) ?? []).map((m) => ({ name: rt(m.name), ref: rt(m.ref), story: rt(m.story), task: rt(m.task) })))
@@ -266,6 +271,7 @@ function showTip() {
   tipUntil = clock + 5
   paused.value = false
   say(t('app.bigGames.mose.tipShown'), 4000)
+  lambyShown.value++
 }
 
 // ── the events of the rules: sounds and effects ─────────────────────────────────────────────────────────────────────────────
@@ -1096,7 +1102,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template lang="pug">
-  div(class="mk" :class="{ 'mk--land': land }")
+  div(class="mk" :class="{ 'mk--land': land, 'mk--lamby': lambyOn }")
     canvas(
       ref="canvas"
       class="mk-canvas"
@@ -1149,7 +1155,8 @@ onBeforeUnmount(() => {
         div(class="mk-top-btns")
           button(type="button" class="mk-btn" :aria-label="t('app.bigGames.mose.pause')" data-test="mose-pause" @click="paused = true") ❚❚
           button(type="button" class="mk-btn" :aria-label="t('app.bigGames.mose.restart')" data-test="mose-restart" @click="begin(level)") ↻
-          button(type="button" class="mk-btn" :aria-label="t('app.bigGames.mose.tip')" data-test="mose-tip" @click="showTip") 💡
+          LambiTipButton(:shown="lambyShown" :bubble="land ? 'right' : 'below'" test-id="mose-tip" @ask="showTip")
+            button(type="button" class="mk-btn" :aria-label="t('app.bigGames.mose.tip')" data-test="mose-tip" @click="showTip") 💡
         div(class="mk-info")
           span(class="mk-level-label") {{ chapterTexts[chapterOf(level)]?.name }} · {{ levelLabel(level) }}
           div(class="mk-lotus" :aria-label="t('app.bigGames.mose.lotus')")
@@ -1416,6 +1423,7 @@ onBeforeUnmount(() => {
 
 .mk-top-btns
   display: flex
+  align-items: center
   gap: 6px
 
 .mk-btn
@@ -1598,6 +1606,19 @@ onBeforeUnmount(() => {
   .mk-tip
     top: 8px
     max-width: min(420px, 50vw)
+
+// with Lamby: the game's own line stands below her bubble (upright), her column is a little wider (sideways)
+.mk--lamby:not(.mk--land) .mk-tip
+  top: 114px
+
+.mk--lamby.mk--land .mk-top
+  width: 72px
+
+@media (min-width: 700px) and (min-height: 600px)
+  .mk--lamby:not(.mk--land) .mk-tip
+    top: 138px
+  .mk--lamby.mk--land .mk-top
+    width: 88px
 
 // short screens: the explanation card closer together
 @media (max-height: 520px)

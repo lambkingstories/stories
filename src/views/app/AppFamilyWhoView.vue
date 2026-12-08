@@ -245,6 +245,16 @@ function finish(guessed: boolean) {
   keep()
 }
 
+/** "Guessed" or "Give up" was tapped by mistake: back to the card, the points of that tap are taken back. */
+function unfinish() {
+  if (phase.value !== 'verdict') return
+  scores.value[guesser.value] = (scores.value[guesser.value] ?? 0) - lastPoints.value
+  lastPoints.value = 0
+  void play('tap')
+  phase.value = 'card'
+  keep()
+}
+
 function next() {
   if (isLast.value) {
     save.clear()
@@ -333,9 +343,10 @@ function next() {
             :size="nameSize"
             :tone="phase === 'verdict' ? 'lit' : 'default'"
           )
-          FamilyCard(v-if="phase === 'card'" class="fw-facts" :title="t('app.who.facts')")
+          //- the facts stay when the name is out: there the child learns who this was
+          FamilyCard(class="fw-facts" :title="t(phase === 'card' ? 'app.who.facts' : 'app.who.factsAfter')")
             ul(class="fw-facts-list")
-              li(v-for="(f, i) in cardFacts" :key="index + '-' + i" class="fw-fact" :style="{ animationDelay: 0.25 + i * 0.5 + 's' }") {{ f }}
+              li(v-for="(f, i) in cardFacts" :key="index + '-' + i" class="fw-fact" :style="{ animationDelay: phase === 'card' ? 0.25 + i * 0.5 + 's' : '0s' }") {{ f }}
 
         div(class="fw-right")
           //- the questions and the answers
@@ -360,6 +371,7 @@ function next() {
             FamilyCard(compact :tone="lastPoints > 0 ? 'right' : 'default'" class="fw-verdict")
               span(role="status" class="fw-verdict-t") {{ lastPoints > 0 ? t('app.who.gotPoints', { name: guesserName, points: t('app.family.points', lastPoints) }) : t('app.who.gotNothing', { name: guesserName }) }}
             FamilyButton(class="fw-go" @click="next") {{ isLast ? t('app.family.result') : t('app.who.nextCard') }}
+            button(type="button" class="fw-undo" data-test="who-back" @click="unfinish") {{ t('app.who.mistap') }}
 
       //- ===== 4. the end: the podium =====
       FamilyPodium(

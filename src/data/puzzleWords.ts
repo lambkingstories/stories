@@ -1,7 +1,7 @@
 /** The words of the family game "Puzzle" (read, not spoken: what Lamby says in this game are her recorded lines of the games, see data/lambiPlay). */
 import type { LambiLang } from '@/data/lambiTalk'
 
-export type PuzzleSource = 'painted' | 'adventures' | 'stories' | 'books' | 'mine' | 'cards' | 'more'
+export type PuzzleSource = 'painted' | 'adventures' | 'stories' | 'books' | 'mine' | 'cards'
 export type PuzzleLevel = 'easy' | 'mid' | 'hard'
 
 interface PuzzleWords {
@@ -33,7 +33,10 @@ interface PuzzleWords {
   again: string
   other: string
   pieceLabel: string
-  allOf: Record<'adventures' | 'stories' | 'books' | 'mine' | 'more', string>
+  allOf: Record<'adventures' | 'stories' | 'books' | 'mine', string>
+  pictureBooks: string
+  from5: string
+  from9: string
   jesus: string
   sheets: string
   groupFailed: string
@@ -44,6 +47,8 @@ interface PuzzleWords {
   bigShort: string
   bigOn: string
   bigOff: string
+  allShow: string
+  allClose: string
 }
 
 export const PUZZLE_UI: Record<LambiLang, PuzzleWords> = {
@@ -58,12 +63,11 @@ export const PUZZLE_UI: Record<LambiLang, PuzzleWords> = {
     withLamby: 'Lamby puzzelt mit',
     withLambyHint: 'Nach jedem Teil von dir legt Lamby von selbst eins.',
     choose: 'Welches Bild?',
-    sources: { painted: 'Gemalt', adventures: 'Abenteuer', stories: 'Geschichten', books: 'Bücher', mine: 'Gekauft', cards: 'Karten', more: 'Mehr' },
+    sources: { painted: 'Gemalt', adventures: 'Abenteuer', stories: 'Geschichten', books: 'Bücher', mine: 'Gekauft', cards: 'Karten' },
     empty: {
       painted: 'Du hast noch kein Bild gemalt. Mal eins aus, dann kannst du es hier puzzeln.',
       adventures: 'Hier stehen die Bilder der Abenteuer. Im Moment ist keins da.',
       stories: 'Hier stehen die Bilder der Geschichten. Dafür braucht es einmal Internet.',
-      more: 'Im Moment ist kein Bild da.',
       books: 'Hier stehen die freien Seiten der Bücher. Im Moment ist keine da.',
       mine: 'Hier stehen die Bücher, die ihr gekauft habt.',
       cards: 'Du hast noch keine Sammelkarte. Geh ein Abenteuer bis zum Ende, dann bekommst du eine.'
@@ -84,9 +88,12 @@ export const PUZZLE_UI: Record<LambiLang, PuzzleWords> = {
     again: 'Noch einmal',
     other: 'Anderes Bild',
     pieceLabel: 'Puzzleteil',
-    allOf: { adventures: 'Alle Abenteuer', stories: 'Alle Reihen', books: 'Alle Bücher', mine: 'Alle Bücher', more: 'Zurück' },
+    allOf: { adventures: 'Alle Abenteuer', stories: 'Alle Reihen', books: 'Alle Bücher', mine: 'Alle Bücher' },
+    pictureBooks: 'Bilderbücher',
+    from5: 'Malbücher ab 5 Jahren',
+    from9: 'Malbücher ab 9 Jahren',
     jesus: 'Jesus kennenlernen',
-    sheets: 'Ausmalbilder',
+    sheets: 'Ausmalblätter',
     groupFailed: 'Die Bilder lassen sich gerade nicht öffnen.',
     askLamby: 'Lamby, such ein Teil',
     hintLamby: 'Tipp auf Lamby, dann sucht sie ein Teil.',
@@ -94,7 +101,9 @@ export const PUZZLE_UI: Record<LambiLang, PuzzleWords> = {
     ghostShort: 'Bild',
     bigShort: 'Groß',
     bigOn: 'Teile oben größer zeigen',
-    bigOff: 'Teile oben kleiner zeigen'
+    bigOff: 'Teile oben kleiner zeigen',
+    allShow: 'Alle Teile',
+    allClose: 'Zuklappen'
   },
   en: {
     title: 'Puzzle',
@@ -107,12 +116,11 @@ export const PUZZLE_UI: Record<LambiLang, PuzzleWords> = {
     withLamby: 'Lamby joins in',
     withLambyHint: 'After each of your pieces Lamby places one by herself.',
     choose: 'Which picture?',
-    sources: { painted: 'Painted', adventures: 'Adventures', stories: 'Stories', books: 'Books', mine: 'Bought', cards: 'Cards', more: 'More' },
+    sources: { painted: 'Painted', adventures: 'Adventures', stories: 'Stories', books: 'Books', mine: 'Bought', cards: 'Cards' },
     empty: {
       painted: 'You have not painted a picture yet. Color one and you can puzzle it here.',
       adventures: 'The pictures of the adventures go here. There is none right now.',
       stories: 'The pictures of the stories go here. It needs the internet once.',
-      more: 'There is no picture right now.',
       books: 'The free pages of the books go here. There is none right now.',
       mine: 'The books you have bought go here.',
       cards: 'You have no card yet. Finish an adventure and you will get one.'
@@ -133,7 +141,10 @@ export const PUZZLE_UI: Record<LambiLang, PuzzleWords> = {
     again: 'Once more',
     other: 'Another picture',
     pieceLabel: 'Puzzle piece',
-    allOf: { adventures: 'All adventures', stories: 'All series', books: 'All books', mine: 'All books', more: 'Back' },
+    allOf: { adventures: 'All adventures', stories: 'All series', books: 'All books', mine: 'All books' },
+    pictureBooks: 'Picture books',
+    from5: 'Coloring books from age 5',
+    from9: 'Coloring books from age 9',
     jesus: 'Meet Jesus',
     sheets: 'Coloring pages',
     groupFailed: 'These pictures cannot be opened right now.',
@@ -143,7 +154,9 @@ export const PUZZLE_UI: Record<LambiLang, PuzzleWords> = {
     ghostShort: 'Picture',
     bigShort: 'Big',
     bigOn: 'Show the pieces at the top bigger',
-    bigOff: 'Show the pieces at the top smaller'
+    bigOff: 'Show the pieces at the top smaller',
+    allShow: 'All pieces',
+    allClose: 'Close'
   },
   es: {
     title: 'Puzle',
@@ -156,12 +169,11 @@ export const PUZZLE_UI: Record<LambiLang, PuzzleWords> = {
     withLamby: 'Lamby ayuda',
     withLambyHint: 'Después de cada pieza tuya, Lamby pone otra sola.',
     choose: '¿Qué imagen?',
-    sources: { painted: 'Pintado', adventures: 'Aventuras', stories: 'Historias', books: 'Libros', mine: 'Comprado', cards: 'Cartas', more: 'Más' },
+    sources: { painted: 'Pintado', adventures: 'Aventuras', stories: 'Historias', books: 'Libros', mine: 'Comprado', cards: 'Cartas' },
     empty: {
       painted: 'Aún no has pintado ningún dibujo. Pinta uno y podrás armarlo aquí.',
       adventures: 'Aquí están las imágenes de las aventuras. Ahora no hay ninguna.',
       stories: 'Aquí están las imágenes de las historias. Hace falta internet una vez.',
-      more: 'Ahora no hay ninguna imagen.',
       books: 'Aquí están las páginas gratis de los libros. Ahora no hay ninguna.',
       mine: 'Aquí están los libros que han comprado.',
       cards: 'Aún no tienes ninguna carta. Termina una aventura y recibirás una.'
@@ -182,7 +194,10 @@ export const PUZZLE_UI: Record<LambiLang, PuzzleWords> = {
     again: 'Otra vez',
     other: 'Otra imagen',
     pieceLabel: 'Pieza del puzle',
-    allOf: { adventures: 'Todas las aventuras', stories: 'Todas las series', books: 'Todos los libros', mine: 'Todos los libros', more: 'Atrás' },
+    allOf: { adventures: 'Todas las aventuras', stories: 'Todas las series', books: 'Todos los libros', mine: 'Todos los libros' },
+    pictureBooks: 'Libros ilustrados',
+    from5: 'Libros para colorear desde 5 años',
+    from9: 'Libros para colorear desde 9 años',
     jesus: 'Conoce a Jesús',
     sheets: 'Dibujos para colorear',
     groupFailed: 'Estas imágenes no se pueden abrir ahora.',
@@ -192,7 +207,9 @@ export const PUZZLE_UI: Record<LambiLang, PuzzleWords> = {
     ghostShort: 'Imagen',
     bigShort: 'Grande',
     bigOn: 'Mostrar las piezas de arriba más grandes',
-    bigOff: 'Mostrar las piezas de arriba más pequeñas'
+    bigOff: 'Mostrar las piezas de arriba más pequeñas',
+    allShow: 'Todas las piezas',
+    allClose: 'Cerrar'
   }
 }
 

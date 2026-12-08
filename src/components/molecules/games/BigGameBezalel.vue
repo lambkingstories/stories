@@ -11,6 +11,8 @@ import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import useCanvasGuard from '@/use/useCanvasGuard'
 import AdvButton from '@/components/atoms/AdvButton.vue'
+import LambiTipButton from '@/components/atoms/LambiTipButton.vue'
+import useLambi from '@/use/useLambi'
 import AdventureStars from '@/components/molecules/AdventureStars.vue'
 import GameIntroBox from '@/components/molecules/games/GameIntroBox.vue'
 import useBigGames, { howSeen, markHowSeen } from '@/use/useBigGames'
@@ -19,7 +21,7 @@ import useMusic from '@/use/useMusic'
 import { prependBaseUrl } from '@/utils/function'
 import { beginMove, canFlip, endMove, flip, hint, moveTo, newGame, pieceById, polyOf, resetPieces, rotate, setAngle, starsOf, undo, type Game, type Piece } from '@/utils/bezalelGame'
 import { CHAPTER_COUNT, LEVELS, LEVELS_PER_CHAPTER } from '@/utils/bezalelLevels'
-import { TOP_BAR, clampCentre, computeLayout, hitTest, inTray, screenCentre, screenPoly, toScreen, toWorld, type Layout } from '@/utils/bezalelLayout'
+import { TOOL, TOP_BAR, clampCentre, computeLayout, hitTest, inTray, screenCentre, screenPoly, toScreen, toWorld, type Layout } from '@/utils/bezalelLayout'
 import { placementToXf, radiusOf, type PieceId, type Pt } from '@/utils/bezalelTangram'
 
 const emit = defineEmits<{ leave: [] }>()
@@ -98,6 +100,9 @@ let pendingCard = -1
 const result = ref(false)
 const hintText = ref('')
 const hintShown = ref(false)
+/** Lamby is the tip button (while she is switched on); `lambyShown` counts the tips shown. */
+const { enabled: lambyOn } = useLambi()
+const lambyShown = ref(0)
 let hintTimer = 0
 
 interface ChapterText {
@@ -185,7 +190,8 @@ function layout() {
   cvH = box.height || window.innerHeight
   c.width = Math.round(cvW * dpr)
   c.height = Math.round(cvH * dpr)
-  lay = computeLayout(cvW, cvH, g.level.box, g.level.pieces, insets())
+  // on a tablet Lamby is bigger than the other buttons: the toolbar makes room for her
+  lay = computeLayout(cvW, cvH, g.level.box, g.level.pieces, insets(), lambyOn.value && cvW >= 700 && cvH >= 600 ? 80 : TOOL)
   portrait.value = lay.portrait
   toolStyle.left = `${lay.toolbar.x}px`
   toolStyle.top = `${lay.toolbar.y}px`
@@ -193,7 +199,8 @@ function layout() {
   toolStyle.height = `${lay.toolbar.h}px`
   // the hint bubble sits just above the toolbar (upright) or at the foot of the board (landscape): not over the outline
   tipStyle.left = `${lay.board.x + lay.board.w / 2}px`
-  tipStyle.top = `${lay.portrait ? lay.toolbar.y - 62 : lay.board.y + lay.board.h - 70}px`
+  // (upright with Lamby: higher, her own bubble stands between this one and the toolbar)
+  tipStyle.top = `${lay.portrait ? lay.toolbar.y - (lambyOn.value ? 110 : 62) : lay.board.y + lay.board.h - 70}px`
   // keep the pieces lying on the board on the screen after a turn of the device
   for (const p of g.pieces) {
     if (!p.onBoard) continue
@@ -319,6 +326,7 @@ function aTip() {
   const h = hint(g)
   if (h) {
     say(TX('tipShown'), 5000)
+    lambyShown.value++
     play('tap', 0.8)
   }
   afterChange()
@@ -913,8 +921,9 @@ onBeforeUnmount(() => {
           span(:class="['bz-star', { 'is-on': hud.stars >= 3 }]") ★
 
       div(class="bz-tools" :class="portrait ? 'bz-tools--row' : 'bz-tools--col'" :style="toolStyle")
-        button(type="button" class="bz-tool bz-tool--tip" :aria-label="TX('tipBtn')" data-test="bezalel-tip" @click="aTip")
-          span(class="bz-tool-text") {{ tipTitle }}
+        LambiTipButton(:shown="lambyShown" :bubble="portrait ? 'above' : 'right'" :badge="tipTitle" test-id="bezalel-tip" @ask="aTip")
+          button(type="button" class="bz-tool bz-tool--tip" :aria-label="TX('tipBtn')" data-test="bezalel-tip" @click="aTip")
+            span(class="bz-tool-text") {{ tipTitle }}
         button(type="button" class="bz-tool" :aria-label="TX('undo')" data-test="bezalel-undo" @click="aUndo") ↶
         button(type="button" class="bz-tool" :aria-label="TX('restart')" data-test="bezalel-reset" @click="aReset") ⟲
         button(type="button" class="bz-tool" :aria-label="TX('rotate')" data-test="bezalel-rotate" @click="aRotate") ⟳
@@ -1339,6 +1348,11 @@ onBeforeUnmount(() => {
   text-align: center
   pointer-events: none
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3)
+
+// a low screen held sideways: the column of five buttons (Lamby is a little bigger) moves closer together
+@media (max-height: 420px)
+  .bz-tools--col
+    gap: 5px
 
 // the result card: one column; on a short screen held sideways two columns (the picture and the stars left, the words and the buttons right)
 .bz-res

@@ -124,12 +124,13 @@ export const PLAY_SAYS: Record<Exclude<LambiMood, 'idle'>, Record<PlayLang, stri
   cheer: { de: ['Gut gemacht!', 'Super, weiter so!'], en: ['Well done!', 'Great, keep going!'], es: ['¡Bien hecho!', '¡Genial, sigue así!'] }
 }
 /** More lines for the recording list (the turn of the child, the end of a round, her tip). */
-export const PLAY_MORE: Record<'yourTurn' | 'youWon' | 'iWon' | 'even' | 'tip', Record<PlayLang, string>> = {
+export const PLAY_MORE: Record<'yourTurn' | 'youWon' | 'iWon' | 'even' | 'tip' | 'bingo', Record<PlayLang, string>> = {
   yourTurn: { de: 'Du bist dran!', en: 'Your turn!', es: '¡Te toca!' },
   youWon: { de: 'Du hast gewonnen! Das war ein schönes Spiel.', en: 'You won! That was a lovely game.', es: '¡Has ganado! Fue un juego bonito.' },
   iWon: { de: 'Diesmal habe ich gewonnen. Spielen wir noch einmal?', en: 'This time I won. Shall we play again?', es: 'Esta vez gané yo. ¿Jugamos otra vez?' },
   even: { de: 'Gleichstand! Wir sind gleich gut.', en: 'A tie! We are just as good.', es: '¡Empate! Somos igual de buenos.' },
-  tip: { de: 'Schau mal hier.', en: 'Look here.', es: 'Mira aquí.' }
+  tip: { de: 'Schau mal hier.', en: 'Look here.', es: 'Mira aquí.' },
+  bingo: { de: 'Bingo!', en: 'Bingo!', es: '¡Bingo!' }
 }
 /** After she has painted a field at the sheet (heard and shown only with a recording). */
 export const PAINTED_SAYS: Record<PlayLang, string> = { de: 'Fertig! Jetzt bist du dran.', en: 'Done! Now it is your turn.', es: '¡Listo! Ahora te toca a ti.' }

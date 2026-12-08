@@ -117,10 +117,35 @@ describe('Lamby on the pages', () => {
     expect(guide).toContain('needTimer = setInterval(checkNeeds, 15000)')
   })
   it('comes out again after the meal, but stays at home when she was sent there, and goes on with a meal that an app that was closed left unfinished', () => {
-    expect(guide).toMatch(/function endMeal[\s\S]*?if \(needs\.visit\.value\) \{[\s\S]*?lambi\.unpin\(\)/)
-    expect(guide).toMatch(/if \(lambi\.pinned\.value && needs\.visit\.value\) \{\s+startMeal\(needs\.visit\.value\)/)
+    // after her hay at once, after a carrot a little later (another one may come, Anton 8.12.2026)
+    expect(guide).toMatch(/function goOutAgain[\s\S]*?lambi\.unpin\(\)/)
+    expect(guide).toMatch(/function endMeal[\s\S]*?if \(!needs\.visit\.value\) return[\s\S]*?setTimeout\(goOutAgain, STAY_MS\)[\s\S]*?else goOutAgain\(\)/)
+    expect(guide).toMatch(/if \(lambi\.pinned\.value && needs\.visit\.value && !stayTimer\) \{\s+startMeal\(needs\.visit\.value\)/)
   })
   it('hurries to the page (a short pause before she sets off)', () => {
     expect(guide).toContain('250 + Math.random() * (COME_DELAY_MAX_MS - 250)')
+  })
+})
+
+// (Anton 8.12.2026: three carrots, then she says "thank you, I am full")
+describe('three carrots', () => {
+  it('takes three, then she is full for an hour', async () => {
+    const { default: useNeeds, CARROT_MAX, HOUR_MS: HOUR } = await import('@/use/useLambiNeeds')
+    const needs = useNeeds()
+    needs.reset()
+    const t = Date.now()
+    expect(needs.carrotsLeft(t)).toBe(CARROT_MAX)
+    expect([needs.feed(t), needs.feed(t + 1), needs.feed(t + 2)]).toEqual([true, true, true])
+    expect(needs.carrotsLeft(t + 3)).toBe(0)
+    expect(needs.feed(t + 3)).toBe(false)
+    expect(needs.feed(t + HOUR + 10)).toBe(true)
+    expect(needs.carrotsLeft(t + HOUR + 11)).toBe(CARROT_MAX - 1)
+    needs.reset()
+  })
+
+  it('says thank you with a recording in German and English', async () => {
+    const { STALL_UI } = await import('@/data/lambiStall')
+    const { clipsFor } = await import('@/use/useLambiVoice')
+    for (const lang of ['de', 'en'] as const) expect(clipsFor([STALL_UI[lang].full], lang)).toHaveLength(1)
   })
 })

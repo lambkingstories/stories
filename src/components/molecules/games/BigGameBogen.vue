@@ -9,6 +9,8 @@ import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import useCanvasGuard from '@/use/useCanvasGuard'
 import AdvButton from '@/components/atoms/AdvButton.vue'
+import LambiTipButton from '@/components/atoms/LambiTipButton.vue'
+import useLambi from '@/use/useLambi'
 import AdventureStars from '@/components/molecules/AdventureStars.vue'
 import GameIntroBox from '@/components/molecules/games/GameIntroBox.vue'
 import useBigGames, { howSeen, markHowSeen } from '@/use/useBigGames'
@@ -67,6 +69,9 @@ const chapterCard = ref(-1)
 let pendingCard = -1
 const hintText = ref('')
 const hintShown = ref(false)
+/** Lamby is the tip button (while she is switched on); `lambyShown` counts the tips shown. */
+const { enabled: lambyOn } = useLambi()
+const lambyShown = ref(0)
 let hintTimer = 0
 const tipBusy = ref(false)
 /** The phone stands upright: a little note asks to turn it. */
@@ -446,6 +451,7 @@ function askTip() {
     const path = previewPath(snap, h.a, h.f, 5, [])
     tipShot = { a: h.a, f: h.f, at: snap.t + h.wait, until: g.t + h.wait + 14, path }
     bow.angle = h.a
+    lambyShown.value++
     if (h.wait > 0.4) say(t('app.bigGames.bogen.tipWait'), 6000)
     else hintShown.value = false
   })
@@ -1432,7 +1438,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template lang="pug">
-  div(class="bo")
+  div(class="bo" :class="{ 'bo--lamby': lambyOn }")
     canvas(
       ref="canvas"
       class="bo-canvas"
@@ -1485,7 +1491,8 @@ onBeforeUnmount(() => {
         div(class="bo-top-btns")
           button(type="button" class="bo-btn" :aria-label="t('app.bigGames.bogen.pause')" data-test="bogen-pause" @click="paused = true") ❚❚
           button(type="button" class="bo-btn" :aria-label="t('app.bigGames.bogen.restart')" data-test="bogen-restart" @click="begin(level)") ↻
-          button(type="button" class="bo-btn bo-btn--tip" :aria-label="t('app.bigGames.bogen.tip')" data-test="bogen-tip" :disabled="tipBusy" @click="askTip") 💡
+          LambiTipButton(:shown="lambyShown" :thinking="tipBusy" :disabled="tipBusy" test-id="bogen-tip" @ask="askTip")
+            button(type="button" class="bo-btn bo-btn--tip" :aria-label="t('app.bigGames.bogen.tip')" data-test="bogen-tip" :disabled="tipBusy" @click="askTip") 💡
         div(class="bo-info")
           span(class="bo-level-label") {{ levelLabel(level) }} · {{ levelName(level) }}
           div(class="bo-stars-live" :aria-label="t('app.bigGames.bogen.starRules')")
@@ -1768,6 +1775,7 @@ onBeforeUnmount(() => {
 
 .bo-top-btns
   display: flex
+  align-items: center
   gap: 6px
 
 .bo-btn
@@ -1939,6 +1947,15 @@ onBeforeUnmount(() => {
     font-size: 1.25rem
   .bo-result-pic
     max-height: 64px
+
+// with Lamby: the game's own line stands below her bubble
+@media (max-height: 460px)
+  .bo--lamby .bo-tip
+    top: 114px
+
+@media (min-width: 700px) and (min-height: 600px)
+  .bo--lamby .bo-tip
+    top: 138px
 
 // short screens: the explanation card closer together
 @media (max-height: 520px)

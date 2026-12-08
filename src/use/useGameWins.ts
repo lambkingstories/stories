@@ -7,14 +7,14 @@ import { computed, reactive } from 'vue'
 
 const KEY = 'lk-game-wins-v1'
 /** The games that are counted (the ones with a winner on one device; the order of the statistics). */
-export const WIN_GAMES = ['memory', 'quiz', 'order', 'wortreise'] as const
+export const WIN_GAMES = ['memory', 'quiz', 'order', 'wortreise', 'bingo'] as const
 export type WinGame = (typeof WIN_GAMES)[number]
 export type GameWins = Record<WinGame, Record<string, number>>
 /** At most this many names are kept for a game (the ones with the fewest wins make room). */
 export const WIN_NAMES_MAX = 6
 const NAME_MAX = 24
 
-const fresh = (): GameWins => ({ memory: {}, quiz: {}, order: {}, wortreise: {} })
+const fresh = (): GameWins => Object.fromEntries(WIN_GAMES.map((g) => [g, {}])) as GameWins
 const cleanName = (v: unknown): string => (typeof v === 'string' ? v.trim().slice(0, NAME_MAX) : '')
 
 export function readGameWins(raw: string | null): GameWins {

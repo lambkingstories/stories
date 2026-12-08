@@ -127,9 +127,9 @@ export const HELP: Area[] = [
     icon: 'icons/navi/pokal',
     questions: [
       q('mine', l('Wo sind meine Spiele?', 'Where are my games?', '¿Dónde están mis juegos?'),
-        l('Unten auf „Spielen“. Holst du in einer Etappe drei Sterne, wird ihr Spiel bei den Etappen-Spielen frei.', 'Tap “Play” below. With three stars in a stage, its game opens in the stage games.', 'Abajo, en «Jugar». Con tres estrellas en una etapa, su juego se abre en los juegos de etapa.'), { tour: 'spiele' }),
+        l('Unten auf „Spielen“. Holst du in einer Etappe drei Sterne, wird ihr Spiel bei den Minispielen frei.', 'Tap “Play” below. With three stars in a stage, its game opens in the mini games.', 'Abajo, en «Jugar». Con tres estrellas en una etapa, su juego se abre en los minijuegos.'), { tour: 'spiele' }),
       q('playtab', l('Was ist auf der Seite „Spielen“?', 'What is on the “Play” page?', '¿Qué hay en la página «Jugar»?'),
-        l('Dort sind alle deine Spiele: Abenteuer-Spiele, Etappen-Spiele und Familien-Spiele. Ganz unten ist mein Stall.', 'All your games are there: adventure games, stage games and family games. At the very bottom is my stall.', 'Allí están todos tus juegos: juegos de aventura, juegos de etapa y juegos en familia. Abajo del todo está mi establo.'), { tour: 'spiele' }),
+        l('Dort sind alle deine Spiele: Familien-Spiele, Abenteuer-Spiele und Minispiele. Ganz unten ist mein Stall.', 'All your games are there: family games, adventure games and mini games. At the very bottom is my stall.', 'Allí están todos tus juegos: juegos de aventura, minijuegos y juegos en familia. Abajo del todo está mi establo.'), { tour: 'spiele' }),
       q('big', l('Was sind die großen Spiele?', 'What are the big games?', '¿Qué son los juegos grandes?'),
         l('Für gesammelte Sterne darfst du dir ein großes Spiel aussuchen. Du findest sie unter „Spielen“ bei den Abenteuer-Spielen.', 'For the stars you collect you may pick a big game. You find them under “Play” in the adventure games.', 'Por las estrellas que juntas puedes elegir un juego grande. Están en «Jugar», en los juegos de aventura.'), { tour: 'spiele' }),
       q('family', l('Was sind die Familienspiele?', 'What are the family games?', '¿Qué son los juegos en familia?'),

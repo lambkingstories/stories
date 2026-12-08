@@ -129,7 +129,7 @@ const SETTINGS: Control[] = [
 // the page "Spielen": the three kinds of games, her stall with the carrot, and who has won how often
 const GAMES: Control[] = [
   c('[data-room="adventure"]', 'Die Abenteuer-Spiele: große Spiele, die du dir mit Sternen aussuchst.', 'The adventure games: big games you pick with your stars.', 'Los juegos de aventura: juegos grandes que eliges con tus estrellas.'),
-  c('[data-room="stage"]', 'Die Etappen-Spiele: die kleinen Spiele aus den Abenteuern.', 'The stage games: the small games from the adventures.', 'Los juegos de etapa: los juegos pequeños de las aventuras.'),
+  c('[data-room="stage"]', 'Die Minispiele: die kleinen Spiele aus den Abenteuern.', 'The mini games: the small games from the adventures.', 'Los minijuegos: los juegos pequeños de las aventuras.'),
   c('[data-room="family"]', 'Die Familien-Spiele: für alle zusammen. Bei manchen spiele ich mit.', 'The family games: for everybody together. In some of them I play along.', 'Los juegos en familia: para todos juntos. En algunos juego yo también.'),
   c('[data-guide="games-stall"] .stall-scene', 'Das ist mein Stall.', 'This is my stall.', 'Este es mi establo.'),
   c('[data-test="stall-carrot"]', 'Meine Möhre: Ist sie bunt, habe ich Hunger. Dann tipp sie an.', 'My carrot: when it is bright, I am hungry. Then tap it.', 'Mi zanahoria: si tiene color, tengo hambre. Entonces tócala.'),

@@ -3,7 +3,8 @@
  * The card of the Bible bingo, in the light look of "Familien-Spiele v2": one white board with sixteen light fields (picture and name of a person
  * of the Bible) in four rows. A tap on a field ticks it: a round teal badge with a white check lies on the picture (a second tap takes it away).
  * Whenever a whole row, column or diagonal is ticked, the fields of that line get a gold frame (it stays, nothing blinks). In the preview
- * (`readonly`) nothing can be tapped. The pictures are in `public/images/spiele-personen/` and are numbered like `WHO_PEOPLE`.
+ * (`readonly`) nothing can be tapped. `mini` is the small card (Lamby's, and the two cards at the end): only the pictures and the ticks.
+ * `tip` is the place Lamby points at. The pictures are in `public/images/spiele-personen/` and are numbered like `WHO_PEOPLE`.
  */
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -12,7 +13,7 @@ import type { ActivityLocale } from '@/data/activityWords'
 import { BINGO_LINES, BINGO_SIZE } from '@/utils/bibleBingo'
 import { prependBaseUrl } from '@/utils/function'
 
-const props = withDefaults(defineProps<{ card: number[]; marked: boolean[]; readonly?: boolean }>(), { readonly: false })
+const props = withDefaults(defineProps<{ card: number[]; marked: boolean[]; readonly?: boolean; mini?: boolean; tip?: number | null }>(), { readonly: false, mini: false, tip: null })
 const emit = defineEmits<{ (e: 'toggle', place: number): void }>()
 
 const { locale } = useI18n({ useScope: 'global' })
@@ -35,7 +36,7 @@ function hideBroken(e: Event) {
 </script>
 
 <template lang="pug">
-  div(class="bg-sheet")
+  div(:class="['bg-sheet', { 'is-mini': mini }]")
     div(class="bg-grid" :style="{ '--bg-size': BINGO_SIZE }")
       component(
         :is="readonly ? 'span' : 'button'"
@@ -44,13 +45,13 @@ function hideBroken(e: Event) {
         :type="readonly ? undefined : 'button'"
         :aria-pressed="readonly ? undefined : !!props.marked[i]"
         :aria-label="nameOf(person)"
-        :class="['bg-cell', { 'is-on': props.marked[i], 'is-line': inLine.has(i), 'is-readonly': readonly }]"
+        :class="['bg-cell', { 'is-on': props.marked[i], 'is-line': inLine.has(i), 'is-readonly': readonly, 'is-tip': props.tip === i }]"
         @click="!readonly && emit('toggle', i)"
       )
         span(class="bg-pic")
           img(:src="picture(person)" alt="" class="bg-img" draggable="false" @error="hideBroken")
           span(v-if="props.marked[i]" class="bg-tick" aria-hidden="true")
-        span(:class="['bg-name', { 'is-long': nameOf(person).length > 11 }]") {{ nameOf(person) }}
+        span(v-if="!mini" :class="['bg-name', { 'is-long': nameOf(person).length > 11 }]") {{ nameOf(person) }}
 </template>
 
 <style scoped lang="sass">
@@ -170,6 +171,41 @@ function hideBroken(e: Event) {
   &.is-long
     font-size: 0.68rem
 
+// the field Lamby points at
+.bg-cell.is-tip
+  outline: 4px solid var(--fam-gold)
+  outline-offset: 1px
+
+// the small card: pictures and ticks only
+.bg-sheet.is-mini
+  padding: 4px
+  border-radius: 12px
+
+  .bg-grid
+    gap: 3px
+
+  .bg-cell
+    aspect-ratio: 1
+    padding: 0
+    border-width: 1px
+    border-radius: 6px
+
+    &.is-line
+      box-shadow: 0 0 0 2px var(--fam-gold)
+
+      .bg-tick
+        background: var(--fam-gold-deep)
+
+  .bg-pic
+    border-radius: 5px
+
+  .bg-tick
+    width: 72%
+    box-shadow: 0 0 0 1px var(--fam-card)
+
+    &::after
+      border-width: 0 2px 2px 0
+
 // a tick drops onto the field (only for those who do not ask for less movement)
 @media (prefers-reduced-motion: no-preference)
   .bg-tick
@@ -177,6 +213,9 @@ function hideBroken(e: Event) {
 
   .bg-cell.is-line
     animation: bg-line 0.5s ease-out 1
+
+  .bg-cell.is-tip
+    animation: bg-line 0.55s ease-in-out 4
 
 @keyframes bg-drop
   from

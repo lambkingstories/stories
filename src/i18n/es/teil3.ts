@@ -313,6 +313,7 @@ export default {
     codeBack: 'Volver'
   },
   activity: {
+    mistap: '¿Toque equivocado? Volver',
     title: 'Palabras bíblicas',
     sub: 'Explicar, pintar o hacer mímica: los demás adivinan.',
     locked: 'El juego Palabras bíblicas es parte de Lamby Plus.',
@@ -353,6 +354,8 @@ export default {
     change: 'Cambiar los ajustes'
   },
   who: {
+    mistap: '¿Toque equivocado? Volver a la carta',
+    factsAfter: 'Estas eran las pistas',
     title: '¿Quién soy?',
     locked: '¿Quién soy? es parte de Lamby Plus.',
     explain: 'Una persona adivina quién está en la carta. Los demás solo responden sí o no.',
@@ -526,7 +529,7 @@ export default {
     s2f5Text: 'Las medallas, estrellas y copas que ha ganado tu hijo, en un solo lugar.',
     s2f5Where: 'Toca «Yo» abajo y luego «Mis recompensas» y «Premios».',
     s2f6Title: 'Juegos y regalos',
-    s2f6Text: 'Quien termina una aventura con la copa de oro recibe de regalo un dibujo para colorear de esa aventura. Quien gana tres estrellas en una etapa desbloquea su juego de etapa, para jugar libremente en «Mis juegos».',
+    s2f6Text: 'Quien termina una aventura con la copa de oro recibe de regalo un dibujo para colorear de esa aventura. Quien gana tres estrellas en una etapa desbloquea su minijuego, para jugar libremente en «Mis juegos».',
     s2f6Where: 'Toca «Yo» abajo y luego «Mis juegos» y «Mis recompensas» (dibujos para colorear).',
     s2f7Title: 'Sin internet',
     s2f7Text: 'La primera vez que abres una aventura, la aplicación la descarga en el dispositivo. Después también funciona sin conexión, por ejemplo en el coche.',
@@ -1581,9 +1584,9 @@ export default {
     meSub: 'TUS LOGROS',
     myAchievements: 'Mis logros',
     lambiTitle: 'Lamby',
-    myGamesSub: 'Juegos de aventura, juegos de etapa y juegos para toda la familia.',
+    myGamesSub: 'Juegos de aventura, minijuegos y juegos para toda la familia.',
     allBigOpen: 'Todos los juegos de aventura están abiertos.',
-    stageGamesTitle: 'Juegos de etapa',
+    stageGamesTitle: 'Minijuegos',
     stageGamesHint: 'Gana las tres estrellas de una etapa y su juego se muda aquí.',
     stageGameLocked: 'Etapa {n}: gana tres estrellas',
     familyGamesSub: 'Quiz, encuentra las parejas, bingo y más',

@@ -26,7 +26,7 @@ import LambiSound from '@/components/atoms/LambiSound.vue'
 import { storyPlaying } from '@/use/useStoryVoice'
 import useTapAway from '@/use/useTapAway'
 import { COME_DELAY_MAX_MS, newTrip, pageIndex, seenAt, tripDone, tripPosition, type Trip } from '@/utils/lambiTrip'
-import useLambiNeeds, { MEAL_MS, type Need } from '@/use/useLambiNeeds'
+import useLambiNeeds, { CARROT_MS, MEAL_MS, STAY_MS, type Need } from '@/use/useLambiNeeds'
 import { hushLambi, speakLambi, lambiMouth, lambiTalking, soundIsOn } from '@/use/useLambiVoice'
 import { isEvening, nextVerse } from '@/utils/lambiVerse'
 import { HUNT_SIZE, pickScreen, pickTreasures, treasureImage, warmthOf, type TreasureId, type Warmth } from '@/utils/lambiTreasure'
@@ -1311,6 +1311,12 @@ async function goToStall(need: Need | null = null) {
   sendTo(STALL_ROUTE, arrived)
 }
 watch(pinned, (now, before) => {
+  // she is out again (the child let her out): she is not waited for any more
+  if (before && !now) {
+    clearTimeout(stayTimer)
+    stayTimer = undefined
+    if (!needs.busy.value) needs.setVisit(null)
+  }
   // the child let her out of the stall during a meal: that was enough for now
   if (before && !now && needs.busy.value) {
     clearTimeout(mealTimer)
@@ -1330,19 +1336,28 @@ watch(pinned, (now, before) => {
 const needs = useLambiNeeds()
 let mealTimer: ReturnType<typeof setTimeout> | undefined
 let needTimer: ReturnType<typeof setInterval> | undefined
+/** After a carrot she sits on for a while, in case another one comes. */
+let stayTimer: ReturnType<typeof setTimeout> | undefined
 function startMeal(kind: Need) {
   clearTimeout(mealTimer)
+  clearTimeout(stayTimer)
+  stayTimer = undefined
   needs.setBusy(kind)
-  mealTimer = setTimeout(() => endMeal(kind), reduced() ? 4000 : MEAL_MS[kind])
+  mealTimer = setTimeout(() => endMeal(kind), needs.food.value === 'karotte' ? CARROT_MS : reduced() ? 4000 : MEAL_MS[kind])
+}
+function goOutAgain() {
+  stayTimer = undefined
+  if (!needs.visit.value || needs.busy.value) return
+  needs.setVisit(null)
+  lambi.unpin()
 }
 function endMeal(kind: Need) {
   clearTimeout(mealTimer)
   needs.finish(kind)
   // she came for it: now she comes out again; if she was at home anyway, she stays there
-  if (needs.visit.value) {
-    needs.setVisit(null)
-    lambi.unpin()
-  }
+  if (!needs.visit.value) return
+  if (needs.food.value === 'karotte') stayTimer = setTimeout(goOutAgain, STAY_MS)
+  else goOutAgain()
 }
 // the child has given her something to eat: she goes to the stall and eats (at home she does it where she is; with Lamby switched off nothing is seen, the time just counts)
 watch(
@@ -1365,7 +1380,7 @@ watch(
 function checkNeeds() {
   if (needs.busy.value) return
   // an app that was closed during a meal: she goes on with it
-  if (lambi.pinned.value && needs.visit.value) {
+  if (lambi.pinned.value && needs.visit.value && !stayTimer) {
     startMeal(needs.visit.value)
     return
   }

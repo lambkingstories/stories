@@ -9,8 +9,8 @@ export default {
     giftRow: 'Ausmalbild',
     giftHave: 'Tippe, um es auszumalen.',
     giftNeed: 'Du bekommst es mit dem goldenen Pokal.',
-    miniAll: 'Alle Etappen-Spiele dieses Abenteuers sind frei. Du findest sie unter „Meine Spiele“.',
-    miniSome: '{n} von {max} Etappen-Spielen sind frei. Für die anderen holst du in der Etappe drei Sterne.',
+    miniAll: 'Alle Minispiele dieses Abenteuers sind frei. Du findest sie unter „Meine Spiele“.',
+    miniSome: '{n} von {max} Minispielen sind frei. Für die anderen holst du in der Etappe drei Sterne.',
     nextHead: 'Weiter geht’s',
     nextButton: 'Abenteuer öffnen',
     nextPlus: 'Mit Lamby Plus'
@@ -24,8 +24,8 @@ export default {
     giftRow: 'Coloring picture',
     giftHave: 'Tap to color it.',
     giftNeed: 'You get it with the gold cup.',
-    miniAll: 'All stage games of this adventure are unlocked. You find them under "My games".',
-    miniSome: '{n} of {max} stage games are unlocked. For the others, win three stars on the stage.',
+    miniAll: 'All mini games of this adventure are unlocked. You find them under "My games".',
+    miniSome: '{n} of {max} mini games are unlocked. For the others, win three stars on the stage.',
     nextHead: 'Up next',
     nextButton: 'Open adventure',
     nextPlus: 'With Lamby Plus'
@@ -39,8 +39,8 @@ export default {
     giftRow: 'Dibujo para colorear',
     giftHave: 'Toca para colorearlo.',
     giftNeed: 'Lo recibes con la copa de oro.',
-    miniAll: 'Todos los juegos de etapa de esta aventura están abiertos. Los encuentras en «Mis juegos».',
-    miniSome: '{n} de {max} juegos de etapa están abiertos. Para los demás, gana tres estrellas en la etapa.',
+    miniAll: 'Todos los minijuegos de esta aventura están abiertos. Los encuentras en «Mis juegos».',
+    miniSome: '{n} de {max} minijuegos están abiertos. Para los demás, gana tres estrellas en la etapa.',
     nextHead: 'Sigue',
     nextButton: 'Abrir aventura',
     nextPlus: 'Con Lamby Plus'

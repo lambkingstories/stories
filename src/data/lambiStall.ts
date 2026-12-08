@@ -20,6 +20,8 @@ interface StallWords {
   /** The carrot while she is not hungry: it can be given all the same. */
   giveCarrot: string
   coming: string
+  /** What she says when she has had her carrots (recorded). */
+  full: string
   /** The round button at the stall that opens her settings, the cross of that window, and the line of the stall while she is switched off. */
   settingsOpen: string
   close: string
@@ -55,6 +57,7 @@ export const STALL_UI: Record<LambiLang, StallWords> = {
     close: 'Schließen',
     offHint: 'Lamby ist ausgeschaltet. Mit dem runden Knopf holst du sie zurück.',
     coming: 'Lamby kommt gleich zum Stall!',
+    full: 'Danke, ich bin satt!',
     settingsTitle: 'Lamby',
     comeOut: 'Komm raus',
     goIn: 'Geh zum Stall',
@@ -93,6 +96,7 @@ export const STALL_UI: Record<LambiLang, StallWords> = {
     close: 'Close',
     offHint: 'Lamby is switched off. The round button brings her back.',
     coming: 'Lamby is coming to the stall!',
+    full: 'Thank you, I am full!',
     settingsTitle: 'Lamby',
     comeOut: 'Come out',
     goIn: 'Go to your stall',
@@ -131,6 +135,7 @@ export const STALL_UI: Record<LambiLang, StallWords> = {
     close: 'Cerrar',
     offHint: 'Lamby está apagada. Con el botón redondo vuelve.',
     coming: '¡Lamby viene enseguida al establo!',
+    full: '¡Gracias, estoy llena!',
     settingsTitle: 'Lamby',
     comeOut: 'Sal',
     goIn: 'Vete al establo',

@@ -132,7 +132,7 @@ describe('Find the Pairs: the game', () => {
     await cards[pairs[0]![0]!]!.trigger('click')
     await cards[pairs[1]![0]!]!.trigger('click')
     expect(w.findAll('.fm-card.is-face')).toHaveLength(2)
-    await vi.advanceTimersByTimeAsync(1200)
+    await vi.advanceTimersByTimeAsync(1900)
     expect(w.findAll('.fm-card.is-face')).toHaveLength(0)
     expect(w.find('.fam-bar-chip.is-turn').text()).toContain('Spieler 2')
     // the second person finds a pair and goes on, then the pairs are all found

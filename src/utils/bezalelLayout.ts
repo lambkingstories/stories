@@ -36,7 +36,7 @@ export const TOOL = 60
 
 const inside = (r: Rect, x: number, y: number) => x >= r.x && y >= r.y && x <= r.x + r.w && y <= r.y + r.h
 
-export function computeLayout(W: number, H0: number, box: { x0: number; y0: number; x1: number; y1: number }, ids: PieceId[], inset = { top: 0, bottom: 0 }): Layout {
+export function computeLayout(W: number, H0: number, box: { x0: number; y0: number; x1: number; y1: number }, ids: PieceId[], inset = { top: 0, bottom: 0 }, tool = TOOL): Layout {
   // the strip below the screen's safe area (a phone's home bar) is left empty
   const H = H0 - inset.bottom
   const portrait = H >= W * 0.95
@@ -46,15 +46,15 @@ export function computeLayout(W: number, H0: number, box: { x0: number; y0: numb
   const top = TOP_BAR + inset.top
   if (portrait) {
     const trayH = Math.max(170, Math.min(300, Math.round(H * 0.3)))
-    toolbar = { x: 0, y: H - trayH - TOOL, w: W, h: TOOL }
+    toolbar = { x: 0, y: H - trayH - tool, w: W, h: tool }
     tray = { x: 0, y: H - trayH, w: W, h: trayH }
     board = { x: 0, y: top, w: W, h: toolbar.y - top }
   } else {
-    toolbar = { x: 0, y: top, w: TOOL, h: H - top }
-    const rest = W - TOOL
+    toolbar = { x: 0, y: top, w: tool, h: H - top }
+    const rest = W - tool
     const bw = Math.round(rest * 0.56)
-    board = { x: TOOL, y: top, w: bw, h: H - top }
-    tray = { x: TOOL + bw, y: top, w: rest - bw, h: H - top }
+    board = { x: tool, y: top, w: bw, h: H - top }
+    tray = { x: tool + bw, y: top, w: rest - bw, h: H - top }
   }
   const bw = box.x1 - box.x0
   const bh = box.y1 - box.y0

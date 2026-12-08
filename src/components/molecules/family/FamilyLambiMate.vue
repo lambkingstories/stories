@@ -17,6 +17,8 @@ const { locale } = useI18n({ useScope: 'global' })
 const lambi = useLambiPlayer()
 const shown = ref<LambiMood | null>(null)
 const line = ref('')
+/** During a turn (a tip, "your turn") she is small, so that she hides no cards. */
+const small = ref(false)
 let timer: ReturnType<typeof setTimeout> | undefined
 let turn = 0
 
@@ -35,7 +37,9 @@ watch(
     const heard = clipsFor([text], lang).length > 0 && speakLambi([text], lang) > 0
     line.value = heard ? text : ''
     clearTimeout(timer)
-    timer = setTimeout(() => (shown.value = null), heard && end ? 3600 : 1500)
+    const long = end === 'youWon' || end === 'iWon' || end === 'even'
+    timer = setTimeout(() => (shown.value = null), heard && long ? 3600 : 1500)
+    small.value = end === 'tip' || end === 'yourTurn'
   }
 )
 onBeforeUnmount(() => {
@@ -47,7 +51,7 @@ const src = computed(() => (shown.value ? newPoseUrl(POSE[shown.value]) : ''))
 
 <template lang="pug">
   Transition(name="flm")
-    div(v-if="shown" :key="lambi.felt.value.n" :class="['flm', 'is-' + shown]" data-test="lambi-mate" aria-hidden="true")
+    div(v-if="shown" :key="lambi.felt.value.n" :class="['flm', 'is-' + shown, { 'is-small': small }]" data-test="lambi-mate" aria-hidden="true")
       span(v-if="line" class="flm-say") {{ line }}
       img(class="flm-pic" :src="src" alt="" draggable="false")
 </template>
@@ -70,6 +74,10 @@ const src = computed(() => (shown.value ? newPoseUrl(POSE[shown.value]) : ''))
   height: 124px
   object-fit: contain
   filter: drop-shadow(0 6px 10px rgba(10, 30, 30, 0.35))
+
+.flm.is-small .flm-pic
+  width: 76px
+  height: 76px
 
 .flm-say
   max-width: 240px

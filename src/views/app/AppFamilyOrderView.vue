@@ -245,6 +245,7 @@ function resume() {
 }
 
 function start() {
+  saidYourTurn = false
   try {
     localStorage.setItem(NAMES_KEY, JSON.stringify(names.value.map((n) => n.trim())))
   } catch {
@@ -299,7 +300,15 @@ watch([lambiTurn, phase, () => picked.value.length, () => tried.value.length, do
     pick(botOrderPick(right, open.includes(right) ? open : [right], lambiPlay.skillOf(lambiLevel.value), Math.random, { lead: leadOf(scores.value) }), true)
   }, phase.value === 'handover' ? BOT_THINK_MS * 1.6 : BOT_THINK_MS)
 })
-watch(lambiTurn, (on) => lambiPlay.setThinking(on))
+/** "Your turn!" is said once in a round, when the child is on after her (at every turn it would only disturb). */
+let saidYourTurn = false
+watch(lambiTurn, (on, was) => {
+  lambiPlay.setThinking(on)
+  if (was && !on && !saidYourTurn && playing.value && !done.value) {
+    saidYourTurn = true
+    lambiPlay.feel('cheer', 1500, 'yourTurn')
+  }
+})
 onBeforeUnmount(() => {
   clearTimeout(botTimer)
   clearTimeout(tipTimer)
@@ -319,6 +328,7 @@ function tip() {
   missed.value[k] = true
   tipTitle.value = r.titles[k] ?? null
   play('tap')
+  if (lambiPlay.allowed.value) lambiPlay.feel('glad', 1800, 'tip')
   clearTimeout(tipTimer)
   tipTimer = setTimeout(() => (tipTitle.value = null), 2400)
   persist()

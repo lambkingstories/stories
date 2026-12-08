@@ -454,3 +454,40 @@ describe('the new texts (de, en, es)', () => {
     expect(es).toContain("hub_who: '¿Quién soy?'")
   })
 })
+
+// (Anton 8.12.2026: a wrong tap can be taken back, and who it was is seen with the clues)
+describe('a wrong tap can be taken back', () => {
+  it('Bible Words: the point is taken back and the same word asks again', async () => {
+    const w = await open('Activity')
+    await toLobby(w)
+    const boxes = w.findAll('.fam-lobby-settings [role="checkbox"]')
+    await boxes[ACTIVITY_MODES.indexOf('draw')]!.trigger('click')
+    await w.find('.fam-lobby-go .fam-btn').trigger('click')
+    await w.find('.fa-show').trigger('click')
+    const word = w.get('.fa-word').text()
+    await w.findAll('.fa-fig')[0]!.trigger('click')
+    expect(w.findAll('.fam-bar-chip')[0]!.text()).toContain('1')
+    await w.get('[data-test="activity-back"]').trigger('click')
+    expect(w.get('.fa-word').text()).toBe(word)
+    expect(w.findAll('.fam-bar-chip')[0]!.text()).toContain('0')
+    expect(w.findAll('.fa-fig')).toHaveLength(2)
+    await w.findAll('.fa-fig')[1]!.trigger('click')
+    await w.find('.fa-show').trigger('click')
+    // the next word is open: nothing to take back any more
+    expect(w.find('[data-test="activity-back"]').exists()).toBe(false)
+    w.unmount()
+  })
+
+  it('Who am I: the clues stay with the name, and "give up" can be taken back', async () => {
+    const w = await open('Who')
+    await toLobby(w)
+    await w.find('.fam-lobby-go .fam-btn').trigger('click')
+    await w.find('.fw-show').trigger('click')
+    const give = w.findAll('.fw-go').at(-1)!
+    await give.trigger('click')
+    expect(w.findAll('.fw-fact')).toHaveLength(3)
+    await w.get('[data-test="who-back"]').trigger('click')
+    expect(w.find('.fw-tiles').exists()).toBe(true)
+    w.unmount()
+  })
+})

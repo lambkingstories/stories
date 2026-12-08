@@ -98,14 +98,14 @@ describe('"Meine Spiele": three rooms', () => {
     // Lamby's stall is at the very bottom, below the three cards (Anton 6.12.2026)
     expect(w.find('.gr-stall').exists()).toBe(true)
     expect(w.find('.gr-room').element.compareDocumentPosition(w.find('.gr-stall').element) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    expect(w.findAll('.gr-room').map((r) => r.attributes('data-room'))).toEqual(['adventure', 'stage', 'family'])
-    expect(w.findAll('.gr-name').map((n) => n.text())).toEqual(['Abenteuer-Spiele', 'Etappen-Spiele', 'Familien-Spiele'])
-    expect(targets(w).map((t) => t.name)).toEqual(['app-games-adventure', 'app-games-stage', 'app-family'])
+    expect(w.findAll('.gr-room').map((r) => r.attributes('data-room'))).toEqual(['family', 'adventure', 'stage'])
+    expect(w.findAll('.gr-name').map((n) => n.text())).toEqual(['Familien-Spiele', 'Abenteuer-Spiele', 'Minispiele'])
+    expect(targets(w).map((t) => t.name)).toEqual(['app-family', 'app-games-adventure', 'app-games-stage'])
     // 45 stars: one wish is free and the card says so; no tiles on this page, no chips
     expect(w.find('.gr-room--adventure .gr-wish').exists()).toBe(true)
     expect(w.findAll('.rw-tile')).toHaveLength(0)
     expect(w.find('.gr-chip').exists()).toBe(false)
-    expect(w.text()).not.toMatch(/Spielzimmer|Minispiel|Bonusspiel/)
+    expect(w.text()).not.toMatch(/Spielzimmer|Etappen-Spiel|Bonusspiel/)
     w.unmount()
   })
 
@@ -263,8 +263,9 @@ describe('one name for the games, in all languages', () => {
     else if (o && typeof o === 'object') for (const v of Object.values(o)) flat(v, out)
     return out
   }
-  const OLD = /Minispiel|Spielzimmer|Bonusspiel|Mini games?\b|[Gg]ame room|Bonus games?\b|Minijuego|[Ss]ala de juegos/
-  it('no text names a "Minispiel", a "Spielzimmer" or "Bonusspiele" any more (de, en, es)', () => {
+  // (since 8.12.2026 the small games of the stages are called "Minispiele" again, and no longer "Etappen-Spiele")
+  const OLD = /Etappen-Spiel|Spielzimmer|Bonusspiel|[Ss]tage games?\b|[Gg]ame room|Bonus games?\b|[Jj]uegos? de etapa|[Ss]ala de juegos/
+  it('no text names "Etappen-Spiele", a "Spielzimmer" or "Bonusspiele" any more (de, en, es)', () => {
     const de = flat((messages as { de: unknown }).de)
     const en = flat((messages as { en: unknown }).en)
     const es = flat([esTeil1, esTeil2, esTeil3])
@@ -282,7 +283,7 @@ describe('one name for the games, in all languages', () => {
       expect(get(en, key), `en ${key}`).toBeTruthy()
     }
     expect(get(de, 'profile.myGames')).toBe('Meine Spiele')
-    expect(get(de, 'profile.stageGamesTitle')).toBe('Etappen-Spiele')
+    expect(get(de, 'profile.stageGamesTitle')).toBe('Minispiele')
     expect(get(de, 'bigGames.title')).toBe('Abenteuer-Spiele')
     for (const key of ['myRewards', 'myGames', 'stageGamesTitle', 'tileGamesSub']) expect((esTeil3 as unknown as { profile?: Record<string, string> }).profile?.[key] ?? (esTeil3 as unknown as Record<string, string>)[key], `es ${key}`).toBeTruthy()
   })

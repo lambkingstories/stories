@@ -214,6 +214,7 @@ function takeUp() {
 
 function start() {
   if (!canGo.value) return
+  lastAnswer.value = null
   painted.value = false
   deck.value = buildDeck(words.value, totalCards.value, allowed.value)
   scores.value = Array.from({ length: teamCount.value }, () => 0)
@@ -272,6 +273,7 @@ function runClock() {
 }
 
 function showCard() {
+  lastAnswer.value = null
   painted.value = false
   noPaintApp.value = false
   stopTimer()
@@ -299,8 +301,25 @@ watch(timeUp, (up) => {
   if (up && !painted.value) void play('clunk')
 })
 
+/** The last tap on "who guessed it?", so that a wrong one can be taken back until the next word is shown. */
+const lastAnswer = ref<{ index: number; guessedBy: number | null } | null>(null)
+/** A wrong tap: the point is taken back and the same word asks "who guessed it?" again (without the time, it has run). */
+function takeBack() {
+  const last = lastAnswer.value
+  if (!last || (phase.value !== 'handover' && phase.value !== 'result')) return
+  lastAnswer.value = null
+  if (last.guessedBy !== null) scores.value[last.guessedBy] = Math.max(0, (scores.value[last.guessedBy] ?? 0) - 1)
+  index.value = last.index
+  painted.value = true
+  paintedOver.value = false
+  void play('tap')
+  phase.value = 'card'
+  keep()
+}
+
 /** `guessedBy` is the team that guessed the word (any team may guess, the point goes to it), or `null` when nobody did. */
 function answer(guessedBy: number | null) {
+  lastAnswer.value = { index: index.value, guessedBy }
   stopTimer()
   painted.value = false
   if (guessedBy !== null) {
@@ -405,6 +424,7 @@ returnFromPaint()
           h2(class="fa-team") {{ t('app.activity.turn', { team: teamName }) }}
           span(class="fa-fine") {{ t('app.activity.handover') }}
         FamilyButton(class="fa-show" @click="showCard") {{ t('app.activity.show') }}
+        button(v-if="lastAnswer && lastAnswer.index === index - 1" type="button" class="fa-back" data-test="activity-back" @click="takeBack") {{ t('app.activity.mistap') }}
 
       //- ===== 3b. the word, the time running =====
       div(v-else-if="phase === 'card'" class="fa-play")
@@ -435,15 +455,16 @@ returnFromPaint()
             FamilyButton(quiet class="fa-nobody" @click="answer(null)") {{ t('app.activity.wrong') }}
 
       //- ===== 4. the end: the podium =====
-      FamilyPodium(
-        v-else
-        game="activity"
-        :headline="endHeadline"
-        :rows="resultRows"
-        @again="start"
-        @change="change"
-        @exit="toGames"
-      )
+      template(v-else)
+        button(v-if="lastAnswer" type="button" class="fa-back" data-test="activity-back" @click="takeBack") {{ t('app.activity.mistap') }}
+        FamilyPodium(
+          game="activity"
+          :headline="endHeadline"
+          :rows="resultRows"
+          @again="start"
+          @change="change"
+          @exit="toGames"
+        )
 </template>
 
 <style scoped lang="sass">
@@ -487,6 +508,19 @@ returnFromPaint()
   text-align: center
   font-size: 1.15rem
   font-weight: 800
+
+// a quiet way back after a wrong tap
+.fa-back
+  align-self: center
+  min-height: 44px
+  padding: 6px 16px
+  border: 0
+  background: transparent
+  color: var(--fam-muted)
+  font: inherit
+  font-weight: 700
+  text-decoration: underline
+  cursor: pointer
 
 // ── the device goes to the team ──
 .fa-hand

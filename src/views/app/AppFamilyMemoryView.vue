@@ -131,10 +131,12 @@ watch(
 // the gap between the cards, and a little air around the board for the golden edge of a pair that was found
 const GAP = 10
 const AIR = 8
+const TURN_H = 46
 const board = computed(() => {
   const n = cards.value.length || pairsTotal.value * 2
   const w = room.value.w - 2 * AIR
-  const h = room.value.h - 2 * AIR
+  // (with more than one player the line "… is on turn" stands above the cards)
+  const h = room.value.h - 2 * AIR - (seatCount.value > 1 ? TURN_H : 0)
   if (landscape.value) {
     const b = bestColumns(n, w, h, 1.5, GAP)
     return { cols: b.cols, card: Math.max(40, b.cardWidth) }
@@ -218,6 +220,8 @@ function persist() {
 const kept = computed(() => parseMemorySnap(save.saved.value))
 const resumeInfo = computed(() => (kept.value ? `${t('app.memory.pairsFound')} ${kept.value.found.length / 2}/${MEMORY_SIZES[kept.value.size].pairs}` : ''))
 
+/** How long two cards that are no pair lie open: long enough for small children to look at both (Anton 8.12.2026). */
+const HIDE_MS = 1800
 /** Two cards that are no pair lie open for a moment, then they are turned back and the next person is on turn. */
 function hideSoon() {
   busy.value = true
@@ -227,7 +231,7 @@ function hideSoon() {
     turn.value = nextPlayer(turn.value, seatCount.value, false)
     busy.value = false
     persist()
-  }, 1100)
+  }, HIDE_MS)
 }
 
 /** All pairs are found: after a moment the end is shown and the kept round is forgotten. */
@@ -289,7 +293,10 @@ function newMinds() {
   tipMind = new MemoryMind(1)
   tips.value = TIPS
   tipCard.value = null
+  saidYourTurn = false
 }
+/** "Your turn!" is said once in a round (at every turn it would only disturb). */
+let saidYourTurn = false
 /** She shows a card she is sure about (the partner of the open one, or one of a pair that was seen); when she knows nothing, she shrugs and the tip is kept. */
 function tip() {
   if (phase.value !== 'play' || busy.value || lambiTurn.value || tips.value <= 0) return
@@ -301,6 +308,7 @@ function tip() {
   tips.value--
   tipCard.value = id
   play('tap')
+  if (lambiPlay.allowed.value) lambiPlay.feel('glad', 1800, 'tip')
   clearTimeout(tipTimer)
   tipTimer = setTimeout(() => (tipCard.value = null), 2200)
 }
@@ -308,7 +316,13 @@ function tip() {
 let lambiStreak = 0
 let botTimer: ReturnType<typeof setTimeout> | undefined
 const lambiTurn = computed(() => !!lambiLevel.value && phase.value === 'play' && turn.value === playerCount.value)
-watch(lambiTurn, (on) => lambiPlay.setThinking(on))
+watch(lambiTurn, (on, was) => {
+  lambiPlay.setThinking(on)
+  if (was && !on && !saidYourTurn && phase.value === 'play' && found.value.length < cards.value.length) {
+    saidYourTurn = true
+    lambiPlay.feel('cheer', 1500, 'yourTurn')
+  }
+})
 watch([lambiTurn, busy, () => open.value.length, () => found.value.length], () => {
   clearTimeout(botTimer)
   if (!lambiTurn.value || busy.value || found.value.length === cards.value.length) return
@@ -426,7 +440,9 @@ function hideBroken(e: Event) {
 
     //- ===== 3. the cards (the board is as big as the screen allows) =====
     div(v-if="playing && !locked" ref="playEl" class="fm-play")
-      p(v-if="seatCount > 1" class="fm-sr" aria-live="polite") {{ t('app.family.turn', { name: players[turn] ?? '' }) }}
+      //- who is on turn, big and clear (it pops up again at every change)
+      p(v-if="seatCount > 1" class="fm-turn" aria-live="polite" data-test="memory-turn")
+        span(:key="turn" class="fm-turn-pill") {{ t('app.family.turn', { name: players[turn] ?? '' }) }}
       div(:class="['fm-board', { 'is-lambi': lambiTurn }]" :style="boardStyle" data-test="memory-board")
         button(
           v-for="c in cards"
@@ -606,8 +622,40 @@ function hideBroken(e: Event) {
     transform: scale(1.07)
 
 // ── the game: the board fills the screen under the bar, the cards are as big as it allows ──
+.fm-turn
+  flex: none
+  display: flex
+  justify-content: center
+  align-items: center
+  height: 46px
+  margin: 0
+
+.fm-turn-pill
+  max-width: 100%
+  padding: 6px 20px
+  border-radius: 999px
+  background: var(--fam-card)
+  color: var(--fam-ink)
+  box-shadow: 0 3px 10px rgba(10, 30, 30, 0.2)
+  font-size: 1.2rem
+  font-weight: 800
+  line-height: 1.3
+  white-space: nowrap
+  overflow: hidden
+  text-overflow: ellipsis
+
+@media (prefers-reduced-motion: no-preference)
+  .fm-turn-pill
+    animation: fm-turn-pop 0.35s cubic-bezier(0.2, 1.5, 0.4, 1)
+
+@keyframes fm-turn-pop
+  from
+    transform: scale(0.6)
+    opacity: 0
+
 .fm-play
   display: flex
+  flex-direction: column
   position: relative
   height: 100%
   min-height: 0

@@ -47,8 +47,8 @@ export function readLambiPlayer(raw: string | null): Saved {
 const state = reactive<Saved>(readLambiPlayer(typeof localStorage === 'undefined' ? null : localStorage.getItem(KEY)))
 const mood = ref<LambiMood>('idle')
 /** A feeling that was shown just now (a counter, so that the same one twice in a row is noticed). */
-/** Her words at the end of a round (keys of `PLAY_MORE` in data/lambiPlay). */
-export type LambiEndSay = 'youWon' | 'iWon' | 'even'
+/** Her words at the end of a round, with a tip and when the child is on turn after her (keys of `PLAY_MORE` in data/lambiPlay). */
+export type LambiEndSay = 'youWon' | 'iWon' | 'even' | 'tip' | 'yourTurn'
 const felt = ref<{ n: number; mood: LambiMood; say?: LambiEndSay }>({ n: 0, mood: 'idle' })
 let moodTimer: ReturnType<typeof setTimeout> | undefined
 let thinking = false
