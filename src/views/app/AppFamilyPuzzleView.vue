@@ -1,10 +1,12 @@
 <script setup lang="ts">
 /**
- * The family game "Puzzle" (Anton 8.12.2026): the child picks one of its own pictures (painted, a book cover, a card it has won), the program cuts it
- * into pieces before its eyes and lays them in a row at the top. That row turns to the left and right like a wheel; a tap turns a piece round its own
- * axis; drawn down, a piece is laid on the free place below. Lamby can join in: after every piece of the child she lays one too (the last one is
- * always the child's). She says nothing here (there are no recordings for this game, and a line without a recording stays silent).
- * Everything happens on the device.
+ * The family game "Puzzle" (Anton 8.12.2026): the child picks one of its own pictures (painted, a page of a book, a card it has won), the program cuts
+ * it into pieces before its eyes and lays them in a row at the top. That row turns to the left and right like a wheel (its pieces can be shown bigger);
+ * a tap turns a piece round its own axis; drawn down, a piece is laid on the free place below. Loose pieces that belong side by side hold together
+ * like magnets and are moved as one; held for a long time, a piece comes off again. Lamby sits beside the board: a tap on her and she looks for a
+ * piece and lays it (the last one is always the child's); switched on, she also lays one by herself after every piece of the child. She speaks only
+ * her recorded lines of the games (no device voice); she is silent until the child switches her sound on (the small button beside her), the words
+ * stand in her bubble either way. Everything happens on the device.
  */
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -12,12 +14,16 @@ import { useRouter } from 'vue-router'
 import confetti from 'canvas-confetti'
 import LkPageHead from '@/components/molecules/LkPageHead.vue'
 import useLambi from '@/use/useLambi'
-import usePuzzlePictures, { type PuzzlePicture } from '@/use/usePuzzlePictures'
+import usePuzzlePictures, { type PuzzleBook, type PuzzlePicture } from '@/use/usePuzzlePictures'
+import { clipsFor, speakLambi } from '@/use/useLambiVoice'
+import { PLAY_SAYS } from '@/data/lambiPlay'
+import LambiSound from '@/components/atoms/LambiSound.vue'
+import { ensureBookPack } from '@/utils/mediaSplit'
 import useSfx from '@/use/useSfx'
 import { PUZZLE_LEVELS, PUZZLE_UI, type PuzzleLevel, type PuzzleSource } from '@/data/puzzleWords'
 import { toLang } from '@/utils/lambiBrain'
 import { fits, gridFor, makeJigsaw, seeded, shuffled, type Jigsaw, type JigsawPiece } from '@/utils/jigsaw'
-import { newPoseUrl } from '@/utils/lambyPoses'
+import { newPoseUrl, type NewPose } from '@/utils/lambyPoses'
 import { goBackToOrigin } from '@/utils/navBack'
 
 const { locale } = useI18n({ useScope: 'global' })
@@ -29,10 +35,10 @@ const ui = computed(() => PUZZLE_UI[toLang(String(locale.value))])
 // ── what was chosen last (kept on the device) ────────────────────────────────────────────────────────────────────────────────────
 const KEY = 'lk-puzzle-v1'
 const LEVEL_IDS: PuzzleLevel[] = ['easy', 'mid', 'hard']
-const SOURCE_IDS: PuzzleSource[] = ['painted', 'books', 'cards']
+const SOURCE_IDS: PuzzleSource[] = ['painted', 'books', 'mine', 'cards']
 const saved = (() => {
   try {
-    return (JSON.parse(localStorage.getItem(KEY) ?? 'null') ?? {}) as { level?: string; source?: string; lamby?: boolean }
+    return (JSON.parse(localStorage.getItem(KEY) ?? 'null') ?? {}) as { level?: string; source?: string; lamby?: boolean; big?: boolean }
   } catch {
     return {}
   }
@@ -42,9 +48,11 @@ const source = ref<PuzzleSource>(SOURCE_IDS.includes(saved.source as PuzzleSourc
 const lambyWish = ref(saved.lamby !== false)
 /** Lamby joins in only while she is switched on at all. */
 const withLamby = computed(() => lambyWish.value && lambi.enabled.value)
-watch([level, source, lambyWish], () => {
+/** The pieces in the row are shown bigger (for small pieces and small eyes). */
+const big = ref(saved.big === true)
+watch([level, source, lambyWish, big], () => {
   try {
-    localStorage.setItem(KEY, JSON.stringify({ level: level.value, source: source.value, lamby: lambyWish.value }))
+    localStorage.setItem(KEY, JSON.stringify({ level: level.value, source: source.value, lamby: lambyWish.value, big: big.value }))
   } catch {
     // only until the app is closed
   }
@@ -52,11 +60,34 @@ watch([level, source, lambyWish], () => {
 
 // ── the pictures ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 const pictures = usePuzzlePictures()
-const list = computed(() => pictures.bySource.value[source.value])
+const isBooks = computed(() => source.value === 'books' || source.value === 'mine')
+/** The bought books stand apart, and only when there is one. */
+const sources = computed(() => SOURCE_IDS.filter((s) => s !== 'mine' || pictures.booksOf.value.mine.length > 0))
+const bookList = computed<PuzzleBook[]>(() => (source.value === 'books' || source.value === 'mine' ? pictures.booksOf.value[source.value] : []))
+/** The book whose pages are shown (of "books" and "mine"). */
+const openBook = ref<PuzzleBook | null>(null)
+const bookFailed = ref(false)
+const list = computed<PuzzlePicture[]>(() => (source.value === 'painted' || source.value === 'cards' ? pictures.bySource.value[source.value] : (openBook.value?.pages ?? [])))
+const countOf = (s: PuzzleSource) => (s === 'painted' || s === 'cards' ? pictures.bySource.value[s].length : pictures.booksOf.value[s].length)
+watch(source, () => {
+  openBook.value = null
+  bookFailed.value = false
+})
+async function pickBook(b: PuzzleBook) {
+  play('tap')
+  bookFailed.value = false
+  // (Android: the pages of a bought book may have to be fetched first)
+  if (b.pack && !(await ensureBookPack(b.pack).catch(() => false))) {
+    bookFailed.value = true
+    return
+  }
+  openBook.value = b
+}
 onMounted(async () => {
   await pictures.load()
+  if (source.value === 'mine' && !pictures.booksOf.value.mine.length) source.value = 'books'
   // the first look: a part that has pictures (when "painted" is still empty)
-  if (!saved.source && !list.value.length) source.value = SOURCE_IDS.find((s) => pictures.bySource.value[s].length) ?? 'painted'
+  if (!saved.source && !countOf(source.value)) source.value = SOURCE_IDS.find((s) => countOf(s)) ?? 'painted'
 })
 
 // ── the round that runs ──────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -86,6 +117,8 @@ interface Bit {
   by: '' | 'me' | 'lamby'
   /** It lies on top of the other loose pieces (the one that was touched last). */
   z: number
+  /** Its group: loose pieces of one group hold together and are moved as one. */
+  g: number
 }
 const bits = ref<Bit[]>([])
 /** The order of the row at the top (ids of the pieces). */
@@ -127,7 +160,12 @@ async function start(p: PuzzlePicture) {
     const order = shuffled(cut.pieces.map((q) => q.id), rnd)
     const turns = cut.pieces.map(() => (turned ? Math.floor(rnd() * 4) * 90 : 0))
     const quick = reducedMotion()
-    bits.value = cut.pieces.map((piece, i) => ({ piece, where: quick ? 'tray' : 'cut', up: false, turn: turns[i]!, x: 0, y: 0, drag: false, fly: false, by: '', z: 0 }))
+    bits.value = cut.pieces.map((piece, i) => ({ piece, where: quick ? 'tray' : 'cut', up: false, turn: turns[i]!, x: 0, y: 0, drag: false, fly: false, by: '', z: 0, g: piece.id }))
+    groupCount = cut.pieces.length
+    everJoined.value = false
+    myCount = 0
+    herCount = 0
+    calm()
     tray.value = quick ? order : []
     done.value = false
     ghost.value = level.value === 'easy'
@@ -166,7 +204,7 @@ function cutUp(order: number[]) {
 /** The wheel stands with the middle of the row in its middle. */
 function centreWheel() {
   void nextTick(() => {
-    wheel.value?.scrollTo?.({ left: Math.floor((tray.value.length - 1) / 2) * SLOT, behavior: reducedMotion() ? 'auto' : 'smooth' })
+    wheel.value?.scrollTo?.({ left: Math.floor((tray.value.length - 1) / 2) * slot.value, behavior: reducedMotion() ? 'auto' : 'smooth' })
     onWheelScroll()
   })
 }
@@ -176,6 +214,7 @@ function again() {
 }
 function toPick() {
   stopTimers()
+  calm()
   intro.value = false
   screen.value = 'pick'
   jig.value = null
@@ -220,11 +259,19 @@ const k = computed(() => {
 const boardStyle = computed(() => (jig.value ? { width: `${jig.value.width * k.value}px`, height: `${jig.value.height * k.value}px` } : {}))
 
 // ── a piece as it is drawn ───────────────────────────────────────────────────────────────────────────────────────────────────────
-const SLOT = 84
+/** The size of the screen: on a tablet the row is bigger from the start, on a phone held wide "big" takes less room. */
+const screenSize = reactive({ w: window.innerWidth, h: window.innerHeight })
+const onResize = () => Object.assign(screenSize, { w: window.innerWidth, h: window.innerHeight })
+window.addEventListener('resize', onResize)
+const slot = computed(() => {
+  if (Math.min(screenSize.w, screenSize.h) >= 700) return big.value ? 172 : 112
+  return big.value ? (screenSize.h <= 450 ? 108 : 132) : 84
+})
+watch(big, () => void nextTick(onWheelScroll))
 const viewBox = (p: JigsawPiece) => `${p.box.x} ${p.box.y} ${p.box.w} ${p.box.h}`
 /** In the row: the piece fits its slot whichever way it is turned. */
 function trayStyle(b: Bit) {
-  const s = (SLOT * 0.94) / Math.max(b.piece.box.w, b.piece.box.h)
+  const s = (slot.value * 0.94) / Math.max(b.piece.box.w, b.piece.box.h)
   return { width: `${b.piece.box.w * s}px`, height: `${b.piece.box.h * s}px`, transform: `rotate(${b.turn}deg)` }
 }
 /** On the board: at its place, or where it lies loose. */
@@ -255,14 +302,88 @@ function onWheelScroll() {
     const el = wheel.value
     if (!el) return
     // (the row has half the width of the wheel as room at both ends: the slot i stands in the middle at i slots of scroll)
-    mid.value = Math.round(el.scrollLeft / SLOT)
+    mid.value = Math.round(el.scrollLeft / slot.value)
   })
 }
 function turnWheel(dir: number) {
   const el = wheel.value
   if (!el) return
   play('tap')
-  el.scrollBy?.({ left: dir * SLOT * 2, behavior: 'smooth' })
+  el.scrollBy?.({ left: dir * slot.value * 2, behavior: 'smooth' })
+}
+
+// ── groups: loose pieces that belong side by side hold together ─────────────────────────────────────────────────────────────────
+let groupCount = 0
+const everJoined = ref(false)
+const groupOf = (b: Bit): Bit[] => (b.where === 'loose' ? bits.value.filter((o) => o.where === 'loose' && o.g === b.g) : [b])
+const quarter = (turn: number) => ((turn % 360) + 360) % 360
+/** A way on the picture, turned like the pieces are (quarters, the way the clock goes). */
+function turned(dx: number, dy: number, turn: number): [number, number] {
+  const q = quarter(turn)
+  return q === 90 ? [-dy, dx] : q === 180 ? [-dx, -dy] : q === 270 ? [dy, -dx] : [dx, dy]
+}
+const shift = (list: Bit[], dx: number, dy: number) => list.forEach((o) => ((o.x += dx), (o.y += dy)))
+/** How near two pieces must lie to pull each other (a part of the shorter side of a cell): lightly, like a small magnet. */
+const PULL = 0.26
+/**
+ * The pieces that were just laid down pull a neighbour that lies right beside them (turned the same way): they slide against it and are one group
+ * from then on. True when something joined.
+ */
+function join(start: Bit[]): boolean {
+  const j = jig.value
+  if (!j) return false
+  const near = PULL * Math.min(j.cellW, j.cellH)
+  let members = start
+  let joined = false
+  let again = true
+  while (again) {
+    again = false
+    const mine = members[0]!.g
+    search: for (const m of members) {
+      for (const o of bits.value) {
+        if (o.where !== 'loose' || o.g === mine || o.drag || o.fly || quarter(o.turn) !== quarter(m.turn)) continue
+        if (Math.abs(o.piece.col - m.piece.col) + Math.abs(o.piece.row - m.piece.row) !== 1) continue
+        const [ex, ey] = turned(o.piece.cx - m.piece.cx, o.piece.cy - m.piece.cy, m.turn)
+        const dx = o.x - m.x - ex
+        const dy = o.y - m.y - ey
+        if (Math.hypot(dx, dy) > near) continue
+        shift(members, dx, dy)
+        const g = o.g
+        members.forEach((x) => (x.g = g))
+        members = groupOf(o)
+        joined = again = true
+        break search
+      }
+    }
+  }
+  if (joined) everJoined.value = true
+  return joined
+}
+/** A piece comes off its group (it was held for a long time) and lies a little apart. */
+function detach(b: Bit) {
+  const j = jig.value
+  const rest = groupOf(b).filter((o) => o !== b)
+  if (!j || !rest.length) return
+  const mx = rest.reduce((s, o) => s + o.x, 0) / rest.length
+  const my = rest.reduce((s, o) => s + o.y, 0) / rest.length
+  const d = Math.hypot(b.x - mx, b.y - my) || 1
+  const far = 0.5 * Math.min(j.cellW, j.cellH)
+  b.g = ++groupCount
+  b.x += ((b.x - mx) / d) * far
+  b.y += ((b.y - my) / d) * far
+  play('flip')
+}
+/** Loose pieces stay on the board (as a group: all of them, as far as the board has room). */
+function keepInside(members: Bit[]) {
+  const j = jig.value
+  if (!j) return
+  const xs = members.map((o) => o.x)
+  const ys = members.map((o) => o.y)
+  const fx = j.cellW * 0.4
+  const fy = j.cellH * 0.4
+  const dx = Math.min(...xs) < fx ? fx - Math.min(...xs) : Math.max(...xs) > j.width - fx ? j.width - fx - Math.max(...xs) : 0
+  const dy = Math.min(...ys) < fy ? fy - Math.min(...ys) : Math.max(...ys) > j.height - fy ? j.height - fy - Math.max(...ys) : 0
+  shift(members, dx, dy)
 }
 
 // ── the finger ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -276,20 +397,48 @@ interface Touching {
   /** Where it was in the row (it goes back there when it is let go outside the board). */
   slot: number
   touch: boolean
+  /** The pieces that go along (its group). */
+  members: Bit[]
+  /** It came off its group in this touch (held for a long time). */
+  off: boolean
+  hold: number
 }
 let touching: Touching | null = null
 const LIFT = 9
 /** A finger hides what is under it: the piece is carried a little above it. */
 const FINGER_UP = 34
+/** Held this long without moving, a piece comes off its group. */
+const HOLD_MS = 550
 
 function pointOnBoard(e: PointerEvent, touch: boolean): { x: number; y: number } {
   const r = board.value!.getBoundingClientRect()
   return { x: (e.clientX - r.left) / k.value, y: (e.clientY - r.top - (touch ? FINGER_UP : 0)) / k.value }
 }
 function down(e: PointerEvent, b: Bit) {
-  if (done.value || intro.value || touching || b.where !== 'tray' && b.where !== 'loose' || b.fly || !k.value) return
+  if (done.value || intro.value || touching || (b.where !== 'tray' && b.where !== 'loose') || b.fly || !k.value) return
   if (e.pointerType === 'mouse' && e.button !== 0) return
-  touching = { id: b.piece.id, pointer: e.pointerId, from: b.where as 'tray' | 'loose', x0: e.clientX, y0: e.clientY, lifted: false, slot: tray.value.indexOf(b.piece.id), touch: e.pointerType !== 'mouse' }
+  const t: Touching = {
+    id: b.piece.id,
+    pointer: e.pointerId,
+    from: b.where as 'tray' | 'loose',
+    x0: e.clientX,
+    y0: e.clientY,
+    lifted: false,
+    slot: tray.value.indexOf(b.piece.id),
+    touch: e.pointerType !== 'mouse',
+    members: [b],
+    off: false,
+    hold: 0
+  }
+  touching = t
+  if (b.where === 'loose' && groupOf(b).length > 1) {
+    t.hold = window.setTimeout(() => {
+      if (touching !== t || t.lifted) return
+      detach(b)
+      t.off = true
+      lift(t, b)
+    }, HOLD_MS)
+  }
   window.addEventListener('pointermove', move)
   window.addEventListener('pointerup', up)
   window.addEventListener('pointercancel', cancel)
@@ -298,29 +447,38 @@ function release() {
   window.removeEventListener('pointermove', move)
   window.removeEventListener('pointerup', up)
   window.removeEventListener('pointercancel', cancel)
+  if (touching) window.clearTimeout(touching.hold)
   touching = null
+}
+function lift(t: Touching, b: Bit) {
+  t.lifted = true
+  window.clearTimeout(t.hold)
+  if (t.from === 'tray') tray.value = tray.value.filter((id) => id !== t.id)
+  b.where = 'loose'
+  t.members = groupOf(b)
+  t.members.forEach((o) => (o.drag = true))
+  // on top of the others
+  bits.value.forEach((o) => (o.z = t.members.includes(o) ? 1 : 0))
 }
 function move(e: PointerEvent) {
   const t = touching
   if (!t || e.pointerId !== t.pointer) return
   const b = bitOf(t.id)
+  const dx = e.clientX - t.x0
+  const dy = e.clientY - t.y0
   if (!t.lifted) {
-    const dx = e.clientX - t.x0
-    const dy = e.clientY - t.y0
     // out of the row a finger lifts a piece by drawing it down (to the side the wheel turns); a loose piece and the mouse lift it any way
-    const lift = t.from === 'tray' && t.touch ? Math.abs(dy) > LIFT && Math.abs(dy) > Math.abs(dx) * 0.8 : Math.hypot(dx, dy) > LIFT
-    if (!lift) return
-    t.lifted = true
-    if (t.from === 'tray') tray.value = tray.value.filter((id) => id !== t.id)
-    b.where = 'loose'
-    b.drag = true
-    // on top of the others
-    bits.value.forEach((o) => (o.z = o === b ? 1 : 0))
+    const go = t.from === 'tray' && t.touch ? Math.abs(dy) > LIFT && Math.abs(dy) > Math.abs(dx) * 0.8 : Math.hypot(dx, dy) > LIFT
+    if (!go) return
+    lift(t, b)
+  } else if (t.off && Math.hypot(dx, dy) <= LIFT) {
+    // (it just came off: it waits for the finger to go on)
+    return
   }
   e.preventDefault()
   const p = pointOnBoard(e, t.touch)
-  b.x = p.x
-  b.y = p.y
+  // the piece under the finger goes to the finger, its group goes along
+  shift(t.members, p.x - b.x, p.y - b.y)
 }
 function up(e: PointerEvent) {
   const t = touching
@@ -331,8 +489,8 @@ function up(e: PointerEvent) {
     turn(b)
     return
   }
-  b.drag = false
-  drop(b, t.slot)
+  t.members.forEach((o) => (o.drag = false))
+  drop(b, t.slot, t.members)
 }
 function cancel(e: PointerEvent) {
   const t = touching
@@ -340,40 +498,65 @@ function cancel(e: PointerEvent) {
   const b = bitOf(t.id)
   release()
   if (!t.lifted) return
-  b.drag = false
+  t.members.forEach((o) => (o.drag = false))
   if (t.from === 'tray') backToTray(b, t.slot)
 }
 
-/** A tap turns a piece a quarter (only in the levels with turned pieces). */
+/** A tap turns a piece a quarter (only in the levels with turned pieces); a group turns as one, round the piece that was tapped. */
 function turn(b: Bit) {
   if (!PUZZLE_LEVELS[level.value].turned || b.where === 'placed') return
   play('flip')
-  b.turn += 90
-  if (b.where === 'loose' && jig.value && fits(jig.value, b.piece, b.x, b.y, b.turn)) window.setTimeout(() => place(b, 'me'), 180)
+  const members = groupOf(b)
+  for (const o of members) {
+    const dx = o.x - b.x
+    const dy = o.y - b.y
+    o.x = b.x - dy
+    o.y = b.y + dx
+    o.turn += 90
+  }
+  if (b.where !== 'loose') return
+  keepInside(members)
+  window.setTimeout(() => settle(b, groupOf(b), false), 180)
 }
 function backToTray(b: Bit, slot: number) {
   b.where = 'tray'
+  b.g = ++groupCount
   const next = tray.value.filter((id) => id !== b.piece.id)
   next.splice(slot < 0 ? next.length : Math.min(slot, next.length), 0, b.piece.id)
   tray.value = next
 }
-function drop(b: Bit, slot: number) {
+/** Pieces that lie where they belong go to their place; else they pull a neighbour that lies right beside them. */
+function settle(b: Bit, members: Bit[], sound: boolean) {
+  const j = jig.value
+  if (!j || b.where !== 'loose') return
+  if (fits(j, b.piece, b.x, b.y, b.turn)) {
+    placeGroup(members, 'me')
+    return
+  }
+  if (join(members)) {
+    // (the neighbour may lie at its place already, only not let go there)
+    if (fits(j, b.piece, b.x, b.y, b.turn)) placeGroup(groupOf(b), 'me')
+    else play('snap', 0.45)
+    return
+  }
+  if (sound) play('tap')
+}
+function drop(b: Bit, slot: number, members: Bit[] = [b]) {
   const j = jig.value
   if (!j) return
   if (fits(j, b.piece, b.x, b.y, b.turn)) {
-    place(b, 'me')
+    placeGroup(members, 'me')
     return
   }
-  // let go above the board (in the row again) or far outside: back into the row
+  // one piece let go above the board (in the row again) or far outside: back into the row
   const out = Math.min(j.cellW, j.cellH) * 0.5
-  if (b.y < -out || b.y > j.height + out || b.x < -out || b.x > j.width + out) {
+  if (members.length === 1 && (b.y < -out || b.y > j.height + out || b.x < -out || b.x > j.width + out)) {
     backToTray(b, slot)
     return
   }
-  // it stays where it was laid (inside the board)
-  b.x = Math.min(j.width - j.cellW * 0.4, Math.max(j.cellW * 0.4, b.x))
-  b.y = Math.min(j.height - j.cellH * 0.4, Math.max(j.cellH * 0.4, b.y))
-  play('tap')
+  // they stay where they were laid (inside the board)
+  keepInside(members)
+  settle(b, members, true)
 }
 
 const timers: number[] = []
@@ -382,28 +565,102 @@ function stopTimers() {
   timers.splice(0).forEach((t) => window.clearTimeout(t))
 }
 
-function place(b: Bit, by: 'me' | 'lamby') {
-  if (b.where === 'placed') return
-  b.where = 'placed'
-  b.drag = false
-  b.fly = false
-  b.by = by
-  b.z = 0
+// ── Lamby beside the board ───────────────────────────────────────────────────────────────────────────────────────────────────────
+type Mood = 'idle' | 'think' | 'glad' | 'cheer' | 'oops'
+const POSE: Record<Mood, NewPose> = { idle: 'sitzen', think: 'denken', glad: 'huepf-2', oops: 'staunen', cheer: 'freuen' }
+const mate = reactive<{ mood: Mood; line: string }>({ mood: 'idle', line: '' })
+let mateTimer = 0
+let sayTurn = 0
+let myCount = 0
+let herCount = 0
+/** She was asked (a tap on her) and is on her way with a piece. */
+const asked = ref(false)
+function calm() {
+  window.clearTimeout(mateTimer)
+  mate.mood = 'idle'
+  mate.line = ''
+  asked.value = false
+}
+/** She shows how she feels; only words with a recording stand beside her (heard once the child has switched her sound on). */
+function feel(mood: Mood, text = '') {
+  if (!lambi.enabled.value) return
+  const lang = toLang(String(locale.value))
+  const said = !!text && clipsFor([text], lang).length > 0
+  if (said) speakLambi([text], lang)
+  mate.mood = mood
+  mate.line = said ? text : ''
+  window.clearTimeout(mateTimer)
+  mateTimer = window.setTimeout(
+    () => {
+      mate.mood = 'idle'
+      mate.line = ''
+    },
+    said ? 2600 : 1300
+  )
+}
+const lineOf = (mood: 'think' | 'glad' | 'cheer') => {
+  const lines = PLAY_SAYS[mood][toLang(String(locale.value))]
+  return lines[sayTurn++ % lines.length] ?? ''
+}
+/** The pieces she could take: never the last ones of the puzzle (the last piece is the child's). */
+function forLamby(): Bit[] {
+  const open = bits.value.filter((b) => b.where === 'tray' || b.where === 'loose')
+  return open.filter((b) => !b.drag && !b.fly && b.piece.id !== touching?.id && open.length - groupOf(b).length >= 1)
+}
+/** A tap on Lamby: she looks for a piece and lays it. */
+function askLamby() {
+  if (done.value || intro.value || asked.value || !lambi.enabled.value) return
+  play('tap')
+  if (!forLamby().length) {
+    // only the last piece is left: that one is the child's, she cheers for it
+    feel('cheer', lineOf('cheer'))
+    return
+  }
+  asked.value = true
+  feel('think', lineOf('think'))
+  later(lambyMoves, 750)
+}
+
+function placeGroup(members: Bit[], by: 'me' | 'lamby') {
+  const list = members.filter((b) => b.where !== 'placed')
+  if (!list.length) return
+  for (const b of list) {
+    b.where = 'placed'
+    b.drag = false
+    b.fly = false
+    b.by = by
+    b.z = 0
+  }
   play('snap', by === 'lamby' ? 0.6 : 1)
   const left = bits.value.length - placedCount.value
+  if (by === 'lamby') {
+    // she is glad about her piece: always when she was asked, else now and then (she does not talk all the time)
+    if (asked.value || herCount++ % 3 === 0) feel('glad', lineOf('glad'))
+    else feel('glad')
+    asked.value = false
+  }
   if (!left) {
     later(finish, 500)
     return
   }
+  if (by !== 'me') return
+  // now and then she cheers for the child
+  if (++myCount % 4 === 0) feel('cheer', lineOf('cheer'))
   // Lamby's turn: one piece for every piece of the child, never the last one
-  if (by === 'me' && withLamby.value && left > 1) later(lambyMoves, 900)
+  if (withLamby.value && left > 1) later(lambyMoves, 900)
+}
+/** One piece (with the group it lies in) goes to its place. */
+function place(b: Bit, by: 'me' | 'lamby') {
+  placeGroup(groupOf(b), by)
 }
 /** Lamby takes a piece (out of the row first) and carries it to its place. */
 function lambyMoves() {
   const j = jig.value
-  if (!j || done.value) return
-  const free = bits.value.filter((b) => (b.where === 'tray' || b.where === 'loose') && !b.drag && !b.fly && b.piece.id !== touching?.id)
-  if (free.length < 2) return
+  const free = j && !done.value ? forLamby() : []
+  if (!j || !free.length) {
+    asked.value = false
+    return
+  }
   const inTray = free.filter((b) => b.where === 'tray')
   const pool = inTray.length ? inTray : free
   const b = pool[Math.floor(Math.random() * pool.length)]!
@@ -412,33 +669,53 @@ function lambyMoves() {
     // it comes down from the row, above the middle of the board
     b.x = j.width / 2
     b.y = -j.cellH * 0.6
+    b.g = ++groupCount
     b.where = 'loose'
   }
-  bits.value.forEach((o) => (o.z = o === b ? 1 : 0))
-  b.fly = true
-  b.by = 'lamby'
+  const members = groupOf(b)
+  bits.value.forEach((o) => (o.z = members.includes(o) ? 1 : 0))
+  for (const o of members) {
+    o.fly = true
+    o.by = 'lamby'
+  }
   // (one frame later, so that the way is seen)
   later(() => {
-    b.x = b.piece.cx
-    b.y = b.piece.cy
-    b.turn = Math.ceil(b.turn / 360) * 360
+    for (const o of members) {
+      o.x = o.piece.cx
+      o.y = o.piece.cy
+      o.turn = Math.ceil(o.turn / 360) * 360
+    }
   }, 60)
-  later(() => place(b, 'lamby'), 820)
+  later(() => placeGroup(members, 'lamby'), 820)
 }
 function finish() {
   done.value = true
   play('fanfare')
+  later(() => feel('cheer', PLAY_SAYS.cheer[toLang(String(locale.value))][0] ?? ''), 900)
   void confetti({ particleCount: 90, spread: 80, startVelocity: 38, origin: { x: 0.5, y: 0.55 }, ticks: 160, scalar: 0.9, disableForReducedMotion: true })
 }
+/** Sound just switched on: what stands in her bubble is said now. */
+function sayAgain() {
+  if (mate.line) speakLambi([mate.line], toLang(String(locale.value)))
+}
+/** The line beside the board: what can be done here. */
+const hintText = computed(() => {
+  if (done.value) return ''
+  if (everJoined.value && bits.value.some((b) => b.where === 'loose')) return ui.value.hintGroup
+  if (placedCount.value === 0) return PUZZLE_LEVELS[level.value].turned ? ui.value.hintTurn : ui.value.hint
+  return lambi.enabled.value ? ui.value.hintLamby : ''
+})
 
 onBeforeUnmount(() => {
   stopTimers()
+  window.clearTimeout(mateTimer)
+  window.removeEventListener('resize', onResize)
   release()
   observer?.disconnect()
   cancelAnimationFrame(wheelFrame)
 })
 
-defineExpose({ bits, tray, place, start, done, intro, lambyMoves })
+defineExpose({ bits, tray, place, start, done, intro, lambyMoves, askLamby, drop, turn, detach, mate, big, openBook })
 </script>
 
 <template lang="pug">
@@ -470,7 +747,7 @@ defineExpose({ bits, tray, place, start, done, intro, lambyMoves })
         h2(class="pz-label") {{ ui.choose }}
         div(class="pz-seg" role="tablist")
           button(
-            v-for="s in SOURCE_IDS"
+            v-for="s in sources"
             :key="s"
             type="button"
             role="tab"
@@ -481,24 +758,36 @@ defineExpose({ bits, tray, place, start, done, intro, lambyMoves })
           ) {{ ui.sources[s] }}
         p(v-if="failed" class="pz-note is-bad" role="alert" data-test="puzzle-failed") {{ ui.failed }}
         p(v-if="loading" class="pz-note" data-test="puzzle-loading") {{ ui.loading }}
-        p(v-if="pictures.ready.value && !list.length" class="pz-note" data-test="puzzle-empty") {{ ui.empty[source] }}
-        ul(v-else class="pz-grid" data-test="puzzle-pictures")
-          li(v-for="p in list" :key="p.id")
-            button(type="button" class="pz-thumb" :aria-label="p.title" :disabled="loading" data-test="puzzle-picture" @click="start(p)")
-              img(:src="p.src" alt="" loading="lazy" decoding="async" draggable="false")
+        p(v-if="bookFailed" class="pz-note is-bad" role="alert") {{ ui.bookFailed }}
+        //- the books: first the book, then one of its pages
+        template(v-if="isBooks && !openBook")
+          p(v-if="pictures.ready.value && !bookList.length" class="pz-note" data-test="puzzle-empty") {{ ui.empty[source] }}
+          ul(v-else class="pz-grid" data-test="puzzle-books")
+            li(v-for="b in bookList" :key="b.id")
+              button(type="button" class="pz-book" data-test="puzzle-book" @click="pickBook(b)")
+                span(class="pz-thumb")
+                  img(:src="b.cover" alt="" loading="lazy" decoding="async" draggable="false")
+                span(class="pz-book-title") {{ b.title }}
+        template(v-else)
+          div(v-if="isBooks && openBook" class="pz-book-head")
+            button(type="button" class="pz-pill" data-test="puzzle-all-books" @click="openBook = null") ‹ {{ ui.allBooks }}
+            span(class="pz-book-name") {{ openBook.title }}
+          p(v-if="pictures.ready.value && !list.length" class="pz-note" data-test="puzzle-empty") {{ ui.empty[source] }}
+          ul(v-else class="pz-grid" data-test="puzzle-pictures")
+            li(v-for="p in list" :key="p.id")
+              button(type="button" class="pz-thumb" :aria-label="p.title" :disabled="loading" data-test="puzzle-picture" @click="start(p)")
+                img(:src="p.src" alt="" loading="lazy" decoding="async" draggable="false")
 
   //- ── playing ──
   div(v-else class="pz-play" data-test="puzzle-play")
     header(class="pz-bar")
       button(type="button" class="pz-round" :aria-label="ui.back" data-test="puzzle-back" @click="goBack") ‹
       span(class="pz-progress" data-test="puzzle-progress" aria-live="polite") {{ ui.progress.replace('{n}', String(placedCount)).replace('{all}', String(bits.length)) }}
-      span(v-if="withLamby" class="pz-mate" data-test="puzzle-mate")
-        img(:src="newPoseUrl(done ? 'winken' : 'sitzen')" alt="" draggable="false")
-        span(class="pz-mate-n") {{ lambyCount }}
-      button(v-if="!done" type="button" :class="['pz-pill', { 'is-on': ghost }]" :aria-pressed="ghost" data-test="puzzle-ghost" @click="ghost = !ghost") {{ ghost ? ui.hidePicture : ui.showPicture }}
+      button(v-if="!done" type="button" :class="['pz-pill', { 'is-on': big }]" :aria-pressed="big" :aria-label="big ? ui.bigOff : ui.bigOn" data-test="puzzle-big" @click="big = !big") {{ ui.bigShort }}
+      button(v-if="!done" type="button" :class="['pz-pill', { 'is-on': ghost }]" :aria-pressed="ghost" :aria-label="ghost ? ui.hidePicture : ui.showPicture" data-test="puzzle-ghost" @click="ghost = !ghost") {{ ui.ghostShort }}
 
     //- the row of pieces: it turns to the left and right like a wheel
-    div(class="pz-wheel-row" data-no-swipe)
+    div(class="pz-wheel-row" data-no-swipe :style="{ '--slot': slot + 'px' }")
       button(type="button" class="pz-arrow" :aria-label="ui.wheelLeft" data-test="puzzle-wheel-left" @click="turnWheel(-1)") ‹
       div(ref="wheel" class="pz-wheel" data-test="puzzle-wheel" @scroll.passive="onWheelScroll")
         TransitionGroup(name="pz-slot" tag="div" class="pz-wheel-in")
@@ -520,39 +809,56 @@ defineExpose({ bits, tray, place, start, done, intro, lambyMoves })
               path(class="pz-edge" :d="b.piece.path" :stroke-width="stroke * 2.2")
               path(class="pz-shine" :d="b.piece.path" :stroke-width="stroke")
       button(type="button" class="pz-arrow" :aria-label="ui.wheelRight" data-test="puzzle-wheel-right" @click="turnWheel(1)") ›
-    p(v-if="!done && placedCount === 0" :class="['pz-hint', { 'is-wait': intro }]") {{ PUZZLE_LEVELS[level].turned ? ui.hintTurn : ui.hint }}
 
-    //- the free place below: the board
-    div(ref="stage" class="pz-stage")
-      div(ref="board" :class="['pz-board', { 'is-done': done }]" :style="boardStyle" data-test="puzzle-board")
-        img(v-if="picture" :class="['pz-ghost', { 'is-on': ghost || done, 'is-full': done }]" :src="picture.src" alt="" draggable="false")
-        svg(
-          v-for="b in boardBits"
-          :key="b.piece.id"
-          :class="['pz-piece', 'pz-on-board', `is-${b.where}`, { 'is-drag': b.drag, 'is-fly': b.fly, 'is-top': b.z, 'is-up': b.up }]"
-          :viewBox="viewBox(b.piece)"
-          :style="boardStyle2(b)"
-          :data-piece="b.piece.id"
-          :data-where="b.where"
-          data-test="puzzle-board-piece"
-          aria-hidden="true"
+    div(class="pz-floor")
+      //- Lamby beside the board: a tap and she looks for a piece; beside her what she says, or what can be done here
+      div(class="pz-side")
+        button(
+          v-if="lambi.enabled.value"
+          type="button"
+          :class="['pz-mate', 'is-' + mate.mood]"
+          :aria-label="ui.askLamby"
+          :disabled="done || intro"
+          data-test="puzzle-mate"
+          @click="askLamby"
         )
-          defs
-            clipPath(:id="`pz-b-${b.piece.id}`")
-              path(:d="b.piece.path")
-          image(:href="picture.src" x="0" y="0" :width="jig.width" :height="jig.height" preserveAspectRatio="none" :clip-path="`url(#pz-b-${b.piece.id})`")
-          path(class="pz-edge" :d="b.piece.path" :stroke-width="stroke * (b.where === 'placed' ? 1.1 : 2.2)")
-          path(v-if="b.where === 'loose'" class="pz-shine" :d="b.piece.path" :stroke-width="stroke")
-          //- (only the piece itself takes the finger, not the empty corners of its box)
-          path(v-if="b.where === 'loose'" class="pz-hit" :d="b.piece.path" @pointerdown="down($event, b)")
+          img(:src="newPoseUrl(done ? 'winken' : POSE[mate.mood])" alt="" draggable="false")
+          span(v-if="lambyCount" class="pz-mate-n") {{ lambyCount }}
+        div(class="pz-talk")
+          p(v-if="mate.line" class="pz-say" data-test="puzzle-say") {{ mate.line }}
+          p(v-else-if="hintText" :class="['pz-hint', { 'is-wait': intro }]" data-test="puzzle-hint") {{ hintText }}
+        LambiSound(v-if="lambi.enabled.value" class="pz-sound" :lang="toLang(String(locale))" @on="sayAgain")
+      //- the free place: the board
+      div(ref="stage" class="pz-stage")
+        div(ref="board" :class="['pz-board', { 'is-done': done }]" :style="boardStyle" data-test="puzzle-board")
+          img(v-if="picture" :class="['pz-ghost', { 'is-on': ghost || done, 'is-full': done }]" :src="picture.src" alt="" draggable="false")
+          svg(
+            v-for="b in boardBits"
+            :key="b.piece.id"
+            :class="['pz-piece', 'pz-on-board', `is-${b.where}`, { 'is-drag': b.drag, 'is-fly': b.fly, 'is-top': b.z, 'is-up': b.up }]"
+            :viewBox="viewBox(b.piece)"
+            :style="boardStyle2(b)"
+            :data-piece="b.piece.id"
+            :data-where="b.where"
+            data-test="puzzle-board-piece"
+            aria-hidden="true"
+          )
+            defs
+              clipPath(:id="`pz-b-${b.piece.id}`")
+                path(:d="b.piece.path")
+            image(:href="picture.src" x="0" y="0" :width="jig.width" :height="jig.height" preserveAspectRatio="none" :clip-path="`url(#pz-b-${b.piece.id})`")
+            path(class="pz-edge" :d="b.piece.path" :stroke-width="stroke * (b.where === 'placed' ? 1.1 : 2.2)")
+            path(v-if="b.where === 'loose'" class="pz-shine" :d="b.piece.path" :stroke-width="stroke")
+            //- (only the piece itself takes the finger, not the empty corners of its box)
+            path(v-if="b.where === 'loose'" class="pz-hit" :d="b.piece.path" @pointerdown="down($event, b)")
 
-      Transition(name="pz-done")
-        div(v-if="done" class="pz-done" role="status" data-test="puzzle-done")
-          h2(class="pz-done-title") {{ ui.doneTitle }}
-          p(class="pz-done-text") {{ withLamby && lambyCount ? ui.doneWithLamby : ui.doneAlone }}
-          div(class="pz-done-btns")
-            button(type="button" class="lk-btn" data-test="puzzle-again" @click="again") {{ ui.again }}
-            button(type="button" class="lk-btn lk-btn--outline" data-test="puzzle-other" @click="toPick") {{ ui.other }}
+        Transition(name="pz-done")
+          div(v-if="done" class="pz-done" role="status" data-test="puzzle-done")
+            h2(class="pz-done-title") {{ ui.doneTitle }}
+            p(class="pz-done-text") {{ withLamby && lambyCount ? ui.doneWithLamby : ui.doneAlone }}
+            div(class="pz-done-btns")
+              button(type="button" class="lk-btn" data-test="puzzle-again" @click="again") {{ ui.again }}
+              button(type="button" class="lk-btn lk-btn--outline" data-test="puzzle-other" @click="toPick") {{ ui.other }}
 </template>
 
 <style scoped lang="sass">
@@ -762,16 +1068,106 @@ defineExpose({ bits, tray, place, start, done, intro, lambyMoves })
   font-weight: 800
   font-size: 1.1rem
 
-.pz-mate
+.pz-floor
+  flex: 1
+  min-height: 0
+  display: flex
+  flex-direction: column-reverse
+
+// Lamby and her line: below the board (a phone held upright), beside it (held wide)
+.pz-side
+  flex: none
   display: flex
   align-items: center
-  gap: 4px
+  gap: 10px
+  min-height: 92px
+  padding: 0 14px 6px
+
+.pz-mate
+  flex: none
+  position: relative
+  width: 84px
+  height: 84px
+  padding: 0
+  border: 0
+  background: transparent
+  cursor: pointer
+  -webkit-tap-highlight-color: transparent
+  transition: transform 0.15s ease
 
   img
-    height: 44px
-    width: auto
+    width: 100%
+    height: 100%
+    object-fit: contain
+    filter: drop-shadow(0 4px 6px rgba(10, 30, 30, 0.3))
+
+  &:active
+    transform: scale(0.94)
+
+  &:focus-visible
+    outline: 3px solid var(--lk-accent)
+    outline-offset: 2px
+    border-radius: 20px
+
+.pz-talk
+  flex: 1
+  min-width: 0
+  display: flex
+  align-items: center
+
+.pz-sound
+  flex: none
+  align-self: flex-end
+  margin-bottom: 4px
+
+.pz-say
+  margin: 0
+  padding: 9px 14px
+  border-radius: 16px 16px 16px 4px
+  background: var(--lk-surface)
+  border: 1px solid var(--lk-line)
+  box-shadow: var(--lk-shadow)
+  font-weight: 800
+  font-size: 1rem
+  line-height: 1.25
+
+.pz-book
+  display: flex
+  flex-direction: column
+  gap: 4px
+  width: 100%
+  padding: 0
+  border: 0
+  background: transparent
+  color: inherit
+  font: inherit
+  cursor: pointer
+  -webkit-tap-highlight-color: transparent
+
+.pz-book-title
+  font-size: 0.82rem
+  font-weight: 700
+  line-height: 1.2
+  text-align: center
+  display: -webkit-box
+  -webkit-line-clamp: 2
+  -webkit-box-orient: vertical
+  overflow: hidden
+
+.pz-book-head
+  display: flex
+  align-items: center
+  gap: 10px
+
+.pz-book-name
+  min-width: 0
+  font-weight: 800
+  line-height: 1.2
 
 .pz-mate-n
+  position: absolute
+  top: 0
+  right: -4px
   min-width: 26px
   height: 26px
   padding: 0 6px
@@ -787,6 +1183,7 @@ defineExpose({ bits, tray, place, start, done, intro, lambyMoves })
   flex: none
   min-height: 44px
   padding: 0 14px
+  white-space: nowrap
   border: 1px solid var(--lk-line)
   border-radius: 999px
   background: var(--lk-surface)
@@ -829,7 +1226,7 @@ defineExpose({ bits, tray, place, start, done, intro, lambyMoves })
 .pz-wheel
   flex: 1
   min-width: 0
-  height: 108px
+  height: calc(var(--slot, 84px) + 24px)
   overflow-x: auto
   overflow-y: hidden
   border-radius: 22px
@@ -853,14 +1250,14 @@ defineExpose({ bits, tray, place, start, done, intro, lambyMoves })
   width: max-content
   min-width: 100%
   // (room at both ends, so that the first and the last piece can stand in the middle)
-  padding: 0 calc(50% - 42px)
+  padding: 0 calc(50% - var(--slot, 84px) / 2)
 
 .pz-slot
   flex: none
   display: grid
   place-items: center
-  width: 84px
-  height: 100px
+  width: var(--slot, 84px)
+  height: calc(var(--slot, 84px) + 16px)
   padding: 0
   border: 0
   background: transparent
@@ -907,10 +1304,9 @@ defineExpose({ bits, tray, place, start, done, intro, lambyMoves })
   stroke-linejoin: round
 
 .pz-hint
-  flex: none
-  margin: 6px 16px 0
-  text-align: center
+  margin: 0
   font-size: 0.95rem
+  line-height: 1.3
   color: var(--lk-muted)
   transition: opacity 0.3s ease
 
@@ -953,6 +1349,11 @@ defineExpose({ bits, tray, place, start, done, intro, lambyMoves })
   position: absolute
   z-index: 2
   touch-action: none
+  -webkit-touch-callout: none
+
+  // let go, loose pieces slide the last bit (against a neighbour, back onto the board)
+  &.is-loose
+    transition: transform 0.2s ease, left 0.14s ease, top 0.14s ease
 
   &.is-placed
     z-index: 1
@@ -1036,19 +1437,78 @@ defineExpose({ bits, tray, place, start, done, intro, lambyMoves })
     padding: 2px 12px
 
   .pz-wheel
-    height: 84px
+    height: var(--slot, 84px)
 
   .pz-slot
-    height: 80px
+    height: calc(var(--slot, 84px) - 4px)
     transform: scale(0.7)
 
     &.is-mid
       transform: scale(0.88)
 
+// held wide: Lamby sits beside the board
+@media (orientation: landscape)
+  .pz-floor
+    flex-direction: row-reverse
+
+  .pz-stage
+    flex: 1
+    min-width: 0
+
+  .pz-side
+    flex-direction: column
+    justify-content: flex-end
+    width: 150px
+    min-height: 0
+    padding: 0 6px 14px 12px
+    text-align: center
+
+  .pz-talk
+    flex: none
+    justify-content: center
+
+  .pz-sound
+    align-self: center
+
+// a tablet: Lamby and her words are bigger
+@media (min-width: 700px) and (min-height: 700px)
+  .pz-side
+    min-height: 140px
+    padding-bottom: 12px
+
+  .pz-mate
+    width: 128px
+    height: 128px
+
+  .pz-say
+    font-size: 1.25rem
+
+  .pz-hint
+    font-size: 1.1rem
+
+@media (min-width: 700px) and (min-height: 700px) and (orientation: landscape)
+  .pz-side
+    width: 180px
+    min-height: 0
+
+@media (max-height: 450px) and (orientation: landscape)
+  .pz-side
+    width: 128px
+    gap: 6px
+    padding-bottom: 8px
+
+  .pz-mate
+    width: 64px
+    height: 64px
+
   .pz-hint
     display: none
 
+  .pz-say
+    padding: 6px 10px
+    font-size: 0.9rem
+
 @media (prefers-reduced-motion: reduce)
-  .pz-piece, .pz-slot, .pz-on-board
+  .pz-piece, .pz-slot, .pz-on-board, .pz-on-board.is-loose
     transition: none
 </style>

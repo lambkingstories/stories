@@ -36,17 +36,15 @@ interface Game {
 
 const GAMES: Game[] = [
   { key: 'quiz', to: 'app-family-quiz', plus: false },
+  // the puzzle of the child's own pictures, with Lamby (Anton 8.12.2026): free; the two free games stand at the very top, boxes like all the others
+  { key: 'puzzle', to: 'app-family-puzzle', plus: false },
   { key: 'activity', to: 'app-family-activity', plus: true },
   { key: 'who', to: 'app-family-who', plus: true },
   { key: 'order', to: 'app-family-order', plus: true },
   { key: 'bingo', to: 'app-family-bingo', plus: true },
   { key: 'memory', to: 'app-family-memory', plus: true },
-  { key: 'wortreise', to: 'app-family-wortreise', plus: true },
-  // the puzzle of the child's own pictures, with Lamby (Anton 8.12.2026): free
-  { key: 'puzzle', to: 'app-family-puzzle', plus: false }
+  { key: 'wortreise', to: 'app-family-wortreise', plus: true }
 ]
-const quiz = GAMES[0]!
-const others = GAMES.slice(1)
 
 /** The title or the line under it; the newer games keep their texts in their own file. */
 function label(g: Game, sub: boolean): string {
@@ -78,17 +76,10 @@ function open(g: Game) {
   div(class="app-page min-h-screen w-full")
     LkPageHead(:title="t('app.family.hubTitle')" :subtitle="PREMIUM_TEASER ? t('app.family.hubNote') : ''" @back="goBack")
     div(class="fh")
-      //- the quiz: wide box on top, the free one
-      button(type="button" :class="['fh-box', 'fh-box--hero', 'fh-box--' + quiz.key]" :data-game="quiz.key" @click="open(quiz)")
-        span(class="fh-emblem")
-          img(:src="emblem(quiz.key)" alt="" draggable="false" @error="hide")
-        span(class="fh-text")
-          span(class="fh-title") {{ label(quiz, false) }}
-          span(class="fh-sub") {{ label(quiz, true) }}
-        span(v-if="PREMIUM_TEASER" class="fh-free") {{ t('app.bigGames.rooms.free') }}
+      //- every game a box like the others; the two free ones (quiz, puzzle) first
       div(class="fh-grid")
         button(
-          v-for="g in others"
+          v-for="g in GAMES"
           :key="g.key"
           type="button"
           :class="['fh-box', 'fh-box--' + g.key]"
@@ -144,13 +135,6 @@ function open(g: Game) {
   &:active
     transform: translateY(2px) scale(0.98)
 
-.fh-box--hero
-  flex-direction: row
-  align-items: center
-  gap: 14px
-  padding: 14px 16px
-  text-align: left
-
 .fh-box--quiz
   --bx: #2f5fb0
 
@@ -190,9 +174,6 @@ function open(g: Game) {
     height: 116%
     object-fit: contain
     filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.3))
-
-.fh-box--hero .fh-emblem
-  --em: 72px
 
 .fh-text
   min-width: 0

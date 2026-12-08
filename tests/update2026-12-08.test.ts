@@ -141,4 +141,114 @@ describe('the puzzle', () => {
     w.unmount()
     vi.useRealTimers()
   })
+
+  type Bit = { piece: { cx: number; cy: number; col: number; row: number }; where: string; by: string; x: number; y: number; turn: number; g: number }
+  type Vm = { bits: Bit[]; drop: (b: Bit, slot: number, members?: Bit[]) => void; turn: (b: Bit) => void; detach: (b: Bit) => void; askLamby: () => void }
+  async function begin(level: 'easy' | 'mid') {
+    const { default: View } = await import('@/views/app/AppFamilyPuzzleView.vue')
+    const w = mount(View, { global: { plugins: [i18n()], stubs }, attachTo: document.body })
+    await vi.runAllTimersAsync()
+    await w.get(`[data-test="puzzle-level-${level}"]`).trigger('click')
+    await w.get('[data-test="puzzle-picture"]').trigger('click')
+    await vi.runAllTimersAsync()
+    return { w, vm: w.vm as unknown as Vm }
+  }
+
+  it('pulls two neighbours together that lie side by side, turns them as one, and lets one come off again', async () => {
+    vi.useFakeTimers()
+    localStorage.setItem('lk-puzzle-v1', JSON.stringify({ lamby: false }))
+    const { w, vm } = await begin('mid')
+    const [a, b] = [vm.bits[0]!, vm.bits[1]!]
+    const step = b.piece.cx - a.piece.cx
+    Object.assign(a, { where: 'loose', turn: 0, x: 200, y: 200 })
+    Object.assign(b, { where: 'loose', turn: 0, x: 200 + step + 12, y: 207 })
+    vm.drop(b, 0, [b])
+    expect(b.g).toBe(a.g)
+    expect([b.x - a.x, b.y - a.y]).toEqual([step, 0])
+    vm.turn(a)
+    await vi.runAllTimersAsync()
+    expect([a.turn, b.turn]).toEqual([90, 90])
+    expect([Math.round(b.x - a.x), Math.round(b.y - a.y)]).toEqual([0, step])
+    vm.detach(b)
+    expect(b.g).not.toBe(a.g)
+    expect(a.where).toBe('loose')
+    w.unmount()
+    vi.useRealTimers()
+  })
+
+  it('puts a whole group at its place when one of it is laid right, and pieces turned differently do not hold', async () => {
+    vi.useFakeTimers()
+    localStorage.setItem('lk-puzzle-v1', JSON.stringify({ lamby: false }))
+    const { w, vm } = await begin('mid')
+    const [a, b] = [vm.bits[0]!, vm.bits[1]!]
+    const step = b.piece.cx - a.piece.cx
+    Object.assign(a, { where: 'loose', turn: 0, x: 200, y: 200 })
+    Object.assign(b, { where: 'loose', turn: 90, x: 200 + step, y: 200 })
+    vm.drop(b, 0, [b])
+    expect(b.g).not.toBe(a.g)
+    Object.assign(b, { turn: 0, x: 200 + step, y: 200 })
+    vm.drop(b, 0, [b])
+    expect(b.g).toBe(a.g)
+    const dx = a.piece.cx - a.x
+    const dy = a.piece.cy - a.y
+    for (const o of [a, b]) Object.assign(o, { x: o.x + dx, y: o.y + dy })
+    vm.drop(a, 0, [a, b])
+    expect([a.where, b.where]).toEqual(['placed', 'placed'])
+    w.unmount()
+    vi.useRealTimers()
+  })
+
+  it('lets Lamby find and lay a piece when she is tapped, also when she does not join in by herself', async () => {
+    vi.useFakeTimers()
+    localStorage.setItem('lk-puzzle-v1', JSON.stringify({ lamby: false }))
+    const { w, vm } = await begin('easy')
+    await w.get('[data-test="puzzle-mate"]').trigger('click')
+    // her words stand beside her (heard when the sound is on)
+    expect(w.get('[data-test="puzzle-say"]').text()).toBe('Ich bin dran!')
+    await vi.runAllTimersAsync()
+    expect(vm.bits.filter((x) => x.where === 'placed' && x.by === 'lamby')).toHaveLength(1)
+    expect(w.find('[data-test="lambi-sound"]').exists()).toBe(true)
+    for (let i = 0; i < 8; i++) {
+      vm.askLamby()
+      await vi.runAllTimersAsync()
+    }
+    // the last piece stays for the child
+    expect(vm.bits.filter((x) => x.where !== 'placed')).toHaveLength(1)
+    w.unmount()
+    vi.useRealTimers()
+  })
+
+  it('names a coloring book without its series and number', async () => {
+    const { shortBookTitle } = await import('@/use/usePuzzlePictures')
+    expect(shortBookTitle('Bibelgeschichten zum Ausmalen: Band 10 - Ostern - Jesus lebt!')).toBe('Ostern - Jesus lebt!')
+    expect(shortBookTitle('Mit Buntstift durch die Bibel: Noah, die Arche und der Regenbogen (Band 2)')).toBe('Noah, die Arche und der Regenbogen')
+    expect(shortBookTitle('Gott erschafft die Welt')).toBe('Gott erschafft die Welt')
+  })
+
+  it('shows the pages of the books (not their covers), and the bought ones only when there is one', async () => {
+    const { default: View } = await import('@/views/app/AppFamilyPuzzleView.vue')
+    const { setOwnedBooks } = await import('@/use/usePremium')
+    const { bookProductId } = await import('@/data/plusProducts')
+    const { storeBooks } = await import('@/data/storeBooks')
+    const w = mount(View, { global: { plugins: [i18n()], stubs }, attachTo: document.body })
+    await flushPromises()
+    expect(w.find('[data-test="puzzle-source-mine"]').exists()).toBe(false)
+    await w.get('[data-test="puzzle-source-books"]').trigger('click')
+    const withLook = storeBooks.filter((b) => b.preview?.pages.length)
+    expect(w.findAll('[data-test="puzzle-book"]').length).toBeGreaterThanOrEqual(withLook.length)
+    await w.findAll('[data-test="puzzle-book"]')[0]!.trigger('click')
+    await flushPromises()
+    const shown = w.findAll('[data-test="puzzle-picture"] img').map((i) => i.attributes('src'))
+    expect(shown).toHaveLength(withLook[0]!.preview!.pages.length)
+    expect(shown.some((s) => s!.endsWith(withLook[0]!.cover))).toBe(false)
+    const bought = storeBooks.find((b) => b.digital)!
+    setOwnedBooks([bookProductId(bought.id)])
+    await flushPromises()
+    await w.get('[data-test="puzzle-source-mine"]').trigger('click')
+    await w.get('[data-test="puzzle-book"]').trigger('click')
+    await flushPromises()
+    expect(w.findAll('[data-test="puzzle-picture"]')).toHaveLength(bought.digital!.pages.length)
+    setOwnedBooks([])
+    w.unmount()
+  })
 })

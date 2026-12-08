@@ -66,22 +66,22 @@ describe('seven family games', () => {
     push.mockClear()
   })
 
-  it('the hub has seven places: the quiz opens, the six others ask for Plus without Plus', async () => {
+  it('the hub has eight boxes: quiz and puzzle open and stand first, the six others ask for Plus without Plus', async () => {
     const { default: Hub } = await import('@/views/app/AppFamilyGamesView.vue')
     const w = mount(Hub, opts)
     await flushPromises()
     const places = w.findAll('.fh-box')
-    // (seven and the puzzle, which is free, Anton 8.12.2026)
+    // (seven and the puzzle; the two free ones stand first, Anton 8.12.2026)
     expect(places.length).toBe(8)
     await places[0]!.trigger('click')
     expect(push).toHaveBeenLastCalledWith({ name: 'app-family-quiz' })
     expect(showUpsell).not.toHaveBeenCalled()
-    for (let i = 1; i < 7; i++) await places[i]!.trigger('click')
-    expect(showUpsell).toHaveBeenCalledTimes(6)
-    expect(push).toHaveBeenCalledTimes(1)
-    await places[7]!.trigger('click')
+    await places[1]!.trigger('click')
     expect(push).toHaveBeenLastCalledWith({ name: 'app-family-puzzle' })
+    expect(showUpsell).not.toHaveBeenCalled()
+    for (let i = 2; i < 8; i++) await places[i]!.trigger('click')
     expect(showUpsell).toHaveBeenCalledTimes(6)
+    expect(push).toHaveBeenCalledTimes(2)
     w.unmount()
   })
 

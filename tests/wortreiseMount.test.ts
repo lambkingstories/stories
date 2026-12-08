@@ -238,16 +238,16 @@ describe('Wortreise view', () => {
 })
 
 describe('Family hub', () => {
-  it('has the Wortreise as the seventh place and opens it', async () => {
+  it('has the Wortreise as the last place and opens it', async () => {
     push.mockClear()
     const w = mount(AppFamilyGamesView, { global: { plugins: [i18nFor('de')], stubs }, attachTo: document.body })
     await flushPromises()
     const places = w.findAll('.fh-box')
-    // (the eighth is the puzzle, Anton 8.12.2026)
+    // (the two free games, quiz and puzzle, stand first: Anton 8.12.2026)
     expect(places).toHaveLength(8)
-    expect(places[6]!.text()).toContain('Wortreise')
-    expect(places[7]!.text()).toContain('Puzzle')
-    await places[6]!.trigger('click')
+    expect(places[1]!.text()).toContain('Puzzle')
+    expect(places[7]!.text()).toContain('Wortreise')
+    await places[7]!.trigger('click')
     expect(push).toHaveBeenCalledWith({ name: 'app-family-wortreise' })
     w.unmount()
   })

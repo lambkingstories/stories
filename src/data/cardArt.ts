@@ -11,7 +11,7 @@ export interface CardArt {
 
 export const CARD_ART: Record<string, CardArt> = {
   'adam-eva': { front: 'images/abenteuer/adam-eva/karte-vorn.webp', back: 'images/abenteuer/adam-eva/karte-hinten.webp' },
-  'babel': { front: 'images/abenteuer/babel/karte-vorn.webp', back: 'images/abenteuer/babel/karte-hinten.webp' },
+  'babel': { front: 'images/abenteuer/babel/karte-vorn.webp', back: 'images/abenteuer/babel/karte-hinten-v2.webp' },
   'noah': { front: 'images/abenteuer/noah/karte-vorn.webp', back: 'images/abenteuer/noah/karte-hinten.webp' },
   'abraham': { front: 'images/abenteuer/abraham/karte-vorn.webp', back: 'images/abenteuer/abraham/karte-hinten.webp' },
   'jakob': { front: 'images/abenteuer/jakob/karte-vorn.webp', back: 'images/abenteuer/jakob/karte-hinten.webp' },
