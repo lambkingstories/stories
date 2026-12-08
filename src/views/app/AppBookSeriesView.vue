@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /**
  * One series: its picture and name on top, below it all its books as a grid with the state of each (read, how far, not
- * started). A tap on a book opens it.
+ * started). A tap on a book opens it. The round flags of the shelf stand here too (Anton 8.12.2026): the choice holds for the whole app, so it must be seen and
+ * changeable where the books are.
  */
 import { computed, onMounted } from 'vue'
 import { sizedImage } from '@/utils/sizedImage'
@@ -10,6 +11,7 @@ import { useRoute, useRouter } from 'vue-router'
 import ZIconography from '@/components/atoms/ZIconography.vue'
 import LkCompanion from '@/components/atoms/LkCompanion.vue'
 import AppHeader from '@/components/molecules/AppHeader.vue'
+import ContentLanguageSwitch from '@/components/molecules/ContentLanguageSwitch.vue'
 import useContentLanguage, { bookIn } from '@/use/useContentLanguage'
 import useModels from '@/use/useModels'
 import useApiBooks from '@/use/useApiBooks'
@@ -36,14 +38,17 @@ onMounted(() => {
   void apiSeries.loadAll()
 })
 
-const { lang } = useContentLanguage()
+const { shelfLanguage } = useContentLanguage()
 const seriesId = computed(() => String(route.params.seriesId))
 const seriesMeta = computed(() => getSeries(seriesId.value))
 
-const books = computed<ApiBook[]>(() => {
+const seriesBooks = computed<ApiBook[]>(() => {
   void apiBooks.state.all
-  return apiBooks.booksOfSeries(seriesId.value).filter((b) => bookIn(b, lang.value))
+  return apiBooks.booksOfSeries(seriesId.value)
 })
+// the language of this series (the round flags on top); a series that lacks the chosen language is shown in the one it has
+const lang = computed<Locale>(() => shelfLanguage(seriesBooks.value))
+const books = computed<ApiBook[]>(() => seriesBooks.value.filter((b) => bookIn(b, lang.value)))
 
 // Picture of the series: the server record (cover from the AdminUI), then the catalogue, then the first book.
 const heroImage = computed<string>(() => {
@@ -119,9 +124,11 @@ function openBook(bookId: string) {
     AppHeader
 
     main(class="series-body")
-      button(type="button" class="back lk-btn lk-btn--outline lk-btn--small" @click="goBack")
-        ZIconography(name="chevron-left" :size="20")
-        span {{ t('app.read.back') }}
+      div(class="top")
+        button(type="button" class="back lk-btn lk-btn--outline lk-btn--small" @click="goBack")
+          ZIconography(name="chevron-left" :size="20")
+          span {{ t('app.read.back') }}
+        ContentLanguageSwitch(:books="seriesBooks")
 
       //- the picture of the series with its name below; the lamb sits on the rim
       div(class="hero lk-panel")
@@ -187,8 +194,15 @@ button
   flex-direction: column
   gap: 8px
 
+.top
+  display: flex
+  align-items: center
+  justify-content: space-between
+  gap: 12px
+  // room for the ring around the chosen flag
+  padding-right: 4px
+
 .back
-  align-self: flex-start
   gap: 4px
   padding: 0 18px 0 10px
 

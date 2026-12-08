@@ -162,6 +162,30 @@ describe('AppBookSeriesView · Bücher der Serie grid', () => {
     })
   })
 
+  it('shows the round flags when the series exists in two languages, and a tap changes the books', async () => {
+    const { default: AppBookSeriesView } = await import('@/views/app/AppBookSeriesView.vue')
+    const first = FIXTURE_BOOKS[0]!
+    first.localizations!.en = { title: 'Volume 1: Mission Test', shortDescription: '', description: '', content: [] }
+    const wrapper = mount(AppBookSeriesView)
+    await wrapper.vm.$nextTick()
+    expect(wrapper.find('[data-test="content-language"]').exists()).toBe(true)
+
+    await wrapper.find('[data-lang="en"]').trigger('click')
+    expect(wrapper.findAll('.cell').length).toBe(1)
+    expect(wrapper.find('.cell-title').text()).toContain('Volume 1')
+
+    await wrapper.find('[data-lang="de"]').trigger('click')
+    expect(wrapper.findAll('.cell').length).toBe(FIXTURE_BOOKS.length)
+    delete first.localizations!.en
+  })
+
+  it('draws no flags for a series with one language', async () => {
+    const { default: AppBookSeriesView } = await import('@/views/app/AppBookSeriesView.vue')
+    const wrapper = mount(AppBookSeriesView)
+    await wrapper.vm.$nextTick()
+    expect(wrapper.find('[data-test="content-language"]').exists()).toBe(false)
+  })
+
   it('a book that was not started says so', async () => {
     const { default: AppBookSeriesView } = await import('@/views/app/AppBookSeriesView.vue')
     const wrapper = mount(AppBookSeriesView)
