@@ -126,14 +126,14 @@ export function looksLikeAudio(file: { name: string; type: string }): boolean {
 
 const clean = (s: string) => s.replace(/[^\p{L}\p{N} -]/gu, '').trim().replace(/\s+/g, ' ')
 
-/** `LambKing__<story id>__<reader>.m4a`: the other app knows which story it is and who read it, when the name is kept. */
+/** `Lamby__<story id>__<reader>.m4a` (older files start with `LambKing__`): the other app knows which story it is and who read it, when the name is kept. */
 export function voiceFileName(v: Pick<VoiceMeta, 'bookId' | 'reader' | 'mime'>): string {
-  return `LambKing__${v.bookId.replace(/__/g, '_')}__${clean(v.reader) || 'Familie'}.${extOfMime(v.mime)}`
+  return `Lamby__${v.bookId.replace(/__/g, '_')}__${clean(v.reader) || 'Familie'}.${extOfMime(v.mime)}`
 }
 
 /** The story and the reader out of a name made by `voiceFileName`; `null` for any other file. */
 export function parseVoiceFileName(name: string): { bookId: string; reader: string } | null {
-  const m = /^LambKing__(.+?)__(.+?)(?: \(\d+\))?\.[A-Za-z0-9]+$/.exec(name)
+  const m = /^(?:Lamby|LambKing)__(.+?)__(.+?)(?: \(\d+\))?\.[A-Za-z0-9]+$/.exec(name)
   return m ? { bookId: m[1]!, reader: m[2]! } : null
 }
 

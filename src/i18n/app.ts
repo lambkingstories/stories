@@ -8034,7 +8034,7 @@ export default {
         chapterOf: 'Kapitel {n}/{total}',
         newTitle: 'Neu für dich',
         seeAll: 'Alle anzeigen',
-        slide3Button: 'Zum LambKing-Shop',
+        slide3Button: 'Zu unserem Shop',
         sponsorsTitle: 'Unsere Sponsoren',
         sponsorsText: 'Danke an alle, die Lamby möglich machen.',
         slideReadTitle: 'Geschichten zum Lesen und Hören',

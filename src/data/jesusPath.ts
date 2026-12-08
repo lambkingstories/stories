@@ -66,7 +66,7 @@ export const JESUS_PATH: Record<'de' | 'en', JesusPathTexts> = {
       },
       {
         title: 'Er bleibt bei dir',
-        text: 'Jesus hat versprochen: Ich bin bei euch. Du kannst mit ihm reden, abends im Bett, auf dem Schulweg, überall. Lies in der Bibel, was Jesus getan und gesagt hat; hier in LambKing findest du seine Geschichten. Und erzähl jemandem, dem du vertraust, was du heute gelesen hast.',
+        text: 'Jesus hat versprochen: Ich bin bei euch. Du kannst mit ihm reden, abends im Bett, auf dem Schulweg, überall. Lies in der Bibel, was Jesus getan und gesagt hat; hier bei Lamby findest du seine Geschichten. Und erzähl jemandem, dem du vertraust, was du heute gelesen hast.',
         verse: { text: 'Und siehe, ich bin bei euch alle Tage bis an der Welt Ende.', ref: 'Matthäus 28,20' }
       }
     ]

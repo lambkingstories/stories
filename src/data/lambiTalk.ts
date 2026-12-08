@@ -208,7 +208,7 @@ export const FAQ: Faq[] = [
   {
     id: 'who',
     keys: { de: ['wer bist', 'dein name', 'wie heisst', 'lambi', 'lamby', 'lamm'], en: ['who are you', 'your name', 'lambi', 'lamby', 'lamb'], es: ['quien eres', 'tu nombre', 'como te llamas', 'lambi', 'cordero'] },
-    answer: { de: 'Ich bin Lamby, das Lamm in dieser App. Ich wohne hier und laufe gern herum.', en: 'I am Lamby, the lamb in this app. I live here and I like to walk around.', es: 'Soy Lamby, el corderito de LambKing. Vivo aquí en la app y me gusta pasear.' }
+    answer: { de: 'Ich bin Lamby, das Lamm in dieser App. Ich wohne hier und laufe gern herum.', en: 'I am Lamby, the lamb in this app. I live here and I like to walk around.', es: 'Soy Lamby, el corderito de esta app. Vivo aquí en la app y me gusta pasear.' }
   },
   {
     id: 'paint',

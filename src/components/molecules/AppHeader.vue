@@ -63,7 +63,7 @@ const { userName } = useUserName()
   display: block
 
 .brand-word
-  height: 34px
+  height: 40px
   width: auto
   display: block
 
@@ -143,7 +143,7 @@ const { userName } = useUserName()
     height: 34px
 
   .brand-word
-    height: 24px
+    height: 28px
 
   .hello-word
     display: none

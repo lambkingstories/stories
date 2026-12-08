@@ -4,7 +4,7 @@ import { extOfMime, looksLikeAudio, mimeOfName, parseVoiceFileName, voiceFileNam
 describe('Familien-Stimmen als Datei', () => {
   it('der Dateiname trägt Geschichte und Vorleser und wird wieder gelesen', () => {
     const name = voiceFileName({ bookId: 'abc123', reader: 'Oma Ruth', mime: 'audio/mp4' })
-    expect(name).toBe('LambKing__abc123__Oma Ruth.m4a')
+    expect(name).toBe('Lamby__abc123__Oma Ruth.m4a')
     expect(parseVoiceFileName(name)).toEqual({ bookId: 'abc123', reader: 'Oma Ruth' })
   })
 
@@ -13,8 +13,8 @@ describe('Familien-Stimmen als Datei', () => {
   })
 
   it('Sonderzeichen im Namen des Vorlesers werden entfernt, ein leerer Name wird Familie', () => {
-    expect(voiceFileName({ bookId: 'x', reader: 'Opa/../?', mime: 'audio/webm;codecs=opus' })).toBe('LambKing__x__Opa.webm')
-    expect(voiceFileName({ bookId: 'x', reader: '', mime: 'audio/ogg' })).toBe('LambKing__x__Familie.ogg')
+    expect(voiceFileName({ bookId: 'x', reader: 'Opa/../?', mime: 'audio/webm;codecs=opus' })).toBe('Lamby__x__Opa.webm')
+    expect(voiceFileName({ bookId: 'x', reader: '', mime: 'audio/ogg' })).toBe('Lamby__x__Familie.ogg')
   })
 
   it('eine fremde Datei hat keinen Dateinamen-Hinweis', () => {
