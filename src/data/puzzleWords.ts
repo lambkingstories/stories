@@ -1,7 +1,7 @@
 /** The words of the family game "Puzzle" (read, not spoken: what Lamby says in this game are her recorded lines of the games, see data/lambiPlay). */
 import type { LambiLang } from '@/data/lambiTalk'
 
-export type PuzzleSource = 'painted' | 'books' | 'mine' | 'cards'
+export type PuzzleSource = 'painted' | 'adventures' | 'stories' | 'books' | 'mine' | 'cards' | 'more'
 export type PuzzleLevel = 'easy' | 'mid' | 'hard'
 
 interface PuzzleWords {
@@ -33,8 +33,10 @@ interface PuzzleWords {
   again: string
   other: string
   pieceLabel: string
-  allBooks: string
-  bookFailed: string
+  allOf: Record<'adventures' | 'stories' | 'books' | 'mine' | 'more', string>
+  jesus: string
+  sheets: string
+  groupFailed: string
   askLamby: string
   hintLamby: string
   hintGroup: string
@@ -56,9 +58,12 @@ export const PUZZLE_UI: Record<LambiLang, PuzzleWords> = {
     withLamby: 'Lamby puzzelt mit',
     withLambyHint: 'Nach jedem Teil von dir legt Lamby von selbst eins.',
     choose: 'Welches Bild?',
-    sources: { painted: 'Gemalt', books: 'Bücher', mine: 'Gekauft', cards: 'Karten' },
+    sources: { painted: 'Gemalt', adventures: 'Abenteuer', stories: 'Geschichten', books: 'Bücher', mine: 'Gekauft', cards: 'Karten', more: 'Mehr' },
     empty: {
       painted: 'Du hast noch kein Bild gemalt. Mal eins aus, dann kannst du es hier puzzeln.',
+      adventures: 'Hier stehen die Bilder der Abenteuer. Im Moment ist keins da.',
+      stories: 'Hier stehen die Bilder der Geschichten. Dafür braucht es einmal Internet.',
+      more: 'Im Moment ist kein Bild da.',
       books: 'Hier stehen die freien Seiten der Bücher. Im Moment ist keine da.',
       mine: 'Hier stehen die Bücher, die ihr gekauft habt.',
       cards: 'Du hast noch keine Sammelkarte. Geh ein Abenteuer bis zum Ende, dann bekommst du eine.'
@@ -79,8 +84,10 @@ export const PUZZLE_UI: Record<LambiLang, PuzzleWords> = {
     again: 'Noch einmal',
     other: 'Anderes Bild',
     pieceLabel: 'Puzzleteil',
-    allBooks: 'Alle Bücher',
-    bookFailed: 'Das Buch lässt sich gerade nicht öffnen.',
+    allOf: { adventures: 'Alle Abenteuer', stories: 'Alle Reihen', books: 'Alle Bücher', mine: 'Alle Bücher', more: 'Zurück' },
+    jesus: 'Jesus kennenlernen',
+    sheets: 'Ausmalbilder',
+    groupFailed: 'Die Bilder lassen sich gerade nicht öffnen.',
     askLamby: 'Lamby, such ein Teil',
     hintLamby: 'Tipp auf Lamby, dann sucht sie ein Teil.',
     hintGroup: 'Passende Teile halten zusammen. Halt ein Teil lange fest, dann löst es sich.',
@@ -100,9 +107,12 @@ export const PUZZLE_UI: Record<LambiLang, PuzzleWords> = {
     withLamby: 'Lamby joins in',
     withLambyHint: 'After each of your pieces Lamby places one by herself.',
     choose: 'Which picture?',
-    sources: { painted: 'Painted', books: 'Books', mine: 'Bought', cards: 'Cards' },
+    sources: { painted: 'Painted', adventures: 'Adventures', stories: 'Stories', books: 'Books', mine: 'Bought', cards: 'Cards', more: 'More' },
     empty: {
       painted: 'You have not painted a picture yet. Color one and you can puzzle it here.',
+      adventures: 'The pictures of the adventures go here. There is none right now.',
+      stories: 'The pictures of the stories go here. It needs the internet once.',
+      more: 'There is no picture right now.',
       books: 'The free pages of the books go here. There is none right now.',
       mine: 'The books you have bought go here.',
       cards: 'You have no card yet. Finish an adventure and you will get one.'
@@ -123,8 +133,10 @@ export const PUZZLE_UI: Record<LambiLang, PuzzleWords> = {
     again: 'Once more',
     other: 'Another picture',
     pieceLabel: 'Puzzle piece',
-    allBooks: 'All books',
-    bookFailed: 'This book cannot be opened right now.',
+    allOf: { adventures: 'All adventures', stories: 'All series', books: 'All books', mine: 'All books', more: 'Back' },
+    jesus: 'Meet Jesus',
+    sheets: 'Coloring pages',
+    groupFailed: 'These pictures cannot be opened right now.',
     askLamby: 'Lamby, find a piece',
     hintLamby: 'Tap Lamby and she finds a piece.',
     hintGroup: 'Pieces that fit hold together. Hold one for a long time and it comes off.',
@@ -144,9 +156,12 @@ export const PUZZLE_UI: Record<LambiLang, PuzzleWords> = {
     withLamby: 'Lamby ayuda',
     withLambyHint: 'Después de cada pieza tuya, Lamby pone otra sola.',
     choose: '¿Qué imagen?',
-    sources: { painted: 'Pintado', books: 'Libros', mine: 'Comprado', cards: 'Cartas' },
+    sources: { painted: 'Pintado', adventures: 'Aventuras', stories: 'Historias', books: 'Libros', mine: 'Comprado', cards: 'Cartas', more: 'Más' },
     empty: {
       painted: 'Aún no has pintado ningún dibujo. Pinta uno y podrás armarlo aquí.',
+      adventures: 'Aquí están las imágenes de las aventuras. Ahora no hay ninguna.',
+      stories: 'Aquí están las imágenes de las historias. Hace falta internet una vez.',
+      more: 'Ahora no hay ninguna imagen.',
       books: 'Aquí están las páginas gratis de los libros. Ahora no hay ninguna.',
       mine: 'Aquí están los libros que han comprado.',
       cards: 'Aún no tienes ninguna carta. Termina una aventura y recibirás una.'
@@ -167,8 +182,10 @@ export const PUZZLE_UI: Record<LambiLang, PuzzleWords> = {
     again: 'Otra vez',
     other: 'Otra imagen',
     pieceLabel: 'Pieza del puzle',
-    allBooks: 'Todos los libros',
-    bookFailed: 'Este libro no se puede abrir ahora.',
+    allOf: { adventures: 'Todas las aventuras', stories: 'Todas las series', books: 'Todos los libros', mine: 'Todos los libros', more: 'Atrás' },
+    jesus: 'Conoce a Jesús',
+    sheets: 'Dibujos para colorear',
+    groupFailed: 'Estas imágenes no se pueden abrir ahora.',
     askLamby: 'Lamby, busca una pieza',
     hintLamby: 'Toca a Lamby y ella busca una pieza.',
     hintGroup: 'Las piezas que encajan se quedan juntas. Mantén una pulsada y se suelta.',

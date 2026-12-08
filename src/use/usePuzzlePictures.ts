@@ -1,8 +1,9 @@
 /**
- * The pictures that can be made into a puzzle (Anton 8.12.2026): what the child has painted, the pages of the books and the cards it has won
- * (front and back). Of the books it is the pictures of the pages, not the covers: under "books" every book shows the pages that are free for this
- * child (the look inside of a picture book, the pages of a coloring book it may use); the picture books that were bought stand apart ("mine") with
- * all their pages, and only when there is one. Nothing new is painted for it and nothing leaves the device.
+ * Every picture of the app can be made into a puzzle (Anton 8.12.2026: "ich wähle ein Bild aus der App und das Programm macht ein Puzzle daraus").
+ * Nothing is prepared for it: the program cuts the chosen picture at that moment (utils/jigsaw). Offered are: what the child has painted, the
+ * pictures of the adventures, of the stories, of the pages of the books (never their covers; the bought picture books stand apart), the cards it has
+ * won, and the further painted pictures of the app. Only what this child may see anyway: an adventure that needs Plus and a page that is not free
+ * stay out, and so do the small pictures of the games (they would be blurred as a puzzle). Nothing leaves the device.
  */
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -17,7 +18,14 @@ import { isArtworkLocked } from '@/use/artworkAccess'
 import { pickLocalizedImage, type ApiBook } from '@/types/apiBook'
 import { coloringPagesOfBook, isColoringBook } from '@/utils/coloringBook'
 import { prependBaseUrl } from '@/utils/function'
-import type { PuzzleSource } from '@/data/puzzleWords'
+import useCatalogNames from '@/use/useCatalogNames'
+import { journeys } from '@/data/adventures'
+import { CARD_ART } from '@/data/cardArt'
+import { BUILTIN_COLORING_PAGES } from '@/data/builtinColoringPages'
+import { isJourneyPlusLocked } from '@/utils/adventureAccess'
+import { inBibleOrder } from '@/utils/continueJourney'
+import { PUZZLE_UI, type PuzzleSource } from '@/data/puzzleWords'
+import { toLang } from '@/utils/lambiBrain'
 
 export interface PuzzlePicture {
   id: string
@@ -27,15 +35,21 @@ export interface PuzzlePicture {
   src: string
 }
 
-/** A book and the pages of it that can be puzzled. */
-export interface PuzzleBook {
+/** A book, an adventure or a series of stories, and its pictures. */
+export interface PuzzleGroup {
   id: string
   title: string
   cover: string
   pages: PuzzlePicture[]
-  /** The id of a bought book whose pages may have to be fetched first (Android), else empty. */
+  /** What may have to be fetched before its pictures can be shown (Android with Play packs): the id, else empty. */
   pack: string
+  packKind: '' | 'book' | 'adventure'
 }
+
+/** The parts whose pictures are chosen straight away, and those where a group is chosen first. */
+export type PuzzleDirect = 'painted' | 'cards'
+export type PuzzleGrouped = Exclude<PuzzleSource, PuzzleDirect>
+export const isGrouped = (s: PuzzleSource): s is PuzzleGrouped => s !== 'painted' && s !== 'cards'
 
 /** The name of a coloring book without its series and number ("Mit Buntstift …: Noah (Band 2)" → "Noah"): under a small picture only that has room. */
 export const shortBookTitle = (title: string): string =>
@@ -50,6 +64,7 @@ export default function usePuzzlePictures() {
   const apiBooks = useApiBooks()
   const { shelfLanguage } = useContentLanguage()
   const { albums } = useRewardCounts()
+  const { seriesName } = useCatalogNames()
 
   const artworks = ref<ArtworkMeta[]>([])
   const ready = ref(false)
@@ -73,12 +88,12 @@ export default function usePuzzlePictures() {
   const lang = computed<'de' | 'en'>(() => (String(locale.value).startsWith('de') ? 'de' : 'en'))
 
   /** The coloring books: the pages this child may use (one free page, the whole book when it is free or unlocked). */
-  const coloring = computed<PuzzleBook[]>(() => {
+  const coloring = computed<PuzzleGroup[]>(() => {
     // (without a network and without a kept list there are no books: the list is empty then, not missing)
     const all = (apiBooks.state.all ?? []) as readonly ApiBook[]
     if (!all.length) return []
     const l = shelfLanguage(all)
-    const out: PuzzleBook[] = []
+    const out: PuzzleGroup[] = []
     for (const b of all) {
       if (!isColoringBook(b) || !bookIn(b, l)) continue
       const loc = l === 'en' ? b.localizations.en : b.localizations.de
@@ -91,7 +106,8 @@ export default function usePuzzlePictures() {
         title: shortBookTitle(loc.title),
         cover: pickLocalizedImage(b.previewImage, l) || pickLocalizedImage(b.coverImage, l) || free[0]!.url,
         pages: free.map((p) => ({ id: `book:${b.bookId}:${p.n}`, source: 'books' as const, title: p.title || loc.title, src: p.url })),
-        pack: ''
+        pack: '',
+        packKind: '' as const
       })
     }
     return out
@@ -100,7 +116,7 @@ export default function usePuzzlePictures() {
   /** The picture books of the store in this language. */
   const store = computed(() => storeBooks.filter((b) => storeBookIn(b, lang.value)).map((b) => ({ b, ed: storeBookEdition(b, lang.value) })))
 
-  const books = computed<PuzzleBook[]>(() => [
+  const books = computed<PuzzleGroup[]>(() => [
     // the look inside of a picture book is free for everybody
     ...store.value
       .filter(({ ed }) => ed.preview.length > 0)
@@ -109,13 +125,14 @@ export default function usePuzzlePictures() {
         title: ed.title,
         cover: prependBaseUrl(ed.cover),
         pages: ed.preview.map((p, i) => ({ id: `store:${b.id}:${i}`, source: 'books' as const, title: ed.title, src: prependBaseUrl(p.src) })),
-        pack: ''
+        pack: '',
+        packKind: '' as const
       })),
     ...coloring.value
   ])
 
   /** The picture books that were bought: all their pages. */
-  const mine = computed<PuzzleBook[]>(() =>
+  const mine = computed<PuzzleGroup[]>(() =>
     store.value
       .filter(({ b, ed }) => !!ed.digital && ownsBook(b.id))
       .map(({ b, ed }) => ({
@@ -123,7 +140,8 @@ export default function usePuzzlePictures() {
         title: ed.title,
         cover: prependBaseUrl(ed.cover),
         pages: ed.digital!.pages.map((p, i) => ({ id: `mine:${b.id}:${i}`, source: 'mine' as const, title: ed.title, src: prependBaseUrl(p.src) })),
-        pack: b.id
+        pack: b.id,
+        packKind: 'book' as const
       }))
   )
 
@@ -138,8 +156,74 @@ export default function usePuzzlePictures() {
     return out
   })
 
-  /** The pictures that are chosen straight away (painted, cards); the books are chosen first, then one of their pages. */
-  const bySource = computed<Record<'painted' | 'cards', PuzzlePicture[]>>(() => ({ painted: painted.value, cards: cards.value }))
-  const booksOf = computed<Record<'books' | 'mine', PuzzleBook[]>>(() => ({ books: books.value, mine: mine.value }))
-  return { load, ready, bySource, booksOf }
+  /** The pictures of the stages of every adventure this child may open. */
+  const adventures = computed<PuzzleGroup[]>(() => {
+    void locale.value
+    const out: PuzzleGroup[] = []
+    for (const j of inBibleOrder(journeys)) {
+      if (isJourneyPlusLocked(j.id)) continue
+      const files = [...new Set(j.stages.flatMap((s) => [s.image, s.imageEnd]).filter((f): f is string => !!f))]
+      if (!files.length) continue
+      out.push({
+        id: `adventure:${j.id}`,
+        title: j.title,
+        // (the card picture of an adventure is always there, its stage pictures may have to be fetched first)
+        cover: prependBaseUrl(CARD_ART[j.id]?.front ?? files[0]!),
+        pages: files.map((f, i) => ({ id: `adventure:${j.id}:${i}`, source: 'adventures' as const, title: j.title, src: prependBaseUrl(f) })),
+        pack: j.id,
+        packKind: 'adventure'
+      })
+    }
+    return out
+  })
+
+  /** The pictures of the stories, one for every story, series by series. */
+  const stories = computed<PuzzleGroup[]>(() => {
+    const all = (apiBooks.state.all ?? []) as readonly ApiBook[]
+    if (!all.length) return []
+    const l = shelfLanguage(all)
+    const bySeries = new Map<string, PuzzlePicture[]>()
+    for (const b of all) {
+      if (isColoringBook(b) || !bookIn(b, l)) continue
+      const loc = l === 'en' ? b.localizations.en : b.localizations.de
+      const src = pickLocalizedImage(b.previewImage, l) || pickLocalizedImage(b.coverImage, l)
+      if (!loc || !src || !b.bookSeriesId) continue
+      if (!bySeries.has(b.bookSeriesId)) bySeries.set(b.bookSeriesId, [])
+      bySeries.get(b.bookSeriesId)!.push({ id: `story:${b.bookId}`, source: 'stories', title: loc.title, src })
+    }
+    return [...bySeries].map(([id, pages]) => {
+      // (in the order of the series)
+      const order = apiBooks.booksOfSeries(id).map((b) => `story:${b.bookId}`)
+      pages.sort((x, y) => order.indexOf(x.id) - order.indexOf(y.id))
+      return { id: `series:${id}`, title: seriesName(id, id), cover: pages[0]!.src, pages, pack: '', packKind: '' as const }
+    })
+  })
+
+  /** Further painted pictures of the app: "meet Jesus" and the coloring sheets that ship with it. */
+  const more = computed<PuzzleGroup[]>(() => {
+    const words = PUZZLE_UI[toLang(String(locale.value))]
+    const group = (id: string, title: string, files: string[]): PuzzleGroup => ({
+      id: `more:${id}`,
+      title,
+      cover: prependBaseUrl(files[0]!),
+      pages: files.map((f, i) => ({ id: `more:${id}:${i}`, source: 'more' as const, title, src: prependBaseUrl(f) })),
+      pack: '',
+      packKind: ''
+    })
+    return [
+      group('jesus', words.jesus, [1, 2, 3, 4, 5].map((n) => `images/jesus/schritt-${n}.webp`)),
+      group('sheets', words.sheets, BUILTIN_COLORING_PAGES.map((p) => p.file))
+    ]
+  })
+
+  /** The pictures that are chosen straight away (painted, cards); in the other parts a group is chosen first, then one of its pictures. */
+  const bySource = computed<Record<PuzzleDirect, PuzzlePicture[]>>(() => ({ painted: painted.value, cards: cards.value }))
+  const groupsOf = computed<Record<PuzzleGrouped, PuzzleGroup[]>>(() => ({
+    adventures: adventures.value,
+    stories: stories.value,
+    books: books.value,
+    mine: mine.value,
+    more: more.value
+  }))
+  return { load, ready, bySource, groupsOf }
 }

@@ -14,11 +14,11 @@ import { useRouter } from 'vue-router'
 import confetti from 'canvas-confetti'
 import LkPageHead from '@/components/molecules/LkPageHead.vue'
 import useLambi from '@/use/useLambi'
-import usePuzzlePictures, { type PuzzleBook, type PuzzlePicture } from '@/use/usePuzzlePictures'
+import usePuzzlePictures, { isGrouped, type PuzzleGroup, type PuzzlePicture } from '@/use/usePuzzlePictures'
 import { clipsFor, speakLambi } from '@/use/useLambiVoice'
 import { PLAY_SAYS } from '@/data/lambiPlay'
 import LambiSound from '@/components/atoms/LambiSound.vue'
-import { ensureBookPack } from '@/utils/mediaSplit'
+import { ensureAdventurePack, ensureBookPack } from '@/utils/mediaSplit'
 import useSfx from '@/use/useSfx'
 import { PUZZLE_LEVELS, PUZZLE_UI, type PuzzleLevel, type PuzzleSource } from '@/data/puzzleWords'
 import { toLang } from '@/utils/lambiBrain'
@@ -35,7 +35,7 @@ const ui = computed(() => PUZZLE_UI[toLang(String(locale.value))])
 // ── what was chosen last (kept on the device) ────────────────────────────────────────────────────────────────────────────────────
 const KEY = 'lk-puzzle-v1'
 const LEVEL_IDS: PuzzleLevel[] = ['easy', 'mid', 'hard']
-const SOURCE_IDS: PuzzleSource[] = ['painted', 'books', 'mine', 'cards']
+const SOURCE_IDS: PuzzleSource[] = ['painted', 'adventures', 'stories', 'books', 'mine', 'cards', 'more']
 const saved = (() => {
   try {
     return (JSON.parse(localStorage.getItem(KEY) ?? 'null') ?? {}) as { level?: string; source?: string; lamby?: boolean; big?: boolean }
@@ -60,32 +60,36 @@ watch([level, source, lambyWish, big], () => {
 
 // ── the pictures ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 const pictures = usePuzzlePictures()
-const isBooks = computed(() => source.value === 'books' || source.value === 'mine')
 /** The bought books stand apart, and only when there is one. */
-const sources = computed(() => SOURCE_IDS.filter((s) => s !== 'mine' || pictures.booksOf.value.mine.length > 0))
-const bookList = computed<PuzzleBook[]>(() => (source.value === 'books' || source.value === 'mine' ? pictures.booksOf.value[source.value] : []))
-/** The book whose pages are shown (of "books" and "mine"). */
-const openBook = ref<PuzzleBook | null>(null)
-const bookFailed = ref(false)
-const list = computed<PuzzlePicture[]>(() => (source.value === 'painted' || source.value === 'cards' ? pictures.bySource.value[source.value] : (openBook.value?.pages ?? [])))
-const countOf = (s: PuzzleSource) => (s === 'painted' || s === 'cards' ? pictures.bySource.value[s].length : pictures.booksOf.value[s].length)
+const sources = computed(() => SOURCE_IDS.filter((s) => s !== 'mine' || pictures.groupsOf.value.mine.length > 0))
+/** The part with groups that is open (adventures, series, books), else null. */
+const grouped = computed(() => (isGrouped(source.value) ? source.value : null))
+const groupList = computed<PuzzleGroup[]>(() => (grouped.value ? pictures.groupsOf.value[grouped.value] : []))
+/** The adventure, series or book whose pictures are shown. */
+const openGroup = ref<PuzzleGroup | null>(null)
+const groupFailed = ref(false)
+const list = computed<PuzzlePicture[]>(() => (isGrouped(source.value) ? (openGroup.value?.pages ?? []) : pictures.bySource.value[source.value]))
+const countOf = (s: PuzzleSource) => (isGrouped(s) ? pictures.groupsOf.value[s].length : pictures.bySource.value[s].length)
 watch(source, () => {
-  openBook.value = null
-  bookFailed.value = false
+  openGroup.value = null
+  groupFailed.value = false
 })
-async function pickBook(b: PuzzleBook) {
+async function pickGroup(g: PuzzleGroup) {
   play('tap')
-  bookFailed.value = false
-  // (Android: the pages of a bought book may have to be fetched first)
-  if (b.pack && !(await ensureBookPack(b.pack).catch(() => false))) {
-    bookFailed.value = true
-    return
+  groupFailed.value = false
+  // (Android: the pictures of an adventure or of a bought book may have to be fetched first)
+  if (g.packKind) {
+    const fetch = g.packKind === 'book' ? ensureBookPack : ensureAdventurePack
+    if (!(await fetch(g.pack).catch(() => false))) {
+      groupFailed.value = true
+      return
+    }
   }
-  openBook.value = b
+  openGroup.value = g
 }
 onMounted(async () => {
   await pictures.load()
-  if (source.value === 'mine' && !pictures.booksOf.value.mine.length) source.value = 'books'
+  if (source.value === 'mine' && !pictures.groupsOf.value.mine.length) source.value = 'books'
   // the first look: a part that has pictures (when "painted" is still empty)
   if (!saved.source && !countOf(source.value)) source.value = SOURCE_IDS.find((s) => countOf(s)) ?? 'painted'
 })
@@ -715,7 +719,7 @@ onBeforeUnmount(() => {
   cancelAnimationFrame(wheelFrame)
 })
 
-defineExpose({ bits, tray, place, start, done, intro, lambyMoves, askLamby, drop, turn, detach, mate, big, openBook })
+defineExpose({ bits, tray, place, start, done, intro, lambyMoves, askLamby, drop, turn, detach, mate, big, openGroup })
 </script>
 
 <template lang="pug">
@@ -745,7 +749,7 @@ defineExpose({ bits, tray, place, start, done, intro, lambyMoves, askLamby, drop
 
       section(class="pz-card")
         h2(class="pz-label") {{ ui.choose }}
-        div(class="pz-seg" role="tablist")
+        div(class="pz-chips" role="tablist")
           button(
             v-for="s in sources"
             :key="s"
@@ -758,20 +762,20 @@ defineExpose({ bits, tray, place, start, done, intro, lambyMoves, askLamby, drop
           ) {{ ui.sources[s] }}
         p(v-if="failed" class="pz-note is-bad" role="alert" data-test="puzzle-failed") {{ ui.failed }}
         p(v-if="loading" class="pz-note" data-test="puzzle-loading") {{ ui.loading }}
-        p(v-if="bookFailed" class="pz-note is-bad" role="alert") {{ ui.bookFailed }}
-        //- the books: first the book, then one of its pages
-        template(v-if="isBooks && !openBook")
-          p(v-if="pictures.ready.value && !bookList.length" class="pz-note" data-test="puzzle-empty") {{ ui.empty[source] }}
+        p(v-if="groupFailed" class="pz-note is-bad" role="alert") {{ ui.groupFailed }}
+        //- adventures, series and books: first one of them, then one of its pictures
+        template(v-if="grouped && !openGroup")
+          p(v-if="pictures.ready.value && !groupList.length" class="pz-note" data-test="puzzle-empty") {{ ui.empty[source] }}
           ul(v-else class="pz-grid" data-test="puzzle-books")
-            li(v-for="b in bookList" :key="b.id")
-              button(type="button" class="pz-book" data-test="puzzle-book" @click="pickBook(b)")
+            li(v-for="g in groupList" :key="g.id")
+              button(type="button" class="pz-book" data-test="puzzle-book" @click="pickGroup(g)")
                 span(class="pz-thumb")
-                  img(:src="b.cover" alt="" loading="lazy" decoding="async" draggable="false")
-                span(class="pz-book-title") {{ b.title }}
+                  img(:src="g.cover" alt="" loading="lazy" decoding="async" draggable="false")
+                span(class="pz-book-title") {{ g.title }}
         template(v-else)
-          div(v-if="isBooks && openBook" class="pz-book-head")
-            button(type="button" class="pz-pill" data-test="puzzle-all-books" @click="openBook = null") ‹ {{ ui.allBooks }}
-            span(class="pz-book-name") {{ openBook.title }}
+          div(v-if="grouped && openGroup" class="pz-book-head")
+            button(type="button" class="pz-pill" data-test="puzzle-all-books" @click="openGroup = null") ‹ {{ ui.allOf[grouped] }}
+            span(class="pz-book-name") {{ openGroup.title }}
           p(v-if="pictures.ready.value && !list.length" class="pz-note" data-test="puzzle-empty") {{ ui.empty[source] }}
           ul(v-else class="pz-grid" data-test="puzzle-pictures")
             li(v-for="p in list" :key="p.id")
@@ -894,6 +898,23 @@ defineExpose({ bits, tray, place, start, done, intro, lambyMoves, askLamby, drop
   border-radius: 28px
   background: var(--lk-surface-2)
   border: 1px solid var(--lk-line)
+
+// the kinds of pictures: too many for one row of a phone, they stand as chips that wrap
+.pz-chips
+  display: flex
+  flex-wrap: wrap
+  gap: 8px
+
+  .pz-opt
+    flex: 1 0 auto
+    min-height: 44px
+    padding: 4px 14px
+    border: 1px solid var(--lk-line)
+    background: var(--lk-surface-2)
+
+    &.is-on
+      background: var(--lk-accent)
+      border-color: var(--lk-accent)
 
 .pz-opt
   flex: 1
