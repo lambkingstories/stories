@@ -154,8 +154,7 @@ const TABS: Control[] = [
   c('tab:lesen', '„Lesen“: Geschichten und Bücher.', '“Read”: stories and books.', '«Leer»: historias y libros.'),
   c('tab:abenteuer', '„Abenteuer“: Reisen durch die Geschichten der Bibel.', '“Adventures”: journeys through the stories of the Bible.', '«Aventuras»: viajes por las historias de la Biblia.'),
   c('tab:malen', '„Malen“: Bilder und Malbücher.', '“Paint”: pictures and coloring books.', '«Pintar»: dibujos y libros para colorear.'),
-  c('tab:spielen', '„Spielen“: alle deine Spiele und mein Stall.', '“Play”: all your games and my stall.', '«Jugar»: todos tus juegos y mi establo.'),
-  c('tab:ich', '„Ich“: deine Sachen und die Sprache.', '“Me”: your things and the language.', '«Yo»: tus cosas y el idioma.')
+  c('tab:spielen', '„Spielen“: alle deine Spiele und mein Stall.', '“Play”: all your games and my stall.', '«Jugar»: todos tus juegos y mi establo.')
 ]
 
 /**

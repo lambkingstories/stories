@@ -1,7 +1,9 @@
 <script setup lang="ts">
 /**
- * "Lamby's stall" in the settings (Anton 3.12.2026): how busy he is (active, less active, not there), how loud he speaks or whether he is mute, and in a few
+ * "Lamby's stall" (Anton 3.12.2026): how busy he is (active, less active, not there), how loud he speaks or whether he is mute, and in a few
  * words how he is used. His loudness is his own; as long as nobody has touched it he is as loud as the reading voice.
+ * Since 8.12.2026 (Anton) her settings and the words about her are at the stall itself, on the page "Spielen": a round button at the top right of the
+ * card opens them in a window. The carrot can be given at any time (she comes and eats it); it only nods while she is hungry.
  */
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -15,11 +17,21 @@ import { prependBaseUrl } from '@/utils/function'
 import { newPoseUrl, speakingPose } from '@/utils/lambyPoses'
 
 /**
- * `part`: the whole stall (default), only the painted stall with the feeding (the page "Spielen", Lamby's own place), or only her settings ("Me").
+ * `part`: the whole stall (default), the painted stall with the carrot and the round button to her settings (the page "Spielen", Lamby's own place),
+ * or only her settings.
  */
 const props = withDefaults(defineProps<{ part?: 'all' | 'scene' | 'settings' }>(), { part: 'all' })
 const showScene = computed(() => props.part !== 'settings')
 const showSettings = computed(() => props.part !== 'scene')
+/** The window with her settings (only with `part="scene"`, where they are not on the page itself). */
+const sheet = ref(false)
+function onKey(e: KeyboardEvent) {
+  if (e.key === 'Escape') sheet.value = false
+}
+watch(sheet, (open) => {
+  if (open) document.addEventListener('keydown', onKey)
+  else document.removeEventListener('keydown', onKey)
+})
 const { locale } = useI18n({ useScope: 'global' })
 const lambi = useLambi()
 const lang = computed(() => toLang(String(locale.value)))
@@ -59,11 +71,13 @@ watch(meal, (m) => {
 onBeforeUnmount(() => {
   clearInterval(munchTimer)
   clearTimeout(comingTimer)
+  document.removeEventListener('keydown', onKey)
 })
 const lambPose = computed(() => (meal.value ? (`essen-${munch.value + 1}` as const) : lambiTalking.value ? (speakingPose('sitzen', lambiMouth.value) ?? 'sitzen') : 'sitzen'))
 
-// feeding: she is hungry once an hour; then the small round carrot at the bottom right of her stall is bright and the child can tap it (if nobody
-// does, she goes to the stall by herself after a while). Anton 6.12.2026: no row of food buttons, one small carrot is enough.
+// feeding: the small round carrot at the bottom right of her stall can be tapped at any time, then she comes and eats it (Anton 8.12.2026: "die Möhre
+// funktioniert nicht", it was only alive once an hour). She still gets hungry once an hour (then the carrot nods, and if nobody gives it she goes to
+// the stall by herself after a while). Anton 6.12.2026: no row of food buttons, one small carrot is enough.
 const now = ref(Date.now())
 let clock: ReturnType<typeof setInterval> | undefined
 onMounted(() => (clock = setInterval(() => (now.value = Date.now()), 20000)))
@@ -75,7 +89,7 @@ let comingTimer: ReturnType<typeof setTimeout> | undefined
 watch(() => needs.busy.value, (b) => {
   if (b) coming.value = false
 })
-const canFeed = computed(() => hungry.value && !needs.busy.value && !coming.value)
+const canFeed = computed(() => !needs.busy.value && !coming.value)
 function feed() {
   if (!canFeed.value) return
   needs.feed()
@@ -86,6 +100,7 @@ function feed() {
 }
 /** One line below the picture: what she does, or that she is hungry. */
 const stateLine = computed(() => (meal.value ? ui.value.eating : coming.value ? ui.value.coming : hungry.value ? ui.value.wantsEat : home.value ? ui.value.inside : ui.value.outside))
+const gearSrc = prependBaseUrl('images/icons/ui/zahnrad.webp')
 
 const mute = computed(() => !soundIsOn())
 const percent = computed(() => Math.round(lambiVolume() * 100))
@@ -106,9 +121,14 @@ function onSlide(e: Event) {
 </script>
 
 <template lang="pug">
-  //- (the stall alone, on the page "Spielen", is not shown while Lamby is switched off: it would be an empty card)
-  section(v-if="showSettings || level !== 'off'" class="stall" data-test="lambi-stall" aria-labelledby="stall-title")
-    h3(id="stall-title" class="stall-title") {{ part === 'settings' ? ui.settingsTitle : ui.title }}
+  section(class="stall" data-test="lambi-stall" aria-labelledby="stall-title")
+    div(class="stall-top")
+      h3(id="stall-title" class="stall-title") {{ part === 'settings' ? ui.settingsTitle : ui.title }}
+      //- the round button to her settings and the words about her
+      button(v-if="part === 'scene'" type="button" class="stall-gear" data-test="stall-settings" :aria-label="ui.settingsOpen" @click="sheet = true")
+        img(:src="gearSrc" alt="" draggable="false")
+    //- (switched off there is no stall to see: one line says so, the round button brings her back)
+    p(v-if="part === 'scene' && level === 'off'" class="stall-hint" data-test="stall-off-hint") {{ ui.offHint }}
 
     div(v-if="showScene && level !== 'off'" class="stall-block" data-test="stall-house")
       div(class="stall-view")
@@ -118,15 +138,15 @@ function onSlide(e: Event) {
         //- her carrot: small and round at the bottom right of the stall; bright while she is hungry, pale while she is full
         button(
           type="button"
-          :class="['stall-carrot', { 'is-hungry': canFeed, 'is-given': coming || !!meal, 'is-loose': !(house || home) }]"
+          :class="['stall-carrot', { 'is-hungry': canFeed && hungry, 'is-given': coming || !!meal, 'is-loose': !(house || home) }]"
           data-test="stall-carrot"
-          :aria-label="hungry ? ui.wantsEat : ui.satisfied"
+          :aria-label="hungry ? ui.wantsEat : ui.giveCarrot"
           :disabled="!canFeed"
           @click="feed"
         )
           img(:src="prependBaseUrl('images/maskottchen/futter/karotte.webp')" alt="" draggable="false")
       div(class="stall-where")
-        span(:class="['stall-hint', { 'is-hungry': canFeed }]" data-test="stall-state") {{ stateLine }}
+        span(:class="['stall-hint', { 'is-hungry': canFeed && hungry }]" data-test="stall-state") {{ stateLine }}
         button(type="button" :class="['stall-mute', { 'is-on': home }]" data-test="stall-go" @click="goOrCome") {{ home ? ui.comeOut : ui.goIn }}
 
     div(v-if="showSettings" class="stall-block")
@@ -157,6 +177,15 @@ function onSlide(e: Event) {
         div(v-for="row in ui.how" :key="row[0]" class="stall-row")
           dt {{ row[0] }}
           dd {{ row[1] }}
+
+    //- her settings in a window (the page "Spielen"): the same parts as under `part="settings"`
+    Teleport(v-if="part === 'scene'" to="body")
+      Transition(name="stall-pop")
+        div(v-if="sheet" class="stall-shade" data-test="stall-sheet" @click.self="sheet = false")
+          div(class="stall-sheet" role="dialog" aria-modal="true" :aria-label="ui.settingsTitle")
+            button(type="button" class="stall-close" data-test="stall-sheet-close" :aria-label="ui.close" @click="sheet = false") ×
+            div(class="stall-sheet-scroll")
+              LambiStall(part="settings" class="stall-inner")
 </template>
 
 <style scoped lang="sass">
@@ -175,6 +204,111 @@ function onSlide(e: Event) {
   margin: 0
   font-size: 1.2rem
   font-weight: 800
+
+.stall-top
+  display: flex
+  align-items: center
+  justify-content: space-between
+  gap: 12px
+  min-height: 32px
+
+// the round button to her settings: the painted gear on a light disc
+.stall-gear
+  flex: none
+  display: grid
+  place-items: center
+  width: 52px
+  height: 52px
+  margin: -6px -4px -6px 0
+  padding: 7px
+  border: 2px solid var(--lk-accent)
+  border-radius: 50%
+  background: var(--lk-surface)
+  box-shadow: var(--lk-shadow)
+  cursor: pointer
+  -webkit-tap-highlight-color: transparent
+  touch-action: manipulation
+
+  img
+    width: 100%
+    height: 100%
+    object-fit: contain
+
+  &:active
+    transform: scale(0.94)
+
+  &:focus-visible
+    outline: 3px solid var(--lk-accent)
+    outline-offset: 2px
+
+// the window with her settings
+.stall-shade
+  position: fixed
+  inset: 0
+  z-index: 80
+  display: flex
+  align-items: center
+  justify-content: center
+  padding: calc(14px + env(safe-area-inset-top, 0px)) 14px calc(14px + env(safe-area-inset-bottom, 0px))
+  background: rgba(8, 16, 26, 0.55)
+
+.stall-sheet
+  position: relative
+  width: 100%
+  max-width: 520px
+  border-radius: var(--lk-r-panel)
+  background: var(--lk-surface)
+  color: var(--lk-text)
+  border: 1px solid var(--lk-line)
+  box-shadow: 0 20px 50px -14px rgba(0, 0, 0, 0.55)
+  overflow: hidden
+
+.stall-sheet-scroll
+  max-height: calc(100vh - 28px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px))
+  max-height: calc(100dvh - 28px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px))
+  overflow-y: auto
+  overscroll-behavior: contain
+
+// (inside the window the card is the window itself)
+.stall-inner
+  border: 0
+  border-radius: 0
+  box-shadow: none
+  padding: 20px 18px 22px
+
+  :deep(.stall-title)
+    font-size: 1.5rem
+    padding-right: 52px
+
+.stall-close
+  position: absolute
+  top: 10px
+  right: 10px
+  z-index: 1
+  display: grid
+  place-items: center
+  width: 48px
+  height: 48px
+  border: 1px solid var(--lk-line)
+  border-radius: 50%
+  background: var(--lk-surface-2)
+  color: var(--lk-text)
+  font-size: 1.7rem
+  line-height: 1
+  cursor: pointer
+  -webkit-tap-highlight-color: transparent
+
+.stall-pop-enter-active, .stall-pop-leave-active
+  transition: opacity 0.18s ease
+
+  .stall-sheet
+    transition: transform 0.18s ease
+
+.stall-pop-enter-from, .stall-pop-leave-to
+  opacity: 0
+
+  .stall-sheet
+    transform: scale(0.94)
 
 .stall-block
   display: flex

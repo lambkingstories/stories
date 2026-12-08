@@ -156,8 +156,8 @@ export const HELP: Area[] = [
         l('Ja. Unter „Ich“ gibt es bei den Einstellungen Tag, Nacht und verschiedene Farben.', 'Yes. Under “Me”, in the settings, there are day, night and different colors.', 'Sí. En «Yo», en los ajustes, hay día, noche y varios colores.'), { tour: 'einstellungen' }),
       q('gear', l('Wo sind die Einstellungen?', 'Where are the settings?', '¿Dónde están los ajustes?'),
         l('Geh auf „Ich“ und tipp oben auf das Zahnrad. Dort sind die Sprache, die Farben und der Knopf für die Eltern.', 'Go to “Me” and tap the gear at the top. There you find the language, the colors and the button for parents.', 'Ve a «Yo» y toca la rueda de arriba. Allí están el idioma, los colores y el botón para los padres.'), { tour: 'einstellungen' }),
-      q('sound', l('Wie mache ich den Ton leiser?', 'How do I turn the sound down?', '¿Cómo bajo el sonido?'),
-        l('Im Abenteuer gibt es oben den Ton-Knopf. Wie laut ich bin, stellst du unter „Ich“ bei „Lamby“ ein.', 'In an adventure there is a sound button at the top. How loud I am, you set under “Me” at “Lamby”.', 'En una aventura hay arriba un botón de sonido. Mi volumen se ajusta en «Yo», en «Lamby».'), { tour: 'ich' }),
+      // (the question "Wie mache ich den Ton leiser?" is out for now, Anton 8.12.2026: her settings moved to her stall, the old answer named "Ich", and the new
+      // answer has no recording yet: "Im Abenteuer gibt es oben den Ton-Knopf. Wie laut ich bin, stellst du in meinem Stall ein: Tipp dort auf den runden Knopf.")
       q('journal', l('Was ist das Dankbuch?', 'What is the thank-you book?', '¿Qué es el libro de gratitud?'),
         l('Darin schreibst oder malst du, wofür du dankbar bist. Es bleibt auf deinem Gerät.', 'In it you write or draw what you are thankful for. It stays on your device.', 'En él escribes o dibujas de qué das gracias. Se queda en tu aparato.'), { tour: 'dankbuch' }),
       q('voices', l('Kann Oma mir vorlesen?', 'Can grandma read to me?', '¿Puede leerme la abuela?'),

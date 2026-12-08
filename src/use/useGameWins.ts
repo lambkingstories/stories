@@ -68,6 +68,15 @@ export default function useGameWins() {
         // only until the app is closed
       }
     },
+    /** The child (or the family) sets the statistics back: every win is forgotten, also in the memory of the phone (Anton 8.12.2026). */
+    clear() {
+      Object.assign(state, fresh())
+      try {
+        localStorage.removeItem(KEY)
+      } catch {
+        // nothing kept anyway
+      }
+    },
     /** For the tests. */
     reset() {
       Object.assign(state, fresh())

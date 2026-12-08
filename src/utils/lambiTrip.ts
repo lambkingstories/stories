@@ -31,8 +31,10 @@ export interface Trip {
   ms: number
 }
 
+/** The row of the pages for her ways: the tabs of the bar, and "Me" at the right end (it left the bar on 8.12.2026, but it is still a place she goes to). */
+const PAGE_ROW: readonly string[] = [...TAB_ORDER, 'profile']
 /** The place of a screen in the row of the main pages (a page behind a main page lies where that one lies). */
-export const pageIndex = (route: string): number => TAB_ORDER.indexOf(routeToNav(route))
+export const pageIndex = (route: string): number => PAGE_ROW.indexOf(routeToNav(route))
 
 /** A way from `from` (a position) to the screen `route`. Within the same page she comes in from the side. */
 export function newTrip(from: number, route: string, now: number): Trip {

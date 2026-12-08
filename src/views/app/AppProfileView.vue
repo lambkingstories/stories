@@ -32,7 +32,6 @@ import { pickLocalizedImage } from '@/types/apiBook'
 import { onImgFallback, withPlaceholder } from '@/utils/placeholder'
 import { prependBaseUrl } from '@/utils/function'
 import { contentLocale } from '@/utils/contentLocale'
-import LambiStall from '@/components/molecules/LambiStall.vue'
 
 const { t, locale } = useI18n({ useScope: 'global' })
 
@@ -228,7 +227,7 @@ const tileImg = (path: string) => prependBaseUrl(`images/${path}.webp`)
       div(v-if="!settingsPage" class="profile-tools")
         LkCompanion(class="profile-lamb" pose="winken" :size="80")
         router-link(:to="{ name: 'app-settings' }" class="profile-gear" data-test="open-settings" :aria-label="t('app.profile.settingsOpen')")
-          ZIconography(name="settings" :size="28")
+          img(:src="prependBaseUrl('images/icons/ui/zahnrad.webp')" alt="" draggable="false")
       router-link(v-else :to="{ name: 'app-profile' }" class="profile-back" data-test="settings-back") ‹ {{ t('app.profile.settingsBack') }}
 
     div(class="profile-content")
@@ -403,8 +402,7 @@ const tileImg = (path: string) => prependBaseUrl(`images/${path}.webp`)
           //    template(v-if="useLocalBackend") {{ t('app.profile.localBackendOn', { url: localBase }) }}
           //    template(v-else) {{ t('app.profile.localBackendOff', { url: remoteBase }) }}
           //  span(class="backend-hint") {{ t('app.profile.localBackendHint') }}
-        //- her settings stay under "Me" (Anton 6.12.2026); the painted stall and the feeding are in "Spielen"
-        LambiStall(v-if="!settingsPage" part="settings")
+        //- (Lamby's settings are at her stall on the page "Spielen" now, behind its round button, Anton 8.12.2026)
 
       //- ===== Favorites (Merkliste) =====
       section(
@@ -537,14 +535,22 @@ button
   width: 56px
   height: 56px
   margin-bottom: 4px
+  padding: 7px
+  border: 2px solid var(--lk-accent)
   border-radius: 50%
-  background: linear-gradient(180deg, #34908d, #1d666a)
-  color: #fff
-  box-shadow: 0 4px 12px rgba(29, 102, 106, 0.45)
+  background: var(--lk-surface)
+  box-shadow: var(--lk-shadow)
   -webkit-tap-highlight-color: transparent
 
-  :deep(.z-icon-outline)
-    color: #fff
+  // the painted gear (a wooden toy like the symbols of the tab bar, Anton 8.12.2026: "das Zahnrad soll schöner dargestellt werden")
+  img
+    display: block
+    width: 100%
+    height: 100%
+    object-fit: contain
+
+  &:active
+    transform: scale(0.94)
 
 .profile-back
   display: inline-flex

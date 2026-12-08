@@ -18,13 +18,15 @@ describe('a swipe between the main pages', () => {
   })
 
   it('goes along the tab bar and stops at both ends', () => {
-    expect(TAB_ORDER).toEqual(['home', 'series', 'abenteuer', 'malen', 'spielen', 'profile'])
+    // ("Me" is not in the bar any more, Anton 8.12.2026: the picture of the child at the top right leads there)
+    expect(TAB_ORDER).toEqual(['home', 'series', 'abenteuer', 'malen', 'spielen'])
     expect(neighbourTab('app-main', 'next')).toBe('series')
     expect(neighbourTab('app-adventure', 'prev')).toBe('series')
     expect(neighbourTab('app-coloring', 'next')).toBe('spielen')
-    expect(neighbourTab('app-gameroom', 'next')).toBe('profile')
-    expect(neighbourTab('app-profile', 'prev')).toBe('spielen')
+    expect(neighbourTab('app-gameroom', 'next')).toBeNull()
+    expect(neighbourTab('app-gameroom', 'prev')).toBe('malen')
     expect(neighbourTab('app-main', 'prev')).toBeNull()
+    expect(neighbourTab('app-profile', 'prev')).toBeNull()
     expect(neighbourTab('app-profile', 'next')).toBeNull()
   })
 

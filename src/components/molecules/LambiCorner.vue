@@ -23,6 +23,7 @@ import useChrome from '@/use/useChrome'
 import useLambi from '@/use/useLambi'
 import useUserName from '@/use/useUserName'
 import { pickLine, toLang, withName } from '@/utils/lambiBrain'
+import { tabButton } from '@/utils/tabButton'
 import { heard } from '@/utils/lambiFresh'
 import { newPoseUrl, oldPoseOf, oldPoseUrl, speakingPose, type NewPose } from '@/utils/lambyPoses'
 
@@ -395,10 +396,9 @@ const tourAt = ref(-1)
 /** Opened for one thing only ("what do I have to do?"). */
 const single = ref(false)
 
-const TAB_INDEX: Record<string, number> = { start: 0, lesen: 1, abenteuer: 2, malen: 3, spielen: 4, ich: 5 }
 function nodes(find: string): HTMLElement[] {
   if (find.startsWith('tab:')) {
-    const el = document.querySelectorAll<HTMLElement>('nav.z-bottom-nav button.z-nav-btn')[TAB_INDEX[find.slice(4)] ?? -1]
+    const el = tabButton(find.slice(4))
     return el ? [el] : []
   }
   return Array.from(document.querySelectorAll<HTMLElement>(find))

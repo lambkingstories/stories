@@ -17,6 +17,7 @@ import useLambi from '@/use/useLambi'
 import { ALONG_SAYS } from '@/data/lambiAlong'
 import { INVITES, MOODS, MOOD_ASK, PAGE_NAMES, REACT, TOURS, UI, INTRO, type Invite, type TourId } from '@/data/lambiTalk'
 import { lambiMayWalkOn, nextTip, pickLine, toLang, withName } from '@/utils/lambiBrain'
+import { tabButton } from '@/utils/tabButton'
 import useLambiPlayer from '@/use/useLambiPlayer'
 import { freshOr } from '@/utils/lambiFresh'
 import { HELP_UI, PAINT_GO, TOGETHER, areaForPage, type AreaId, type Question, type TogetherId } from '@/data/lambiHelp'
@@ -75,7 +76,6 @@ const ui = computed(() => UI[lang.value])
 
 /** His size on the screen (px high): bigger on a tablet (Anton 3.12.2026: "make Lamby a bit bigger"). */
 const SIZE = typeof window !== 'undefined' && Math.min(window.innerWidth, window.innerHeight) >= 600 ? 120 : 96
-const TAB_INDEX: Record<string, number> = { start: 0, lesen: 1, abenteuer: 2, malen: 3, spielen: 4, ich: 5 }
 /** The least room above his feet: below this his head would be cut off at the top of the screen. */
 const HEAD = SIZE + 30
 /** How fast he walks (px per millisecond): a calm stroll, and a quicker walk when he shows the way. */
@@ -353,14 +353,17 @@ const ROUTE_TAB: Record<string, string> = { 'app-main': 'start', 'app-read': 'le
  * (`ROUTE_TAB` is also the list of those screens, and each of them has a recorded name). */
 const STALL_ROUTE = 'app-gameroom'
 const LEAP_TAB: Record<string, string> = { ...ROUTE_TAB, [STALL_ROUTE]: 'spielen' }
+/** Where her feet are when she sits on a thing: on its top edge, or right below it when it is so high on the screen that her head would be cut off
+ * (the picture of the child in the header, which leads to "Me"). */
+const seatY = (r: DOMRect, top: number, lift = 3) => (r.top - top + lift >= HEAD ? r.top - top + lift : r.bottom - top + SIZE + 6)
 /** Leaps onto the button of a screen in the tab bar. `false` when there is none, or something else has taken over. */
 async function leapOntoTab(target: string): Promise<boolean> {
-  const tab = document.querySelectorAll<HTMLElement>('nav.z-bottom-nav button.z-nav-btn')[TAB_INDEX[LEAP_TAB[target] ?? ''] ?? -1]
+  const tab = tabButton(LEAP_TAB[target] ?? '')
   if (!tab) return false
   layerTop.value = layerOrigin().top
   const o = layerOrigin()
   const r = tab.getBoundingClientRect()
-  if (!(await leapTo(clampLeft(r.left + r.width / 2 - o.left), r.top - o.top + 4, 620))) return false
+  if (!(await leapTo(clampLeft(r.left + r.width / 2 - o.left), seatY(r, o.top, 4), 620))) return false
   tab.classList.add('lambi-ping')
   const ok = await wait(450)
   tab.classList.remove('lambi-ping')
@@ -1428,7 +1431,7 @@ function endGuide(silent = true) {
 }
 const find = (selector: string) =>
   selector.startsWith('tab:')
-    ? document.querySelectorAll<HTMLElement>('nav.z-bottom-nav button.z-nav-btn')[TAB_INDEX[selector.slice(4)] ?? -1]
+    ? tabButton(selector.slice(4))
     : document.querySelector<HTMLElement>(selector)
 /** Frames the element, brings it into view and sits down on it. */
 async function showAt(el: HTMLElement, line: string, isTab: boolean) {
@@ -1442,14 +1445,15 @@ async function showAt(el: HTMLElement, line: string, isTab: boolean) {
   const o = layerOrigin()
   const r = el.getBoundingClientRect()
   const x = clampLeft(r.left + r.width / 2 - o.left)
-  const y = r.top - o.top + 3
+  const y = seatY(r, o.top)
   perch = null
   pose.value = 'zeigen'
   if (!placed.value) placed.value = true
   if (onScreen()) await moveTo(x, y, QUICK)
   else place(x, y)
   if (mine !== plan || guideEl !== el) return
-  perch = { el, fx: 0.5, spot: false }
+  // (below a thing at the very top she is not "on" it: she stays where she stands)
+  perch = y > r.top - o.top + 3 ? null : { el, fx: 0.5, spot: false }
   pose.value = 'zeigen'
   say(line, 60000)
 }

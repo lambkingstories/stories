@@ -56,15 +56,56 @@ describe('the tab Spielen', () => {
     // below the stall: who has won how often
     expect(stall.element.compareDocumentPosition(w.get('[data-test="game-wins"]').element) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     // one carrot, no row of food buttons, no water, no game of the day, no trophy shelf, no things for the stall (Anton 6.12.2026)
+    // (the carrot can be given at any time, Anton 8.12.2026: "die Möhre funktioniert nicht"; it only nods while she is hungry)
     const carrot = w.get('[data-test="stall-carrot"]')
-    expect(carrot.attributes('disabled')).toBeDefined()
-    expect(carrot.attributes('aria-label')).toBe('Lamby ist satt.')
+    expect(carrot.attributes('disabled')).toBeUndefined()
+    expect(carrot.classes()).not.toContain('is-hungry')
+    expect(carrot.attributes('aria-label')).toBe('Gib Lamby eine Möhre.')
     expect(carrot.get('img').attributes('src')).toContain('images/maskottchen/futter/karotte.webp')
     expect(carrot.text()).toBe('')
     expect(w.findAll('[data-test^="feed-"]')).toHaveLength(0)
     expect(w.find('[data-test="lambi-day"]').exists()).toBe(false)
     expect(w.find('[data-test="lambi-shelf"]').exists()).toBe(false)
     expect(w.find('.stall-thing').exists()).toBe(false)
+    w.unmount()
+  })
+
+  it('feeds her also when she is not hungry: a tap on the carrot and she is on her way', async () => {
+    useLambiNeeds().reset(Date.now())
+    route.name = 'app-gameroom'
+    const { default: Room } = await import('@/views/app/AppGameRoomView.vue')
+    const w = mount(Room, opts)
+    await flushPromises()
+    const before = useLambiNeeds().fed.value.n
+    await w.get('[data-test="stall-carrot"]').trigger('click')
+    expect(useLambiNeeds().fed.value.n).toBe(before + 1)
+    expect(w.get('[data-test="stall-state"]').text()).toContain('kommt gleich')
+    w.unmount()
+  })
+
+  it('has a round button at the stall that opens her settings and the words about her in a window (Anton 8.12.2026)', async () => {
+    route.name = 'app-gameroom'
+    const { default: Room } = await import('@/views/app/AppGameRoomView.vue')
+    const w = mount(Room, { ...opts, attachTo: document.body })
+    await flushPromises()
+    expect(document.querySelector('[data-test="stall-sheet"]')).toBeNull()
+    expect(w.find('[data-test="stall-active"]').exists()).toBe(false)
+    await w.get('[data-test="stall-settings"]').trigger('click')
+    const sheet = document.querySelector('[data-test="stall-sheet"]')!
+    expect(sheet).not.toBeNull()
+    expect(sheet.querySelector('[role="dialog"]')!.getAttribute('aria-modal')).toBe('true')
+    expect(sheet.querySelector('[data-test="stall-active"]')).not.toBeNull()
+    expect(sheet.querySelector('[data-test="stall-volume"]')).not.toBeNull()
+    expect(sheet.querySelector('[data-test="stall-how"]')!.textContent).toContain('Möhre')
+    // switched off in the window: the stall stays on the page with one line and the round button (the way back)
+    ;(sheet.querySelector('[data-test="stall-off"]') as HTMLElement).click()
+    await flushPromises()
+    ;(document.querySelector('[data-test="stall-sheet-close"]') as HTMLElement).click()
+    await flushPromises()
+    expect(w.find('[data-test="stall-house"]').exists()).toBe(false)
+    expect(w.get('[data-test="lambi-stall"]').text()).toContain('ausgeschaltet')
+    expect(w.find('[data-test="stall-settings"]').exists()).toBe(true)
+    ;(await import('@/use/useLambi')).default().setEnabled(true)
     w.unmount()
   })
 

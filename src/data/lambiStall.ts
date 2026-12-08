@@ -17,8 +17,13 @@ interface StallWords {
   eating: string
   /** Feeding her (Anton 6.12.2026): one small round carrot in the stall; these words are read to those who cannot see it. */
   wantsEat: string
-  satisfied: string
+  /** The carrot while she is not hungry: it can be given all the same. */
+  giveCarrot: string
   coming: string
+  /** The round button at the stall that opens her settings, the cross of that window, and the line of the stall while she is switched off. */
+  settingsOpen: string
+  close: string
+  offHint: string
   /** The title of her settings under "Me". */
   settingsTitle: string
   comeOut: string
@@ -45,7 +50,10 @@ export const STALL_UI: Record<LambiLang, StallWords> = {
     outside: 'Lamby ist unterwegs.',
     eating: 'Lamby frisst gerade.',
     wantsEat: 'Lamby hat Hunger. Gib ihr eine Möhre.',
-    satisfied: 'Lamby ist satt.',
+    giveCarrot: 'Gib Lamby eine Möhre.',
+    settingsOpen: 'Lamby einstellen und alles über Lamby',
+    close: 'Schließen',
+    offHint: 'Lamby ist ausgeschaltet. Mit dem runden Knopf holst du sie zurück.',
     coming: 'Lamby kommt gleich zum Stall!',
     settingsTitle: 'Lamby',
     comeOut: 'Komm raus',
@@ -57,8 +65,8 @@ export const STALL_UI: Record<LambiLang, StallWords> = {
       ['Mit dem Finger über sie fahren oder dreimal tippen', 'Du streichelst sie.'],
       ['Gedrückt halten und ziehen', 'Du trägst sie an eine andere Stelle.'],
       ['„Komm mit“ / „Bleib hier“', 'Sie läuft mit dir durch die App. Sonst wartet sie auf der Startseite.'],
-      ['„Geh zum Stall“', 'Sie ist dann weg. Unter „Spielen“ holst du sie in ihrem Stall mit „Komm raus“ wieder.'],
-      ['Hunger', 'Sie frisst ihr Heu von selbst. Ist die Möhre in ihrem Stall bunt (unter „Spielen“), tipp sie an.'],
+      ['„Geh zum Stall“', 'Sie ist dann weg. Hier in ihrem Stall holst du sie mit „Komm raus“ wieder.'],
+      ['Möhre', 'Tipp die Möhre in ihrem Stall an, dann kommt sie und frisst. Ihr Heu frisst sie von selbst.'],
       ['Beim Malen, Lesen und im Abenteuer', 'Mit „Komm mit“ sitzt sie in der Ecke und erklärt die Knöpfe. Du kannst sie verschieben.'],
       ['Gemeinsam ins Abenteuer', 'Antippen, dann „Zusammen etwas machen“ und „Abenteuer“.']
     ]
@@ -80,7 +88,10 @@ export const STALL_UI: Record<LambiLang, StallWords> = {
     outside: 'Lamby is out and about.',
     eating: 'Lamby is eating.',
     wantsEat: 'Lamby is hungry. Give her a carrot.',
-    satisfied: 'Lamby is full.',
+    giveCarrot: 'Give Lamby a carrot.',
+    settingsOpen: 'Lamby’s settings and all about Lamby',
+    close: 'Close',
+    offHint: 'Lamby is switched off. The round button brings her back.',
     coming: 'Lamby is coming to the stall!',
     settingsTitle: 'Lamby',
     comeOut: 'Come out',
@@ -92,8 +103,8 @@ export const STALL_UI: Record<LambiLang, StallWords> = {
       ['Move your finger over her or tap three times', 'You pet her.'],
       ['Hold and drag', 'You carry her to another place.'],
       ['“Come along” / “Stay here”', 'She walks through the app with you. Else she waits on the start page.'],
-      ['“Go to your stall”', 'She is gone then. Under “Play”, “Come out” in her stall brings her back.'],
-      ['Hunger', 'She eats her hay by herself. When the carrot in her stall is bright (under “Play”), tap it.'],
+      ['“Go to your stall”', 'She is gone then. Here in her stall, “Come out” brings her back.'],
+      ['Carrot', 'Tap the carrot in her stall and she comes to eat it. She eats her hay by herself.'],
       ['Painting, reading and adventures', 'With “Come along” she sits in the corner and explains the buttons.'],
       ['Adventure together', 'Tap her, then “Do something together” and “Adventure”.']
     ]
@@ -115,7 +126,10 @@ export const STALL_UI: Record<LambiLang, StallWords> = {
     outside: 'Lamby está paseando.',
     eating: 'Lamby está comiendo.',
     wantsEat: 'Lamby tiene hambre. Dale una zanahoria.',
-    satisfied: 'Lamby está llena.',
+    giveCarrot: 'Dale una zanahoria a Lamby.',
+    settingsOpen: 'Ajustes de Lamby y todo sobre Lamby',
+    close: 'Cerrar',
+    offHint: 'Lamby está apagada. Con el botón redondo vuelve.',
     coming: '¡Lamby viene enseguida al establo!',
     settingsTitle: 'Lamby',
     comeOut: 'Sal',
@@ -127,8 +141,8 @@ export const STALL_UI: Record<LambiLang, StallWords> = {
       ['Pasa el dedo por encima o toca tres veces', 'La acaricias.'],
       ['Mantén pulsado y arrastra', 'La llevas a otro sitio.'],
       ['«Ven conmigo» / «Quédate aquí»', 'Pasea contigo por la app. Si no, espera en la página de inicio.'],
-      ['«Vete al establo»', 'Entonces no está. En «Jugar», en su establo, la llamas con «Sal».'],
-      ['Hambre', 'Come su heno ella sola. Si la zanahoria de su establo tiene color (en «Jugar»), tócala.'],
+      ['«Vete al establo»', 'Entonces no está. Aquí, en su establo, la llamas con «Sal».'],
+      ['Zanahoria', 'Toca la zanahoria de su establo y viene a comérsela. Su heno lo come ella sola.'],
       ['Al pintar, leer y en las aventuras', 'Con «Ven conmigo» se sienta en la esquina y explica los botones.'],
       ['Aventura juntos', 'Tócala, luego «Hacer algo juntos» y «Aventura».']
     ]

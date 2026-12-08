@@ -1,6 +1,6 @@
 /**
  * Shared bottom-nav config + routing helpers for every "app/*" view.
- * Centralises the 6-item LambKing nav (Start, Lesen, Abenteuer, Malen, Spielen, Ich) so each view only needs to call `useAppNav(t)` and pass the
+ * Centralises the 5-item nav (Start, Lesen, Abenteuer, Malen, Spielen; "Ich" is reached by the picture of the child in the header) so each view only needs to call `useAppNav(t)` and pass the
  * returned `navItems` / `activeNav` / `onNav` into `<ZBottomNav>`.
  */
 import { computed, ref, type ComputedRef } from 'vue'
@@ -35,7 +35,7 @@ export function routeToNav(name: string, query?: Record<string, unknown>): AppNa
   ) return 'series'
   if (name === 'app-adventure' || name === 'app-adventure-map' || name === 'app-adventure-stage' || name === 'app-adventure-stats') return 'abenteuer'
   // the games are Lamby's own place (Anton 6.12.2026): the game room, its lists and all the family games
-  if (name === 'app-gameroom' || name === 'app-games-adventure' || name === 'app-games-stage' || name === 'app-family' || name === 'app-family-quiz' || name === 'app-family-activity' || name === 'app-family-who' || name === 'app-family-order' || name === 'app-family-bingo' || name === 'app-family-memory' || name === 'app-family-wortreise') return 'spielen'
+  if (name === 'app-gameroom' || name === 'app-games-adventure' || name === 'app-games-stage' || name === 'app-family' || name === 'app-family-quiz' || name === 'app-family-activity' || name === 'app-family-who' || name === 'app-family-order' || name === 'app-family-bingo' || name === 'app-family-memory' || name === 'app-family-wortreise' || name === 'app-family-puzzle') return 'spielen'
   // the good-night stories belong to "Lesen"
   if (name === 'app-goodnight') return 'series'
   // the coloring books: the door in "Lesen" leads there with `?from=read`, and then the tab bar keeps "Lesen" (Anton 22.11.2026); from "Malen" it shows "Malen"
@@ -144,8 +144,8 @@ export default function useAppNav(t: ComposerTranslation): {
     { id: 'series', label: t('app.nav.series'), icon: 'series', image: symbol('lesen') },
     { id: 'abenteuer', label: t('app.nav.abenteuer'), icon: 'compass', image: symbol('abenteuer') },
     { id: 'malen', label: t('app.nav.color'), icon: 'brush', image: symbol('malen') },
-    { id: 'spielen', label: t('app.nav.games'), icon: 'grid', image: symbol('spielen') },
-    { id: 'profile', label: t('app.nav.profile'), icon: 'profile', image: symbol('ich') },
+    { id: 'spielen', label: t('app.nav.games'), icon: 'grid', image: symbol('spielen') }
+    // ("Me" is not in the bar any more, Anton 8.12.2026: the picture of the child at the top right leads there; on that page no tab is lit)
   ])
 
   const activeNav = computed<string | number>(() => contextNav.value ?? routeToNav(String(route.name || ''), route.query))

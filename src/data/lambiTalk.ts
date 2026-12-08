@@ -53,7 +53,8 @@ const TAB = {
   lesen: tabStep('lesen', { de: 'Lesen', en: 'Read', es: 'Leer' }),
   abenteuer: tabStep('abenteuer', { de: 'Abenteuer', en: 'Adventures', es: 'Aventuras' }),
   malen: tabStep('malen', { de: 'Malen', en: 'Paint', es: 'Pintar' }),
-  ich: tabStep('ich', { de: 'Ich', en: 'Me', es: 'Yo' })
+  // "Me" is not in the bar any more (Anton 8.12.2026): the picture of the child at the top right leads there (the line is the recorded one of that picture)
+  ich: { find: ['tab:ich'], say: { de: 'Das bist du! Tipp auf dein Bild, dann kommst du zu „Ich“.', en: 'That is you! Tap your picture to get to “Me”.', es: '¡Ese eres tú! Toca tu imagen para ir a «Yo».' } } as TourStep
 }
 const press = (find: string[], de: string, en: string, es: string): TourStep => ({ find, say: { de, en, es } })
 const mark = (find: string, de: string, en: string, es: string, more: Partial<TourMark> = {}): TourMark => ({ find, say: { de, en, es }, ...more })

@@ -39,6 +39,7 @@ const AppFamilyOrderView = () => import('@/views/app/AppFamilyOrderView.vue')
 const AppFamilyBingoView = () => import('@/views/app/AppFamilyBingoView.vue')
 const AppFamilyMemoryView = () => import('@/views/app/AppFamilyMemoryView.vue')
 const AppFamilyWortreiseView = () => import('@/views/app/AppFamilyWortreiseView.vue')
+const AppFamilyPuzzleView = () => import('@/views/app/AppFamilyPuzzleView.vue')
 const AppCollectionView = () => import('@/views/app/AppCollectionView.vue')
 const AppJesusView = () => import('@/views/app/AppJesusView.vue')
 const AppGoodNightView = () => import('@/views/app/AppGoodNightView.vue')
@@ -106,6 +107,8 @@ const routes: RouteRecordRaw[] = [
   { path: '/app/bibel-bingo', name: 'app-family-bingo', component: AppFamilyBingoView },
   { path: '/app/memory', name: 'app-family-memory', component: AppFamilyMemoryView },
   { path: '/app/wortreise', name: 'app-family-wortreise', component: AppFamilyWortreiseView },
+  // the puzzle of the child's own pictures, with Lamby (Anton 8.12.2026)
+  { path: '/app/puzzle', name: 'app-family-puzzle', component: AppFamilyPuzzleView },
   // "My rewards": the card album, the cups, the awards and the coloring pictures (one page, four parts); the old addresses lead here
   { path: '/app/belohnungen', name: 'app-collection', component: AppCollectionView },
   { path: '/app/sammlung', redirect: { name: 'app-collection' } },

@@ -14,8 +14,10 @@ import useSfx from '@/use/useSfx'
 import { PREMIUM_TEASER, hasFeature, showUpsell } from '@/use/usePremium'
 import { prependBaseUrl } from '@/utils/function'
 import { goBackToOrigin } from '@/utils/navBack'
+import { PUZZLE_UI } from '@/data/puzzleWords'
+import { toLang } from '@/utils/lambiBrain'
 
-const { t } = useI18n({ useScope: 'global' })
+const { t, locale } = useI18n({ useScope: 'global' })
 const router = useRouter()
 const { play } = useSfx()
 
@@ -26,7 +28,7 @@ function goBack() {
 }
 
 interface Game {
-  key: 'quiz' | 'activity' | 'who' | 'order' | 'bingo' | 'memory' | 'wortreise'
+  key: 'quiz' | 'activity' | 'who' | 'order' | 'bingo' | 'memory' | 'wortreise' | 'puzzle'
   to: string
   /** Comes with Plus. */
   plus: boolean
@@ -39,7 +41,9 @@ const GAMES: Game[] = [
   { key: 'order', to: 'app-family-order', plus: true },
   { key: 'bingo', to: 'app-family-bingo', plus: true },
   { key: 'memory', to: 'app-family-memory', plus: true },
-  { key: 'wortreise', to: 'app-family-wortreise', plus: true }
+  { key: 'wortreise', to: 'app-family-wortreise', plus: true },
+  // the puzzle of the child's own pictures, with Lamby (Anton 8.12.2026): free
+  { key: 'puzzle', to: 'app-family-puzzle', plus: false }
 ]
 const quiz = GAMES[0]!
 const others = GAMES.slice(1)
@@ -47,6 +51,7 @@ const others = GAMES.slice(1)
 /** The title or the line under it; the newer games keep their texts in their own file. */
 function label(g: Game, sub: boolean): string {
   if (g.key === 'wortreise') return t(`app.bigGames.wortreise.${sub ? 'hubSub' : 'hub'}`)
+  if (g.key === 'puzzle') return PUZZLE_UI[toLang(String(locale.value))][sub ? 'hubSub' : 'hub']
   return t(`app.family.hub_${g.key}${sub ? 'Sub' : ''}`)
 }
 
@@ -96,6 +101,7 @@ function open(g: Game) {
             span(class="fh-title") {{ label(g, false) }}
             span(class="fh-sub") {{ label(g, true) }}
           PlusBadge(v-if="g.plus && PREMIUM_TEASER" class="fh-badge")
+          span(v-else-if="PREMIUM_TEASER" class="fh-free fh-free--corner") {{ t('app.bigGames.rooms.free') }}
 </template>
 
 <style scoped lang="sass">
@@ -166,6 +172,9 @@ function open(g: Game) {
 .fh-box--wortreise
   --bx: #b45a1f
 
+.fh-box--puzzle
+  --bx: #a8567a
+
 .fh-emblem
   flex: none
   position: relative
@@ -211,6 +220,12 @@ function open(g: Game) {
   color: #4a3608
   font-size: 0.85rem
   font-weight: 800
+
+.fh-free--corner
+  position: absolute
+  top: 8px
+  right: 8px
+  margin: 0
 
 .fh-badge
   position: absolute

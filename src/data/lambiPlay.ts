@@ -18,6 +18,11 @@ export interface LambiPlayUi {
   /** The statistics below her stall: who has won how often in which game. */
   winsTitle: string
   winsEmpty: string
+  /** Setting the statistics back to nothing (Anton 8.12.2026): the button, the question and the two answers. */
+  winsReset: string
+  winsResetAsk: string
+  winsResetYes: string
+  winsResetNo: string
   /** The parents' sheet. */
   parentTitle: string
   parentAllow: string
@@ -43,6 +48,10 @@ export const LAMBI_PLAY_UI: Record<PlayLang, LambiPlayUi> = {
     tipLeft: 'Noch {n}',
     winsTitle: 'Wer hat wie oft gewonnen?',
     winsEmpty: 'Noch keine Runde zu zweit gespielt. Nach dem ersten Spiel steht hier, wer gewonnen hat.',
+    winsReset: 'Zurücksetzen',
+    winsResetAsk: 'Alle Siege löschen und neu zählen?',
+    winsResetYes: 'Ja, löschen',
+    winsResetNo: 'Nein',
     parentTitle: 'Lamby als Mitspielerin',
     parentAllow: 'Lamby darf mitspielen',
     parentAllowHint: 'Lamby kann in den Familien-Spielen einen eigenen Platz bekommen. Alles wird auf dem Gerät ausgerechnet, nichts geht ins Netz.',
@@ -65,6 +74,10 @@ export const LAMBI_PLAY_UI: Record<PlayLang, LambiPlayUi> = {
     tipLeft: '{n} left',
     winsTitle: 'Who has won how often?',
     winsEmpty: 'No round for two played yet. After the first game you will see here who won.',
+    winsReset: 'Reset',
+    winsResetAsk: 'Delete all wins and count anew?',
+    winsResetYes: 'Yes, delete',
+    winsResetNo: 'No',
     parentTitle: 'Lamby as a player',
     parentAllow: 'Lamby may play along',
     parentAllowHint: 'Lamby can have a seat of her own in the family games. Everything is worked out on the device, nothing goes online.',
@@ -87,6 +100,10 @@ export const LAMBI_PLAY_UI: Record<PlayLang, LambiPlayUi> = {
     tipLeft: 'Quedan {n}',
     winsTitle: '¿Quién ha ganado cuántas veces?',
     winsEmpty: 'Aún no se ha jugado ninguna ronda de dos. Después del primer juego verás aquí quién ganó.',
+    winsReset: 'Reiniciar',
+    winsResetAsk: '¿Borrar todas las victorias y contar de nuevo?',
+    winsResetYes: 'Sí, borrar',
+    winsResetNo: 'No',
     parentTitle: 'Lamby como jugadora',
     parentAllow: 'Lamby puede jugar',
     parentAllowHint: 'Lamby puede tener su propio sitio en los juegos de familia. Todo se calcula en el dispositivo, nada sale a internet.',
