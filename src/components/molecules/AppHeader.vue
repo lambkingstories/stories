@@ -99,6 +99,16 @@ const { userName } = useUserName()
   .hello-name
     font-size: 0.95rem
 
+  // the narrowest phones: lamb and word mark a bit smaller, so that a long name has room next to them
+  .brand
+    gap: 8px
+
+  .brand-lamb
+    height: 40px
+
+  .brand-word
+    height: 34px
+
 .me-btn
   flex: 0 0 auto
   width: 48px
