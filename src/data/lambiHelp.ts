@@ -251,7 +251,7 @@ export function areaForPage(route: string): AreaId | null {
 }
 
 /** What can be done together. Before it begins he says that he is glad to (`say`), and only then he goes. */
-export type TogetherId = 'paint' | 'adventure' | 'story' | 'night' | 'memory' | 'quiz' | 'order' | 'wortreise' | 'tag' | 'hide' | 'treasure' | 'trick' | 'verse'
+export type TogetherId = 'paint' | 'adventure' | 'story' | 'night' | 'memory' | 'quiz' | 'order' | 'wortreise' | 'puzzle' | 'tag' | 'hide' | 'treasure' | 'trick' | 'verse'
 export interface Together {
   id: TogetherId
   label: L3<string>
@@ -280,6 +280,8 @@ export const TOGETHER: Together[] = [
     l('Au ja, wir spielen das Reihenfolge-Rennen!', 'Hooray, let us play the order race!', '¡Bien, vamos a jugar a la carrera del orden!')),
   t('wortreise', 'games', 'familie/symbole/wortreise', l('Wortreise', 'Word Journey', 'Palabras'),
     l('Au ja, wir spielen Wortreise!', 'Hooray, let us play Word Journey!', '¡Bien, vamos a jugar al viaje de palabras!')),
+  t('puzzle', 'games', 'familie/symbole/puzzle', l('Puzzle', 'Puzzle', 'Puzle'),
+    l('Los geht’s! Ich komme mit.', 'Here we go! I am coming with you.', '¡Vamos! Yo voy contigo.')),
   t('tag', 'lambi', 'maskottchen/neu/huepf-2', l('Fangen', 'Tag', 'Pillar'),
     l('Au ja, lass uns Fangen spielen!', 'Hooray, let us play tag!', '¡Bien, vamos a jugar a pillar!')),
   t('hide', 'lambi', 'maskottchen/neu/blick', l('Verstecken', 'Hide and seek', 'Escondite'),

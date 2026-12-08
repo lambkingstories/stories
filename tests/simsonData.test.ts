@@ -108,11 +108,11 @@ describe('Simson: stories and questions', () => {
 })
 
 describe('Simson: the games', () => {
-  it('the order of the games: two known ones (lueckenvers, ausmalen) apart, three new ones (meiden, raetsel, torheben), the serious stages 8 to 11 only questions; no game twice in a row', () => {
+  it('the order of the games: two known ones (lueckenvers, puzzle) apart, three new ones (meiden, raetsel, torheben), the serious stages 8 to 11 only questions; no game twice in a row', () => {
     const kinds = simson.stages.map((s) => s.task.kind as string)
-    expect(kinds).toEqual(['quiz', 'meiden', 'quiz', 'lueckenvers', 'raetsel', 'ausmalen', 'torheben', 'quiz', 'quiz', 'quiz', 'quiz'])
+    expect(kinds).toEqual(['quiz', 'meiden', 'quiz', 'lueckenvers', 'raetsel', 'puzzle', 'torheben', 'quiz', 'quiz', 'quiz', 'quiz'])
     for (let i = 1; i < kinds.length; i++) if (kinds[i] !== 'quiz') expect(kinds[i], `same game in a row at ${i + 1}`).not.toBe(kinds[i - 1])
-    expect(kinds.indexOf('ausmalen') - kinds.indexOf('lueckenvers')).toBeGreaterThan(1)
+    expect(kinds.indexOf('puzzle') - kinds.indexOf('lueckenvers')).toBeGreaterThan(1)
     for (const n of [8, 9, 10, 11]) expect(stage(n).task.hint).toBe('Diese Etappe ist ernst. Höre gut zu und beantworte die Fragen.')
     for (const n of [1, 3]) expect(stage(n).task.hint).toBe('Höre gut zu und beantworte die Fragen.')
   })
@@ -164,20 +164,10 @@ describe('Simson: the games', () => {
     expect(stage(5).text.join(' ')).toContain('Was ist süßer als Honig? Was ist stärker als ein Löwe?')
   })
 
-  it('6 colouring (known): Samson at the spring (line picture for ten-year-olds, v2); the line picture lies in the folder of the game', () => {
-    expect(stage(6).task.kind).toBe('ausmalen')
-    expect(stage(6).task.hint).toBe('Male Simson an der Quelle aus.')
-    expect(task(6).image).toBe('images/abenteuer/spiele/simson/ausmalen/etappe-06-v2.webp')
-    // zones measured on the line picture (tools/ausmalen_zonen_simson.py), a pool of tasks, three drawn
-    const t6 = stage(6).task
-    expect(Object.keys(t6.zones ?? {}).sort()).toEqual(['felsen', 'gras', 'himmel', 'laub', 'stamm', 'vogel', 'wasser', 'wolken'])
-    for (const z of Object.values(t6.zones ?? {})) for (const [x, y] of z.seeds) expect(x >= 0 && x <= 100 && y >= 0 && y <= 100).toBe(true)
-    expect(t6.jobCount).toBe(3)
-    for (const j of t6.jobs ?? []) {
-      expect(t6.zones?.[j.zone], j.zone).toBeDefined()
-      expect(!!(j.tool || j.color), j.hint).toBe(true)
-    }
-    expect(new Set((t6.jobs ?? []).map((j) => j.zone)).size).toBeGreaterThanOrEqual(3)
+  it('6 puzzle (known): Samson at the spring (it was a colouring page until 8.12.2026)', () => {
+    expect(stage(6).task.kind).toBe('puzzle')
+    expect(stage(6).task.puzzle).toEqual({ image: 'images/abenteuer/simson/etappe-bild-06-v5.webp', cols: 3, rows: 2, ratio: 1.5 })
+    expect(existsSync(`public/${stage(6).task.puzzle!.image}`)).toBe(true)
   })
 
   it('the stage pictures: variant a, the newer versions (3 v3; 4, 5, 6, 7, 9, 10, 11 v5; new names for the cache of the phones); stage 11 has the burial as its second picture', () => {
@@ -264,7 +254,7 @@ describe('Simson: map, files, English', () => {
     const wanted = files.filter((f) => PICTURES_IN || /^audio\//.test(f))
     expect(wanted.filter((f) => !existsSync(`public/${f}`))).toEqual([])
     expect(files.some((f) => f.startsWith('images/abenteuer/simson/etappe-bild-01'))).toBe(true)
-    for (const d of ['meiden', 'raetsel', 'torheben', 'ausmalen', 'hintergrund', 'lueckenvers']) expect(files.some((f) => f.startsWith(`images/abenteuer/spiele/simson/${d}/`)), d).toBe(true)
+    for (const d of ['meiden', 'raetsel', 'torheben', 'hintergrund', 'lueckenvers']) expect(files.some((f) => f.startsWith(`images/abenteuer/spiele/simson/${d}/`)), d).toBe(true)
   })
 
   it('no file is too big (the map pieces up to 2.4 MB, everything else under 620 KB)', () => {

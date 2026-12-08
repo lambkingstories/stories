@@ -94,7 +94,7 @@ export const jonaEn: TextOverlay<Journey> = {
         'Jonah knows now: God hears him, even here in the depths.',
         '“I will thank you and keep what I promised,” he prays. “For help comes from God.”'
       ],
-      task: { hint: 'Color the fish in the sea.' },
+      task: { hint: 'Put the picture of Jonah in the great fish together.' },
       questions: [
         { q: 'How long is Jonah in the belly of the fish?', options: ['three days and three nights', 'one day and one night', 'seven days'] },
         { q: 'What does Jonah do in the belly of the fish?', options: ['He prays to God.', 'He builds a raft.', 'He keeps silent and waits.'] }

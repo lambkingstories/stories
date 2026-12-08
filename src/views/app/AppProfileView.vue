@@ -227,7 +227,7 @@ const tileImg = (path: string) => prependBaseUrl(`images/${path}.webp`)
       div(v-if="!settingsPage" class="profile-tools")
         LkCompanion(class="profile-lamb" pose="winken" :size="80")
         router-link(:to="{ name: 'app-settings' }" class="profile-gear" data-test="open-settings" :aria-label="t('app.profile.settingsOpen')")
-          img(:src="prependBaseUrl('images/icons/ui/zahnrad.webp')" alt="" draggable="false")
+          img(:src="prependBaseUrl('images/icons/ui/zahnrad-b.webp')" alt="" draggable="false")
       router-link(v-else :to="{ name: 'app-profile' }" class="profile-back" data-test="settings-back") ‹ {{ t('app.profile.settingsBack') }}
 
     div(class="profile-content")

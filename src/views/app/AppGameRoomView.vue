@@ -1,6 +1,7 @@
 <script setup lang="ts">
 /**
- * "Spielen": a main page of the tab bar and Lamby's own place (Anton 6.12.2026). At the top the games of the child (Anton, 17.11.2026), three big picture cards, each one leads to a page of its own:
+ * "Spielen": a main page of the tab bar and Lamby's own place (Anton 6.12.2026). At the very top the two free games, quiz and puzzle, each a box of its own, side by side
+ * (Anton 8.12.2026). Below them the games of the child (Anton, 17.11.2026), three big picture cards, each one leads to a page of its own:
  *  - the family games first (quiz, puzzle, activity and the others),
  *  - then the adventure games (the big reward games; a free wish for one shows on the card),
  *  - and the mini games last (the small games of the stages; one opens with the three stars of its stage). Order and name: Anton 8.12.2026.
@@ -19,10 +20,19 @@ import useAdventure from '@/use/useAdventure'
 import useGameWishes from '@/use/useGameWishes'
 import { rewardGames } from '@/utils/rewards'
 import { prependBaseUrl } from '@/utils/function'
+import { PREMIUM_TEASER } from '@/use/usePremium'
+import { PUZZLE_UI } from '@/data/puzzleWords'
+import { toLang } from '@/utils/lambiBrain'
 
-const { t } = useI18n({ useScope: 'global' })
+const { t, locale } = useI18n({ useScope: 'global' })
 const adv = useAdventure()
 const wish = useGameWishes()
+
+/** The two games that are free for everybody. */
+const free = computed(() => [
+  { key: 'quiz', to: 'app-family-quiz', title: t('app.family.hub_quiz') },
+  { key: 'puzzle', to: 'app-family-puzzle', title: PUZZLE_UI[toLang(String(locale.value))].hub }
+])
 
 const bigOpen = computed(() => wish.states.value.filter((s) => s.open).length)
 const stage = computed(() => rewardGames(journeys, adv.progressOf))
@@ -77,6 +87,11 @@ const rooms = computed<Room[]>(() => [
         p(class="gr-subtitle") {{ t('app.profile.playSub') }}
       LkCompanion(class="gr-lamb" pose="zeigen" :size="92")
     div(class="gr-wrap")
+      div(class="gr-free" data-guide="games-free")
+        router-link(v-for="g in free" :key="g.key" :to="{ name: g.to }" :class="['gr-box', 'gr-box--' + g.key]" :data-free="g.key")
+          img(:src="prependBaseUrl(`images/familie/symbole/${g.key}.webp`)" alt="" draggable="false")
+          span(class="gr-box-name") {{ g.title }}
+          span(v-if="PREMIUM_TEASER" class="gr-box-free") {{ t('app.bigGames.rooms.free') }}
       router-link(
         v-for="r in rooms"
         :key="r.key"
@@ -131,6 +146,59 @@ const rooms = computed<Room[]>(() => [
   display: flex
   flex-direction: column
   gap: 14px
+
+// the two free games: two boxes side by side, on every screen
+.gr-free
+  display: grid
+  grid-template-columns: repeat(2, minmax(0, 1fr))
+  gap: 14px
+
+.gr-box
+  --bx: #2f5fb0
+  position: relative
+  display: flex
+  flex-direction: column
+  align-items: center
+  justify-content: center
+  gap: 8px
+  min-height: clamp(150px, 42vw, 200px)
+  padding: 26px 10px 14px
+  border-radius: 26px
+  background: var(--bx)
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.18), var(--lk-shadow)
+  color: #fff
+  text-align: center
+  text-decoration: none
+  -webkit-tap-highlight-color: transparent
+  transition: transform 0.15s
+
+  &:active
+    transform: translateY(2px) scale(0.98)
+
+  img
+    width: clamp(78px, 24vw, 112px)
+    height: clamp(78px, 24vw, 112px)
+    object-fit: contain
+    filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.3))
+
+.gr-box--puzzle
+  --bx: #a8567a
+
+.gr-box-name
+  font-size: 1.3rem
+  font-weight: 800
+  line-height: 1.15
+
+.gr-box-free
+  position: absolute
+  top: 8px
+  right: 8px
+  padding: 3px 10px
+  border-radius: 999px
+  background: #f3d27a
+  color: #4a3608
+  font-size: 0.8rem
+  font-weight: 800
 
 .gr-room
   --room-bg: #f6e3a8
@@ -235,4 +303,11 @@ const rooms = computed<Room[]>(() => [
   .gr-art
     width: 72px
     height: 72px
+
+  .gr-box
+    min-height: 120px
+
+    img
+      width: 64px
+      height: 64px
 </style>

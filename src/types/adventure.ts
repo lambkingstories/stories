@@ -57,6 +57,8 @@ export interface PuzzleGame {
   image: string
   cols: number
   rows: number
+  /** Width divided by height of the picture; without it the picture is upright (3 : 4). */
+  ratio?: number
 }
 
 /** The way game: at every fork the child taps the way that leads to the goal. The walker faces right (it is turned for the left). */

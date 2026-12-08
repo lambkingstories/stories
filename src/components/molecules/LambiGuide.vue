@@ -1255,6 +1255,11 @@ function choose(id: TogetherId) {
     })
     return
   }
+  // the puzzle: she sits beside the board there and helps (no invitation as a second player is needed)
+  if (id === 'puzzle') {
+    void announce(line, () => void router.push({ name: 'app-family-puzzle' }))
+    return
+  }
   const begin: Partial<Record<TogetherId, () => void>> = {
     adventure: startAlong,
     story: () => startGuide('lesen'),

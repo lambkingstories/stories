@@ -112,8 +112,8 @@ describe('Jona: stories and questions', () => {
 })
 
 describe('Jona: the games', () => {
-  it('the order of the games: 2 old (verse, paint), 4 new, 3 quizzes; no game twice', () => {
-    expect(jona.stages.map((s) => s.task.kind)).toEqual(['quiz', 'bord', 'lueckenvers', 'quiz', 'ausmalen', 'strand', 'saecke', 'quiz', 'schatten'])
+  it('the order of the games: 2 old (verse, puzzle), 4 new, 3 quizzes; no game twice', () => {
+    expect(jona.stages.map((s) => s.task.kind)).toEqual(['quiz', 'bord', 'lueckenvers', 'quiz', 'puzzle', 'strand', 'saecke', 'quiz', 'schatten'])
   })
 
   it('2 cargo overboard: four pieces, then six, all of known kinds, in the deck strip, sliding slower in round 1', () => {
@@ -145,10 +145,10 @@ describe('Jona: the games', () => {
     }
   })
 
-  it('5 paint: the fish in the sea (calm, without a pool of jobs)', () => {
-    const t = stage(5).task
-    expect(t.kind).toBe('ausmalen')
-    expect(t.image).toBe('images/abenteuer/jona/etappe-05.webp')
+  it('5 puzzle: the picture of Jonah in the great fish (it was a colouring page until 8.12.2026)', () => {
+    expect(jona.stages[4]!.task.kind).toBe('puzzle')
+    expect(jona.stages[4]!.task.puzzle).toEqual({ image: 'images/abenteuer/jona/etappe-bild-05.webp', cols: 3, rows: 2, ratio: 1.5 })
+    expect(existsSync(`public/${jona.stages[4]!.task.puzzle!.image}`)).toBe(true)
   })
 
   it('6 shells: five and seven shells on the beach, some in the reach of the wave, the second wave faster and higher', () => {

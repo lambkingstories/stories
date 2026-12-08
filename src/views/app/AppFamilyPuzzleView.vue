@@ -7,12 +7,15 @@
  * piece and lays it (the last one is always the child's); switched on, she also lays one by herself after every piece of the child. She speaks only
  * her recorded lines of the games (no device voice); she is silent until the child switches her sound on (the small button beside her), the words
  * stand in her bubble either way. Everything happens on the device.
+ * While playing the game fills the whole screen (Anton 8.12.2026): the row at the top, below it one big table with the picture on it. Loose pieces may
+ * lie anywhere on the table. Lamby sits in a lower corner, and in the other one are small round buttons (all pieces, the picture, bigger pieces).
  */
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import confetti from 'canvas-confetti'
 import LkPageHead from '@/components/molecules/LkPageHead.vue'
+import ZIconography from '@/components/atoms/ZIconography.vue'
 import useLambi from '@/use/useLambi'
 import usePuzzlePictures, { isGrouped, type PuzzleGroup, type PuzzlePicture } from '@/use/usePuzzlePictures'
 import { clipsFor, speakLambi } from '@/use/useLambiVoice'
@@ -34,7 +37,7 @@ const ui = computed(() => PUZZLE_UI[toLang(String(locale.value))])
 
 // ── what was chosen last (kept on the device) ────────────────────────────────────────────────────────────────────────────────────
 const KEY = 'lk-puzzle-v1'
-const LEVEL_IDS: PuzzleLevel[] = ['easy', 'mid', 'hard']
+const LEVEL_IDS: PuzzleLevel[] = ['easy', 'mid', 'hard', 'huge']
 /** First what the app brings (adventures, stories, books), then what is the child's own. */
 const SOURCE_IDS: PuzzleSource[] = ['adventures', 'stories', 'books', 'mine', 'cards', 'painted']
 const saved = (() => {
@@ -255,7 +258,7 @@ function goBack() {
   goBackToOrigin(router, { name: 'app-family' })
 }
 
-// ── the size of the board: the picture as big as the room below the row allows ───────────────────────────────────────────────────
+// ── the size of the board: the picture as big as the table allows ──────────────────────────────────────────────────────────────
 const stage = ref<HTMLElement | null>(null)
 const board = ref<HTMLElement | null>(null)
 const room = reactive({ w: 0, h: 0 })
@@ -275,22 +278,28 @@ watch(stage, (el) => {
     observer.observe(el)
   }
 })
-/** Pixels on the screen for one unit of the picture. */
+/** The screen: it is wide or high; a tablet has more room for Lamby and the buttons. */
+const screenSize = reactive({ w: window.innerWidth, h: window.innerHeight })
+const onResize = () => Object.assign(screenSize, { w: window.innerWidth, h: window.innerHeight })
+window.addEventListener('resize', onResize)
+const tablet = computed(() => Math.min(screenSize.w, screenSize.h) >= 700)
+/** Pixels on the screen for one unit of the picture. Lamby and the buttons keep their room: beside the picture (held wide) or below it. */
 const k = computed(() => {
   const j = jig.value
   if (!j || !room.w || !room.h) return 0
-  return Math.min((room.w - 16) / j.width, (room.h - 16) / j.height)
+  const wide = screenSize.w > screenSize.h
+  const side = wide ? (tablet.value ? 124 : 88) : 6
+  const low = wide ? 12 : tablet.value ? 190 : 134
+  return Math.max(0, Math.min((room.w - 2 * side) / j.width, (room.h - low) / j.height))
 })
 const boardStyle = computed(() => (jig.value ? { width: `${jig.value.width * k.value}px`, height: `${jig.value.height * k.value}px` } : {}))
 
 // ── a piece as it is drawn ───────────────────────────────────────────────────────────────────────────────────────────────────────
-/** The size of the screen: on a tablet the row is bigger from the start, on a phone held wide "big" takes less room. */
-const screenSize = reactive({ w: window.innerWidth, h: window.innerHeight })
-const onResize = () => Object.assign(screenSize, { w: window.innerWidth, h: window.innerHeight })
-window.addEventListener('resize', onResize)
+/** The row: on a tablet its pieces are bigger from the start, on a phone held wide they take less room. */
 const slot = computed(() => {
-  if (Math.min(screenSize.w, screenSize.h) >= 700) return big.value ? 172 : 112
-  return big.value ? (screenSize.h <= 450 ? 108 : 132) : 84
+  if (tablet.value) return big.value ? 172 : 112
+  if (screenSize.h <= 450) return big.value ? 104 : 72
+  return big.value ? 128 : 84
 })
 watch(big, () => void nextTick(onWheelScroll))
 const viewBox = (p: JigsawPiece) => `${p.box.x} ${p.box.y} ${p.box.w} ${p.box.h}`
@@ -399,18 +408,39 @@ function detach(b: Bit) {
   b.y += ((b.y - my) / d) * far
   play('flip')
 }
-/** Loose pieces stay on the board (as a group: all of them, as far as the board has room). */
+/** The table around the picture, in the coordinates of the picture: loose pieces may lie anywhere on it. */
+function table(): { x0: number; y0: number; x1: number; y1: number } {
+  const j = jig.value!
+  const t = stage.value?.getBoundingClientRect()
+  const r = board.value?.getBoundingClientRect()
+  if (!t || !r || !t.width || !k.value) return { x0: 0, y0: 0, x1: j.width, y1: j.height }
+  return { x0: (t.left - r.left) / k.value, y0: (t.top - r.top) / k.value, x1: (t.right - r.left) / k.value, y1: (t.bottom - r.top) / k.value }
+}
+/** Loose pieces stay on the table (as a group: all of them, as far as it has room). */
 function keepInside(members: Bit[]) {
   const j = jig.value
   if (!j) return
+  const t = table()
   const xs = members.map((o) => o.x)
   const ys = members.map((o) => o.y)
   const fx = j.cellW * 0.4
   const fy = j.cellH * 0.4
-  const dx = Math.min(...xs) < fx ? fx - Math.min(...xs) : Math.max(...xs) > j.width - fx ? j.width - fx - Math.max(...xs) : 0
-  const dy = Math.min(...ys) < fy ? fy - Math.min(...ys) : Math.max(...ys) > j.height - fy ? j.height - fy - Math.max(...ys) : 0
+  const dx = Math.min(...xs) < t.x0 + fx ? t.x0 + fx - Math.min(...xs) : Math.max(...xs) > t.x1 - fx ? t.x1 - fx - Math.max(...xs) : 0
+  const dy = Math.min(...ys) < t.y0 + fy ? t.y0 + fy - Math.min(...ys) : Math.max(...ys) > t.y1 - fy ? t.y1 - fy - Math.max(...ys) : 0
   shift(members, dx, dy)
 }
+// turned round or made smaller: what lies loose comes back onto the table
+watch(k, () =>
+  void nextTick(() => {
+    if (!k.value) return
+    const seen = new Set<number>()
+    for (const b of bits.value) {
+      if (b.where !== 'loose' || b.drag || b.fly || seen.has(b.g)) continue
+      seen.add(b.g)
+      keepInside(groupOf(b))
+    }
+  })
+)
 
 // ── all pieces at once (Anton 8.12.2026): a button opens the whole heap over the board; one is taken out there, or it is closed again ──────────────
 const allOpen = ref(false)
@@ -439,7 +469,7 @@ function allStyle(b: Bit) {
   const s = (allCell.value * 0.86) / Math.max(b.piece.box.w, b.piece.box.h)
   return { width: `${b.piece.box.w * s}px`, height: `${b.piece.box.h * s}px`, transform: `rotate(${b.turn}deg)` }
 }
-/** A tap in the heap takes the piece out: it lies at the lower edge of the board, ready to be moved and turned. */
+/** A tap in the heap takes the piece out: it lies below the picture (or at its lower edge), ready to be moved and turned. */
 function takeOut(b: Bit) {
   const j = jig.value
   if (!j || b.where !== 'tray') return
@@ -450,7 +480,7 @@ function takeOut(b: Bit) {
   b.where = 'loose'
   b.g = ++groupCount
   b.x = j.cellW * 0.6 + ((there * j.cellW * 0.9) % Math.max(1, j.width - j.cellW * 1.2))
-  b.y = j.height - j.cellH * 0.6
+  b.y = table().y1 - j.height > j.cellH ? j.height + j.cellH * 0.55 : j.height - j.cellH * 0.6
   bits.value.forEach((o) => (o.z = o === b ? 1 : 0))
 }
 
@@ -621,13 +651,14 @@ function drop(b: Bit, slot: number, members: Bit[] = [b]) {
     placeGroup(members, 'me')
     return
   }
-  // one piece let go above the board (in the row again) or far outside: back into the row
+  // one piece let go above the table (in the row again) or far outside: back into the row
   const out = Math.min(j.cellW, j.cellH) * 0.5
-  if (members.length === 1 && (b.y < -out || b.y > j.height + out || b.x < -out || b.x > j.width + out)) {
+  const t = table()
+  if (members.length === 1 && (b.y < t.y0 - (t.y0 < 0 ? 0 : out) || b.y > t.y1 + out || b.x < t.x0 - out || b.x > t.x1 + out)) {
     backToTray(b, slot)
     return
   }
-  // they stay where they were laid (inside the board)
+  // they stay where they were laid (on the table)
   keepInside(members)
   settle(b, members, true)
 }
@@ -865,48 +896,33 @@ defineExpose({ bits, tray, place, start, done, intro, lambyMoves, askLamby, drop
                       img(:src="p.thumb || p.src" alt="" loading="lazy" decoding="async" draggable="false")
                     span(v-if="p.caption" class="pz-book-title") {{ p.caption }}
 
-  //- ── playing ──
+  //- ── playing: the row at the top, the table with the picture below it, Lamby and the small buttons in the lower corners ──
   div(v-else class="pz-play" data-test="puzzle-play")
-    header(class="pz-bar")
+    div(class="pz-top" data-no-swipe :style="{ '--slot': slot + 'px' }")
       button(type="button" class="pz-round" :aria-label="ui.back" data-test="puzzle-back" @click="goBack") ‹
-      span(class="pz-progress" data-test="puzzle-progress" aria-live="polite") {{ ui.progress.replace('{n}', String(placedCount)).replace('{all}', String(bits.length)) }}
-      button(v-if="!done" type="button" :class="['pz-pill', { 'is-on': big }]" :aria-pressed="big" :aria-label="big ? ui.bigOff : ui.bigOn" data-test="puzzle-big" @click="big = !big") {{ ui.bigShort }}
-      button(v-if="!done" type="button" :class="['pz-pill', { 'is-on': ghost }]" :aria-pressed="ghost" :aria-label="ghost ? ui.hidePicture : ui.showPicture" data-test="puzzle-ghost" @click="ghost = !ghost") {{ ui.ghostShort }}
-
-    //- the row of pieces: it turns to the left and right like a wheel
-    div(class="pz-wheel-row" data-no-swipe :style="{ '--slot': slot + 'px' }")
-      button(type="button" class="pz-arrow" :aria-label="ui.wheelLeft" data-test="puzzle-wheel-left" @click="turnWheel(-1)") ‹
-      div(ref="wheel" class="pz-wheel" data-test="puzzle-wheel" @scroll.passive="onWheelScroll")
-        TransitionGroup(name="pz-slot" tag="div" class="pz-wheel-in")
-          button(
-            v-for="(b, i) in trayBits"
-            :key="b.piece.id"
-            type="button"
-            :class="['pz-slot', { 'is-mid': i === mid }]"
-            :aria-label="ui.pieceLabel"
-            data-test="puzzle-tray-piece"
-            :data-piece="b.piece.id"
-            @pointerdown="down($event, b)"
-          )
-            svg(class="pz-piece" :viewBox="viewBox(b.piece)" :style="trayStyle(b)" aria-hidden="true")
-              defs
-                clipPath(:id="`pz-t-${b.piece.id}`")
-                  path(:d="b.piece.path")
-              image(:href="picture.src" x="0" y="0" :width="jig.width" :height="jig.height" preserveAspectRatio="none" :clip-path="`url(#pz-t-${b.piece.id})`")
-              path(class="pz-edge" :d="b.piece.path" :stroke-width="stroke * 2.2")
-              path(class="pz-shine" :d="b.piece.path" :stroke-width="stroke")
-      button(type="button" class="pz-arrow" :aria-label="ui.wheelRight" data-test="puzzle-wheel-right" @click="turnWheel(1)") ›
-    button(
-      v-if="!done"
-      type="button"
-      :class="['pz-all-btn', { 'is-on': allOpen }]"
-      :aria-expanded="allOpen"
-      :disabled="intro"
-      data-test="puzzle-all"
-      @click="toggleAll"
-    )
-      span {{ allOpen ? ui.allClose : ui.allShow }}
-      span(class="pz-all-arrow" aria-hidden="true") {{ allOpen ? '▲' : '▼' }}
+      //- the row of pieces: it turns to the left and right like a wheel
+      div(class="pz-wheel-row")
+        div(ref="wheel" class="pz-wheel" data-test="puzzle-wheel" @scroll.passive="onWheelScroll")
+          TransitionGroup(name="pz-slot" tag="div" class="pz-wheel-in")
+            button(
+              v-for="(b, i) in trayBits"
+              :key="b.piece.id"
+              type="button"
+              :class="['pz-slot', { 'is-mid': i === mid }]"
+              :aria-label="ui.pieceLabel"
+              data-test="puzzle-tray-piece"
+              :data-piece="b.piece.id"
+              @pointerdown="down($event, b)"
+            )
+              svg(class="pz-piece" :viewBox="viewBox(b.piece)" :style="trayStyle(b)" aria-hidden="true")
+                defs
+                  clipPath(:id="`pz-t-${b.piece.id}`")
+                    path(:d="b.piece.path")
+                image(:href="picture.src" x="0" y="0" :width="jig.width" :height="jig.height" preserveAspectRatio="none" :clip-path="`url(#pz-t-${b.piece.id})`")
+                path(class="pz-edge" :d="b.piece.path" :stroke-width="stroke * 2.2")
+                path(class="pz-shine" :d="b.piece.path" :stroke-width="stroke")
+        button(type="button" class="pz-arrow is-left" :aria-label="ui.wheelLeft" data-test="puzzle-wheel-left" @click="turnWheel(-1)") ‹
+        button(type="button" class="pz-arrow is-right" :aria-label="ui.wheelRight" data-test="puzzle-wheel-right" @click="turnWheel(1)") ›
 
     div(class="pz-floor")
       Transition(name="pz-heap")
@@ -928,24 +944,7 @@ defineExpose({ bits, tray, place, start, done, intro, lambyMoves, askLamby, drop
                   path(:d="b.piece.path")
               image(:href="picture.src" x="0" y="0" :width="jig.width" :height="jig.height" preserveAspectRatio="none" :clip-path="`url(#pz-a-${b.piece.id})`")
               path(class="pz-edge" :d="b.piece.path" :stroke-width="stroke * 2.2")
-      //- Lamby beside the board: a tap and she looks for a piece; beside her what she says, or what can be done here
-      div(class="pz-side")
-        button(
-          v-if="lambi.enabled.value"
-          type="button"
-          :class="['pz-mate', 'is-' + mate.mood]"
-          :aria-label="ui.askLamby"
-          :disabled="done || intro"
-          data-test="puzzle-mate"
-          @click="askLamby"
-        )
-          img(:src="newPoseUrl(done ? 'winken' : POSE[mate.mood])" alt="" draggable="false")
-          span(v-if="lambyCount" class="pz-mate-n") {{ lambyCount }}
-        div(class="pz-talk")
-          p(v-if="mate.line" class="pz-say" data-test="puzzle-say") {{ mate.line }}
-          p(v-else-if="hintText" :class="['pz-hint', { 'is-wait': intro }]" data-test="puzzle-hint") {{ hintText }}
-        LambiSound(v-if="lambi.enabled.value" class="pz-sound" :lang="toLang(String(locale))" @on="sayAgain")
-      //- the free place: the board
+      //- the table: the picture lies on it, loose pieces anywhere
       div(ref="stage" class="pz-stage")
         div(ref="board" :class="['pz-board', { 'is-done': done }]" :style="boardStyle" data-test="puzzle-board")
           img(v-if="picture" :class="['pz-ghost', { 'is-on': ghost || done, 'is-full': done }]" :src="picture.src" alt="" draggable="false")
@@ -977,6 +976,32 @@ defineExpose({ bits, tray, place, start, done, intro, lambyMoves, askLamby, drop
             div(class="pz-done-btns")
               button(type="button" class="lk-btn" data-test="puzzle-again" @click="again") {{ ui.again }}
               button(type="button" class="lk-btn lk-btn--outline" data-test="puzzle-other" @click="toPick") {{ ui.other }}
+      span(class="pz-progress" data-test="puzzle-progress" aria-live="polite") {{ ui.progress.replace('{n}', String(placedCount)).replace('{all}', String(bits.length)) }}
+      //- Lamby in the lower corner: a tap and she looks for a piece; beside her what she says, or what can be done here
+      div(v-if="!done" class="pz-side")
+        div(class="pz-talk")
+          p(v-if="mate.line" class="pz-say" data-test="puzzle-say") {{ mate.line }}
+          p(v-else-if="hintText && placedCount === 0" :class="['pz-hint', { 'is-wait': intro }]" data-test="puzzle-hint") {{ hintText }}
+        button(
+          v-if="lambi.enabled.value"
+          type="button"
+          :class="['pz-mate', 'is-' + mate.mood]"
+          :aria-label="ui.askLamby"
+          :disabled="done || intro"
+          data-test="puzzle-mate"
+          @click="askLamby"
+        )
+          img(:src="newPoseUrl(POSE[mate.mood])" alt="" draggable="false")
+          span(v-if="lambyCount" class="pz-mate-n") {{ lambyCount }}
+        LambiSound(v-if="lambi.enabled.value" class="pz-sound" :lang="toLang(String(locale))" @on="sayAgain")
+      //- small round buttons that are not in the way
+      div(v-if="!done" class="pz-tools")
+        button(type="button" :class="['pz-tool', { 'is-on': allOpen }]" :aria-expanded="allOpen" :aria-label="allOpen ? ui.allClose : ui.allShow" :disabled="intro" data-test="puzzle-all" @click="toggleAll")
+          span(class="pz-tool-glyph" aria-hidden="true") {{ allOpen ? '✕' : '▦' }}
+        button(type="button" :class="['pz-tool', { 'is-on': ghost }]" :aria-pressed="ghost" :aria-label="ghost ? ui.hidePicture : ui.showPicture" data-test="puzzle-ghost" @click="ghost = !ghost")
+          ZIconography(name="eye" :size="24")
+        button(type="button" :class="['pz-tool', { 'is-on': big }]" :aria-pressed="big" :aria-label="big ? ui.bigOff : ui.bigOn" data-test="puzzle-big" @click="big = !big")
+          ZIconography(name="search" :size="24")
 </template>
 
 <style scoped lang="sass">
@@ -1177,20 +1202,19 @@ defineExpose({ bits, tray, place, start, done, intro, lambyMoves, askLamby, drop
   -webkit-user-select: none
   overflow: hidden
 
-.pz-bar
+.pz-top
   flex: none
   display: flex
   align-items: center
-  gap: 10px
-  min-height: 60px
-  padding: 6px 12px
+  gap: 6px
+  padding: 6px 8px 0
 
 .pz-round
   flex: none
   display: grid
   place-items: center
-  width: 48px
-  height: 48px
+  width: 44px
+  height: 44px
   padding: 0 0 4px
   border: 1px solid var(--lk-line)
   border-radius: 50%
@@ -1201,35 +1225,47 @@ defineExpose({ bits, tray, place, start, done, intro, lambyMoves, askLamby, drop
   cursor: pointer
   -webkit-tap-highlight-color: transparent
 
-.pz-progress
-  flex: 1
-  font-weight: 800
-  font-size: 1.1rem
-
+// the table below the row: everything else is on it or in its corners
 .pz-floor
   position: relative
   flex: 1
   min-height: 0
-  display: flex
-  flex-direction: column-reverse
 
-// the handle under the row: all pieces on / off
-.pz-all-btn
-  flex: none
-  align-self: center
-  display: inline-flex
-  align-items: center
-  gap: 8px
-  min-height: 44px
-  margin-top: 6px
-  padding: 0 18px
-  border: 1px solid var(--lk-line)
+.pz-progress
+  position: absolute
+  top: 8px
+  left: 10px
+  z-index: 1
+  padding: 3px 11px
   border-radius: 999px
   background: var(--lk-surface)
-  color: var(--lk-text)
-  font: inherit
+  border: 1px solid var(--lk-line)
   font-weight: 800
-  font-size: 0.95rem
+  font-size: 0.9rem
+  pointer-events: none
+
+// the small round buttons in the lower right corner
+.pz-tools
+  position: absolute
+  right: 8px
+  bottom: 8px
+  z-index: 11
+  display: flex
+  flex-direction: row-reverse
+  gap: 8px
+
+.pz-tool
+  flex: none
+  display: grid
+  place-items: center
+  width: 46px
+  height: 46px
+  padding: 0
+  border: 1px solid var(--lk-line)
+  border-radius: 50%
+  background: var(--lk-surface)
+  color: var(--lk-text)
+  box-shadow: var(--lk-shadow)
   cursor: pointer
   -webkit-tap-highlight-color: transparent
 
@@ -1238,13 +1274,20 @@ defineExpose({ bits, tray, place, start, done, intro, lambyMoves, askLamby, drop
     border-color: var(--lk-accent)
     color: var(--lk-on-accent)
 
-.pz-all-arrow
-  font-size: 0.7rem
+  &:disabled
+    opacity: 0.5
 
-// all pieces over the board
+  :deep(.z-icon-outline)
+    color: currentColor
+
+.pz-tool-glyph
+  font-size: 1.5rem
+  line-height: 1
+
+// all pieces over the table (the buttons stay free below)
 .pz-heap
   position: absolute
-  inset: 6px 8px 8px
+  inset: 6px 8px 62px
   z-index: 10
   display: flex
   flex-wrap: wrap
@@ -1281,20 +1324,28 @@ defineExpose({ bits, tray, place, start, done, intro, lambyMoves, askLamby, drop
   opacity: 0
   transform: translateY(-14px)
 
-// Lamby and her line: below the board (a phone held upright), beside it (held wide)
+// Lamby in the lower left corner: her words above her, her sound button beside her
 .pz-side
-  flex: none
-  display: flex
-  align-items: center
-  gap: 10px
-  min-height: 92px
-  padding: 0 14px 6px
+  position: absolute
+  left: 8px
+  bottom: 6px
+  z-index: 1
+  display: grid
+  grid-template-columns: auto auto
+  grid-template-areas: 'talk talk' 'mate sound'
+  align-items: end
+  justify-items: start
+  column-gap: 4px
+  pointer-events: none
+
+  > *
+    pointer-events: auto
 
 .pz-mate
-  flex: none
+  grid-area: mate
   position: relative
-  width: 84px
-  height: 84px
+  width: 72px
+  height: 72px
   padding: 0
   border: 0
   background: transparent
@@ -1317,25 +1368,21 @@ defineExpose({ bits, tray, place, start, done, intro, lambyMoves, askLamby, drop
     border-radius: 20px
 
 .pz-talk
-  flex: 1
-  min-width: 0
-  display: flex
-  align-items: center
+  grid-area: talk
+  max-width: min(260px, 62vw)
 
 .pz-sound
-  flex: none
-  align-self: flex-end
-  margin-bottom: 4px
+  grid-area: sound
 
 .pz-say
   margin: 0
-  padding: 9px 14px
+  padding: 7px 12px
   border-radius: 16px 16px 16px 4px
   background: var(--lk-surface)
   border: 1px solid var(--lk-line)
   box-shadow: var(--lk-shadow)
   font-weight: 800
-  font-size: 1rem
+  font-size: 0.95rem
   line-height: 1.25
 
 .pz-book:active .pz-thumb
@@ -1414,29 +1461,38 @@ defineExpose({ bits, tray, place, start, done, intro, lambyMoves, askLamby, drop
     border-color: var(--lk-accent)
     color: var(--lk-on-accent)
 
-// the wheel
+// the wheel; its arrows lie on its two ends, so that the row is as wide as the screen
 .pz-wheel-row
-  flex: none
+  position: relative
+  flex: 1
+  min-width: 0
   display: flex
-  align-items: center
-  gap: 4px
-  padding: 0 6px
 
 .pz-arrow
-  flex: none
+  position: absolute
+  top: 50%
+  z-index: 2
+  transform: translateY(-50%)
   display: grid
   place-items: center
-  width: 40px
-  height: 64px
+  width: 30px
+  height: 48px
   padding: 0 0 4px
   border: 1px solid var(--lk-line)
-  border-radius: 20px
+  border-radius: 15px
   background: var(--lk-surface)
   color: var(--lk-text)
-  font-size: 1.8rem
+  opacity: 0.85
+  font-size: 1.6rem
   line-height: 1
   cursor: pointer
   -webkit-tap-highlight-color: transparent
+
+  &.is-left
+    left: 2px
+
+  &.is-right
+    right: 2px
 
 .pz-wheel
   flex: 1
@@ -1520,7 +1576,11 @@ defineExpose({ bits, tray, place, start, done, intro, lambyMoves, askLamby, drop
 
 .pz-hint
   margin: 0
-  font-size: 0.95rem
+  padding: 7px 12px
+  border-radius: 16px 16px 16px 4px
+  background: var(--lk-surface)
+  border: 1px solid var(--lk-line)
+  font-size: 0.88rem
   line-height: 1.3
   color: var(--lk-muted)
   transition: opacity 0.3s ease
@@ -1528,15 +1588,18 @@ defineExpose({ bits, tray, place, start, done, intro, lambyMoves, askLamby, drop
   &.is-wait
     opacity: 0
 
-// the board
+// the table with the picture; the pieces lie over Lamby, never under her
 .pz-stage
-  position: relative
-  flex: 1
-  min-height: 0
+  position: absolute
+  inset: 0
+  z-index: 2
   display: grid
-  // (right below the row, so that the way of a piece is short)
   place-items: start center
-  padding: 10px 8px 8px
+  padding-top: 40px
+  pointer-events: none
+
+  > *
+    pointer-events: auto
 
 .pz-board
   position: relative
@@ -1668,81 +1731,92 @@ defineExpose({ bits, tray, place, start, done, intro, lambyMoves, askLamby, drop
 
 // a phone held wide: the row is slimmer
 @media (max-height: 450px) and (orientation: landscape)
-  .pz-bar
-    min-height: 48px
-    padding: 2px 12px
-
   .pz-wheel
-    height: var(--slot, 84px)
+    height: var(--slot, 72px)
 
   .pz-slot
-    height: calc(var(--slot, 84px) - 4px)
-    transform: scale(0.7)
+    height: calc(var(--slot, 72px) - 4px)
+    transform: scale(0.76)
 
     &.is-mid
-      transform: scale(0.88)
+      transform: scale(0.94)
 
-// held wide: Lamby sits beside the board
+// held wide: the picture stands in the middle, the buttons one above the other at the right
 @media (orientation: landscape)
-  .pz-floor
-    flex-direction: row-reverse
-
   .pz-stage
-    flex: 1
-    min-width: 0
+    place-items: center
+    padding-top: 0
 
+  .pz-tools
+    flex-direction: column-reverse
+
+  .pz-heap
+    inset: 6px 66px 8px 8px
+
+  // Lamby in her own narrow column left of the picture: her words, herself, her sound
   .pz-side
-    flex-direction: column
-    justify-content: flex-end
-    width: 150px
-    min-height: 0
-    padding: 0 6px 14px 12px
-    text-align: center
+    grid-template-columns: 76px
+    grid-template-areas: 'talk' 'mate' 'sound'
+    justify-items: center
+    left: 6px
+    row-gap: 4px
 
   .pz-talk
-    flex: none
-    justify-content: center
+    max-width: 76px
+    text-align: center
 
-  .pz-sound
-    align-self: center
+  .pz-say, .pz-hint
+    padding: 5px 6px
+    border-radius: 12px
+    font-size: 0.78rem
 
-// a tablet: Lamby and her words are bigger
+// a tablet: Lamby, her words and the buttons are bigger
 @media (min-width: 700px) and (min-height: 700px)
-  .pz-side
-    min-height: 140px
-    padding-bottom: 12px
-
   .pz-mate
-    width: 128px
-    height: 128px
+    width: 116px
+    height: 116px
 
   .pz-say
-    font-size: 1.25rem
+    font-size: 1.15rem
 
   .pz-hint
-    font-size: 1.1rem
+    font-size: 1rem
+
+  .pz-tool
+    width: 56px
+    height: 56px
+
+  .pz-progress
+    font-size: 1.05rem
+
+@media (min-width: 700px) and (min-height: 700px) and (orientation: portrait)
+  .pz-heap
+    bottom: 74px
 
 @media (min-width: 700px) and (min-height: 700px) and (orientation: landscape)
+  .pz-heap
+    right: 76px
+
   .pz-side
-    width: 180px
-    min-height: 0
+    grid-template-columns: 112px
+
+  .pz-talk
+    max-width: 112px
+
+  .pz-say, .pz-hint
+    font-size: 0.95rem
 
 @media (max-height: 450px) and (orientation: landscape)
-  .pz-side
-    width: 128px
-    gap: 6px
-    padding-bottom: 8px
-
   .pz-mate
-    width: 64px
-    height: 64px
+    width: 62px
+    height: 62px
 
   .pz-hint
     display: none
 
   .pz-say
-    padding: 6px 10px
-    font-size: 0.9rem
+    padding: 5px 9px
+    font-size: 0.85rem
 
 @media (prefers-reduced-motion: reduce)
   .pz-piece, .pz-slot, .pz-on-board, .pz-on-board.is-loose

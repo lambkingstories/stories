@@ -160,9 +160,9 @@ describe('Lamby on the players page', () => {
 })
 
 describe('her menu: the family games and the little picture she draws', () => {
-  it('has the four family games in the window "Zusammen etwas machen", each with its own sentence', () => {
+  it('has the five family games in the window "Zusammen etwas machen", each with its own sentence', () => {
     const games = TOGETHER.filter((t) => t.group === 'games')
-    expect(games.map((g) => g.id)).toEqual(['memory', 'quiz', 'order', 'wortreise'])
+    expect(games.map((g) => g.id)).toEqual(['memory', 'quiz', 'order', 'wortreise', 'puzzle'])
     for (const g of games) for (const l of ['de', 'en', 'es'] as const) expect(g.say[l].length).toBeGreaterThan(10)
     const guide = readFileSync('src/components/molecules/LambiGuide.vue', 'utf-8')
     expect(guide).toContain('useLambiPlayer().invite()')

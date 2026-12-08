@@ -183,7 +183,7 @@ watch(
 )
 /** One line below the picture: what she does, or that she is hungry. */
 const stateLine = computed(() => (meal.value ? ui.value.eating : walker.value ? ui.value.coming : hungry.value && left.value ? ui.value.wantsEat : home.value ? ui.value.inside : ui.value.outside))
-const gearSrc = prependBaseUrl('images/icons/ui/zahnrad.webp')
+const gearSrc = prependBaseUrl('images/icons/ui/zahnrad-b.webp')
 
 const mute = computed(() => !soundIsOn())
 const percent = computed(() => Math.round(lambiVolume() * 100))

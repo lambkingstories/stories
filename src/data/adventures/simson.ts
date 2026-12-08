@@ -6,13 +6,13 @@
  * Quelle der Texte: D:/Claude/Abenteuer-Simson/ENTWURF_Simson.md, Plan: ETAPPENPLAN.md, Figuren: FIGUREN.md, Spiele: SPIELE.md.
  * Die richtige Antwort steht in den Daten IMMER zuerst (answer: 0); die App mischt die Antworten beim Anzeigen.
  * Spiele (Antons Regel 5.11.2026: höchstens zwei bekannte Spiele, nie hintereinander): 2 Was soll sie meiden? (meiden, neu), 4 Lückenvers (lueckenvers, bekannt, Merkvers Ri 13,24b),
- * 5 Süß und stark (raetsel, neu), 6 Ausmalen (ausmalen, bekannt), 7 Das Tor ausheben (torheben, neu); die Etappen 1, 3 und die ernsten 8 bis 11 nur Fragen.
+ * 5 Süß und stark (raetsel, neu), 6 Puzzle (puzzle, bekannt; bis 8.12.2026 war es ein Ausmalbild), 7 Das Tor ausheben (torheben, neu); die Etappen 1, 3 und die ernsten 8 bis 11 nur Fragen.
  * Dateien dieses Abenteuers liegen NUR in diesen Ordnern (der normale Build lässt sie weg, siehe vite.config.noah.ts):
  * images/abenteuer/simson/, images/abenteuer/spiele/simson/<spiel>/, audio/abenteuer/simson/.
  * Das Abenteuer ist nicht öffentlich: es ist hinter dem Vorschau-Link versteckt (`src/data/adventures/index.ts`).
  * ERZEUGT von D:/Claude/Abenteuer-Simson/tools/bauen_simson.py: nicht von Hand ändern.
  */
-import type { Journey, PaintJob, PaintZone, VerseGame } from '@/types/adventure'
+import type { Journey, VerseGame } from '@/types/adventure'
 import type { AvoidGame, GateLiftGame, RiddleGame } from '@/utils/simsonNeu'
 import { josef } from './josef'
 import { SIMSON_PATH } from './simsonPath'
@@ -99,32 +99,6 @@ const RAETSEL: RiddleGame = {
     }
   ]
 }
-
-/**
- * Etappe 6, "Ausmalen" (bekannt 2, Ri 15,19): Strichbild für Zehnjährige (v2, 24.11.2026): Simson kniet an der Quelle von Lehi und trinkt aus den Händen; Felsen, Wasser, Ölbaum, Wolken, Vogel, Gras.
- * Zonen am Strichbild gemessen (Saatpunkte in Prozent, tools/zonen_aus6_v2.py); bei jedem Start werden drei Aufgaben aus dem Pool gezogen.
- */
-const AUSMALEN_ZONEN: Record<string, PaintZone> = {
-  himmel: { seeds: [[21.6, 5.3]] },
-  wolken: { seeds: [[35.3, 5.7], [5.7, 12.2], [2.8, 21], [52.1, 2.4]] },
-  vogel: { seeds: [[12.7, 6.4]] },
-  felsen: { seeds: [[94.1, 39.8], [49, 52.8], [84.8, 60.8], [75.5, 74], [85, 29.3], [79.9, 48.4], [67.2, 29.3], [58.3, 23.5], [62.9, 44.6], [74.9, 63.7]] },
-  wasser: { seeds: [[60.7, 93.3]] },
-  stamm: { seeds: [[95.3, 13.4], [92.9, 62.6], [83.1, 35.9]] },
-  laub: { seeds: [[83, 25.1], [91.8, 18.5], [77.1, 13], [82.5, 3.4], [93.9, 9.1], [94.8, 22.8], [63.6, 24.5], [75.9, 7.4], [87.4, 9.3], [97.7, 21.6]] },
-  gras: { seeds: [[9.3, 65.6], [81.5, 66.9], [94.1, 75.6], [87.6, 81.9], [98, 97], [35.3, 95.7], [8.9, 98.5], [17, 98]] }
-}
-const AUSMALEN_AUFGABEN: PaintJob[] = [
-  { zone: 'himmel', color: 'blue', hint: 'Male den Himmel blau.' },
-  { zone: 'wasser', color: 'blue', hint: 'Male das Wasser der Quelle blau.' },
-  { zone: 'felsen', color: 'brown', hint: 'Male die Felsen braun.' },
-  { zone: 'gras', color: 'green', hint: 'Male das Gras grün.' },
-  { zone: 'laub', color: 'green', hint: 'Male das Laub des Ölbaums grün.' },
-  { zone: 'stamm', color: 'brown', hint: 'Male den Stamm des Ölbaums braun.' },
-  { zone: 'vogel', tool: 'felt', hint: 'Male den Vogel mit dem Filzstift.' },
-  { zone: 'wolken', tool: 'chalk', hint: 'Male die Wolken mit Kreide.' },
-  { zone: 'wasser', tool: 'watercolor', hint: 'Male das Wasser der Quelle mit Wasserfarbe.' }
-]
 
 /**
  * Etappe 7, "Das Tor ausheben" (neu, `torheben`, Ri 16,3): das Stadttor von Gaza bei Nacht; was noch hält, lässt sich nicht anheben: zuerst der Riegel, dann eine Tür, dann ihr Pfosten.
@@ -305,8 +279,8 @@ export const simson: Journey = {
         'Da spaltet Gott eine Höhlung in Lehi, und Wasser kommt heraus. Simson trinkt. Sein Geist kommt wieder, und er wird frisch.',
         'Darum heißt die Quelle bis heute „Brunnen des Anrufers“.'
       ],
-      // Spiel: Ausmalen (ausmalen, bekannt)
-      task: { kind: 'ausmalen', hint: 'Male Simson an der Quelle aus.', image: `${G}ausmalen/etappe-06-v2.webp`, zones: AUSMALEN_ZONEN, jobs: AUSMALEN_AUFGABEN, jobCount: 3 },
+      // Spiel: Puzzle (puzzle, bekannt)
+      task: { kind: 'puzzle', hint: 'Setze das Bild von Simson an der Quelle zusammen.', puzzle: { image: `${PICS}etappe-bild-06-v5.webp`, cols: 3, rows: 2, ratio: 1.5 } },
       questions: [
         { q: 'Wo spaltet Gott die Höhlung?', options: ['in Lehi', 'in Gaza', 'in Zora'], answer: 0 },
         { q: 'Was tut Simson, als er so großen Durst hat?', options: ['Er ruft den HERRN an.', 'Er sucht Honig.', 'Er geht nach Hause.'], answer: 0 }

@@ -8,6 +8,7 @@
  * itself. Turning the phone keeps the page. Two fingers enlarge and shrink the page (a double tap in the middle does it too); enlarged, one finger
  * moves it and the pages do not turn. Where the person wants less movement the page changes at once. The pages are pictures of one shape (`pages`,
  * in reading order): square as default, or the shape given with `ratio` (width divided by height; a coloring book has upright pages, for example 0.75).
+ * With `backCover` the last picture is the back of the book: a white page comes before it, and it stands alone like the cover (Anton 8.12.2026).
  */
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -16,7 +17,7 @@ import PageTurner from '@/components/molecules/PageTurner.vue'
 import BookFlipPage, { type BookFlipPage as Page } from '@/components/atoms/BookFlipPage.vue'
 import { ZOOM_TAP, clampZoom, zoomAround, type Zoom, type ZoomRoom } from '@/utils/bookZoom'
 
-const props = withDefaults(defineProps<{ pages: Page[]; ratio?: number }>(), { ratio: 1 })
+const props = withDefaults(defineProps<{ pages: Page[]; ratio?: number; backCover?: boolean }>(), { ratio: 1, backCover: false })
 const emit = defineEmits<{ close: [] }>()
 const { t } = useI18n({ useScope: 'global' })
 
@@ -31,13 +32,33 @@ const ph = computed(() => Math.max(1, Math.floor(double.value ? Math.min(h.value
 /** The width of one page. */
 const pw = computed(() => Math.max(1, Math.floor(ph.value * shape.value)))
 
-const count = computed(() => props.pages.length)
+const BLANK: Page = { blank: true }
+const hasBack = computed(() => props.backCover && props.pages.length > 2)
+/**
+ * The pages as they are bound. Before the back there is a white page; lying on the side, where the pages in front of it fill their spread, there are two (the
+ * back of the last leaf and the inside of the cover), so that the back always stands alone on the left.
+ */
+const sheets = computed<Page[]>(() => {
+  const p = props.pages
+  if (!hasBack.value) return p
+  const inside = p.slice(1, -1)
+  const white = double.value && inside.length % 2 === 0 ? [BLANK, BLANK] : [BLANK]
+  return [p[0]!, ...inside, ...white, p[p.length - 1]!]
+})
+const count = computed(() => sheets.value.length)
 /** The page (0 = the cover) that is at the left of what is shown, kept while the phone is turned. */
 const page = ref(0)
 const views = computed(() => (double.value ? Math.floor(count.value / 2) + 1 : count.value))
 const viewOf = (p: number) => (double.value ? Math.floor((p + 1) / 2) : p)
 const pageOf = (v: number) => (double.value ? (v === 0 ? 0 : 2 * v - 1) : v)
 const view = computed(() => Math.min(views.value - 1, viewOf(page.value)))
+// turned while the back is shown: the white pages before it are not the same number in both shapes, the back stays the back
+watch(double, (_now, was) => {
+  if (!hasBack.value) return
+  const inside = props.pages.length - 2
+  const before = inside + 2 + (was && inside % 2 === 0 ? 1 : 0)
+  if (page.value >= before - 1) page.value = count.value - 1
+})
 
 interface Slots {
   l: Page | null
@@ -46,7 +67,7 @@ interface Slots {
 }
 /** The pictures of a view: left and right page of a spread (the cover is alone on the right), or the one page. */
 function slots(v: number): Slots {
-  const p = props.pages
+  const p = sheets.value
   if (!double.value) return { l: null, r: null, s: p[v] ?? null }
   return v === 0 ? { l: null, r: p[0] ?? null, s: null } : { l: p[2 * v - 1] ?? null, r: p[2 * v] ?? null, s: null }
 }
@@ -71,15 +92,19 @@ const backdrop = computed(() => {
   if (own) return own
   // only words are on show: the nearest picture of the book lies behind them, blurred
   const here = pageOf(view.value)
-  for (let d = 0; d < props.pages.length; d++) {
-    const near = picture(props.pages[here + d]) || picture(props.pages[here - d])
+  for (let d = 0; d < count.value; d++) {
+    const near = picture(sheets.value[here + d]) || picture(sheets.value[here - d])
     if (near) return near
   }
   return ''
 })
 
-/** The cover stands alone on the right: the book moves to the left so that it is in the middle. */
-const offsetOf = (v: number) => (double.value && v === 0 ? -pw.value / 2 : 0)
+/** The cover stands alone on the right and the back alone on the left: the book moves so that it is in the middle. */
+const offsetOf = (v: number) => {
+  if (!double.value) return 0
+  if (v === 0) return -pw.value / 2
+  return hasBack.value && v === views.value - 1 ? pw.value / 2 : 0
+}
 
 // the blurred ground changes softly: two grounds lie one over the other and stay there; a new picture is loaded in the upper one, which then comes in over the
 // lower one (Anton 6.12.2026). However fast the pages are turned, only the newest picture is waited for, and nothing is made anew (that flashed black on phones).

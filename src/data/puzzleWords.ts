@@ -2,7 +2,7 @@
 import type { LambiLang } from '@/data/lambiTalk'
 
 export type PuzzleSource = 'painted' | 'adventures' | 'stories' | 'books' | 'mine' | 'cards'
-export type PuzzleLevel = 'easy' | 'mid' | 'hard'
+export type PuzzleLevel = 'easy' | 'mid' | 'hard' | 'huge'
 
 interface PuzzleWords {
   title: string
@@ -44,7 +44,6 @@ interface PuzzleWords {
   hintLamby: string
   hintGroup: string
   ghostShort: string
-  bigShort: string
   bigOn: string
   bigOff: string
   allShow: string
@@ -58,8 +57,8 @@ export const PUZZLE_UI: Record<LambiLang, PuzzleWords> = {
     hub: 'Puzzle',
     hubSub: 'Deine Bilder als Puzzle',
     free: 'Frei',
-    pieces: 'Wie viele Teile?',
-    levels: { easy: '6 Teile', mid: '12 Teile', hard: '24 Teile' },
+    pieces: 'Wie groß?',
+    levels: { easy: 'Klein', mid: 'Mittel', hard: 'Groß', huge: 'Sehr groß' },
     withLamby: 'Lamby puzzelt mit',
     withLambyHint: 'Nach jedem Teil von dir legt Lamby von selbst eins.',
     choose: 'Welches Bild?',
@@ -99,7 +98,6 @@ export const PUZZLE_UI: Record<LambiLang, PuzzleWords> = {
     hintLamby: 'Tipp auf Lamby, dann sucht sie ein Teil.',
     hintGroup: 'Passende Teile halten zusammen. Halt ein Teil lange fest, dann löst es sich.',
     ghostShort: 'Bild',
-    bigShort: 'Groß',
     bigOn: 'Teile oben größer zeigen',
     bigOff: 'Teile oben kleiner zeigen',
     allShow: 'Alle Teile',
@@ -111,8 +109,8 @@ export const PUZZLE_UI: Record<LambiLang, PuzzleWords> = {
     hub: 'Puzzle',
     hubSub: 'Your pictures as a puzzle',
     free: 'Free',
-    pieces: 'How many pieces?',
-    levels: { easy: '6 pieces', mid: '12 pieces', hard: '24 pieces' },
+    pieces: 'How big?',
+    levels: { easy: 'Small', mid: 'Medium', hard: 'Large', huge: 'Very large' },
     withLamby: 'Lamby joins in',
     withLambyHint: 'After each of your pieces Lamby places one by herself.',
     choose: 'Which picture?',
@@ -152,7 +150,6 @@ export const PUZZLE_UI: Record<LambiLang, PuzzleWords> = {
     hintLamby: 'Tap Lamby and she finds a piece.',
     hintGroup: 'Pieces that fit hold together. Hold one for a long time and it comes off.',
     ghostShort: 'Picture',
-    bigShort: 'Big',
     bigOn: 'Show the pieces at the top bigger',
     bigOff: 'Show the pieces at the top smaller',
     allShow: 'All pieces',
@@ -164,8 +161,8 @@ export const PUZZLE_UI: Record<LambiLang, PuzzleWords> = {
     hub: 'Puzle',
     hubSub: 'Tus imágenes como puzle',
     free: 'Gratis',
-    pieces: '¿Cuántas piezas?',
-    levels: { easy: '6 piezas', mid: '12 piezas', hard: '24 piezas' },
+    pieces: '¿De qué tamaño?',
+    levels: { easy: 'Pequeño', mid: 'Mediano', hard: 'Grande', huge: 'Muy grande' },
     withLamby: 'Lamby ayuda',
     withLambyHint: 'Después de cada pieza tuya, Lamby pone otra sola.',
     choose: '¿Qué imagen?',
@@ -205,7 +202,6 @@ export const PUZZLE_UI: Record<LambiLang, PuzzleWords> = {
     hintLamby: 'Toca a Lamby y ella busca una pieza.',
     hintGroup: 'Las piezas que encajan se quedan juntas. Mantén una pulsada y se suelta.',
     ghostShort: 'Imagen',
-    bigShort: 'Grande',
     bigOn: 'Mostrar las piezas de arriba más grandes',
     bigOff: 'Mostrar las piezas de arriba más pequeñas',
     allShow: 'Todas las piezas',
@@ -217,5 +213,6 @@ export const PUZZLE_UI: Record<LambiLang, PuzzleWords> = {
 export const PUZZLE_LEVELS: Record<PuzzleLevel, { count: number; turned: boolean }> = {
   easy: { count: 6, turned: false },
   mid: { count: 12, turned: true },
-  hard: { count: 24, turned: true }
+  hard: { count: 24, turned: true },
+  huge: { count: 48, turned: true }
 }

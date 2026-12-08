@@ -116,7 +116,7 @@ export const bergpredigtEn: TextOverlay<Journey> = {
         '“Look at the birds of the air. They do not sow, they do not reap, and they do not gather into barns. And your Father in heaven feeds them.”',
         'A small bird lands in the grass, right near the children. It pecks once and flies up again. “Are you not much better than they?”'
       ],
-      task: { hint: 'Color the birds under the sky.' },
+      task: { hint: 'Put the picture of the birds over the meadow together.' },
       questions: [
         { q: 'What do the birds not do?', options: ['They do not sow and they do not reap.', 'They do not fly.', 'They do not sing.'] },
         { q: 'Who feeds the birds?', options: ['your Father in heaven', 'the farmer', 'the king'] }

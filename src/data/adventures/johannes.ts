@@ -6,13 +6,13 @@
  * Quelle der Texte: D:/Claude/Abenteuer-Johannes/ENTWURF_Johannes.md, Plan: ETAPPENPLAN.md, Figuren: FIGUREN.md, Spiele: SPIELE.md.
  * Die richtige Antwort steht in den Daten IMMER zuerst (answer: 0); die App mischt die Antworten beim Anzeigen.
  * Spiele (Antons Regel 5.11.2026: höchstens zwei bekannte Spiele, nie hintereinander): 2 Zeige es ihnen (gebaerde, neu), 3 Lückenvers (lueckenvers, bekannt, Merkvers Lk 1,80a),
- * 5 Wer zwei hat, gibt ab (abgeben, neu), 6 Ausmalen (ausmalen, bekannt: die Taufe Jesu), 8 Wohin zeigt Johannes? (zeigen, neu); die Etappen 1, 4, 7, 9 und die ernste 10 nur Fragen.
+ * 5 Wer zwei hat, gibt ab (abgeben, neu), 6 Puzzle (puzzle, bekannt: die Taufe Jesu; bis 8.12.2026 war es ein Ausmalbild), 8 Wohin zeigt Johannes? (zeigen, neu); die Etappen 1, 4, 7, 9 und die ernste 10 nur Fragen.
  * Dateien dieses Abenteuers liegen NUR in diesen Ordnern (der normale Build lässt sie weg, siehe vite.config.noah.ts):
  * images/abenteuer/johannes/, images/abenteuer/spiele/johannes/<spiel>/, audio/abenteuer/johannes/.
  * Das Abenteuer ist nicht öffentlich: es ist hinter dem Vorschau-Link versteckt (`src/data/adventures/index.ts`).
  * ERZEUGT von D:/Claude/Abenteuer-Johannes/tools/bauen_johannes.py: nicht von Hand ändern.
  */
-import type { Journey, PaintJob, PaintZone, VerseGame } from '@/types/adventure'
+import type { Journey, VerseGame } from '@/types/adventure'
 import type { GestureGame, GiveAwayGame, PointGame } from '@/utils/johannesNeu'
 import { josef } from './josef'
 import { JOHANNES_PATH } from './johannesPath'
@@ -130,33 +130,6 @@ const ZEIGEN: PointGame = {
     }
   ]
 }
-
-/**
- * Etappe 6, "Ausmalen" (bekannt 2, Mt 3,13–17): Strichbild „Die Taufe Jesu“ (Jesus hüfttief im Jordan, Johannes neben ihm, eine Taube, Schilf, Felsen, Hügel; keine Strahlen, kein Heiligenschein,
- * kein Gott). Zonen am Strichbild gemessen (Saatpunkte in Prozent, tools/zonen_aus9_johannes.py, tools/_zonen_johannes.json); bei jedem Start werden drei Aufgaben aus dem Pool gezogen.
- */
-const AUSMALEN_ZONEN: Record<string, PaintZone> = {
-  himmel: { seeds: [[52.5, 23.6]] },
-  wolken: { seeds: [[44.8, 7.7], [96.1, 9.5]] },
-  taube: { seeds: [[68.7, 12.1], [64.6, 7.8]] },
-  wasser: { seeds: [[78.2, 78.3], [41.7, 78.3]] },
-  jesus: { seeds: [[63.6, 58.5], [73.6, 61.9], [51.9, 60.5], [51.9, 65.5]] },
-  johannes: { seeds: [[30.2, 80.5], [37.3, 44.9], [30, 42.6], [23.3, 78.3]] },
-  huegel: { seeds: [[49.4, 34.7], [81.6, 31.2], [91.5, 33.6]] },
-  felsen: { seeds: [[7, 86.2], [9.5, 97.1], [8.6, 90.7], [7.7, 74.7]] },
-  baum: { seeds: [[8.5, 15.4]] }
-}
-const AUSMALEN_AUFGABEN: PaintJob[] = [
-  { zone: 'himmel', color: 'blue', hint: 'Male den Himmel blau.' },
-  { zone: 'wolken', tool: 'chalk', hint: 'Male die Wolken mit Kreide.' },
-  { zone: 'taube', tool: 'graphite', hint: 'Male die Taube sanft mit Graphit.' },
-  { zone: 'wasser', tool: 'watercolor', hint: 'Male das Wasser mit Wasserfarbe.' },
-  { zone: 'jesus', color: 'red', hint: 'Male das Gewand von Jesus rot.' },
-  { zone: 'johannes', color: 'brown', hint: 'Male das Gewand von Johannes braun.' },
-  { zone: 'baum', color: 'brown', hint: 'Male den Baumstamm braun.' },
-  { zone: 'felsen', color: 'orange', hint: 'Male die Felsen am Ufer orange.' },
-  { zone: 'huegel', color: 'brown', hint: 'Male die fernen Hügel braun.' }
-]
 
 export const johannes: Journey = {
   id: 'johannes',
@@ -297,8 +270,8 @@ export const johannes: Journey = {
         'Als Jesus getauft ist, steigt er sofort aus dem Wasser. Der Himmel tut sich auf. Jesus sieht den Geist Gottes wie eine Taube herabkommen und auf sich kommen.',
         'Und eine Stimme aus dem Himmel spricht: „Dies ist mein lieber Sohn, an dem ich Wohlgefallen habe.“'
       ],
-      // Spiel: Ausmalen (ausmalen, bekannt): die Taufe Jesu
-      task: { kind: 'ausmalen', hint: 'Male die Taufe Jesu im Jordan aus.', image: `${G}ausmalen/etappe-06.webp`, zones: AUSMALEN_ZONEN, jobs: AUSMALEN_AUFGABEN, jobCount: 3 },
+      // Spiel: Puzzle (puzzle, bekannt): die Taufe Jesu
+      task: { kind: 'puzzle', hint: 'Setze das Bild von der Taufe Jesu zusammen.', puzzle: { image: `${PICS}etappe-bild-06-m.webp`, cols: 3, rows: 2, ratio: 1.5 } },
       questions: [
         { q: 'Wer will sich von Johannes taufen lassen?', options: ['Jesus', 'Petrus', 'Zacharias'], answer: 0 },
         { q: 'Wie kommt der Geist Gottes herab?', options: ['wie eine Taube', 'wie ein Adler', 'wie ein Sturm'], answer: 0 }

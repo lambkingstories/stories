@@ -119,10 +119,7 @@ export const simsonEn: TextOverlay<Journey> = {
         'Then God splits open a hollow place in Lehi, and water comes out. Samson drinks. His spirit comes back, and he is refreshed.',
         'That is why the spring is still called “the Well of the Caller” today.'
       ],
-      task: {
-        hint: 'Color Samson at the spring.',
-        jobs: [{ hint: 'Colour the sky blue.' }, { hint: 'Colour the water of the spring blue.' }, { hint: 'Colour the rocks brown.' }, { hint: 'Colour the grass green.' }, { hint: 'Colour the leaves of the olive tree green.' }, { hint: 'Colour the trunk of the olive tree brown.' }, { hint: 'Colour the bird with the felt pen.' }, { hint: 'Colour the clouds with chalk.' }, { hint: 'Paint the water of the spring with watercolour.' }]
-      },
+      task: { hint: 'Put the picture of Samson at the spring together.' },
       questions: [
         { q: 'Where does God split open the hollow place?', options: ['in Lehi', 'in Gaza', 'in Zorah'] },
         { q: 'What does Samson do when he is so thirsty?', options: ['He calls on the LORD.', 'He looks for honey.', 'He goes home.'] }

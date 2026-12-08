@@ -109,18 +109,18 @@ describe('Johannes: stories and questions', () => {
 })
 
 describe('Johannes: the games', () => {
-  it('the order of the games: two known ones (lueckenvers, ausmalen) apart, three new ones (gebaerde, abgeben, zeigen), the stages 1, 3, 5, 7 and the serious 10 only questions; no game twice in a row', () => {
+  it('the order of the games: two known ones (lueckenvers, puzzle) apart, three new ones (gebaerde, abgeben, zeigen), the stages 1, 3, 5, 7 and the serious 10 only questions; no game twice in a row', () => {
     const kinds = johannes.stages.map((s) => s.task.kind as string)
-    expect(kinds).toEqual(['quiz', 'gebaerde', 'lueckenvers', 'quiz', 'abgeben', 'ausmalen', 'quiz', 'zeigen', 'quiz', 'quiz'])
+    expect(kinds).toEqual(['quiz', 'gebaerde', 'lueckenvers', 'quiz', 'abgeben', 'puzzle', 'quiz', 'zeigen', 'quiz', 'quiz'])
     for (let i = 1; i < kinds.length; i++) if (kinds[i] !== 'quiz') expect(kinds[i], `same game in a row at ${i + 1}`).not.toBe(kinds[i - 1])
     for (let i = 1; i < kinds.length; i++) if (kinds[i] === 'quiz' && i !== 9) expect(kinds[i - 1], `two stages with questions only in a row at ${i + 1}`).not.toBe('quiz') // stages 9 and 10 (both only questions) are the one pair, by Anton's wish
-    expect(kinds.indexOf('ausmalen') - kinds.indexOf('lueckenvers')).toBeGreaterThan(1)
+    expect(kinds.indexOf('puzzle') - kinds.indexOf('lueckenvers')).toBeGreaterThan(1)
     expect(stage(10).task.hint).toBe('Diese Etappe ist ernst. Höre gut zu und beantworte die Fragen.')
     for (const n of [1, 4, 7, 9]) expect(stage(n).task.hint).toBe('Höre gut zu und beantworte die Fragen.')
     expect(stage(2).task.hint).toBe('Zacharias kann nicht reden. Zeige dem Volk mit den Händen, was er sagen will.')
     expect(stage(5).task.hint).toBe('Wer zwei hat, gibt einen ab. Reiche weiter, bis jeder einen hat.')
     expect(stage(8).task.hint).toBe('Johannes zeigt auf einen Mann. Tippe den Mann an, auf den er zeigt.')
-    expect(stage(6).task.hint).toBe('Male die Taufe Jesu im Jordan aus.')
+    expect(stage(6).task.hint).toBe('Setze das Bild von der Taufe Jesu zusammen.')
     expect(stage(3).task.hint).toBe('Setze das fehlende Wort in den Vers.')
   })
 
@@ -178,21 +178,10 @@ describe('Johannes: the games', () => {
     expect(g.background).toBe('images/abenteuer/spiele/johannes/zeigen/ufer-weit.webp')
   })
 
-  it('6 colouring (known): the baptism of Jesus (a line picture for ten-year-olds, one dove); the line picture lies in the folder of the game; the zones and the pool of tasks once they are measured', () => {
-    expect(stage(6).task.kind).toBe('ausmalen')
-    expect(task(6).image).toBe('images/abenteuer/spiele/johannes/ausmalen/etappe-06.webp')
-    const t9 = stage(6).task
-    if (t9.zones) {
-      expect(Object.keys(t9.zones).length).toBeGreaterThanOrEqual(5)
-      for (const z of Object.values(t9.zones)) for (const [x, y] of z.seeds) expect(x >= 0 && x <= 100 && y >= 0 && y <= 100).toBe(true)
-      expect(t9.jobCount).toBe(3)
-      expect((t9.jobs ?? []).length).toBeGreaterThanOrEqual(6)
-      for (const j of t9.jobs ?? []) {
-        expect(t9.zones?.[j.zone], j.zone).toBeDefined()
-        expect(!!(j.tool || j.color), j.hint).toBe(true)
-      }
-      expect(new Set((t9.jobs ?? []).map((j) => j.zone)).size).toBeGreaterThanOrEqual(5)
-    }
+  it('6 puzzle (known): the baptism of Jesus (it was a colouring page until 8.12.2026)', () => {
+    expect(stage(6).task.kind).toBe('puzzle')
+    expect(stage(6).task.puzzle).toEqual({ image: 'images/abenteuer/johannes/etappe-bild-06-m.webp', cols: 3, rows: 2, ratio: 1.5 })
+    expect(existsSync(`public/${stage(6).task.puzzle!.image}`)).toBe(true)
   })
 
   it('the stage pictures: variant a (newer versions carry an ending, a new name for the cache of the phones); the medal, the gift and the map pieces lie in the folder of the adventure', () => {
@@ -277,7 +266,7 @@ describe('Johannes: map, files, English', () => {
     const wanted = files.filter((f) => PICTURES_IN || /^audio\//.test(f))
     expect(wanted.filter((f) => !existsSync(`public/${f}`))).toEqual([])
     expect(files.some((f) => f.startsWith('images/abenteuer/johannes/etappe-bild-01'))).toBe(true)
-    for (const d of ['gebaerde', 'abgeben', 'zeigen', 'ausmalen', 'hintergrund', 'lueckenvers']) expect(files.some((f) => f.startsWith(`images/abenteuer/spiele/johannes/${d}/`)), d).toBe(true)
+    for (const d of ['gebaerde', 'abgeben', 'zeigen', 'hintergrund', 'lueckenvers']) expect(files.some((f) => f.startsWith(`images/abenteuer/spiele/johannes/${d}/`)), d).toBe(true)
   })
 
   it('no file is too big (the map pieces up to 2.4 MB, everything else under 620 KB)', () => {

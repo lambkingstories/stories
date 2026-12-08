@@ -100,7 +100,7 @@ describe('"Meine Spiele": three rooms', () => {
     expect(w.find('.gr-room').element.compareDocumentPosition(w.find('.gr-stall').element) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(w.findAll('.gr-room').map((r) => r.attributes('data-room'))).toEqual(['family', 'adventure', 'stage'])
     expect(w.findAll('.gr-name').map((n) => n.text())).toEqual(['Familien-Spiele', 'Abenteuer-Spiele', 'Minispiele'])
-    expect(targets(w).map((t) => t.name)).toEqual(['app-family', 'app-games-adventure', 'app-games-stage'])
+    expect(targets(w).map((t) => t.name)).toEqual(['app-family-quiz', 'app-family-puzzle', 'app-family', 'app-games-adventure', 'app-games-stage'])
     // 45 stars: one wish is free and the card says so; no tiles on this page, no chips
     expect(w.find('.gr-room--adventure .gr-wish').exists()).toBe(true)
     expect(w.findAll('.rw-tile')).toHaveLength(0)

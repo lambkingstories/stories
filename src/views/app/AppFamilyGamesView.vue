@@ -213,11 +213,8 @@ function open(g: Game) {
   top: 8px
   right: 8px
 
+// always two side by side (Anton 8.12.2026), lying on the side too
 @media (orientation: landscape)
   .fh
     --em: clamp(56px, 16vh, 84px)
-    max-width: 980px
-
-  .fh-grid
-    grid-template-columns: repeat(3, minmax(0, 1fr))
 </style>

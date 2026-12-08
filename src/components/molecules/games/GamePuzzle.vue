@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /**
- * The puzzle: one painted picture is cut into pieces that lie shuffled below an empty frame. A piece is dragged to its place (or
- * tapped, then its place is tapped). A wrong place lets the piece spring back and counts as a mistake.
+ * The puzzle: one painted picture is cut into real puzzle pieces (`utils/jigsaw`, as in the family puzzle) that lie shuffled below the frame. A piece is
+ * dragged to its place (or tapped, then its place is tapped). A wrong place lets the piece spring back and counts as a mistake. The picture shines through
+ * faintly in the frame, so that a child sees where something belongs.
  */
 import { computed, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -12,6 +13,7 @@ import { mistakeStars } from '@/utils/adventureScore'
 import useSfx from '@/use/useSfx'
 import useTaskProgress from '@/use/useTaskProgress'
 import { prependBaseUrl } from '@/utils/function'
+import { makeJigsaw, type JigsawPiece } from '@/utils/jigsaw'
 import type { PuzzleGame } from '@/types/adventure'
 
 const props = defineProps<{ game: PuzzleGame }>()
@@ -57,16 +59,17 @@ const finished = computed(() => placed.every(Boolean))
 const stars = computed(() => mistakeStars(mistakes.value))
 const trayLeft = computed(() => order.value.filter((p) => !placed[p]))
 
-const pieceStyle = (p: number) => {
-  const { cols, rows } = props.game
-  const c = p % cols
-  const r = Math.floor(p / cols)
-  return {
-    backgroundImage: `url(${src.value})`,
-    backgroundSize: `${cols * 100}% ${rows * 100}%`,
-    backgroundPosition: `${cols > 1 ? (c / (cols - 1)) * 100 : 0}% ${rows > 1 ? (r / (rows - 1)) * 100 : 0}%`
-  }
+/** Width divided by height of the picture. */
+const ratio = computed(() => props.game.ratio ?? 3 / 4)
+/** The cut, in units of a picture that is 600 high (the same every time). */
+const cut = computed(() => makeJigsaw(props.game.cols, props.game.rows, 600 * ratio.value, 600, total.value * 31 + 5))
+const pieceOf = (p: number): JigsawPiece => cut.value.pieces[p]!
+const viewBox = (p: number) => {
+  const box = pieceOf(p).box
+  return `${box.x} ${box.y} ${box.w} ${box.h}`
 }
+/** The names of the clipping outlines are this game's own. */
+const uid = `gp-${Math.random().toString(36).slice(2, 8)}`
 
 const { dragging, selected, down, tapPlace, toggleSelect, dragStyle } = useDragDrop((id, target) => {
   const piece = Number(id)
@@ -87,29 +90,45 @@ const { dragging, selected, down, tapPlace, toggleSelect, dragStyle } = useDragD
   }
 })
 
-const boardStyle = computed(() => ({
-  '--cols': String(props.game.cols),
-  '--rows': String(props.game.rows),
-  // the proportion of one piece: the whole picture is 3 : 4
-  '--cell': String((3 * props.game.rows) / (4 * props.game.cols))
-}))
+const boardStyle = computed(() => {
+  const box = pieceOf(0).box
+  return {
+    '--cols': String(props.game.cols),
+    '--rows': String(props.game.rows),
+    '--ratio': String(ratio.value),
+    // a wide picture gets a wider frame
+    '--w': ratio.value > 1 ? 'min(100%, 460px)' : 'min(100%, 310px)',
+    // the proportion of a loose piece with its knobs
+    '--cell': String(box.w / box.h)
+  }
+})
 </script>
 
 <template lang="pug">
   div(class="pz" :style="boardStyle")
-    div(class="pz-board")
-      div(
-        v-for="p in total"
-        :key="p"
-        class="pz-slot"
-        :class="{ ready: selected !== null && !placed[p - 1], done: placed[p - 1], 'flash-good': flash?.slot === p - 1 && flash.kind === 'good', 'flash-bad': flash?.slot === p - 1 && flash.kind === 'bad' }"
-        :data-drop="String(p - 1)"
-        :style="placed[p - 1] ? pieceStyle(p - 1) : undefined"
-        :role="selected !== null && !placed[p - 1] ? 'button' : undefined"
-        :tabindex="selected !== null && !placed[p - 1] ? 0 : undefined"
-        @click="tapPlace(String(p - 1))"
-        @keydown.enter.space.prevent="tapPlace(String(p - 1))"
-      )
+    div(class="pz-frame")
+      div(class="pz-board")
+        //- the picture itself: faint underneath, and every piece that has found its place
+        svg(class="pz-art" :viewBox="`0 0 ${cut.width} ${cut.height}`" aria-hidden="true")
+          image(class="pz-ghost" :href="src" x="0" y="0" :width="cut.width" :height="cut.height" preserveAspectRatio="xMidYMid slice")
+          g(v-for="p in total" :key="p")
+            template(v-if="placed[p - 1]")
+              clipPath(:id="`${uid}-b-${p - 1}`")
+                path(:d="pieceOf(p - 1).path")
+              image(class="pz-in" :href="src" x="0" y="0" :width="cut.width" :height="cut.height" preserveAspectRatio="xMidYMid slice" :clip-path="`url(#${uid}-b-${p - 1})`")
+            path(class="pz-cut" :class="{ done: placed[p - 1] }" :d="pieceOf(p - 1).path")
+        div(class="pz-slots")
+          div(
+            v-for="p in total"
+            :key="p"
+            class="pz-slot"
+            :class="{ ready: selected !== null && !placed[p - 1], done: placed[p - 1], 'flash-good': flash?.slot === p - 1 && flash.kind === 'good', 'flash-bad': flash?.slot === p - 1 && flash.kind === 'bad' }"
+            :data-drop="String(p - 1)"
+            :role="selected !== null && !placed[p - 1] ? 'button' : undefined"
+            :tabindex="selected !== null && !placed[p - 1] ? 0 : undefined"
+            @click="tapPlace(String(p - 1))"
+            @keydown.enter.space.prevent="tapPlace(String(p - 1))"
+          )
     p(v-if="!finished" class="pz-hint") {{ t('app.adventure.puzzleHint') }}
     div(v-if="!finished" class="pz-tray")
       div(
@@ -117,53 +136,80 @@ const boardStyle = computed(() => ({
         :key="p"
         class="pz-piece"
         :class="{ chosen: selected === String(p), wobble: wobble === p, lifted: dragging === String(p) }"
-        :style="{ ...pieceStyle(p), ...dragStyle(String(p)) }"
+        :style="dragStyle(String(p))"
         role="button"
         tabindex="0"
         :aria-label="t('app.adventure.puzzlePiece', { n: p + 1 })"
         @pointerdown="down($event, String(p))"
         @keydown.enter.space.prevent="toggleSelect(String(p))"
       )
+        svg(:viewBox="viewBox(p)" aria-hidden="true")
+          clipPath(:id="`${uid}-t-${p}`")
+            path(:d="pieceOf(p).path")
+          image(:href="src" x="0" y="0" :width="cut.width" :height="cut.height" preserveAspectRatio="xMidYMid slice" :clip-path="`url(#${uid}-t-${p})`")
+          path(class="pz-edge" :d="pieceOf(p).path")
     GameDone(v-else :stars="stars" :text="t('app.adventure.puzzleDone')" @next="emit('done', stars)")
 </template>
 
 <style scoped lang="sass">
 .pz
-  --w: min(100%, 310px)
   display: flex
   flex-direction: column
   align-items: center
   gap: 12px
 
-.pz-board
-  display: grid
-  grid-template-columns: repeat(var(--cols), 1fr)
-  grid-template-rows: repeat(var(--rows), 1fr)
-  gap: 3px
+.pz-frame
   width: var(--w)
-  aspect-ratio: 3 / 4
   padding: 5px
   border-radius: 14px
   background: rgba(120, 80, 30, 0.35)
   border: 3px solid #b98a2e
   box-shadow: inset 0 3px 10px rgba(60, 35, 5, 0.45), 0 6px 14px -6px rgba(60, 40, 10, 0.5)
 
-.pz-slot
-  border-radius: 6px
-  background-color: rgba(255, 246, 215, 0.3)
-  outline: 2px dashed rgba(255, 240, 190, 0.7)
-  outline-offset: -3px
+.pz-board
+  position: relative
+  width: 100%
+  aspect-ratio: var(--ratio)
+  background: #fff6d7
 
-  &.ready
-    background-color: rgba(255, 233, 150, 0.55)
-    outline-color: #fff3b0
+.pz-art
+  position: absolute
+  inset: 0
+  display: block
+  width: 100%
+  height: 100%
+
+.pz-ghost
+  opacity: 0.2
+
+.pz-cut
+  fill: none
+  stroke: rgba(110, 74, 20, 0.55)
+  stroke-width: 3
+  stroke-dasharray: 10 8
 
   &.done
-    outline: 0
-    animation: pz-pop 380ms cubic-bezier(0.2, 1.5, 0.4, 1)
+    stroke: rgba(40, 28, 12, 0.35)
+    stroke-dasharray: none
+
+// the places that take a piece: over the picture, in the same grid as the cut
+.pz-slots
+  position: absolute
+  inset: 0
+  display: grid
+  grid-template-columns: repeat(var(--cols), 1fr)
+  grid-template-rows: repeat(var(--rows), 1fr)
+
+.pz-slot
+  border-radius: 6px
+
+  &.ready
+    background-color: rgba(255, 233, 150, 0.45)
+    outline: 2px dashed #b98a2e
+    outline-offset: -4px
 
   &.flash-good
-    animation: pz-pop 380ms cubic-bezier(0.2, 1.5, 0.4, 1), flash-good 800ms ease-out
+    animation: flash-good 800ms ease-out
 
   &.flash-bad
     animation: flash-bad 800ms ease-out
@@ -178,26 +224,35 @@ const boardStyle = computed(() => ({
   display: flex
   flex-wrap: wrap
   justify-content: center
-  gap: 10px
+  gap: 4px
   width: 100%
   min-height: 96px
 
 .pz-piece
-  width: calc(var(--w) / var(--cols) * 0.6)
+  width: calc(min(100vw - 48px, 340px) / 3 * 0.92)
   aspect-ratio: var(--cell)
-  border-radius: 7px
-  border: 3px solid #d4a83e
   cursor: grab
   touch-action: none
   user-select: none
   -webkit-user-select: none
-  box-shadow: 0 5px 10px -3px rgba(40, 25, 5, 0.55)
+  filter: drop-shadow(0 4px 5px rgba(40, 25, 5, 0.45))
   transition: transform 160ms ease-out
+
+  svg
+    display: block
+    width: 100%
+    height: 100%
+    overflow: visible
+    pointer-events: none
+
+  .pz-edge
+    fill: none
+    stroke: rgba(70, 46, 12, 0.7)
+    stroke-width: 4
 
   &.chosen
     transform: translateY(-6px) scale(1.06)
-    border-color: #fff3b0
-    box-shadow: 0 0 0 3px rgba(255, 230, 120, 0.8), 0 9px 14px -4px rgba(40, 25, 5, 0.6)
+    filter: drop-shadow(0 0 6px #ffd84d) drop-shadow(0 8px 8px rgba(40, 25, 5, 0.55))
 
   &.wobble
     animation: pz-shake 420ms ease-in-out
@@ -218,10 +273,6 @@ const boardStyle = computed(() => ({
   100%
     box-shadow: 0 0 0 0 rgba(47, 174, 84, 0), 0 0 0 0 rgba(47, 174, 84, 0)
 
-@keyframes pz-pop
-  from
-    transform: scale(0.85)
-
 @keyframes pz-shake
   0%, 100%
     transform: translateX(0)
@@ -232,7 +283,6 @@ const boardStyle = computed(() => ({
 
 @media (prefers-reduced-motion: reduce)
   .pz-slot,
-  .pz-slot.done,
   .pz-slot.flash-good,
   .pz-slot.flash-bad,
   .pz-piece,

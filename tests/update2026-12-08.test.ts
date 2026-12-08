@@ -118,6 +118,19 @@ describe('the puzzle', () => {
     w.unmount()
   })
 
+  it('has four sizes, from small to very large', async () => {
+    const { default: View } = await import('@/views/app/AppFamilyPuzzleView.vue')
+    const w = mount(View, { global: { plugins: [i18n()], stubs }, attachTo: document.body })
+    await flushPromises()
+    expect(w.findAll('[role="radiogroup"] button').map((b) => b.text())).toEqual(['Klein', 'Mittel', 'Groß', 'Sehr groß'])
+    await w.get('[data-test="puzzle-level-huge"]').trigger('click')
+    await w.get('[data-test="puzzle-picture"]').trigger('click')
+    await flushPromises()
+    // a picture of 600 x 400: eight columns, six rows
+    expect(w.findAll('[data-test="puzzle-tray-piece"]')).toHaveLength(48)
+    w.unmount()
+  })
+
   it('counts the pieces that lie at their place, lets Lamby lay one after the child, and ends when all are there', async () => {
     vi.useFakeTimers()
     const { default: View } = await import('@/views/app/AppFamilyPuzzleView.vue')

@@ -311,9 +311,9 @@ $gap: 30px
 .is-down .tl-stem
   top: calc(50% + 14px + 12px)
 
+// finished: only a mint green frame, as on the tiles of the list (Anton, 8.12.2026)
 .tl-card.is-finished
-  background: color-mix(in srgb, #f0c850 28%, var(--lk-surface))
-  border: 2px solid #d4a83e
+  border: 3px solid #4fcf9a
 
 .tl-check
   position: absolute
@@ -325,7 +325,7 @@ $gap: 30px
   display: inline-flex
   align-items: center
   justify-content: center
-  background: #c9962a
+  background: #23895f
   color: #fff
   font-size: 0.8rem
   font-weight: 800

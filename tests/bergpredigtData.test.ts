@@ -143,11 +143,11 @@ describe('Die Bergpredigt: stories and questions', () => {
 })
 
 describe('Die Bergpredigt: the games', () => {
-  it('the order of the games (Antons Regel 5.11.2026): two known ones (ausmalen, lueckenvers) apart, three new ones (selig, scheffel, nahblick), the four others only questions; no game twice in a row', () => {
+  it('the order of the games (Antons Regel 5.11.2026): two known ones (puzzle, lueckenvers) apart, three new ones (selig, scheffel, nahblick), the four others only questions; no game twice in a row', () => {
     const kinds = bergpredigt.stages.map((s) => s.task.kind as string)
-    expect(kinds).toEqual(['quiz', 'selig', 'quiz', 'scheffel', 'quiz', 'ausmalen', 'nahblick', 'lueckenvers', 'quiz'])
+    expect(kinds).toEqual(['quiz', 'selig', 'quiz', 'scheffel', 'quiz', 'puzzle', 'nahblick', 'lueckenvers', 'quiz'])
     for (let i = 1; i < kinds.length; i++) if (kinds[i] !== 'quiz') expect(kinds[i], `same game in a row at ${i + 1}`).not.toBe(kinds[i - 1])
-    expect(kinds.filter((k) => k === 'ausmalen' || k === 'lueckenvers')).toHaveLength(2)
+    expect(kinds.filter((k) => k === 'puzzle' || k === 'lueckenvers')).toHaveLength(2)
     expect(kinds.filter((k) => k === 'selig' || k === 'scheffel' || k === 'nahblick')).toHaveLength(3)
   })
 
@@ -200,10 +200,10 @@ describe('Die Bergpredigt: the games', () => {
     expect(stage(4).text.join(' ')).toMatch(/stülpt einen Korb darüber/)
   })
 
-  it('6 colouring (known): the birds under the sky; the line picture lies in the folder of the game', () => {
-    expect(stage(6).task.kind).toBe('ausmalen')
-    expect(stage(6).task.hint).toBe('Male die Vögel unter dem Himmel aus.')
-    expect(task(6).image).toBe('images/abenteuer/spiele/bergpredigt/ausmalen/etappe-06.webp')
+  it('6 puzzle (known): the birds over the meadow (it was a colouring page until 8.12.2026)', () => {
+    expect(stage(6).task.kind).toBe('puzzle')
+    expect(stage(6).task.puzzle).toEqual({ image: 'images/abenteuer/bergpredigt/etappe-bild-06.webp', cols: 3, rows: 2, ratio: 1.5 })
+    expect(existsSync(`public/${stage(6).task.puzzle!.image}`)).toBe(true)
   })
 
   it('7 look closely: seven blossoms, round 1 with three to be seen and two guests, round 2 with four guests and three empty blossoms; a wreath of olive twigs, no lens', () => {
@@ -292,7 +292,7 @@ describe('Die Bergpredigt: map, files, English', () => {
     const wanted = files.filter((f) => PICTURES_IN || /^audio\//.test(f))
     expect(wanted.filter((f) => !existsSync(`public/${f}`))).toEqual([])
     expect(files.some((f) => f.startsWith('images/abenteuer/bergpredigt/etappe-bild-01'))).toBe(true)
-    for (const d of ['selig', 'scheffel', 'nahblick', 'ausmalen', 'hintergrund', 'lueckenvers']) expect(files.some((f) => f.startsWith(`images/abenteuer/spiele/bergpredigt/${d}/`)), d).toBe(true)
+    for (const d of ['selig', 'scheffel', 'nahblick', 'hintergrund', 'lueckenvers']) expect(files.some((f) => f.startsWith(`images/abenteuer/spiele/bergpredigt/${d}/`)), d).toBe(true)
   })
 
   it('no file is too big (the map pieces up to 2.4 MB, everything else under 620 KB)', () => {

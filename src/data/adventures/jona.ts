@@ -286,8 +286,8 @@ export const jona: Journey = {
         'Jona weiß jetzt: Gott hört ihn, sogar hier in der Tiefe.',
         '„Ich will dir danken und halten, was ich versprochen habe“, betet er. „Denn die Hilfe kommt von Gott.“'
       ],
-      // Spiel: Ausmalen (ausmalen, alt 2 von 2, ruhig)
-      task: { kind: 'ausmalen', hint: 'Male den Fisch im Meer aus.', image: `${PICS}etappe-05.webp` },
+      // Spiel: Puzzle (puzzle, alt 2 von 2, ruhig)
+      task: { kind: 'puzzle', hint: 'Setze das Bild von Jona im großen Fisch zusammen.', puzzle: { image: `${PICS}etappe-bild-05.webp`, cols: 3, rows: 2, ratio: 1.5 } },
       questions: [
         { q: 'Wie lange ist Jona im Bauch des Fisches?', options: ['drei Tage und drei Nächte', 'einen Tag und eine Nacht', 'sieben Tage'], answer: 0 },
         { q: 'Was tut Jona im Bauch des Fisches?', options: ['Er betet zu Gott.', 'Er baut ein Floß.', 'Er schweigt und wartet.'], answer: 0 }

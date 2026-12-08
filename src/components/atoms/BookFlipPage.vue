@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * One page of the book that is read (`BookFlip`): a picture, or a page of words (the number of the page, its title, the Bible passage and the words that belong to the picture,
- * as on the left page of a coloring book lying open). Nothing is drawn for an empty page.
+ * as on the left page of a coloring book lying open), or a white page (before the back of a book). Nothing is drawn for a page that is not there.
  */
 import ColoringSpreadText from '@/components/molecules/ColoringSpreadText.vue'
 
@@ -21,8 +21,8 @@ export interface BookFlipEnd {
   note?: string
   buttons: { label: string; kind: 'primary' | 'outline' | 'link'; testid: string; disabled?: boolean; action: () => void }[]
 }
-/** A page: the address of a picture, the words of a text page, or the closing page of a look inside. */
-export type BookFlipPage = string | { text: BookFlipText } | { end: BookFlipEnd }
+/** A page: the address of a picture, the words of a text page, the closing page of a look inside, or an empty white page. */
+export type BookFlipPage = string | { text: BookFlipText } | { end: BookFlipEnd } | { blank: true }
 
 defineProps<{ page: BookFlipPage | null | undefined }>()
 </script>
@@ -45,6 +45,7 @@ defineProps<{ page: BookFlipPage | null | undefined }>()
       @click.stop="b.action()"
     ) {{ b.label }}
     p(v-if="page.end.note" class="bfp-end-note" role="status") {{ page.end.note }}
+  div(v-else-if="page && typeof page === 'object' && 'blank' in page" class="bfp-blank" data-test="book-blank-page")
   div(v-else-if="page && typeof page === 'object' && 'text' in page" class="bfp-sheet" data-test="book-text-page")
     ColoringSpreadText(:no="page.text.no" :total="page.text.total" :title="page.text.title" :reference="page.text.reference" :text="page.text.text")
 </template>
@@ -56,6 +57,12 @@ defineProps<{ page: BookFlipPage | null | undefined }>()
   inset: 0
   overflow: hidden
   background: linear-gradient(90deg, #fffaf0 0%, #fffaf0 88%, #efe3cb 100%)
+
+// the empty page before the back of the book: plain white
+.bfp-blank
+  position: absolute
+  inset: 0
+  background: #ffffff
 
 .bfp-end
   box-sizing: border-box

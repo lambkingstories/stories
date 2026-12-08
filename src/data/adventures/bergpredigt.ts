@@ -5,7 +5,7 @@
  * Die Texte stehen so da, wie der Entwurf sie hat (Luther 1912, kindgerecht erzählt). Merkvers: Matthäus 7,7 (Lückenvers in Etappe 8).
  * Quelle der Texte: D:/Claude/Abenteuer-Bergpredigt/ENTWURF_Bergpredigt.md, Plan: ETAPPENPLAN.md, Figuren: FIGUREN.md, Spiele: SPIELE.md.
  * Die richtige Antwort steht in den Daten IMMER zuerst (answer: 0); die App mischt die Antworten beim Anzeigen.
- * Spiele (Antons Regel 5.11.2026: höchstens zwei bekannte Spiele, nie hintereinander): 2 Wem gilt das Wort? (selig, neu), 4 Wohin gehört das Licht? (scheffel, neu), 6 Ausmalen (ausmalen, bekannt),
+ * Spiele (Antons Regel 5.11.2026: höchstens zwei bekannte Spiele, nie hintereinander): 2 Wem gilt das Wort? (selig, neu), 4 Wohin gehört das Licht? (scheffel, neu), 6 Puzzle (puzzle, bekannt; bis 8.12.2026 war es ein Ausmalbild),
  * 7 Schau genau hin (nahblick, neu), 8 Lückenvers (lueckenvers, bekannt, Merkvers Mt 7,7); die Etappen 1, 3, 5 und 9 nur Fragen.
  * Dateien dieses Abenteuers liegen NUR in diesen Ordnern (der normale Build lässt sie weg, siehe vite.config.noah.ts):
  * images/abenteuer/bergpredigt/, images/abenteuer/spiele/bergpredigt/<spiel>/, audio/abenteuer/bergpredigt/.
@@ -296,8 +296,8 @@ export const bergpredigt: Journey = {
         '„Seht die Vögel unter dem Himmel an. Sie säen nicht, sie ernten nicht, und sie sammeln nichts in Scheunen. Und euer Vater im Himmel gibt ihnen doch zu essen.“',
         'Ein kleiner Vogel landet im Gras, ganz nah bei den Kindern. Er pickt einmal und fliegt wieder auf. „Seid ihr nicht viel mehr wert als sie?“'
       ],
-      // Spiel: Ausmalen (ausmalen, bekannt)
-      task: { kind: 'ausmalen', hint: 'Male die Vögel unter dem Himmel aus.', image: `${G}ausmalen/etappe-06.webp` },
+      // Spiel: Puzzle (puzzle, bekannt)
+      task: { kind: 'puzzle', hint: 'Setze das Bild von den Vögeln über der Wiese zusammen.', puzzle: { image: `${PICS}etappe-bild-06.webp`, cols: 3, rows: 2, ratio: 1.5 } },
       questions: [
         { q: 'Was tun die Vögel nicht?', options: ['Sie säen nicht und ernten nicht.', 'Sie fliegen nicht.', 'Sie singen nicht.'], answer: 0 },
         { q: 'Wer gibt den Vögeln zu essen?', options: ['euer Vater im Himmel', 'der Bauer', 'der König'], answer: 0 }

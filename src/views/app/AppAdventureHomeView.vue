@@ -753,11 +753,10 @@ $ink: var(--lk-text)
     cursor: default
     opacity: 0.8
 
-  // an adventure that is finished: a fresh mint green (not gold), so that the child sees at once what is done (Anton, 25.11.2026)
+  // an adventure that is finished: only a mint green frame, the tile itself stays light (Anton, 8.12.2026)
   &.is-finished
-    background: color-mix(in srgb, #63d2a2 34%, var(--lk-surface))
-    border-color: #2fa876
-    border-width: 2px
+    border-color: #4fcf9a
+    border-width: 3px
 
     .tile-fill
       background: #2fa876

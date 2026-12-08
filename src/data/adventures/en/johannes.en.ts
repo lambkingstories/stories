@@ -115,10 +115,7 @@ export const johannesEn: TextOverlay<Journey> = {
         'When Jesus is baptized, he goes up at once out of the water. The heavens open. Jesus sees the Spirit of God coming down like a dove and resting on him.',
         'And a voice from heaven says: “This is my beloved Son, in whom I am well pleased.”'
       ],
-      task: {
-        hint: 'Colour in the baptism of Jesus in the Jordan.',
-        jobs: [{ hint: 'Colour the sky blue.' }, { hint: 'Colour the clouds with chalk.' }, { hint: 'Shade the dove softly with graphite.' }, { hint: 'Paint the water with watercolour.' }, { hint: 'Colour the garment of Jesus red.' }, { hint: 'Colour the garment of John brown.' }, { hint: 'Colour the tree trunk brown.' }, { hint: 'Colour the rocks on the bank orange.' }, { hint: 'Colour the far hills brown.' }]
-      },
+      task: { hint: 'Put the picture of the baptism of Jesus together.' },
       questions: [
         { q: 'Who wants to be baptized by John?', options: ['Jesus', 'Peter', 'Zacharias'] },
         { q: 'How does the Spirit of God come down?', options: ['like a dove', 'like an eagle', 'like a storm'] }

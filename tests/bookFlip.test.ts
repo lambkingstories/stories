@@ -312,3 +312,47 @@ describe('BookFlip, the ground and turning the phone (Anton 6.12.2026)', () => {
     w.unmount()
   })
 })
+
+describe('BookFlip, a whole book with its back', () => {
+  const book = (n: number) => mount(BookFlip, { global: { plugins: [i18n] }, props: { pages: Array.from({ length: n }, (_, i) => `p/seite-${i + 1}.webp`), backCover: true }, attachTo: document.body })
+  const white = (side: string) => !!document.body.querySelector(`${SHOWN} ${side} [data-test="book-blank-page"]`)
+  const forward = async (w: ReturnType<typeof open>, times: number) => {
+    for (let i = 0; i < times; i++) {
+      go(w, 1)
+      await turn()
+    }
+  }
+
+  it('lying on its side: the last page is white, and turning it shows the back alone', async () => {
+    // cover, three pages, back
+    const w = book(5)
+    await forward(w, 2)
+    expect(src('.bf-left')).toBe('p/seite-4.webp')
+    expect(white('.bf-right')).toBe(true)
+    await forward(w, 1)
+    expect(src('.bf-left')).toBe('p/seite-5.webp')
+    expect(document.body.querySelector(`${SHOWN} .bf-right`)).toBeNull()
+    w.unmount()
+  })
+
+  it('where the last spread is full, a white spread comes before the back', async () => {
+    // cover, four pages, back
+    const w = book(6)
+    await forward(w, 3)
+    expect(white('.bf-left')).toBe(true)
+    expect(white('.bf-right')).toBe(true)
+    await forward(w, 1)
+    expect(src('.bf-left')).toBe('p/seite-6.webp')
+    // turned upright the back stays the back, and one white page lies before it
+    size(400, 900)
+    await turn()
+    expect(src('.bf-single')).toBe('p/seite-6.webp')
+    go(w, -1)
+    await turn()
+    expect(white('.bf-single')).toBe(true)
+    go(w, -1)
+    await turn()
+    expect(src('.bf-single')).toBe('p/seite-5.webp')
+    w.unmount()
+  })
+})

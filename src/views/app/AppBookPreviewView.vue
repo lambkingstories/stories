@@ -173,7 +173,7 @@ onMounted(() => {
   div(class="bp-page")
     //- a full-screen reader on top of everything (the page below stays empty); the look inside and the whole book each start at the cover
     Teleport(v-if="book" to="body")
-      BookFlip(v-if="!waitsForPack" :key="fullBook ? 'lesen' : 'vorschau'" :pages="pages" :ratio="edition?.ratio ?? 1" @close="goBack")
+      BookFlip(v-if="!waitsForPack" :key="fullBook ? 'lesen' : 'vorschau'" :pages="pages" :ratio="edition?.ratio ?? 1" :back-cover="fullBook" @close="goBack")
     template(v-else)
       button(type="button" class="bp-back lk-btn lk-btn--outline lk-btn--small" @click="goBack")
         ZIconography(name="chevron-left" :size="20")
