@@ -15,6 +15,8 @@ interface Saved {
   pinned: { fx: number; fy: number } | null
   /** "Wait here": the screen and the spot (of the page) where he sits and keeps quiet until "walk again". */
   waiting: LambiSpot | null
+  /** "Come along" (Anton 7.12.2026): she walks with the child through the app. Else (the standard) she is only on the start page. */
+  follow: boolean
   /** The parents' switch "Lamby quieter": he hops and speaks by himself much less often. */
   calm: boolean
   /** Where the child was last (so that he can ask on the next opening: "shall we go on?"). */
@@ -43,7 +45,7 @@ export interface LambiLast {
   id: string
 }
 
-const fresh = (): Saved => ({ enabled: true, introduced: false, pinned: null, waiting: null, calm: false, last: null, tiredDay: '', verses: [], along: false, volume: null, muted: false })
+const fresh = (): Saved => ({ enabled: true, introduced: false, pinned: null, follow: false, waiting: null, calm: false, last: null, tiredDay: '', verses: [], along: false, volume: null, muted: false })
 
 const lastOf = (v: unknown): LambiLast | null => {
   const l = v as Partial<LambiLast> | null | undefined
@@ -59,7 +61,9 @@ function load(): Saved {
       enabled: v.enabled !== false,
       introduced: v.introduced === true,
       pinned: v.pinned && typeof v.pinned.fx === 'number' && typeof v.pinned.fy === 'number' ? { fx: v.pinned.fx, fy: v.pinned.fy } : null,
-      waiting: v.waiting && typeof v.waiting.route === 'string' && typeof v.waiting.x === 'number' && typeof v.waiting.y === 'number' ? { route: v.waiting.route, x: v.waiting.x, y: v.waiting.y } : null,
+      follow: v.follow === true,
+      // ("wait here" of an earlier version: it is the switch "come along / stay here" now)
+      waiting: null,
       calm: v.calm === true,
       last: lastOf(v.last),
       tiredDay: typeof v.tiredDay === 'string' ? v.tiredDay : '',
@@ -106,6 +110,10 @@ const askRequest = ref(0)
 const paintFieldRequest = ref(0)
 /** "Draw something for me" was asked of her at the free sheet (a counter): the painting app lets her draw a little picture with the chosen pen and colour. */
 const drawRequest = ref(0)
+/** She was asked to the good-night story (her menu): she lies down there although she does not walk along. Not kept. */
+const tucked = ref(false)
+/** Sent away from the painting sheet although she walks along: she stays away until the sheet is left. Not kept. */
+const awayFromSheet = ref(false)
 /** She lies down at "Good night" (how many sleepers are on the screen): the Lamby that walks around is not there too. */
 const lyingDown = ref(0)
 
@@ -139,7 +147,10 @@ export default function useLambi() {
       if (now?.key === next?.key && now?.page === next?.page) return
       sheet.value = next
       // leaving the sheet: he is not asked for any more
-      if (!next) paintAsked.value = false
+      if (!next) {
+        paintAsked.value = false
+        awayFromSheet.value = false
+      }
     },
     paintAsked: computed(() => paintAsked.value),
     askRequest: computed(() => askRequest.value),
@@ -159,13 +170,20 @@ export default function useLambi() {
     askPaintField() {
       paintFieldRequest.value++
     },
+    awayFromSheet: computed(() => awayFromSheet.value),
+    tucked: computed(() => tucked.value),
+    tuckIn(on: boolean) {
+      tucked.value = on
+    },
     /** The child asks for him at the painting sheet. */
     askAtSheet() {
+      awayFromSheet.value = false
       paintAsked.value = true
       askRequest.value++
     },
     /** The child sends him away again. */
     sendAwayFromSheet() {
+      awayFromSheet.value = true
       paintAsked.value = false
     },
     explainRequest: computed(() => explainRequest.value),
@@ -252,6 +270,11 @@ export default function useLambi() {
       state.verses = [...state.verses.filter((v) => v !== journeyId), journeyId]
       save()
     },
+    follow: computed(() => state.follow),
+    setFollow(on: boolean) {
+      state.follow = on
+      save()
+    },
     waiting: computed(() => state.waiting),
     waitAt(spot: LambiSpot) {
       state.waiting = { ...spot }
@@ -284,6 +307,8 @@ export default function useLambi() {
       askRequest.value = 0
       paintFieldRequest.value = 0
       drawRequest.value = 0
+      tucked.value = false
+      awayFromSheet.value = false
       lyingDown.value = 0
       sheet.value = null
       explainRequest.value = 0

@@ -56,10 +56,10 @@ export const STALL_UI: Record<LambiLang, StallWords> = {
       ['Antippen', 'Drei Knöpfe: Seite erklären, eine Frage stellen oder zusammen etwas machen.'],
       ['Mit dem Finger über sie fahren oder dreimal tippen', 'Du streichelst sie.'],
       ['Gedrückt halten und ziehen', 'Du trägst sie an eine andere Stelle.'],
-      ['„Warte hier“', 'Sie bleibt genau dort sitzen und ist still, bis du „Lauf wieder“ antippst.'],
+      ['„Komm mit“ / „Bleib hier“', 'Sie läuft mit dir durch die App. Sonst wartet sie auf der Startseite.'],
       ['„Geh zum Stall“', 'Sie ist dann weg. Unter „Spielen“ holst du sie in ihrem Stall mit „Komm raus“ wieder.'],
       ['Hunger', 'Sie frisst ihr Heu von selbst. Ist die Möhre in ihrem Stall bunt (unter „Spielen“), tipp sie an.'],
-      ['Beim Malen, Lesen und im Abenteuer', 'Sie sitzt in der Ecke und erklärt dir die Knöpfe. Mit dem Finger kannst du sie verschieben.'],
+      ['Beim Malen, Lesen und im Abenteuer', 'Mit „Komm mit“ sitzt sie in der Ecke und erklärt die Knöpfe. Du kannst sie verschieben.'],
       ['Gemeinsam ins Abenteuer', 'Antippen, dann „Zusammen etwas machen“ und „Abenteuer“.']
     ]
   },
@@ -91,10 +91,10 @@ export const STALL_UI: Record<LambiLang, StallWords> = {
       ['Tap her', 'Three buttons: explain the page, ask a question or do something together.'],
       ['Move your finger over her or tap three times', 'You pet her.'],
       ['Hold and drag', 'You carry her to another place.'],
-      ['“Wait here”', 'She sits right there and keeps quiet until you tap “Walk again”.'],
+      ['“Come along” / “Stay here”', 'She walks through the app with you. Else she waits on the start page.'],
       ['“Go to your stall”', 'She is gone then. Under “Play”, “Come out” in her stall brings her back.'],
       ['Hunger', 'She eats her hay by herself. When the carrot in her stall is bright (under “Play”), tap it.'],
-      ['Painting, reading and adventures', 'She sits in the corner and explains the buttons. You can push her with your finger.'],
+      ['Painting, reading and adventures', 'With “Come along” she sits in the corner and explains the buttons.'],
       ['Adventure together', 'Tap her, then “Do something together” and “Adventure”.']
     ]
   },
@@ -126,10 +126,10 @@ export const STALL_UI: Record<LambiLang, StallWords> = {
       ['Tócala', 'Tres botones: explicar la página, hacer una pregunta o hacer algo juntos.'],
       ['Pasa el dedo por encima o toca tres veces', 'La acaricias.'],
       ['Mantén pulsado y arrastra', 'La llevas a otro sitio.'],
-      ['«Espera aquí»', 'Se queda sentada justo ahí y callada hasta que tocas «Vuelve a pasear».'],
+      ['«Ven conmigo» / «Quédate aquí»', 'Pasea contigo por la app. Si no, espera en la página de inicio.'],
       ['«Vete al establo»', 'Entonces no está. En «Jugar», en su establo, la llamas con «Sal».'],
       ['Hambre', 'Come su heno ella sola. Si la zanahoria de su establo tiene color (en «Jugar»), tócala.'],
-      ['Al pintar, leer y en las aventuras', 'Se sienta en la esquina y explica los botones. Puedes moverla con el dedo.'],
+      ['Al pintar, leer y en las aventuras', 'Con «Ven conmigo» se sienta en la esquina y explica los botones.'],
       ['Aventura juntos', 'Tócala, luego «Hacer algo juntos» y «Aventura».']
     ]
   }

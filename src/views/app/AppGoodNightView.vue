@@ -13,6 +13,7 @@ import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import ZIconography from '@/components/atoms/ZIconography.vue'
 import PlusBadge from '@/components/atoms/PlusBadge.vue'
+import useLambi from '@/use/useLambi'
 import LambiSleeper from '@/components/molecules/LambiSleeper.vue'
 import useApiBooks from '@/use/useApiBooks'
 import useApiSeries from '@/use/useApiSeries'
@@ -294,6 +295,8 @@ function goBack() {
 }
 
 onBeforeUnmount(() => {
+  // asked to the good-night story: that was for this visit
+  useLambi().tuckIn(false)
   stopAudio()
   clearTimeout(dimTimer)
 })

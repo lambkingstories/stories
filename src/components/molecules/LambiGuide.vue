@@ -178,7 +178,6 @@ const walkScreen = computed(() => lambiMayWalkOn(route.name, coloringMenuShown.v
 const active = computed(() => lambi.enabled.value && walkScreen.value)
 const pinned = computed(() => lambi.pinned.value)
 /** "Wait here": he sits on his spot and says nothing by himself (Anton 5.12.2026). */
-const waiting = computed(() => lambi.waiting.value)
 
 // ── timers (everything he does can be cut short by a tap)
 let plan = 0
@@ -370,6 +369,8 @@ async function leapOntoTab(target: string): Promise<boolean> {
 /** By himself he jumps over to another screen (Anton 3.12.2026): over its button in the bar. The child finds him there, or he comes back after a while. */
 let lastJumpAway = 0
 async function jumpAway() {
+  // she does not leave the start page on her own
+  if (!lambi.follow.value) return
   const here = String(route.name ?? '')
   const others = Object.keys(ROUTE_TAB).filter((r) => r !== here)
   const target = others[Math.floor(Math.random() * others.length)]!
@@ -923,12 +924,6 @@ function drop() {
   dropped.value = true
   const mine = plan
   pose.value = 'sitzen'
-  if (waiting.value) {
-    lambi.waitAt({ route: String(route.name ?? ''), x: pos.value.x, y: pos.value.y })
-    homeRoute.value = String(route.name ?? '')
-    dropped.value = false
-    return
-  }
   say(pickLine(REACT.drop![lang.value]), 3400)
   if (!reduced()) {
     act.value = 'bounce'
@@ -988,7 +983,7 @@ function endStroke() {
 function enjoy() {
   act.value = 'pet'
   sparkles.value++
-  if (!waiting.value) say(pickLine(REACT.pet![lang.value], lastLine), 3200)
+  say(pickLine(REACT.pet![lang.value], lastLine), 3200)
   nextAction = Date.now() + 7000
   void wait(2200).then((ok) => {
     if (!ok || act.value !== 'pet') return
@@ -1060,10 +1055,6 @@ function onTap() {
       if (act.value === 'bounce') act.value = 'idle'
     })
   }
-  if (waiting.value) {
-    say(helpUi.value.waiting, 9000, menuChips(), [])
-    return
-  }
   // now and then she just bleats
   const line = Math.random() < BAA_SHARE ? REACT.baa![lang.value] : REACT.found![lang.value]
   say(pickLine(line, lastLine), 9000, menuChips())
@@ -1076,9 +1067,8 @@ function menuChips(): Chip[] {
     { key: 'explain', kind: 'main', label: ui.value.explainPage!, run: explainPage },
     { key: 'ask', kind: 'soft', label: helpUi.value.ask, run: openQuestions },
     { key: 'together', kind: 'soft', label: helpUi.value.together, run: () => openPanel('together') },
-    waiting.value
-      ? { key: 'walk', kind: 'quiet', label: helpUi.value.goOn, run: walkAgain }
-      : { key: 'wait', kind: 'quiet', label: helpUi.value.waitHere, run: waitHere },
+    // one switch (Anton 7.12.2026): she is on the start page; "come along" takes her through the app, "stay here" sends her back to it
+    { key: 'follow', kind: 'quiet', label: lambi.follow.value ? helpUi.value.waitHere : helpUi.value.goOn, run: toggleFollow },
     { key: 'stay', kind: 'quiet', label: ui.value.stay!, run: () => void goToStall() }
   ]
 }
@@ -1185,11 +1175,9 @@ function ask(question: Question) {
   say(question.a[lang.value], 14000, next)
 }
 
-/** "Wait here": he sits down where he is, and stays there without a word until "walk again". */
-function waitHere() {
-  stopTrip()
-  if (game.value) endGame(true)
-  if (guide.value) endGuide()
+/** "Come along" / "Stay here": whether she walks with the child through the app, or is only on the start page. */
+function toggleFollow() {
+  const on = !lambi.follow.value
   cancelPlan()
   hush()
   panel.value = ''
@@ -1199,40 +1187,20 @@ function waitHere() {
   asleep.value = false
   sleepAt = 0
   act.value = 'idle'
-  pose.value = 'sitzen'
-  lambi.setAlong(false)
+  if (!on) lambi.setAlong(false)
+  lambi.setFollow(on)
+  // where she is now she stays until the child goes on
   homeRoute.value = String(route.name ?? '')
-  lambi.waitAt({ route: homeRoute.value, x: pos.value.x, y: pos.value.y })
+  pose.value = on ? 'winken' : 'sitzen'
+  say(on ? helpUi.value.coming : helpUi.value.waiting, 3200)
+  nextAction = Date.now() + 9000
 }
-function walkAgain() {
-  hush()
-  lambi.goOn()
-  nextAction = Date.now() + 5000
-}
-/** He is on the screen where he was told to wait: he sits on his spot again, without a word. */
-async function sitWaiting() {
-  const spot = waiting.value
-  if (!spot) return
-  homeRoute.value = spot.route
-  walkedOff.value = false
-  if (String(route.name ?? '') !== spot.route) {
-    placed.value = true
-    return
-  }
-  await nextTick()
-  layerTop.value = layerOrigin().top
-  perch = null
-  act.value = 'idle'
-  pose.value = 'sitzen'
-  place(clampLeft(spot.x), spot.y)
-  placed.value = true
-}
+/** May she be on this screen? The start page always; elsewhere only when she comes along (or on the adventure she goes with). */
+const mayBeOn = (name: string) => name === HOME_ROUTE || lambi.follow.value || lambi.along.value
 
 /** He says that he is glad to, and only when he has said it, it begins (he does not just run off). */
 async function announce(line: string, then: () => void, calm = false) {
   stopTrip()
-  // something to do together: the waiting is over
-  lambi.goOn()
   if (game.value) endGame(true)
   if (guide.value) endGuide()
   asleep.value = false
@@ -1287,7 +1255,10 @@ function choose(id: TogetherId) {
   const begin: Partial<Record<TogetherId, () => void>> = {
     adventure: startAlong,
     story: () => startGuide('lesen'),
-    night: () => startGuide('gutenacht'),
+    night: () => {
+      lambi.tuckIn(true)
+      startGuide('gutenacht')
+    },
     tag: () => void startTag(),
     hide: () => void startHide(),
     treasure: () => void startTreasure(),
@@ -1320,7 +1291,6 @@ async function goToStall(need: Need | null = null) {
   act.value = 'idle'
   pose.value = 'winken'
   lambi.setAlong(false)
-  lambi.goOn()
   goingHome = true
   const mine = plan
   // hungry she says nothing: she just goes (a line for it would need a recording)
@@ -1404,7 +1374,7 @@ function checkNeeds() {
     startMeal(kind)
     return
   }
-  if (!active.value || !placed.value || goingHome || busy() || asleep.value || waiting.value || guide.value || game.value || trip.value || lambi.along.value) return
+  if (!active.value || !placed.value || goingHome || busy() || asleep.value || guide.value || game.value || trip.value || lambi.along.value) return
   if (lambi.explaining.value || storyPlaying.value || modalOpen.value || document.visibilityState !== 'visible' || Date.now() - lastScroll < 1500) return
   needs.ownMeal()
   void goToStall(kind)
@@ -1604,6 +1574,12 @@ async function firstAppear() {
   hush()
   panel.value = ''
   if (!active.value || pinned.value) return
+  if (!mayBeOn(String(route.name ?? ''))) {
+    homeRoute.value = HOME_ROUTE
+    placed.value = true
+    seatNeeded = true
+    return
+  }
   homeRoute.value = String(route.name ?? '')
   const mine = plan
   await wait(reduced() ? 150 : 950)
@@ -1655,15 +1631,15 @@ async function settle() {
 let comeTimer: ReturnType<typeof setTimeout> | undefined
 function scheduleCome() {
   clearTimeout(comeTimer)
-  // told to stay, or asleep: he never comes over
-  if (pinned.value || asleep.value || waiting.value) return
+  // asleep, at home, or not asked to come along: she does not come over
+  if (pinned.value || asleep.value || !mayBeOn(String(route.name ?? ''))) return
   // always (Anton 3.12.2026: he should be there); a moment, then she sets off
   // (quickly: the child waits three seconds at most for her on the main page, five on the others; the time she needs to set off is part of that, see `lambiTrip.ts`)
   comeTimer = setTimeout(() => void comeOver(), 250 + Math.random() * (COME_DELAY_MAX_MS - 250))
 }
 async function comeOver() {
   const here = String(route.name ?? '')
-  if (!active.value || pinned.value || waiting.value || here === homeRoute.value || game.value || goingHome || trip.value?.route === here) return
+  if (!active.value || pinned.value || !mayBeOn(here) || here === homeRoute.value || game.value || goingHome || trip.value?.route === here) return
   // outside the screen first, then shown: else he flashed at his old place for a moment
   cancelPlan()
   sendTo(here)
@@ -2349,7 +2325,7 @@ function tick() {
   if (modalOpen.value || document.visibilityState !== 'visible') return
   const now = Date.now()
   // scrolled away (or under the tab bar) and nobody is scrolling: after a while he comes after the child
-  const lost = !busy() && !pinned.value && !waiting.value && !asleep.value && !lambi.explaining.value && String(route.name ?? '') === homeRoute.value && !onScreen() && now - lastScroll > 2000
+  const lost = !busy() && !pinned.value && !asleep.value && !lambi.explaining.value && String(route.name ?? '') === homeRoute.value && !onScreen() && now - lastScroll > 2000
   outOfSight = lost ? outOfSight || now : 0
   if (outOfSight && now - outOfSight > 12000) {
     outOfSight = 0
@@ -2357,7 +2333,7 @@ function tick() {
     return
   }
   // asleep or told to stay: he does nothing but breathe
-  if (pinned.value || asleep.value || waiting.value || storyPlaying.value) return
+  if (pinned.value || asleep.value || storyPlaying.value) return
   if (sleepAt && now >= sleepAt && !panel.value && !game.value && !guide.value && !holding.value && act.value === 'idle') {
     fallAsleep()
     return
@@ -2406,7 +2382,7 @@ watch(
       endGuide()
     }
     // on her way: it goes on, and on the new page she may be seen walking
-    if (trip.value && !guide.value && !game.value && !waiting.value) {
+    if (trip.value && !guide.value && !game.value) {
       onTheWay.value = false
       if (active.value) {
         void wait(reduced() ? 100 : 500).then((ok) => ok && tripStep())
@@ -2420,10 +2396,6 @@ watch(
     // just arrived on a screen: no talk at once
     lastTip = Date.now()
     nextAction = Math.max(nextAction, Date.now() + 15000)
-    if (waiting.value) {
-      void wait(reduced() ? 100 : 700).then((ok) => ok && void sitWaiting())
-      return
-    }
     if (!placed.value) {
       void firstAppear()
       return
@@ -2444,6 +2416,15 @@ watch(
       // hidden on this very screen: she is there only when her hiding place is found, not before
       settling.value = game.value === 'hide' && hiding.value && here === hideRoute.value
       void resumeGame()
+      return
+    }
+    // not asked to come along: she stays on the start page (also after she has shown something on another page)
+    if (!lambi.follow.value && !lambi.along.value && !goingHome && here !== homeRoute.value) {
+      clearTimeout(returnTimer)
+      returnPending = false
+      homeRoute.value = HOME_ROUTE
+      if (here === HOME_ROUTE) void wait(reduced() ? 100 : 500).then((ok) => ok && void takeSeat())
+      else seatNeeded = true
       return
     }
     // he is walking home after showing something: leaving this screen ends the trip (he is at the start screen now)
@@ -2487,7 +2468,7 @@ onMounted(() => {
   window.addEventListener('scroll', onScroll, { passive: true, capture: true })
   window.addEventListener('resize', onResize)
   document.addEventListener('click', onGuideTap, true)
-  void (waiting.value ? sitWaiting() : firstAppear())
+  void firstAppear()
 })
 onBeforeUnmount(() => {
   cancelPlan()
@@ -2520,7 +2501,7 @@ watch(
       return
     }
     // (a moment, so that the screen has settled after the explaining)
-    void wait(reduced() ? 60 : 350).then((ok) => ok && !waiting.value && void comeBack())
+    void wait(reduced() ? 60 : 350).then((ok) => ok && mayBeOn(String(route.name ?? '')) && void comeBack())
   }
 )
 

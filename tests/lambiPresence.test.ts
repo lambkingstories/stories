@@ -29,7 +29,7 @@ describe('Lamby stays present and moves like a lamb', () => {
     }
     // the longer ways between the pages: see tests/lambiTrip
     expect(guide).toContain('sendTo(HOME_ROUTE)')
-    expect(guide).toContain('!waiting.value && void comeBack()')
+    expect(guide).toContain("mayBeOn(String(route.name ?? '')) && void comeBack()")
     // he always follows to a new screen
     expect(guide).not.toContain('if (Math.random() < 0.3) return')
   })

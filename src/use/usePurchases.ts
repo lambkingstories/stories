@@ -37,9 +37,6 @@ export type PurchaseStatus = 'idle' | 'purchasing' | 'done' | 'restored' | 'noth
 const status = ref<PurchaseStatus>('idle')
 /** The price of every plan and book in the money of the store ("29,99 €"), once the store has answered. */
 const prices = ref<Record<string, string>>({})
-/** When the plan prices were last answered; after a while the store is asked again (a price change must not wait for the next start of the app). */
-let pricesAt = 0
-const PRICES_FRESH_MS = 10 * 60 * 1000
 /**
  * The price as it is shown (Anton and Dot, 7.12.2026: never a wrong amount): the price of the store of this country; in the app, as long as the store
  * has not answered, "loading" instead of a number; only in the browser (no store) the number written on the page.
@@ -199,9 +196,9 @@ export function refreshOnResume(now = Date.now()): Promise<boolean> {
 
 let lookup: Promise<void> | null = null
 
-/** Asks the store for the prices of the two plans. Repeats on every call until the store has answered. */
+/** Asks the store for the prices of the plans when the offer is opened (Anton 7.12.2026: not again and again, prices hardly ever change). Repeats until the store has answered. */
 export function loadPlusProducts(): Promise<void> {
-  if (!PURCHASES_AVAILABLE || (prices.value.year && Date.now() - pricesAt < PRICES_FRESH_MS)) return Promise.resolve()
+  if (!PURCHASES_AVAILABLE || prices.value.year) return Promise.resolve()
   if (lookup) return lookup
   lookup = (async () => {
     try {
@@ -238,7 +235,6 @@ export function loadPlusProducts(): Promise<void> {
         }
       }
       if (!prices.value.year) console.warn('[purchases] the store returned no Plus product')
-      else pricesAt = Date.now()
     } catch (error) {
       console.warn('[purchases] product lookup failed', error)
     } finally {

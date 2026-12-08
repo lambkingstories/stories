@@ -32,33 +32,34 @@ describe('after a change of page he is quiet', () => {
   })
 })
 
-describe('"wait here"', () => {
+describe('"come along" / "stay here" (Anton 7.12.2026)', () => {
   beforeEach(() => {
     localStorage.clear()
     useLambi().reset()
   })
 
-  it('keeps the screen and the spot until he walks again', () => {
+  it('is off from the start: she is only on the start page until the child takes her along; the choice is kept', () => {
     const lambi = useLambi()
-    expect(lambi.waiting.value).toBeNull()
-    lambi.waitAt({ route: 'app-main', x: 120, y: 400 })
-    expect(lambi.waiting.value).toEqual({ route: 'app-main', x: 120, y: 400 })
-    expect(JSON.parse(localStorage.getItem('lk-lambi-v1')!).waiting.route).toBe('app-main')
-    lambi.goOn()
-    expect(lambi.waiting.value).toBeNull()
+    expect(lambi.follow.value).toBe(false)
+    lambi.setFollow(true)
+    expect(JSON.parse(localStorage.getItem('lk-lambi-v1')!).follow).toBe(true)
+    lambi.setFollow(false)
+    expect(lambi.follow.value).toBe(false)
   })
 
-  it('has its button in the menu, and "walk again" while he waits', () => {
-    expect(guide).toContain("key: 'wait', kind: 'quiet', label: helpUi.value.waitHere")
-    expect(guide).toContain("key: 'walk', kind: 'quiet', label: helpUi.value.goOn")
-    for (const l of ['de', 'en', 'es'] as const) expect(HELP_UI[l].waitHere).not.toBe(HELP_UI[l].goOn)
+  it('is one switch in her menu, with her own words, recorded', () => {
+    expect(guide).toContain("key: 'follow', kind: 'quiet', label: lambi.follow.value ? helpUi.value.waitHere : helpUi.value.goOn")
+    expect(HELP_UI.de.goOn).toBe('Komm mit')
+    expect(HELP_UI.de.waitHere).toBe('Bleib hier')
+    for (const l of ['de', 'en'] as const) {
+      for (const line of [HELP_UI[l].coming, HELP_UI[l].waiting]) expect((voice as Record<string, Record<string, string>>)[l]![line], line).toBeTruthy()
+    }
   })
 
-  it('while waiting he does not follow, jump, suggest, cheer or answer a tap aloud', () => {
-    expect(guide).toContain('if (pinned.value || asleep.value || waiting.value) return')
-    expect(guide).toContain('!pinned.value && !waiting.value && !asleep.value')
-    expect(guide).toContain("say(helpUi.value.waiting, 9000, menuChips(), [])")
-    expect(corner).toContain("mode.value !== 'idle' || lambi.waiting.value || storyPlaying.value) return")
-    expect(corner).toContain("mode.value === 'menu' || lambi.waiting.value || storyPlaying.value) return")
+  it('does not come over, hop away or sit in a corner unless she was asked to', () => {
+    expect(guide).toContain("const mayBeOn = (name: string) => name === HOME_ROUTE || lambi.follow.value || lambi.along.value")
+    expect(guide).toContain("if (pinned.value || asleep.value || !mayBeOn(String(route.name ?? ''))) return")
+    expect(guide).toContain('if (!lambi.follow.value) return')
+    expect(corner).toContain('if (!along) return null')
   })
 })

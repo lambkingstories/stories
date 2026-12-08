@@ -42,7 +42,13 @@ const OFFERED = 'lk-lambi-offered'
 /** The corner screen he is on, or null: then he is not in a corner (the roaming Lamby may be there instead). */
 const cornerScene = computed<LambiScene | null>(() => {
   const name = String(route.name ?? '')
-  if (name === 'app-coloring') return lambi.sheet.value && !coloringMenuShown.value && (lambi.paintAsked.value || lambi.paintWithMe.value) ? 'sheet' : null
+  // (Anton 7.12.2026: she is on the start page; elsewhere only when asked: "come along", "adventure with Lamby", or called to the sheet)
+  const along = lambi.follow.value || lambi.along.value
+  if (name === 'app-coloring') {
+    const asked = lambi.paintAsked.value || lambi.paintWithMe.value || (lambi.follow.value && !lambi.awayFromSheet.value)
+    return lambi.sheet.value && !coloringMenuShown.value && asked ? 'sheet' : null
+  }
+  if (!along) return null
   if (name === 'app-adventure-stage') return 'stage'
   if (name === 'app-reader' || name === 'app-book-read' || name === 'app-book-preview') return 'reader'
   if (name === 'app-big-game' || (name.startsWith('app-family-') && name !== 'app-family')) return 'play'

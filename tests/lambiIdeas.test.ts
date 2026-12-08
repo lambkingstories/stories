@@ -265,6 +265,12 @@ describe('Lamby at "Good night"', () => {
   it('yawns first and is asleep after a while; at the end she sleeps at once', async () => {
     vi.useFakeTimers()
     const { default: Sleeper } = await import('@/components/molecules/LambiSleeper.vue')
+    // not asked: she is not at the good-night story
+    const alone = mount(Sleeper, opts)
+    expect(alone.find('[data-test="lambi-sleeper"]').exists()).toBe(false)
+    expect(useLambi().lyingDown.value).toBe(false)
+    alone.unmount()
+    useLambi().tuckIn(true)
     const w = mount(Sleeper, opts)
     expect(w.get('[data-test="lambi-sleeper"]').classes()).not.toContain('is-asleep')
     expect(w.get('[data-test="lambi-sleeper"]').attributes('src')).toContain('gaehnen')

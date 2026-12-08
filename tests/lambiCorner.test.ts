@@ -62,6 +62,8 @@ describe('Lamby in the corner', () => {
     vi.useFakeTimers()
     localStorage.clear()
     useLambi().reset()
+    // she sits in a corner of the other screens only when she walks along (Anton 7.12.2026)
+    useLambi().setFollow(true)
   })
   afterEach(() => {
     document.body.innerHTML = ''
@@ -83,7 +85,23 @@ describe('Lamby in the corner', () => {
     w.unmount()
   })
 
+  it('walking along she is at the painting sheet too, and can be sent away from it', async () => {
+    const w = await mountAt('/coloring')
+    useLambi().setSheet({ key: 'free', page: null })
+    await vi.advanceTimersByTimeAsync(3000)
+    expect(w.find('[data-test="lambi-corner-body"]').exists()).toBe(true)
+    useLambi().sendAwayFromSheet()
+    await vi.advanceTimersByTimeAsync(100)
+    expect(w.find('[data-test="lambi-corner-body"]').exists()).toBe(false)
+    // leaving the sheet: next time she is there again
+    useLambi().setSheet(null)
+    useLambi().setSheet({ key: 'free', page: null })
+    await vi.advanceTimersByTimeAsync(100)
+    expect(w.find('[data-test="lambi-corner-body"]').exists()).toBe(true)
+  })
+
   it('is at the painting sheet only when he is asked for and only while the sheet is open, with painting ideas (Anton 6.12.2026)', async () => {
+    useLambi().setFollow(false)
     const w = await mountAt('/coloring')
     expect(w.find('[data-test="lambi-corner-body"]').exists()).toBe(false)
     // the sheet is open: he is not there by himself
