@@ -39,7 +39,7 @@ export default {
         paintedLess: 'Sigue pintando y recibirás más estrellas.',
         puzzleHint: 'Arrastra cada pieza a su lugar en el marco, o toca una pieza y después su lugar.',
         puzzlePiece: 'Pieza del rompecabezas {n}',
-        puzzleDone: '¡La túnica está entera!',
+        puzzleDone: '¡La imagen está entera!',
         wayHint: 'Bifurcación {n} de {total}: toca el camino a Egipto.',
         wayRight: '¡Correcto! La caravana sigue hacia Egipto.',
         wayRight2: 'Camino derecho',

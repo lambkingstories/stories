@@ -900,8 +900,16 @@ defineExpose({ bits, tray, place, start, done, intro, lambyMoves, askLamby, drop
   div(v-else class="pz-play" data-test="puzzle-play")
     div(class="pz-top" data-no-swipe :style="{ '--slot': slot + 'px' }")
       button(type="button" class="pz-round" :aria-label="ui.back" data-test="puzzle-back" @click="goBack") ‹
+      //- whole: what to do next stands where the pieces lay, so that nothing covers the picture
+      div(v-if="done" class="pz-done" role="status" data-test="puzzle-done")
+        div(class="pz-done-words")
+          h2(class="pz-done-title") {{ ui.doneTitle }}
+          p(class="pz-done-text") {{ withLamby && lambyCount ? ui.doneWithLamby : ui.doneAlone }}
+        div(class="pz-done-btns")
+          button(type="button" class="lk-btn" data-test="puzzle-again" @click="again") {{ ui.again }}
+          button(type="button" class="lk-btn lk-btn--outline" data-test="puzzle-other" @click="toPick") {{ ui.other }}
       //- the row of pieces: it turns to the left and right like a wheel
-      div(class="pz-wheel-row")
+      div(v-show="!done" class="pz-wheel-row")
         div(ref="wheel" class="pz-wheel" data-test="puzzle-wheel" @scroll.passive="onWheelScroll")
           TransitionGroup(name="pz-slot" tag="div" class="pz-wheel-in")
             button(
@@ -963,19 +971,12 @@ defineExpose({ bits, tray, place, start, done, intro, lambyMoves, askLamby, drop
               clipPath(:id="`pz-b-${b.piece.id}`")
                 path(:d="b.piece.path")
             image(:href="picture.src" x="0" y="0" :width="jig.width" :height="jig.height" preserveAspectRatio="none" :clip-path="`url(#pz-b-${b.piece.id})`")
-            path(class="pz-edge" :d="b.piece.path" :stroke-width="stroke * (b.where === 'placed' ? 1.1 : 2.2)")
-            path(v-if="b.where === 'loose'" class="pz-shine" :d="b.piece.path" :stroke-width="stroke")
+            path(class="pz-edge" :d="b.piece.path" :stroke-width="stroke * (b.where !== 'placed' || done ? 2.2 : 1.1)")
+            path(v-if="b.where === 'loose' || done" class="pz-shine" :d="b.piece.path" :stroke-width="stroke" :transform="done ? `translate(${stroke * 1.4} ${stroke * 1.4})` : undefined" :clip-path="done ? `url(#pz-b-${b.piece.id})` : undefined")
             //- (only the piece itself takes the finger, not the empty corners of its box)
             path(v-if="b.glow" class="pz-glow" :d="b.piece.path" :stroke-width="stroke * 4.5" data-test="puzzle-glow")
             path(v-if="b.where === 'loose'" class="pz-hit" :d="b.piece.path" @pointerdown="down($event, b)")
 
-        Transition(name="pz-done")
-          div(v-if="done" class="pz-done" role="status" data-test="puzzle-done")
-            h2(class="pz-done-title") {{ ui.doneTitle }}
-            p(class="pz-done-text") {{ withLamby && lambyCount ? ui.doneWithLamby : ui.doneAlone }}
-            div(class="pz-done-btns")
-              button(type="button" class="lk-btn" data-test="puzzle-again" @click="again") {{ ui.again }}
-              button(type="button" class="lk-btn lk-btn--outline" data-test="puzzle-other" @click="toPick") {{ ui.other }}
       span(class="pz-progress" data-test="puzzle-progress" aria-live="polite") {{ ui.progress.replace('{n}', String(placedCount)).replace('{all}', String(bits.length)) }}
       //- Lamby in the lower corner: a tap and she looks for a piece; beside her what she says, or what can be done here
       div(v-if="!done" class="pz-side")
@@ -1661,9 +1662,15 @@ defineExpose({ bits, tray, place, start, done, intro, lambyMoves, askLamby, drop
     z-index: 4
     transition: left 0.72s ease-in-out, top 0.72s ease-in-out, transform 0.72s ease-in-out
 
-// the puzzle is whole: the cuts fade and the picture stands there
-.pz-board.is-done .pz-on-board
-  opacity: 0
+// the puzzle is whole: it still looks like a puzzle, every piece with its cut and a light edge beside it (Anton 8.12.2026)
+.pz-board.is-done
+  box-shadow: 0 0 0 4px #b98a2e, 0 14px 30px -12px rgba(0, 0, 0, 0.55)
+
+  .pz-edge
+    stroke: rgba(45, 28, 8, 0.85)
+
+  .pz-shine
+    stroke: rgba(255, 255, 255, 0.65)
 
 // a piece found its place: a warm light runs round its outline and fades (it does not move any more)
 .pz-glow
@@ -1694,40 +1701,40 @@ defineExpose({ bits, tray, place, start, done, intro, lambyMoves, askLamby, drop
   touch-action: none
 
 .pz-done
-  position: absolute
-  left: 50%
-  bottom: calc(14px + env(safe-area-inset-bottom, 0px))
-  transform: translateX(-50%)
-  z-index: 8
-  width: min(420px, calc(100% - 28px))
-  padding: 16px 18px 18px
-  border-radius: var(--lk-r-panel)
-  background: var(--lk-surface)
-  border: 1px solid var(--lk-line)
-  box-shadow: 0 20px 50px -14px rgba(0, 0, 0, 0.55)
+  flex: 1
+  min-width: 0
+  min-height: calc(var(--slot, 84px) + 24px)
+  display: flex
+  flex-wrap: wrap
+  align-content: center
+  align-items: center
+  justify-content: center
+  gap: 6px 24px
   text-align: center
+  animation: pz-done-in 0.35s ease 0.4s both
 
 .pz-done-title
   margin: 0
-  font-size: 1.6rem
+  font-size: 1.5rem
   font-weight: 800
+  line-height: 1.1
 
 .pz-done-text
-  margin: 4px 0 14px
+  margin: 2px 0 0
+  font-size: 0.92rem
+  line-height: 1.25
   color: var(--lk-muted)
 
 .pz-done-btns
   display: flex
   flex-wrap: wrap
   justify-content: center
-  gap: 10px
+  gap: 8px
 
-.pz-done-enter-active
-  transition: opacity 0.3s ease 0.5s, transform 0.3s ease 0.5s
-
-.pz-done-enter-from
-  opacity: 0
-  transform: translate(-50%, 16px)
+@keyframes pz-done-in
+  from
+    opacity: 0
+    transform: translateY(-12px)
 
 // a phone held wide: the row is slimmer
 @media (max-height: 450px) and (orientation: landscape)
@@ -1821,4 +1828,7 @@ defineExpose({ bits, tray, place, start, done, intro, lambyMoves, askLamby, drop
 @media (prefers-reduced-motion: reduce)
   .pz-piece, .pz-slot, .pz-on-board, .pz-on-board.is-loose
     transition: none
+
+  .pz-done
+    animation: none
 </style>

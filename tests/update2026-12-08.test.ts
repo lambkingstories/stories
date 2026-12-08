@@ -151,6 +151,9 @@ describe('the puzzle', () => {
     await vi.runAllTimersAsync()
     expect(vm.done).toBe(true)
     expect(w.find('[data-test="puzzle-done"]').exists()).toBe(true)
+    // whole, it still looks like a puzzle: every piece stays, with its cut and a light edge
+    expect(w.findAll('[data-test="puzzle-board-piece"]')).toHaveLength(6)
+    expect(w.findAll('[data-test="puzzle-board-piece"] .pz-shine')).toHaveLength(6)
     // Lamby never lays the last piece
     expect(vm.bits.filter((b) => b.by === 'lamby').length).toBeLessThan(6)
     w.unmount()

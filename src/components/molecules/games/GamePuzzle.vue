@@ -106,7 +106,7 @@ const boardStyle = computed(() => {
 
 <template lang="pug">
   div(class="pz" :style="boardStyle")
-    div(class="pz-frame")
+    div(class="pz-frame" :class="{ whole: finished }")
       div(class="pz-board")
         //- the picture itself: faint underneath, and every piece that has found its place
         svg(class="pz-art" :viewBox="`0 0 ${cut.width} ${cut.height}`" aria-hidden="true")
@@ -117,6 +117,8 @@ const boardStyle = computed(() => {
                 path(:d="pieceOf(p - 1).path")
               image(class="pz-in" :href="src" x="0" y="0" :width="cut.width" :height="cut.height" preserveAspectRatio="xMidYMid slice" :clip-path="`url(#${uid}-b-${p - 1})`")
             path(class="pz-cut" :class="{ done: placed[p - 1] }" :d="pieceOf(p - 1).path")
+            //- whole: a light edge beside every cut, so that it still looks like a puzzle
+            path(v-if="finished" class="pz-light" :d="pieceOf(p - 1).path" transform="translate(4 4)" :clip-path="`url(#${uid}-b-${p - 1})`")
         div(class="pz-slots")
           div(
             v-for="p in total"
@@ -189,8 +191,17 @@ const boardStyle = computed(() => {
   stroke-dasharray: 10 8
 
   &.done
-    stroke: rgba(40, 28, 12, 0.35)
+    stroke: rgba(45, 28, 8, 0.6)
     stroke-dasharray: none
+
+.pz-frame.whole .pz-cut
+  stroke: rgba(45, 28, 8, 0.85)
+  stroke-width: 5
+
+.pz-light
+  fill: none
+  stroke: rgba(255, 255, 255, 0.65)
+  stroke-width: 3
 
 // the places that take a piece: over the picture, in the same grid as the cut
 .pz-slots
@@ -229,7 +240,7 @@ const boardStyle = computed(() => {
   min-height: 96px
 
 .pz-piece
-  width: calc(min(100vw - 48px, 340px) / 3 * 0.92)
+  width: calc(min(100vw - 48px, 340px) / 3 * 0.8)
   aspect-ratio: var(--cell)
   cursor: grab
   touch-action: none
