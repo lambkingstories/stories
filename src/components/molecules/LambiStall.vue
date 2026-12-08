@@ -4,7 +4,7 @@
  * words how he is used. His loudness is his own; as long as nobody has touched it he is as loud as the reading voice.
  * Since 8.12.2026 (Anton) her settings and the words about her are at the stall itself, on the page "Spielen": a round button at the top right of the
  * card opens them in a window. The carrot: tapped, she runs home across the page (when she is out), sits down in her stall and eats it up bite by bite.
- * One carrot an hour: after it she says "thank you, I am full" and walks out again (Anton 8.12.2026). The carrot nods while she is hungry and is
+ * One carrot an hour: after it she says "thank you, I am full" and goes out again (Anton 8.12.2026). The carrot nods while she is hungry and is
  * pale until she takes the next one.
  */
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
@@ -87,8 +87,8 @@ onBeforeUnmount(() => {
   clearInterval(walkTimer)
   clearTimeout(arriveTimer)
   clearTimeout(fullTimer)
-  // left in the middle of her way home: she arrives all the same and eats
-  if (walker.value && !walker.value.out) {
+  // left in the middle of her way: she arrives all the same and eats
+  if (walker.value) {
     needs.setVisit('eat')
     needs.feed()
   }
@@ -111,7 +111,7 @@ const left = computed(() => {
   return needs.carrotsLeft(now.value)
 })
 /** She is on her way across the page: where her feet are, how she looks, and how long the way takes. */
-const walker = ref<{ x: number; y: number; step: number; back: boolean; ms: number; out: boolean } | null>(null)
+const walker = ref<{ x: number; y: number; step: number; back: boolean; ms: number } | null>(null)
 let walkTimer: ReturnType<typeof setInterval> | undefined
 let arriveTimer: ReturnType<typeof setTimeout> | undefined
 const scene = ref<HTMLElement | null>(null)
@@ -141,20 +141,26 @@ function feed() {
   }
   void runHome()
 }
-/** Her place in the stall and a point beyond the edge of the screen: the two ends of her way. */
-function wayEnds() {
+/** From the far corner of the screen to her place in the stall, then she sits down and eats. */
+async function runHome() {
+  hushLambi()
+  lambi.setAlong(false)
+  lambi.pin(0, 0)
+  await nextTick()
   const r = scene.value?.getBoundingClientRect()
-  if (!r || !r.width || reducedMotion()) return null
-  const stall = { x: r.left + r.width / 2, y: r.bottom - r.height * 0.05 }
-  const left = stall.x > window.innerWidth * 0.35
-  const edge = { x: left ? -70 : window.innerWidth + 70, y: Math.max(150, stall.y - window.innerHeight * 0.45) }
-  return { stall, edge, left }
-}
-/** She walks from one end to the other, over the whole page. */
-function walk(from: { x: number; y: number }, to: { x: number; y: number }, back: boolean, out: boolean, then?: () => void) {
-  clearInterval(walkTimer)
-  clearTimeout(arriveTimer)
-  walker.value = { ...from, step: 0, back, ms: 0, out }
+  // (she was out: after the meal she goes out again)
+  const arrive = () => {
+    needs.setVisit('eat')
+    needs.feed()
+  }
+  if (!r || !r.width || reducedMotion()) {
+    arrive()
+    return
+  }
+  const to = { x: r.left + r.width / 2, y: r.bottom - r.height * 0.05 }
+  const fromLeft = to.x > window.innerWidth * 0.35
+  const from = { x: fromLeft ? -70 : window.innerWidth + 70, y: Math.max(150, to.y - window.innerHeight * 0.45) }
+  walker.value = { ...from, step: 0, back: !fromLeft, ms: 0 }
   let n = 0
   walkTimer = setInterval(() => walker.value && (walker.value.step = ++n % 4), 130)
   // (one frame later, so that the way is seen)
@@ -164,48 +170,19 @@ function walk(from: { x: number; y: number }, to: { x: number; y: number }, back
     arriveTimer = setTimeout(() => {
       clearInterval(walkTimer)
       walker.value = null
-      then?.()
+      arrive()
     }, WALK_MS)
   }, 40)
 }
-/** From the far corner of the screen to her place in the stall, then she sits down and eats. */
-async function runHome() {
-  hushLambi()
-  lambi.setAlong(false)
-  lambi.pin(0, 0)
-  await nextTick()
-  // (she was out: after the meal she goes out again)
-  const arrive = () => {
-    needs.setVisit('eat')
-    needs.feed()
-  }
-  const way = wayEnds()
-  if (!way) {
-    arrive()
-    return
-  }
-  walk(way.edge, way.stall, !way.left, false, arrive)
-}
-// the carrot is eaten up: she says thank you, and when she leaves the stall after it she is seen walking out
-let leaving = false
+// the carrot is eaten up: she says thank you (then the guide lets her out)
 watch(
   () => needs.busy.value,
   (is, was) => {
-    if (was && !is && needs.food.value === 'karotte' && home.value) {
-      leaving = true
-      sayFull()
-    }
+    if (was && !is && needs.food.value === 'karotte' && home.value) sayFull()
   }
 )
-watch(home, async (is) => {
-  if (is || !leaving) return
-  leaving = false
-  await nextTick()
-  const way = wayEnds()
-  if (way) walk(way.stall, way.edge, way.left, true)
-})
 /** One line below the picture: what she does, or that she is hungry. */
-const stateLine = computed(() => (meal.value ? ui.value.eating : walker.value && !walker.value.out ? ui.value.coming : hungry.value && left.value ? ui.value.wantsEat : home.value ? ui.value.inside : ui.value.outside))
+const stateLine = computed(() => (meal.value ? ui.value.eating : walker.value ? ui.value.coming : hungry.value && left.value ? ui.value.wantsEat : home.value ? ui.value.inside : ui.value.outside))
 const gearSrc = prependBaseUrl('images/icons/ui/zahnrad.webp')
 
 const mute = computed(() => !soundIsOn())
