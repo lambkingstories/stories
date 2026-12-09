@@ -13,6 +13,7 @@ import AdvButton from '@/components/atoms/AdvButton.vue'
 import AdventureRewards from '@/components/molecules/AdventureRewards.vue'
 import AdventureStars from '@/components/molecules/AdventureStars.vue'
 import CollectionCard from '@/components/molecules/CollectionCard.vue'
+import RateAsk from '@/components/molecules/RateAsk.vue'
 import CollectionCardViewer from '@/components/molecules/CollectionCardViewer.vue'
 import AppHeader from '@/components/molecules/AppHeader.vue'
 import SoundPanel from '@/components/molecules/SoundPanel.vue'
@@ -148,6 +149,8 @@ onMounted(() => {
       section(v-if="finale" class="stats-card" data-test="stats-rewards")
         h2(class="stats-h2") {{ t('app.adventure.statsRewards') }}
         AdventureRewards(:journey="journey" start-open)
+
+      RateAsk(v-if="finale")
 
       div(v-if="finale" class="stats-finish")
         AdvButton(tone="gold" data-test="stats-done" @click="done") {{ t('app.adventure.statsDone') }}

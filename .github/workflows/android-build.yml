@@ -41,6 +41,8 @@ jobs:
       # Every adventure adds about 17 MB; Apple allows 500 MB for the executable, Google about 200 MB per download. Do not add more without measuring (vite build, du -sm dist).
       # Release 1.2 (2026-11-04): purchases on (LambKing Plus). Free: Josef, Adam und Eva, Noah, Babel, Abraham, Jakob (FREE_JOURNEYS); Mose is Plus.
       VITE_PREMIUM_TEASER: "true"
+      # Free time (Anton, 9.12.2026): everything of Plus is open for everybody until the end of this day (see src/utils/freePeriod.ts)
+      VITE_FREE_UNTIL: "2027-02-28"
       # the family plan is not offered on Android for now (single plans only: monthly and yearly)
       VITE_PLUS_FAMILY: "false"
       VITE_SHOW_NOAH: "true"

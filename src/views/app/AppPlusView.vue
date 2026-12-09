@@ -21,9 +21,11 @@ import { isIOS } from '@/utils/platform'
 import { openExternal } from '@/utils/openExternal'
 import { prependBaseUrl } from '@/utils/function'
 
-const { t, te } = useI18n({ useScope: 'global' })
+const { t, te, locale } = useI18n({ useScope: 'global' })
 const router = useRouter()
-const { plusOn, setTestPlus } = usePremium()
+const { plusOn, setTestPlus, freeOn, freeEnd, setTestFree } = usePremium()
+/** The last day of the free time, written out in the language of the app ("28. Februar"). */
+const freeDate = computed(() => (freeEnd.value ? freeEnd.value.toLocaleDateString(locale.value, { day: 'numeric', month: 'long' }) : ''))
 
 function goBack() {
   if (window.history.length > 1) router.back()
@@ -81,6 +83,11 @@ const hero = img('bg/willkommen-plus-4')
         PlusBadge(class="plus-hero-badge" always)
       p(v-if="plusOn" class="plus-hero-line is-on" role="status") {{ t('app.plus.stateOn') }}
       p(v-else class="plus-hero-line") {{ t('app.plus.lead') }}
+
+      //- the free time: a band with the last day, so nobody is surprised when it ends
+      div(v-if="freeOn && freeDate" class="plus-free-time" data-test="plus-free-time" role="status")
+        strong {{ t('app.plus.freeBand', { date: freeDate }) }}
+        p {{ t('app.plus.freeText') }}
 
       //- what Plus brings: big colourful cards
       h2(class="plus-h") {{ t('app.plus.getsTitle') }}
@@ -173,6 +180,8 @@ const hero = img('bg/willkommen-plus-4')
         p(class="plus-test-text") {{ t('app.plus.testText') }}
         button(type="button" class="lk-btn lk-btn--full" :class="plusOn ? 'lk-btn--outline' : ''" @click="setTestPlus(!plusOn)")
           | {{ plusOn ? t('app.plus.testOff') : t('app.plus.testOn') }}
+        button(type="button" class="lk-btn lk-btn--full" :class="freeOn ? 'lk-btn--outline' : ''" data-test="plus-test-free" @click="setTestFree(!freeOn)")
+          | {{ freeOn ? t('app.plus.testFreeOff') : t('app.plus.testFreeOn') }}
 </template>
 
 <style scoped lang="sass">
@@ -208,6 +217,25 @@ const hero = img('bg/willkommen-plus-4')
   font-weight: 800
   line-height: 1.35
   text-align: center
+
+// the free time: a band in the mint of the finished adventures
+.plus-free-time
+  padding: 14px 18px
+  border-radius: 22px
+  border: 3px solid #4fcf9a
+  background: var(--lk-surface)
+  text-align: center
+
+  strong
+    display: block
+    font-size: 1.25rem
+    font-weight: 800
+    color: #23895f
+
+  p
+    margin: 6px 0 0
+    font-size: 1rem
+    line-height: 1.45
 
 .plus-h
   margin: 10px 0 0

@@ -72,6 +72,8 @@ jobs:
       # Release 1.1 (2026-11-04): only these adventures are public (see android-build.yml).
       # Release 1.2 (2026-11-04): purchases on (LambKing Plus). Free: Josef, Adam und Eva, Noah, Babel, Abraham, Jakob (FREE_JOURNEYS); Mose is Plus.
       VITE_PREMIUM_TEASER: "true"
+      # Free time (Anton, 9.12.2026): everything of Plus is open for everybody until the end of this day (see src/utils/freePeriod.ts)
+      VITE_FREE_UNTIL: "2027-02-28"
       # empty in a normal build; `media_split` makes Vite move the media of those adventures to dist-media/ (see src/utils/mediaSplit.ts)
       VITE_MEDIA_SPLIT: ${{ inputs.media_split }}
       VITE_MEDIA_TEST: ${{ inputs.media_test && 'true' || '' }}

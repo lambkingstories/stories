@@ -6,6 +6,7 @@
  */
 import { FAQ, type LambiLang, type TourId } from './lambiTalk'
 import { heard } from '@/utils/lambiFresh'
+import { isFreeTime } from '@/use/usePremium'
 
 type L3<T> = Record<LambiLang, T>
 const l = (de: string, en: string, es: string): L3<string> => ({ de, en, es })
@@ -20,6 +21,8 @@ export interface Question {
   trick?: boolean
   /** Written or corrected after the last recording run: asked only once its answer is recorded (see `utils/lambiFresh`). */
   fresh?: boolean
+  /** Asked only while the free time runs (see `utils/freePeriod`). */
+  during?: boolean
 }
 export type AreaId = 'start' | 'lesen' | 'abenteuer' | 'malen' | 'spiele' | 'ich' | 'plus' | 'lambi'
 export interface Area {
@@ -30,7 +33,7 @@ export interface Area {
   questions: Question[]
 }
 
-const q = (id: string, ask: L3<string>, a: L3<string>, more: Pick<Question, 'tour' | 'trick' | 'fresh'> = {}): Question => ({ id, q: ask, a, ...more })
+const q = (id: string, ask: L3<string>, a: L3<string>, more: Pick<Question, 'tour' | 'trick' | 'fresh' | 'during'> = {}): Question => ({ id, q: ask, a, ...more })
 
 /** An answer he knew before (and has already recorded). */
 const known = (id: string) => FAQ.find((f) => f.id === id)!.answer
@@ -211,6 +214,9 @@ export const HELP: Area[] = [
         l('Alle Geschichten zum Selberlesen, vier Abenteuer, die Mal-App mit zwölf Farben, das Puzzle, das erste Quiz und deine Sterne.', 'All stories to read yourself, four adventures, the painting app with twelve colors, the puzzle, the first quiz and your stars.', 'Todas las historias para leer, cuatro aventuras, la app de pintar con doce colores, el puzle, el primer quiz y tus estrellas.')),
       q('plushow', l('Wie bekommt man Plus?', 'How do you get Plus?', '¿Cómo se consigue Plus?'),
         l('Das machen Mama oder Papa: oben rechts auf das Bild, dann auf Lamby Plus. Es kostet Geld, vorher kommt eine Aufgabe für Erwachsene, und man kann es wieder beenden.', 'Mum or dad do that: your picture at the top right, then Lamby Plus. It costs money, first there is a task for grown-ups, and it can be ended again.', 'Lo hacen mamá o papá: la imagen de arriba a la derecha y luego Lamby Plus. Cuesta dinero, antes hay una tarea para adultos y se puede terminar.')),
+      // the free time (9.12.2026): offered only while it runs (`during`), and only once the answer is recorded
+      q('freetime', l('Warum ist gerade alles gratis?', 'Why is everything free right now?', '¿Por qué todo es gratis ahora?'),
+        l('Zum Start ist alles offen, bis zum 28. Februar. Danach gehört vieles wieder zu Plus. Was du gemalt hast, siehst du immer.', 'At the start everything is open until the 28th of February. After that, a lot belongs to Plus again. What you have painted, you can always look at.', 'Al empezar todo está abierto hasta el 28 de febrero. Después, mucho vuelve a ser de Plus. Lo que has pintado, siempre lo puedes ver.'), { fresh: true, during: true }),
       q('plusprice', l('Was kostet Plus?', 'What does Plus cost?', '¿Cuánto cuesta Plus?'),
         l('Das hängt vom Land ab. Mama oder Papa sehen den Preis auf der Seite von Lamby Plus: Dort tippen sie auf „Preise ansehen“. Manchmal gibt es eine Sonderaktion.', 'That depends on the country. Mum or dad see the price on the Lamby Plus page: there they tap “Show prices”. Sometimes there is a special offer.', 'Depende del país. Mamá o papá ven el precio en la página de Lamby Plus: allí tocan «Ver precios». A veces hay una oferta especial.')),
       q('plusfamily', l('Gibt es Plus für die ganze Familie?', 'Is there Plus for the whole family?', '¿Hay Plus para toda la familia?'),
@@ -284,7 +290,8 @@ export const HELP: Area[] = [
 export const areaOf = (id: AreaId): Area => HELP.find((a) => a.id === id)!
 
 /** The questions of a part that can be asked in this language: a fresh one only once its answer is recorded. */
-export const helpQuestions = (area: Area, lang: LambiLang): Question[] => area.questions.filter((item) => !item.fresh || heard(item.a[lang], lang))
+export const helpQuestions = (area: Area, lang: LambiLang): Question[] =>
+  area.questions.filter((item) => (!item.fresh || heard(item.a[lang], lang)) && (!item.during || isFreeTime()))
 
 /** The part of the app a screen belongs to: its questions are shown first. */
 export function areaForPage(route: string): AreaId | null {

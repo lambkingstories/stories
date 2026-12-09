@@ -1432,7 +1432,15 @@ export default {
     testTitle: 'Versión de prueba',
     testText: 'Solo en la app de prueba: prueba Lamby con Plus activado o desactivado. No se compra nada.',
     testOn: 'Activar Plus (prueba)',
-    testOff: 'Desactivar Plus (prueba)'
+    testOff: 'Desactivar Plus (prueba)',
+    freeBand: 'Todo es gratis hasta el {date}',
+    freeText: 'Hasta entonces está abierto todo lo que pertenece a Lamby Plus: todas las aventuras, los juegos, los colores y los libros para colorear. Después sigue con Plus. Lo que has pintado siempre se puede ver.',
+    testFreeOn: 'Activar el tiempo gratis (prueba)',
+    testFreeOff: 'Desactivar el tiempo gratis (prueba)',
+    rateTitle: '¿Te gusta Lamby?',
+    rateText: 'Mamá o papá pueden valorar la app en la tienda. Eso ayuda a otras familias a encontrarla.',
+    rateGo: 'Valorar la app',
+    rateLater: 'No, gracias'
   },
   testUnlock: {
     title: 'Herramienta de prueba',
@@ -1566,6 +1574,7 @@ export default {
     plusActive: 'Activo',
     plusFreeTitle: 'Versión gratuita',
     plusFreeSub: 'Hay más con Lamby Plus.',
+    plusFreeNow: 'De momento todo es gratis hasta el {date}.',
     plusSee: 'Ver Lamby Plus',
     plusPlan_year: 'Suscripción anual',
     plusPlan_month: 'Suscripción mensual',
