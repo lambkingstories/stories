@@ -23,6 +23,8 @@ import { PLAY_SAYS } from '@/data/lambiPlay'
 import LambiSound from '@/components/atoms/LambiSound.vue'
 import { ensureAdventurePack, ensureBookPack } from '@/utils/mediaSplit'
 import useSfx from '@/use/useSfx'
+import useMusic from '@/use/useMusic'
+import useSoundSettings, { DEFAULT_MUSIC } from '@/use/useSoundSettings'
 import { PUZZLE_LEVELS, PUZZLE_UI, type PuzzleLevel, type PuzzleSource } from '@/data/puzzleWords'
 import { toLang } from '@/utils/lambiBrain'
 import { fits, gridFor, makeJigsaw, seeded, shuffled, type Jigsaw, type JigsawPiece } from '@/utils/jigsaw'
@@ -50,6 +52,32 @@ const saved = (() => {
 const level = ref<PuzzleLevel>(LEVEL_IDS.includes(saved.level as PuzzleLevel) ? (saved.level as PuzzleLevel) : 'easy')
 const source = ref<PuzzleSource>(SOURCE_IDS.includes(saved.source as PuzzleSource) ? (saved.source as PuzzleSource) : 'adventures')
 const lambyWish = ref(saved.lamby !== false)
+// calm background music, only when it is switched on (Anton 10.12.2026); the choice is kept
+const MUSIC_KEY = 'lk-puzzle-music-v1'
+const music = useMusic()
+const sound = useSoundSettings()
+const musicOn = ref((() => {
+  try {
+    return localStorage.getItem(MUSIC_KEY) === '1'
+  } catch {
+    return false
+  }
+})())
+function applyMusic() {
+  if (musicOn.value) music.playCalm()
+  else music.stop('game')
+}
+function toggleMusic() {
+  musicOn.value = !musicOn.value
+  try {
+    localStorage.setItem(MUSIC_KEY, musicOn.value ? '1' : '0')
+  } catch {
+    // only until the app is closed
+  }
+  // the slider of the app may stand at 0: switching the music on here brings it back
+  if (musicOn.value && sound.musicVolume.value <= 0) sound.setMusicVolume(DEFAULT_MUSIC)
+  applyMusic()
+}
 /** Lamby joins in only while she is switched on at all. */
 const withLamby = computed(() => lambyWish.value && lambi.enabled.value)
 /** The pieces in the row are shown bigger (for small pieces and small eyes). */
@@ -816,7 +844,17 @@ const hintText = computed(() => {
   return lambi.enabled.value ? ui.value.hintLamby : ''
 })
 
+// the music belongs to the table: it plays while a puzzle is played, and the button to switch it off is there
+watch(
+  () => screen.value === 'play',
+  (playing) => {
+    if (playing) applyMusic()
+    else music.stop('game')
+  },
+  { immediate: true }
+)
 onBeforeUnmount(() => {
+  music.stop('game')
   stopTimers()
   window.clearTimeout(mateTimer)
   window.removeEventListener('resize', onResize)
@@ -993,7 +1031,6 @@ defineExpose({ bits, tray, place, start, done, intro, lambyMoves, askLamby, drop
           @click="askLamby"
         )
           img(:src="newPoseUrl(POSE[mate.mood])" alt="" draggable="false")
-          span(v-if="lambyCount" class="pz-mate-n") {{ lambyCount }}
         LambiSound(v-if="lambi.enabled.value" class="pz-sound" :lang="toLang(String(locale))" @on="sayAgain")
       //- small round buttons that are not in the way
       div(v-if="!done" class="pz-tools")
@@ -1001,6 +1038,8 @@ defineExpose({ bits, tray, place, start, done, intro, lambyMoves, askLamby, drop
           span(class="pz-tool-glyph" aria-hidden="true") {{ allOpen ? '✕' : '▦' }}
         button(type="button" :class="['pz-tool', { 'is-on': ghost }]" :aria-pressed="ghost" :aria-label="ghost ? ui.hidePicture : ui.showPicture" data-test="puzzle-ghost" @click="ghost = !ghost")
           ZIconography(name="eye" :size="24")
+        button(type="button" :class="['pz-tool', { 'is-on': musicOn }]" :aria-pressed="musicOn" :aria-label="musicOn ? ui.musicOff : ui.musicOn" data-test="puzzle-music" @click="toggleMusic")
+          span(class="pz-tool-glyph" aria-hidden="true") {{ musicOn ? '♫' : '♪' }}
         button(type="button" :class="['pz-tool', { 'is-on': big }]" :aria-pressed="big" :aria-label="big ? ui.bigOff : ui.bigOn" data-test="puzzle-big" @click="big = !big")
           ZIconography(name="search" :size="24")
 </template>
@@ -1426,21 +1465,6 @@ defineExpose({ bits, tray, place, start, done, intro, lambyMoves, askLamby, drop
   min-width: 0
   font-weight: 800
   line-height: 1.2
-
-.pz-mate-n
-  position: absolute
-  top: 0
-  right: -4px
-  min-width: 26px
-  height: 26px
-  padding: 0 6px
-  border-radius: 13px
-  display: grid
-  place-items: center
-  background: var(--lk-accent)
-  color: var(--lk-on-accent)
-  font-weight: 800
-  font-size: 0.9rem
 
 .pz-pill
   flex: none

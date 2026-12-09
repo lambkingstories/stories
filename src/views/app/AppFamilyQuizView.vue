@@ -52,6 +52,7 @@ import { KIND_COUNT, newKindCode, readKindCode } from '@/utils/quizCode'
 import useLambiPlayer from '@/use/useLambiPlayer'
 import useGameWins from '@/use/useGameWins'
 import FamilyLambiMate from '@/components/molecules/family/FamilyLambiMate.vue'
+import QuizBoardGame from '@/components/molecules/family/QuizBoardGame.vue'
 import { BOT_THINK_MS, LAMBI_NAME, LAMBI_SEAT, botAnswer, isBotLevel, leadOf, roundWinner, type BotLevel } from '@/utils/lambiBot'
 
 type Mode = 'table' | 'code'
@@ -61,6 +62,8 @@ type Source = 'easy' | 'mid' | 'hard' | 'mixed' | 'adventure'
 const SOURCES: Source[] = ['easy', 'mid', 'hard', 'mixed', 'adventure']
 const LEVEL_OF: Partial<Record<Source, 1 | 2 | 3>> = { easy: 1, mid: 2, hard: 3 }
 
+/** The two ways to play: the quiz as it was (`classic`), and the one with the dice and the board (`board`, Anton 10.12.2026). */
+const variant = ref<'classic' | 'board'>('classic')
 const mode = ref<Mode>('table')
 const source = ref<Source>('mixed')
 
@@ -474,7 +477,8 @@ const questionSize = computed(() => {
 </script>
 
 <template lang="pug">
-  MapTable(title="" game="quiz" @back="goBack")
+  QuizBoardGame(v-if="variant === 'board'" @exit="variant = 'classic'")
+  MapTable(v-else title="" game="quiz" @back="goBack")
     //- ===== the bar of the game (while a round runs): the colour of the game, the people with their points, leaving asks first =====
     template(v-if="playing" v-slot:top)
       FamilyGameBar(
@@ -499,6 +503,9 @@ const questionSize = computed(() => {
         @play="phase = 'lobby'"
         @resume="resume"
       )
+        //- the second way to play: the dice and the board
+        template(v-slot:second)
+          FamilyButton(quiet data-test="open-board" @click="variant = 'board'") {{ t('app.bigGames.familyFlow.boardOpen') }}
 
       //- ===== 2. who plays, and the settings of the quiz =====
       FamilyLobby(

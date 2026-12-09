@@ -8,10 +8,11 @@
  */
 import { computed } from 'vue'
 
-const props = withDefaults(defineProps<{ index: number; state?: 'idle' | 'right' | 'wrong' | 'dim'; disabled?: boolean; text?: string; plain?: boolean }>(), { state: 'idle', disabled: false, text: '', plain: false })
+const props = withDefaults(defineProps<{ index: number; state?: 'idle' | 'right' | 'wrong' | 'dim'; disabled?: boolean; text?: string; plain?: boolean; label?: string }>(), { state: 'idle', disabled: false, text: '', plain: false, label: '' })
 const emit = defineEmits<{ click: [] }>()
 const slot4 = computed(() => ((props.index % 4) + 4) % 4)
-const letter = computed(() => String.fromCharCode(65 + slot4.value))
+/** The badge: a letter A to D, or `label` (the quiz with the board numbers the answers 1 to 4). */
+const letter = computed(() => props.label || String.fromCharCode(65 + slot4.value))
 /** Long answers get smaller letters (the tile keeps its size). */
 const size = computed(() => {
   const n = props.text.length

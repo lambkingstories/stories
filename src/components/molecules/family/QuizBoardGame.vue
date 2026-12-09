@@ -1,0 +1,814 @@
+<script setup lang="ts">
+/**
+ * The quiz with the dice and the board (Anton 10.12.2026), the second way to play the family quiz. A ring of circles leads from START once round
+ * to the GOAL, in the middle lies the die. The die shows 1, 2 or 3: that is the level of the question (1 easy, 2 medium, 3 hard) and how many
+ * fields every right answer moves forward. All players (or teams, each with a figure and a name) answer the SAME question at the SAME time: a
+ * person reads it out loud, everybody says a number from 1 to 4, one person types in who said what. Who is right moves, who is wrong stays;
+ * the first at the goal has won (several in the same round share it). The levels that come up can be chosen (only medium and hard, say), and
+ * the length of the way. The course is the one of every family game: title screen, players page, the game, the end. All of it stays on the
+ * device; nobody is read to by the device (a person reads), so no recording is needed.
+ * Events: `exit` (back to the title screen of the quiz).
+ */
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import MapTable from '@/components/molecules/map/MapTable.vue'
+import MapToken from '@/components/molecules/map/MapToken.vue'
+import FamilyButton from '@/components/molecules/family/FamilyButton.vue'
+import FamilyCard from '@/components/molecules/family/FamilyCard.vue'
+import FamilyChip from '@/components/molecules/family/FamilyChip.vue'
+import FamilyChoice from '@/components/molecules/family/FamilyChoice.vue'
+import FamilyGameBar from '@/components/molecules/family/FamilyGameBar.vue'
+import FamilyLobby from '@/components/molecules/family/FamilyLobby.vue'
+import FamilyPodium, { type FamilyPodiumRow } from '@/components/molecules/family/FamilyPodium.vue'
+import FamilyQuestionCard from '@/components/molecules/family/FamilyQuestionCard.vue'
+import FamilyStart from '@/components/molecules/family/FamilyStart.vue'
+import { loadBibleQuiz } from '@/data/bibleQuiz'
+import useSfx from '@/use/useSfx'
+import useUserName from '@/use/useUserName'
+import type { FamilyQuestion } from '@/utils/familyQuiz'
+import {
+  BOARD_LENGTHS,
+  BOARD_LEVELS,
+  BOARD_MAX_SEATS,
+  BOARD_MIN_SEATS,
+  BOARD_STEPS,
+  boardRanking,
+  drawQuestion,
+  fieldPoint,
+  fieldSize,
+  newDeck,
+  normalizeLevels,
+  pathBetween,
+  pieceOffset,
+  playRound,
+  rollDie,
+  type BoardLength,
+  type BoardLevel,
+  type Deck
+} from '@/utils/quizBoard'
+
+const emit = defineEmits<{ exit: [] }>()
+const { t, locale } = useI18n({ useScope: 'global' })
+const { play } = useSfx()
+const { displayName, hasCustomName } = useUserName()
+const F = 'app.bigGames.familyFlow.'
+
+type Phase = 'start' | 'lobby' | 'roll' | 'ask' | 'enter' | 'reveal' | 'result'
+const phase = ref<Phase>('start')
+const playing = computed(() => phase.value === 'roll' || phase.value === 'ask' || phase.value === 'enter' || phase.value === 'reveal')
+
+// ── the setup ───────────────────────────────────────────────────────────────────────────────────────────────────
+const NAMES_KEY = 'lk-board-names'
+const SETUP_KEY = 'lk-board-setup-v1'
+const names = reactive<string[]>([])
+const playerCount = ref(2)
+const teams = ref(false)
+const levels = ref<BoardLevel[]>([...BOARD_LEVELS])
+const length = ref<BoardLength>('mid')
+const bank = ref<FamilyQuestion[]>([])
+
+onMounted(() => {
+  let saved: string[] = []
+  try {
+    const raw = JSON.parse(localStorage.getItem(NAMES_KEY) ?? 'null')
+    if (Array.isArray(raw)) saved = raw.filter((x) => typeof x === 'string').slice(0, BOARD_MAX_SEATS)
+  } catch {
+    // the standard names
+  }
+  for (let i = 0; i < BOARD_MAX_SEATS; i++) names[i] = saved[i] || (i === 0 && hasCustomName.value ? displayName.value : '')
+  try {
+    const s = JSON.parse(localStorage.getItem(SETUP_KEY) ?? 'null') as { count?: number; teams?: boolean; levels?: number[]; length?: string } | null
+    if (s) {
+      if (Number.isInteger(s.count)) playerCount.value = Math.min(BOARD_MAX_SEATS, Math.max(BOARD_MIN_SEATS, s.count!))
+      teams.value = s.teams === true
+      if (Array.isArray(s.levels)) levels.value = normalizeLevels(s.levels.filter((l): l is BoardLevel => l === 1 || l === 2 || l === 3))
+      if (BOARD_LENGTHS.includes(s.length as BoardLength)) length.value = s.length as BoardLength
+    }
+  } catch {
+    // the standard setup
+  }
+  void loadBibleQuiz(locale.value).then((list) => (bank.value = list))
+})
+watch([playerCount, teams, levels, length], () => {
+  try {
+    localStorage.setItem(SETUP_KEY, JSON.stringify({ count: playerCount.value, teams: teams.value, levels: levels.value, length: length.value }))
+  } catch {
+    // only until the app is closed
+  }
+})
+
+function setNames(next: string[]) {
+  for (let i = 0; i < BOARD_MAX_SEATS; i++) names[i] = next[i] ?? ''
+}
+function saveNames() {
+  try {
+    localStorage.setItem(NAMES_KEY, JSON.stringify(names.map((n) => n.trim())))
+  } catch {
+    // the names are not remembered in a private window
+  }
+}
+const nameOf = (i: number) => names[i]?.trim() || t(teams.value ? F + 'boardTeamName' : 'app.family.player', { n: i + 1 })
+const playerNames = computed(() => Array.from({ length: seatsInGame.value }, (_, i) => nameOf(i)))
+
+function pickTeams(on: boolean) {
+  teams.value = on
+  void play('tap')
+}
+/** A level is switched on or off; one of them always stays on (the die needs a number). */
+function toggleLevel(l: BoardLevel) {
+  const on = levels.value.includes(l)
+  if (on && levels.value.length === 1) return
+  levels.value = normalizeLevels(on ? levels.value.filter((x) => x !== l) : [...levels.value, l])
+  void play('tap')
+}
+function pickLength(l: BoardLength) {
+  length.value = l
+  void play('tap')
+}
+/** A level can only come up when the bank has questions of it. */
+const levelHas = (l: BoardLevel) => !bank.value.length || bank.value.some((q) => q.level === l)
+const canGo = computed(() => bank.value.length > 0 && levels.value.some((l) => bank.value.some((q) => q.level === l)))
+
+// ── the game ────────────────────────────────────────────────────────────────────────────────────────────────────
+const seatsInGame = ref(2)
+const steps = ref<number>(BOARD_STEPS.mid)
+const positions = ref<number[]>([])
+const round = ref(1)
+const die = ref<BoardLevel>(1)
+const rolling = ref(false)
+const shown = ref<number>(1)
+/** The die has been rolled in this round (before that it shows a question mark, not a number). */
+const rolled = ref(false)
+const question = ref<FamilyQuestion | null>(null)
+let deck: Deck = newDeck()
+/** What every seat said: the index of the option (0-based), or null while nothing was typed in. */
+const answers = ref<(number | null)[]>([])
+const moving = ref(false)
+const result = ref<{ right: boolean[]; from: number[]; winners: number[] } | null>(null)
+const winners = ref<number[]>([])
+
+const timers: ReturnType<typeof setTimeout>[] = []
+let ticker: ReturnType<typeof setInterval> | undefined
+const later = (fn: () => void, ms: number) => timers.push(setTimeout(fn, ms))
+function stopTimers() {
+  timers.splice(0).forEach((x) => clearTimeout(x))
+  clearInterval(ticker)
+}
+const reduced = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+
+function start() {
+  if (!canGo.value) return
+  saveNames()
+  stopTimers()
+  seatsInGame.value = playerCount.value
+  steps.value = BOARD_STEPS[length.value]
+  positions.value = Array.from({ length: seatsInGame.value }, () => 0)
+  answers.value = Array.from({ length: seatsInGame.value }, () => null)
+  deck = newDeck()
+  round.value = 1
+  question.value = null
+  result.value = null
+  winners.value = []
+  moving.value = false
+  rolling.value = false
+  shown.value = levels.value[0]!
+  rolled.value = false
+  phase.value = 'roll'
+}
+
+/** The die is rolled (the same one for everybody): it shakes a moment, then shows its number, then the question comes. */
+function roll() {
+  if (phase.value !== 'roll' || rolling.value) return
+  rolling.value = true
+  rolled.value = true
+  void play('tap')
+  const allowed = normalizeLevels(levels.value).filter(levelHas)
+  const pool = allowed.length ? allowed : BOARD_LEVELS
+  const final = rollDie(pool)
+  const quick = reduced()
+  if (!quick) {
+    ticker = setInterval(() => (shown.value = rollDie(pool)), 90)
+  }
+  later(
+    () => {
+      clearInterval(ticker)
+      die.value = final
+      shown.value = final
+      rolling.value = false
+      void play('coin')
+      const drawn = drawQuestion(bank.value, final, deck)
+      if (!drawn) return
+      deck = drawn.deck
+      question.value = drawn.question
+      answers.value = Array.from({ length: seatsInGame.value }, () => null)
+      later(() => (phase.value = 'ask'), quick ? 200 : 900)
+    },
+    quick ? 150 : 1100
+  )
+}
+
+function toEnter() {
+  phase.value = 'enter'
+  void play('tap')
+  void nextTick(() => document.querySelector('.qb-enter')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }))
+}
+function setAnswer(seat: number, option: number) {
+  answers.value = answers.value.map((a, i) => (i === seat ? (a === option ? null : option) : a))
+  void play('tap')
+}
+
+/** The answer is shown; the right ones walk forward field by field. */
+function resolve() {
+  const q = question.value
+  if (!q || phase.value !== 'enter') return
+  const from = [...positions.value]
+  const res = playRound(from, answers.value, q.answer, die.value, steps.value)
+  result.value = { right: res.right, from, winners: res.winners }
+  winners.value = res.winners
+  phase.value = 'reveal'
+  void play(res.right.some(Boolean) ? 'familyRight' : 'familyWrong')
+  moving.value = res.right.some(Boolean)
+  const stepMs = reduced() ? 120 : 520
+  let longest = 0
+  res.right.forEach((ok, seat) => {
+    if (!ok) return
+    pathBetween(from[seat]!, res.positions[seat]!).forEach((field, k) => {
+      longest = Math.max(longest, k + 1)
+      later(() => {
+        positions.value = positions.value.map((p, i) => (i === seat ? field : p))
+        void play('tap')
+      }, 700 + k * stepMs)
+    })
+  })
+  later(
+    () => {
+      moving.value = false
+      if (res.winners.length) void play('familyResult')
+    },
+    700 + longest * stepMs + 300
+  )
+  void nextTick(() => boardEl.value?.scrollIntoView({ behavior: 'smooth', block: 'center' }))
+}
+
+function nextRound() {
+  if (moving.value) return
+  if (winners.value.length) {
+    phase.value = 'result'
+    return
+  }
+  round.value++
+  question.value = null
+  result.value = null
+  shown.value = levels.value[0]!
+  rolled.value = false
+  phase.value = 'roll'
+  void play('tap')
+}
+
+function goBack() {
+  if (phase.value === 'lobby') {
+    phase.value = 'start'
+    return
+  }
+  emit('exit')
+}
+function leave() {
+  stopTimers()
+  phase.value = 'start'
+}
+onBeforeUnmount(stopTimers)
+
+// ── the board ───────────────────────────────────────────────────────────────────────────────────────────────────
+const boardEl = ref<HTMLElement | null>(null)
+const boardPx = ref(320)
+let observer: ResizeObserver | undefined
+watch(boardEl, (el) => {
+  observer?.disconnect()
+  if (!el) return
+  boardPx.value = el.clientWidth || boardPx.value
+  if (typeof ResizeObserver === 'undefined') return
+  observer = new ResizeObserver(() => (boardPx.value = el.clientWidth || boardPx.value))
+  observer.observe(el)
+})
+onBeforeUnmount(() => observer?.disconnect())
+
+const fieldPct = computed(() => fieldSize(steps.value))
+/** A piece is bigger than its circle (the figure has to be recognized), but never huge. */
+const piecePct = computed(() => Math.max(9, Math.min(13, fieldPct.value * 1.25)))
+const pieceSize = computed(() => Math.round((boardPx.value * piecePct.value) / 100))
+const fields = computed(() => Array.from({ length: steps.value + 1 }, (_, i) => i))
+const fieldStyle = (i: number) => {
+  const p = fieldPoint(i, steps.value)
+  const d = i === 0 || i === steps.value ? Math.min(13, fieldPct.value * 1.18) : fieldPct.value
+  return { left: p.x + '%', top: p.y + '%', width: d + '%', height: d + '%', fontSize: Math.max(9, Math.round(boardPx.value * (d / 100) * 0.4)) + 'px' }
+}
+const pieceStyle = (seat: number) => {
+  const here = positions.value[seat] ?? 0
+  const mates = positions.value.map((p, i) => (p === here ? i : -1)).filter((i) => i >= 0)
+  const o = pieceOffset(mates.indexOf(seat), mates.length, piecePct.value)
+  const p = fieldPoint(here, steps.value)
+  return { left: p.x + o.x + '%', top: p.y + o.y + '%', width: piecePct.value + '%', zIndex: String(2 + (mates.indexOf(seat) + 1)) }
+}
+const pieceSeats = computed(() => positions.value.map((_, i) => i))
+/** The pips of the die: the places (of nine) that carry a dot. */
+const PIPS: Record<number, number[]> = { 1: [5], 2: [1, 9], 3: [1, 5, 9] }
+const pips = computed(() => (rolled.value ? (PIPS[shown.value] ?? [5]) : []))
+
+// ── what the panel shows ────────────────────────────────────────────────────────────────────────────────────────
+const barPlayers = computed(() => playerNames.value.map((name, i) => ({ name, score: positions.value[i] ?? 0, index: i })))
+const questionSize = computed(() => {
+  const n = question.value?.q.length ?? 0
+  return n > 120 ? '1rem' : n > 80 ? '1.1rem' : '1.22rem'
+})
+const optionState = (i: number): 'idle' | 'right' | 'dim' => (phase.value !== 'reveal' ? 'idle' : i === question.value?.answer ? 'right' : 'dim')
+const movedLine = (seat: number): string => {
+  const r = result.value
+  if (!r) return ''
+  const name = nameOf(seat)
+  if (answers.value[seat] === null) return t(F + 'boardUnset') + ' · ' + t(F + 'boardStays', { name })
+  if (!r.right[seat]) return t(F + 'boardStays', { name })
+  const gone = Math.min(steps.value, r.from[seat]! + die.value) - r.from[seat]!
+  return gone === 1 ? t(F + 'boardMoves1', { name }) : t(F + 'boardMoves', { name, n: gone })
+}
+
+// ── the end ─────────────────────────────────────────────────────────────────────────────────────────────────────
+const rows = computed<FamilyPodiumRow[]>(() => {
+  const ranking = boardRanking(positions.value)
+  return ranking.map((r) => ({ rank: r.rank, name: nameOf(r.seat), score: t(F + 'boardAtField', { n: positions.value[r.seat] ?? 0, total: steps.value }), index: r.seat }))
+})
+const endHeadline = computed(() => {
+  const w = winners.value.map(nameOf)
+  return w.length > 1 ? t('app.family.winners', { names: w.join(' & ') }) : t('app.family.winner', { name: w[0] ?? '' })
+})
+const rules = computed(() => [1, 2, 3, 4, 5].map((n) => t(F + `boardRule${n}`)))
+const levelLabel = (l: BoardLevel) => t(`app.family.level_${l}`)
+defineExpose({ phase, roll, resolve, setAnswer, toEnter, nextRound, positions, die, answers, question, winners, start })
+</script>
+
+<template lang="pug">
+  MapTable(title="" game="quiz" @back="goBack")
+    template(v-if="playing" v-slot:top)
+      FamilyGameBar(
+        game="quiz"
+        :title="t(F + 'boardName')"
+        :subtitle="t(F + 'boardRound', { n: round })"
+        :players="barPlayers"
+        :leave-text="t(F + 'boardLeaveLost')"
+        @leave="leave"
+      )
+
+    div(class="qb" data-test="quiz-board")
+      //- ===== 1. the title screen =====
+      FamilyStart(
+        v-if="phase === 'start'"
+        game="quiz"
+        :name="t(F + 'boardName')"
+        :tagline="t(F + 'boardTagline')"
+        :rules="rules"
+        @play="phase = 'lobby'"
+      )
+
+      //- ===== 2. who plays (people or teams, each with a figure and a name), which questions, how long the way is =====
+      FamilyLobby(
+        v-else-if="phase === 'lobby'"
+        game="quiz"
+        :title="teams ? t(F + 'boardTeamsHead') : t(F + 'boardWhoPlays')"
+        :count="playerCount"
+        :names="names"
+        :min="BOARD_MIN_SEATS"
+        :max="BOARD_MAX_SEATS"
+        :placeholder-key="teams ? F + 'boardTeamName' : 'app.family.player'"
+        :can-go="canGo"
+        @update:count="playerCount = $event"
+        @update:names="setNames"
+        @go="start"
+      )
+        template(v-slot:top)
+          div(class="qb-modes" role="radiogroup" :aria-label="t(F + 'boardWhoPlays')")
+            FamilyChip(class="qb-wide" :selected="!teams" data-test="board-solo" @click="pickTeams(false)") {{ t(F + 'boardSolo') }}
+            FamilyChip(class="qb-wide" :selected="teams" data-test="board-teams" @click="pickTeams(true)") {{ t(F + 'boardTeams') }}
+          p(v-if="teams" class="qb-fine") {{ t(F + 'boardTeamNote') }}
+
+        template(v-slot:settings)
+          FamilyCard(:title="t(F + 'boardLevelsHead')" symbol="quiz")
+            div(class="qb-levels" role="group" :aria-label="t(F + 'boardLevelsHead')")
+              FamilyChip(v-for="l in BOARD_LEVELS" :key="l" role="checkbox" :selected="levels.includes(l)" :disabled="!levelHas(l)" :data-test="`board-level-${l}`" @click="toggleLevel(l)") {{ l }} · {{ levelLabel(l) }}
+            span(class="qb-fine") {{ t(F + 'boardLevelsNote') }}
+          FamilyCard(:title="t(F + 'boardLengthHead')")
+            div(class="qb-levels" role="radiogroup" :aria-label="t(F + 'boardLengthHead')")
+              FamilyChip(v-for="l in BOARD_LENGTHS" :key="l" :selected="length === l" :data-test="`board-length-${l}`" @click="pickLength(l)") {{ t(F + 'board' + l.charAt(0).toUpperCase() + l.slice(1)) }}
+
+      //- ===== 3. the board and what belongs to the round =====
+      div(v-else-if="playing" :class="['qb-play', 'is-' + phase]")
+        section(class="qb-boardwrap")
+          div(ref="boardEl" class="qb-board" data-test="board")
+            div(
+              v-for="i in fields"
+              :key="i"
+              :class="['qb-field', { 'is-start': i === 0, 'is-goal': i === steps }]"
+              :style="fieldStyle(i)"
+              :data-test="i === 0 ? 'board-start' : i === steps ? 'board-goal' : undefined"
+            )
+              span(v-if="i === 0") {{ t(F + 'boardStart') }}
+              span(v-else-if="i === steps") {{ t(F + 'boardGoal') }}
+              span(v-else class="qb-no") {{ i }}
+            span(v-for="s in pieceSeats" :key="'p' + s" class="qb-piece" :style="pieceStyle(s)" :data-test="`board-piece-${s}`")
+              MapToken(:index="s" :size="pieceSize" :lit="phase === 'reveal' && !!result?.right[s]")
+            button(
+              type="button"
+              :class="['qb-die', 'is-level-' + shown, { 'is-ready': phase === 'roll' && !rolling, 'is-rolling': rolling }]"
+              :disabled="phase !== 'roll' || rolling"
+              :aria-label="phase === 'roll' ? t(F + 'boardRollAria') : t(F + 'boardDieShows', { n: shown })"
+              data-test="board-die"
+              @click="roll"
+            )
+              span(v-if="!rolled" class="qb-q" aria-hidden="true") ?
+              template(v-else)
+                span(v-for="n in 9" :key="n" class="qb-pip" :class="{ 'is-on': pips.includes(n) }")
+
+        section(class="qb-panel")
+          //- the die has to be rolled
+          FamilyCard(v-if="phase === 'roll'" compact class="qb-roll")
+            span(class="qb-roll-n") {{ t(F + 'boardRound', { n: round }) }}
+            span(class="qb-fine") {{ t(F + 'boardRollHint') }}
+
+          template(v-else-if="phase === 'ask' || phase === 'enter'")
+            FamilyQuestionCard(
+              :key="round"
+              class="qb-qcard"
+              :chip="t(F + 'boardLevel_' + die)"
+              :sub="t(F + 'boardFields', die)"
+              :text="question?.q ?? ''"
+              :size="questionSize"
+              :tone="phase === 'reveal' ? 'lit' : 'default'"
+            )
+            div(class="qb-options")
+              FamilyChoice(
+                v-for="(o, i) in question?.options ?? []"
+                :key="round + '-' + i"
+                :index="i"
+                :label="String(i + 1)"
+                :text="o"
+                :state="optionState(i)"
+                disabled
+              )
+
+            //- reading it out, then typing in the answers
+            div(v-if="phase === 'ask'" class="qb-ask")
+              p(class="qb-fine") {{ t(F + 'boardReadAloud') }}
+              FamilyButton(data-test="board-enter" @click="toEnter") {{ t(F + 'boardEnter') }}
+
+            FamilyCard(v-else-if="phase === 'enter'" :title="t(F + 'boardEnterHead')" class="qb-enter")
+              ul(class="qb-rows")
+                li(v-for="(n, s) in playerNames" :key="s" class="qb-row")
+                  span(class="qb-who")
+                    MapToken(:index="s" :size="36")
+                    span(class="qb-name") {{ n }}
+                  span(class="qb-nums" role="radiogroup" :aria-label="n")
+                    FamilyChip(
+                      v-for="(_, k) in question?.options ?? []"
+                      :key="k"
+                      round
+                      :selected="answers[s] === k"
+                      :aria-label="t(F + 'boardAnswerAria', { n: k + 1 })"
+                      :data-test="`board-answer-${s}-${k}`"
+                      @click="setAnswer(s, k)"
+                    ) {{ k + 1 }}
+              FamilyButton(data-test="board-resolve" @click="resolve") {{ t(F + 'boardResolve') }}
+
+          //- the answer is shown: the board above moves, here stands what was right and who goes how far
+          div(v-else class="qb-reveal")
+            FamilyCard(tone="lit" compact)
+              span(class="qb-right") {{ t(F + 'boardRightIs', { n: (question?.answer ?? 0) + 1 }) }}
+              span(class="qb-right-text") {{ question?.options[question?.answer ?? 0] }}
+              span(v-if="question?.ref" class="qb-ref") {{ question.ref }}
+            ul(class="qb-rows qb-results")
+              li(v-for="(n, s) in playerNames" :key="s" :class="['qb-res', { 'is-right': result?.right[s], 'is-wrong': !result?.right[s] }]")
+                MapToken(:index="s" :size="34")
+                span(class="qb-res-t") {{ movedLine(s) }}
+                span(class="qb-mark" aria-hidden="true") {{ result?.right[s] ? '✓' : '✗' }}
+            FamilyButton(:disabled="moving" data-test="board-next" @click="nextRound") {{ winners.length ? t(F + 'boardToResult') : t(F + 'boardNext') }}
+
+      //- ===== 4. the end =====
+      FamilyPodium(
+        v-else
+        game="quiz"
+        :headline="endHeadline"
+        :rows="rows"
+        :winner-index="rows[0]?.index"
+        @again="start"
+        @change="phase = 'lobby'"
+        @exit="emit('exit')"
+      )
+</template>
+
+<style scoped lang="sass">
+.qb
+  display: flex
+  flex-direction: column
+  gap: 16px
+  min-height: 100%
+  max-width: 60rem
+  margin: 0 auto
+  padding: 6px 0 24px
+
+// ── the players page ──
+.qb-modes
+  display: grid
+  grid-template-columns: repeat(2, minmax(0, 1fr))
+  gap: 10px
+  width: 100%
+
+.qb-wide
+  width: 100%
+  min-height: 52px
+
+.qb-levels
+  display: flex
+  flex-wrap: wrap
+  justify-content: center
+  gap: 10px
+
+.qb-fine
+  display: block
+  width: 100%
+  color: var(--fam-muted)
+  text-align: center
+  font-size: 1.02rem
+  font-weight: 600
+  line-height: 1.35
+
+// ── during the game: the board above, the round under it (side by side when the screen is wide) ──
+.qb-play
+  display: flex
+  flex-direction: column
+  align-items: center
+  gap: 16px
+  width: 100%
+  --board: min(100%, 52vh, 34rem)
+
+// while the question is read and the answers are typed in the board is small, so that the question has room
+.qb-play.is-ask, .qb-play.is-enter
+  --board: min(100%, 34vh, 22rem)
+
+.qb-boardwrap
+  flex: none
+  display: flex
+  justify-content: center
+  width: 100%
+
+.qb-board
+  position: relative
+  width: var(--board)
+  aspect-ratio: 1
+  border-radius: 50%
+  background: radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--fam-accent) 10%, var(--fam-card)) 0 55%, transparent 56%)
+
+.qb-field
+  position: absolute
+  display: grid
+  place-items: center
+  transform: translate(-50%, -50%)
+  border-radius: 50%
+  border: 2px solid var(--fam-line-strong)
+  background: var(--fam-card)
+  color: var(--fam-muted)
+  font-weight: 800
+  line-height: 1
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.12)
+
+  &.is-start
+    border-color: var(--fam-accent)
+    background: color-mix(in srgb, var(--fam-accent) 18%, var(--fam-card))
+    color: var(--fam-ink)
+
+  &.is-goal
+    border-color: var(--fam-gold-deep)
+    background: var(--fam-gold)
+    color: var(--fam-on-gold)
+
+.qb-piece
+  position: absolute
+  display: grid
+  place-items: center
+  transform: translate(-50%, -50%)
+  transition: left 0.45s ease, top 0.45s ease
+  pointer-events: none
+
+// the die in the middle
+.qb-die
+  position: absolute
+  left: 50%
+  top: 50%
+  display: grid
+  grid-template-columns: repeat(3, 1fr)
+  grid-template-rows: repeat(3, 1fr)
+  width: 27%
+  aspect-ratio: 1
+  padding: 5%
+  transform: translate(-50%, -50%)
+  border: 0
+  border-radius: 22%
+  background: #fff
+  box-shadow: 0 5px 0 rgba(0, 0, 0, 0.18), 0 14px 22px -10px rgba(10, 30, 40, 0.5)
+  --pip: #3a9d6f
+  cursor: default
+  touch-action: manipulation
+  -webkit-tap-highlight-color: transparent
+
+  &.is-level-2
+    --pip: #d98b1d
+
+  &.is-level-3
+    --pip: #c0442f
+
+  &.is-ready
+    cursor: pointer
+    outline: 4px solid var(--fam-gold)
+    outline-offset: 3px
+
+  &:focus-visible
+    outline: 4px solid var(--fam-focus)
+    outline-offset: 3px
+
+.qb-q
+  grid-column: 1 / -1
+  grid-row: 1 / -1
+  align-self: center
+  justify-self: center
+  color: var(--fam-gold-deep)
+  font-size: clamp(1.6rem, 9vw, 3.4rem)
+  font-weight: 800
+  line-height: 1
+
+.qb-pip
+  align-self: center
+  justify-self: center
+  width: 70%
+  aspect-ratio: 1
+  border-radius: 50%
+  background: transparent
+
+  &.is-on
+    background: var(--pip)
+
+@media (prefers-reduced-motion: no-preference)
+  .qb-die.is-ready
+    animation: qb-pulse 1.4s ease-in-out infinite
+
+  .qb-die.is-rolling
+    animation: qb-roll 0.5s linear infinite
+
+@keyframes qb-pulse
+  50%
+    transform: translate(-50%, -50%) scale(1.07)
+
+@keyframes qb-roll
+  0%
+    transform: translate(-50%, -50%) rotate(0deg) scale(1.05)
+  50%
+    transform: translate(-50%, -50%) rotate(180deg) scale(0.95)
+  100%
+    transform: translate(-50%, -50%) rotate(360deg) scale(1.05)
+
+// ── the panel under (or beside) the board ──
+.qb-panel
+  display: flex
+  flex-direction: column
+  gap: 14px
+  width: 100%
+  max-width: 36rem
+  min-width: 0
+
+.qb-roll
+  :deep(.fam-card-body)
+    gap: 4px
+
+.qb-roll-n
+  display: block
+  color: var(--fam-ink)
+  font-size: 1.4rem
+  font-weight: 800
+
+.qb-options
+  display: grid
+  grid-template-columns: minmax(0, 1fr)
+  gap: 12px
+  padding: 0 7px
+
+.qb-ask, .qb-reveal
+  display: flex
+  flex-direction: column
+  gap: 12px
+  width: 100%
+
+.qb-ask :deep(.fam-btn), .qb-reveal :deep(.fam-btn), .qb-enter :deep(.fam-btn)
+  width: 100%
+
+.qb-rows
+  display: flex
+  flex-direction: column
+  gap: 10px
+  width: 100%
+  margin: 0
+  padding: 0
+  list-style: none
+
+.qb-row
+  display: flex
+  align-items: center
+  justify-content: space-between
+  gap: 10px
+  flex-wrap: wrap
+
+.qb-who
+  display: flex
+  align-items: center
+  gap: 8px
+  min-width: 0
+  max-width: 100%
+
+.qb-name
+  max-width: 9em
+  overflow: hidden
+  color: var(--fam-ink)
+  font-weight: 800
+  text-overflow: ellipsis
+  white-space: nowrap
+
+.qb-nums
+  display: flex
+  gap: 8px
+
+.qb-right
+  display: block
+  color: var(--fam-ink)
+  font-size: 1.15rem
+  font-weight: 800
+
+.qb-right-text
+  display: block
+  margin-top: 2px
+  color: var(--fam-ink)
+  font-size: 1.05rem
+  font-weight: 700
+
+.qb-ref
+  display: block
+  color: var(--fam-muted)
+  font-size: 0.9rem
+  font-weight: 700
+
+.qb-res
+  display: flex
+  align-items: center
+  gap: 10px
+  padding: 6px 12px 6px 8px
+  border-radius: 999px
+  background: var(--fam-card)
+  border: 2px solid var(--fam-line-strong)
+  color: var(--fam-ink)
+  font-weight: 700
+
+  &.is-right
+    border-color: var(--fam-ok)
+
+  &.is-wrong
+    opacity: 0.8
+
+.qb-res-t
+  flex: 1
+  min-width: 0
+  text-align: left
+  overflow-wrap: anywhere
+
+.qb-mark
+  font-size: 1.3rem
+  font-weight: 800
+
+.qb-res.is-right .qb-mark
+  color: var(--fam-ok)
+
+.qb-res.is-wrong .qb-mark
+  color: var(--fam-bad)
+
+// a phone held wide, or a tablet: the board at the left, the round at the right
+@media (orientation: landscape) and (min-width: 720px)
+  .qb-play
+    flex-direction: row
+    align-items: flex-start
+    justify-content: center
+    --board: min(46vw, calc(100vh - 190px), 34rem)
+
+  .qb-play.is-ask, .qb-play.is-enter
+    --board: min(40vw, calc(100vh - 190px), 30rem)
+
+  // the board stays in view while the panel on the right is scrolled
+  .qb-boardwrap
+    position: sticky
+    top: 12px
+    width: auto
+
+  .qb-panel
+    flex: 1
+</style>

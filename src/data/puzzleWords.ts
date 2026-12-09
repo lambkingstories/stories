@@ -46,6 +46,8 @@ interface PuzzleWords {
   ghostShort: string
   bigOn: string
   bigOff: string
+  musicOn: string
+  musicOff: string
   allShow: string
   allClose: string
 }
@@ -100,6 +102,8 @@ export const PUZZLE_UI: Record<LambiLang, PuzzleWords> = {
     ghostShort: 'Bild',
     bigOn: 'Teile oben größer zeigen',
     bigOff: 'Teile oben kleiner zeigen',
+    musicOn: 'Ruhige Musik einschalten',
+    musicOff: 'Musik ausschalten',
     allShow: 'Alle Teile',
     allClose: 'Zuklappen'
   },
@@ -152,6 +156,8 @@ export const PUZZLE_UI: Record<LambiLang, PuzzleWords> = {
     ghostShort: 'Picture',
     bigOn: 'Show the pieces at the top bigger',
     bigOff: 'Show the pieces at the top smaller',
+    musicOn: 'Switch calm music on',
+    musicOff: 'Switch the music off',
     allShow: 'All pieces',
     allClose: 'Close'
   },
@@ -204,6 +210,8 @@ export const PUZZLE_UI: Record<LambiLang, PuzzleWords> = {
     ghostShort: 'Imagen',
     bigOn: 'Mostrar las piezas de arriba más grandes',
     bigOff: 'Mostrar las piezas de arriba más pequeñas',
+    musicOn: 'Activar música tranquila',
+    musicOff: 'Apagar la música',
     allShow: 'Todas las piezas',
     allClose: 'Cerrar'
   }

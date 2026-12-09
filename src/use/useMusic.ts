@@ -10,7 +10,7 @@
 import { effectScope, watch } from 'vue'
 import useSoundSettings from '@/use/useSoundSettings'
 import { prependBaseUrl } from '@/utils/function'
-import { DAVID_MUSIC, ELIA_MUSIC, FAMILY_MUSIC, MAP_MUSIC, moodOfGame, pickGameMusic, type MusicPiece } from '@/utils/sfxFiles'
+import { CALM_MUSIC, DAVID_MUSIC, ELIA_MUSIC, FAMILY_MUSIC, MAP_MUSIC, moodOfGame, pickGameMusic, type MusicPiece } from '@/utils/sfxFiles'
 
 /** One piece: a seamless loop of `loop` seconds (general pieces), or a whole piece that is crossfaded into the next one. */
 interface Track {
@@ -294,10 +294,16 @@ function playElia() {
   start({ kind: 'game', pool: ELIA_MUSIC.map((f) => ({ src: `audio/abenteuer/${f}.mp3` })) })
 }
 
-/** The music of the family games on the map table: three calm pieces one after the other. */
+/** The music of the family games on the map table: the calm pieces one after the other (their own three and the five calm ones). */
 function playFamily() {
   if (wanted?.kind === 'game' && running) return
-  start({ kind: 'game', pool: FAMILY_MUSIC.map((f) => ({ src: `audio/abenteuer/${f}.mp3` })) })
+  start({ kind: 'game', pool: [...FAMILY_MUSIC, ...CALM_MUSIC].map((f) => ({ src: `audio/abenteuer/${f}.mp3` })) })
+}
+
+/** The calm pieces alone (the games that have a switch for the music, like the puzzle): in random order, softly crossfaded. */
+function playCalm() {
+  if (wanted?.kind === 'game' && running) return
+  start({ kind: 'game', pool: CALM_MUSIC.map((f) => ({ src: `audio/abenteuer/${f}.mp3` })) })
 }
 
 /**
@@ -314,5 +320,5 @@ function stop(only?: 'map' | 'game') {
 }
 
 export default function useMusic() {
-  return { playMap, playGame, playDavid, playElia, playFamily, stop }
+  return { playMap, playGame, playDavid, playElia, playFamily, playCalm, stop }
 }

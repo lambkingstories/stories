@@ -139,6 +139,13 @@ export const ELIA_MUSIC = ['musik-elia-lauf-c', 'musik-elia-bach', 'musik-elia-w
 /** The background music of the family games on the map table (the quiz, activity, ...). */
 export const FAMILY_MUSIC = ['musik-familie-lampe', 'musik-familie-karawane', 'musik-familie-schreibstube']
 
+/**
+ * Five calm, pleasant pieces for the games outside the adventures (Anton 10.12.2026: "calm songs that play in the background when you
+ * switch them on in a game"): whole pieces made with Google Lyria 3.5 (about 90 seconds, instruments only, no voice, no tune of a hymn),
+ * crossfaded one after the other in random order. The puzzle has a switch for them; the games of the map table add them to their own three.
+ */
+export const CALM_MUSIC = ['musik-ruhig-01', 'musik-ruhig-02', 'musik-ruhig-03', 'musik-ruhig-04', 'musik-ruhig-05']
+
 export const MUSIC_FILES = [
   ...[MAP_MUSIC, ...GAME_MUSIC, DAVID_MUSIC].map((m) => `audio/abenteuer/${m.file}.mp3`),
   ...ELIA_MUSIC.map((f) => `audio/abenteuer/${f}.mp3`),

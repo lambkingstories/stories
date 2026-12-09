@@ -237,12 +237,19 @@ function quiet() {
   buttons.value = []
   pose.value = 'sitzen'
 }
+/** A timer that closes a bubble must never close the explaining or the tour (Anton 10.12.2026: it vanished, and so did Lamby, after "Sound on"). */
+function quietBubble() {
+  if (mode.value === 'explain' || mode.value === 'ask') return
+  quiet()
+}
 let lastSpoken = ''
 function sayNow() {
   if (mode.value === 'menu' || !lastSpoken) return
   const heard = speakLambi([lastSpoken], lang.value)
+  // in the explaining the words stay as long as the child wants: only the voice is switched on
+  if (mode.value === 'explain') return
   clearTimeout(closer)
-  closer = setTimeout(quiet, Math.max(6000, heard + 600))
+  closer = setTimeout(quietBubble, Math.max(6000, heard + 600))
 }
 function say(line: string, ms: number, withButtons: typeof buttons.value = [], isPassing = false, spoken = line) {
   clearTimeout(closer)
@@ -253,7 +260,7 @@ function say(line: string, ms: number, withButtons: typeof buttons.value = [], i
   passing.value = isPassing
   mode.value = 'say'
   // never shorter than the recording
-  closer = setTimeout(quiet, Math.max(ms, heard ? heard + 600 : 0))
+  closer = setTimeout(quietBubble, Math.max(ms, heard ? heard + 600 : 0))
 }
 /** She paints one field (the painting app does it); her words about it only when they are recorded. */
 function paintField() {
@@ -667,6 +674,10 @@ watch(
     void step()
   }
 )
+// whenever the explaining is over (whatever ended it) the roaming Lamby is released: she never stays hidden behind a pane that is gone
+watch(mode, (now, before) => {
+  if (before === 'explain' && now !== 'explain') lambi.setExplaining(false)
+})
 watch(on, (v) => {
   if (!v) {
     endExplain()

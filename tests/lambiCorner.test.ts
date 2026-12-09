@@ -85,6 +85,21 @@ describe('Lamby in the corner', () => {
     w.unmount()
   })
 
+  it('keeps the explaining (and the tour) open when "Sound on" is tapped in it, however long the child waits (Anton 10.12.2026)', async () => {
+    const w = await mountAt('/stage')
+    await w.find('[data-test="lambi-corner-body"]').trigger('click')
+    await w.find('[data-test="corner-explain"]').trigger('click')
+    expect(w.find('[data-test="lambi-pane"]').exists()).toBe(true)
+    await w.find('[data-test="lambi-explain"] [data-test="lambi-sound"]').trigger('click')
+    // before the fix the bubble timer closed the window after about six seconds and left the roaming Lamby hidden
+    await vi.advanceTimersByTimeAsync(40000)
+    expect(w.find('[data-test="lambi-pane"]').exists()).toBe(true)
+    expect(useLambi().explaining.value).toBe(true)
+    await w.find('[data-test="explain-done"]').trigger('click')
+    expect(useLambi().explaining.value).toBe(false)
+    w.unmount()
+  })
+
   it('walking along she is at the painting sheet too, and can be sent away from it', async () => {
     const w = await mountAt('/coloring')
     useLambi().setSheet({ key: 'free', page: null })
