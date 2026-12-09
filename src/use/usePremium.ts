@@ -29,6 +29,7 @@
  */
 import { computed, ref } from 'vue'
 import { bookProductId, type PlusPlan } from '@/data/plusProducts'
+import { freePeriodRunning, freeUntil } from '@/utils/freePeriod'
 
 export type PremiumFeature = 'readAloud' | 'colors' | 'glitter' | 'adventure' | 'allBooks' | 'book' | 'family'
 
@@ -80,9 +81,48 @@ const upsellContext = ref<UpsellContext | null>(null)
 /** The feature the open sheet is about, `null` while the sheet is closed. */
 const upsellFeature = ref<PremiumFeature | null>(null)
 
-/** True when the person has Lamby Plus (or is allowed everything): the subscription, or the test switch. */
+const FREE_TEST_KEY = 'lk-free-test-v1'
+
+function readTestFree(): boolean {
+  if (!PLUS_TEST) return false
+  try {
+    return localStorage.getItem(FREE_TEST_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+
+/** The free time (see `utils/freePeriod`): true while it runs; checked again whenever the app comes back to the front. */
+const freeRunning = ref(freePeriodRunning())
+/** The test build has its own switch for the free time (off at first, so that the locks can be seen); every other build follows the date. */
+const testFree = ref(readTestFree())
+const freeOn = computed(() => (PLUS_TEST ? testFree.value && freeUntil() !== null : freeRunning.value))
+
+if (typeof document !== 'undefined') {
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) freeRunning.value = freePeriodRunning()
+  })
+}
+
+/** Switches the free time on or off in the test build (it does nothing in any other build). */
+export function setTestFree(on: boolean) {
+  if (!PLUS_TEST) return
+  testFree.value = on
+  try {
+    localStorage.setItem(FREE_TEST_KEY, on ? '1' : '0')
+  } catch {
+    // no storage: the switch only lasts until the app is closed
+  }
+}
+
+/** True while the free time runs (in the test build: while its switch is on). */
+export function isFreeTime(): boolean {
+  return freeOn.value
+}
+
+/** True when the person has Lamby Plus (or is allowed everything): the subscription, the free time, or the test switch. */
 export function isPlus(): boolean {
-  return PREVIEW || testPlus.value || subscribed.value
+  return PREVIEW || testPlus.value || subscribed.value || freeOn.value
 }
 
 /** True when the user may use the feature right now. Free while nothing is for sale. */
@@ -173,8 +213,16 @@ export default function usePremium() {
     upsellFeature,
     isOpen: computed(() => upsellFeature.value !== null),
     upsellContext,
-    /** Reactive: true while the person has Plus (the page shows it). */
-    plusOn: computed(() => isPlus()),
+    /** Reactive: true while the person has Plus by the subscription (or the test switch); the free time is not counted here. */
+    plusOn: computed(() => PREVIEW || testPlus.value || subscribed.value),
+    /** Reactive: true while the free time runs (everything of Plus is open for everybody). */
+    freeOn,
+    /** The last day of the free time, or `null` when this build has none. */
+    freeEnd: computed(() => {
+      const end = freeUntil()
+      return end === null ? null : new Date(end)
+    }),
+    setTestFree,
     /** Reactive: what the store says about the subscription (plan, renewal, end), or `null`. */
     plusInfo: computed(() => plusInfo.value),
     closeUpsell: () => {

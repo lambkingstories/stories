@@ -4235,7 +4235,15 @@ export default {
         testTitle: 'Test build',
         testText: 'Only in the test app: try Lamby with Plus switched on or off. Nothing is bought.',
         testOn: 'Switch Plus on (test)',
-        testOff: 'Switch Plus off (test)'
+        testOff: 'Switch Plus off (test)',
+        freeBand: 'Everything is free until {date}',
+        freeText: 'Until then everything that belongs to Lamby Plus is open: all the adventures, games, colours and coloring books. Afterwards it stays with Plus. What you have painted can always be looked at.',
+        testFreeOn: 'Switch the free time on (test)',
+        testFreeOff: 'Switch the free time off (test)',
+        rateTitle: 'Do you like Lamby?',
+        rateText: 'Mum or dad can rate the app in the store. That helps other families to find it.',
+        rateGo: 'Rate the app',
+        rateLater: 'No, thank you'
       },
       testUnlock: {
         title: 'Test tool',
@@ -4371,6 +4379,7 @@ export default {
         plusActive: 'Active',
         plusFreeTitle: 'Free version',
         plusFreeSub: 'There is more with Lamby Plus.',
+        plusFreeNow: 'For now everything is free until {date}.',
         plusSee: 'See Lamby Plus',
         plusPlan_year: 'Yearly subscription',
         plusPlan_month: 'Monthly subscription',
@@ -8651,7 +8660,15 @@ export default {
         testTitle: 'Test-Fassung',
         testText: 'Nur in der Test-App: Lamby mit eingeschaltetem oder ausgeschaltetem Plus ausprobieren. Es wird nichts gekauft.',
         testOn: 'Plus einschalten (Test)',
-        testOff: 'Plus ausschalten (Test)'
+        testOff: 'Plus ausschalten (Test)',
+        freeBand: 'Alles gratis bis {date}',
+        freeText: 'Bis dahin ist alles offen, was sonst zu Lamby Plus gehört: alle Abenteuer, Spiele, Farben und Malbücher. Danach bleibt es bei Plus. Was du gemalt hast, kannst du immer ansehen.',
+        testFreeOn: 'Gratis-Zeit einschalten (Test)',
+        testFreeOff: 'Gratis-Zeit ausschalten (Test)',
+        rateTitle: 'Gefällt dir Lamby?',
+        rateText: 'Mama oder Papa können die App im Store bewerten. Das hilft anderen Familien, sie zu finden.',
+        rateGo: 'App bewerten',
+        rateLater: 'Nein, danke'
       },
       testUnlock: {
         title: 'Test-Werkzeug',
@@ -8787,6 +8804,7 @@ export default {
         plusActive: 'Aktiv',
         plusFreeTitle: 'Gratis-Version',
         plusFreeSub: 'Mehr gibt es mit Lamby Plus.',
+        plusFreeNow: 'Gerade ist alles gratis, bis {date}.',
         plusSee: 'Lamby Plus ansehen',
         plusPlan_year: 'Jahres-Abo',
         plusPlan_month: 'Monats-Abo',

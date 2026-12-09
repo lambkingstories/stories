@@ -44,5 +44,11 @@ export const MANAGE_URL = {
   android: 'https://play.google.com/store/account/subscriptions'
 } as const
 
+/** The page of the app in the store where a rating is written (the store listing of the app: App Store id and Android package). */
+export const RATE_URL = {
+  ios: 'https://apps.apple.com/app/id6813696761?action=write-review',
+  android: 'https://play.google.com/store/apps/details?id=com.stories.lambking'
+} as const
+
 /** Apple's standard terms of use (the "EULA"), linked on the Plus page as Apple's review asks for. */
 export const TERMS_URL = 'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/'

@@ -61,8 +61,10 @@ const lang = computed<Locale>(() => (contentLocale(locale.value)))
 
 // Lamby Plus: the card says whether the subscription runs (and until when), or that this is the free version. The end of a subscription needs nothing
 // from the child: the store says "not any more" and the app is the free one again (`usePurchases` asks again when the app comes back to the front).
-const { plusOn, plusInfo } = usePremium()
+const { plusOn, plusInfo, freeOn, freeEnd } = usePremium()
 const showPlusCard = PREMIUM_TEASER
+/** The last day of the free time, written out ("28. Februar"). */
+const freeDate = computed(() => (freeEnd.value ? freeEnd.value.toLocaleDateString(locale.value, { day: 'numeric', month: 'long' }) : ''))
 const plusDate = computed(() => {
   const until = plusInfo.value?.until
   return until ? new Date(until).toLocaleDateString(locale.value, { day: 'numeric', month: 'long', year: 'numeric' }) : ''
@@ -328,6 +330,7 @@ const tileImg = (path: string) => prependBaseUrl(`images/${path}.webp`)
           span(v-if="plusOn" class="plus-card-badge" data-test="plus-badge") {{ t('app.profile.plusActive') }}
         p(v-if="plusOn && plusPlanName" class="plus-card-plan" data-test="plus-plan") {{ plusPlanName }}
         p(class="plus-card-line" data-test="plus-line") {{ plusOn ? plusLine : t('app.profile.plusFreeSub') }}
+        p(v-if="freeOn && freeDate" class="plus-card-line" data-test="plus-free-now") {{ t('app.profile.plusFreeNow', { date: freeDate }) }}
         div(class="plus-card-actions")
           router-link(:to="{ name: 'app-plus' }" class="lk-btn lk-btn--small plus-card-go" data-test="plus-go") {{ plusOn ? t('app.plus.title') : t('app.profile.plusSee') }}
           button(v-if="plusOn && plusInfo" type="button" class="plus-card-manage" data-test="plus-manage" @click="manageSubscription") {{ t('app.plus.manage') }}
