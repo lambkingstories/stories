@@ -134,7 +134,7 @@ export const TOURS: Record<TourId, Tour> = {
     arrived: { de: 'Mach es dir bequem. Gute Nacht!', en: 'Make yourself comfortable. Good night!', es: 'Ponte cómodo. ¡Buenas noches!' },
     steps: [TAB.lesen, press(['.read-hub .door.is-goodnight'], 'Jetzt hier zur Gute-Nacht-Geschichte.', 'Now tap here for the good-night story.', 'Ahora toca aquí para el cuento.')]
   },
-  spiele: { route: 'app-gameroom', label: { de: 'Spielzimmer', en: 'Game room', es: 'Sala de juegos' }, arrived: { de: 'Das ist das Spielzimmer. Hier warten deine Spiele.', en: 'This is the game room. Your games are waiting here.', es: 'Esta es la sala de juegos. Aquí te esperan tus juegos.' }, steps: [MY_GAMES] },
+  spiele: { route: 'app-gameroom', label: { de: 'Spielen', en: 'Play', es: 'Jugar' }, arrived: { de: 'Das ist die Seite „Spielen“. Hier warten deine Spiele.', en: 'This is the “Play” page. Your games are waiting here.', es: 'Esta es la página «Jugar». Aquí te esperan tus juegos.' }, steps: [MY_GAMES] },
   familie: {
     route: 'app-family',
     label: { de: 'Familienspiele', en: 'Family games', es: 'Juegos en familia' },
@@ -238,7 +238,7 @@ export const FAQ: Faq[] = [
   {
     id: 'games',
     keys: { de: ['spiel', 'zocken'], en: ['game', 'play'], es: ['juego', 'jugar'] },
-    answer: { de: 'Spiele gibt es in den Abenteuern. Hast du sie geschafft, kannst du sie im Spielzimmer wieder spielen.', en: 'You find games in the adventures. Once you have won them, you can play them again in the game room.', es: 'Los juegos están en las aventuras. Cuando los has superado, puedes jugarlos otra vez en la sala de juegos.' },
+    answer: { de: 'Deine Spiele sind unten auf „Spielen“. Dort sind auch die Spiele aus den Abenteuern, wenn du sie geschafft hast.', en: 'Your games are under “Play” below. The games from the adventures are there, too, once you have won them.', es: 'Tus juegos están abajo en «Jugar». Allí están también los juegos de las aventuras, cuando los has superado.' },
     tour: 'spiele'
   },
   {
@@ -250,7 +250,7 @@ export const FAQ: Faq[] = [
   {
     id: 'family',
     keys: { de: ['famil', 'zusammen', 'team', 'quiz'], en: ['family', 'together', 'team', 'quiz'], es: ['famil', 'juntos', 'equipo', 'quiz'] },
-    answer: { de: 'Mit der Familie könnt ihr zusammen spielen und Quiz machen.', en: 'With your family you can play together and do quizzes.', es: 'En familia podéis jugar juntos y hacer quizzes.' },
+    answer: { de: 'Mit der Familie könnt ihr zusammen spielen, zum Beispiel Quiz, Puzzle und Paare finden.', en: 'With your family you can play together, for example the quiz, the puzzle and Find the Pairs.', es: 'En familia podéis jugar juntos, por ejemplo el quiz, el puzle y las parejas.' },
     tour: 'familie'
   },
   {
@@ -263,7 +263,7 @@ export const FAQ: Faq[] = [
     id: 'language',
     keys: { de: ['sprache', 'englisch', 'deutsch', 'spanisch'], en: ['language', 'english', 'german', 'spanish'], es: ['idioma', 'ingles', 'aleman', 'espanol', 'lengua'] },
     // (Spanish is not offered at the moment, see `SPANISH_ENABLED`: so he names German and English only; Anton, 2.12.2026)
-    answer: { de: 'Die Sprache kannst du bei „Ich“ ändern: Deutsch oder Englisch.', en: 'You can change the language under “Me”: German or English.', es: 'Puedes cambiar el idioma en «Yo»: alemán o inglés.' },
+    answer: { de: 'Tipp oben rechts auf dein Bild und dann auf das Zahnrad. Dort änderst du die Sprache: Deutsch oder Englisch.', en: 'Tap your picture at the top right and then the gear. There you change the language: German or English.', es: 'Toca tu imagen arriba a la derecha y luego la rueda. Allí cambias el idioma: alemán o inglés.' },
     tour: 'ich'
   },
   {
@@ -316,9 +316,9 @@ export const TIPS: Record<string, L3<string[]>> = {
     es: ['Puedes preguntarme algo. Solo tócame.', '¿Ya has ganado una estrella, {name}?', 'Sé dar volteretas. ¡Tócame!', 'Me encanta enseñarte dónde está cada cosa.']
   },
   'app-main': {
-    de: ['Tipp auf eine Kachel. Dort geht es los.', 'Unten findest du Start, Lesen, Abenteuer, Malen und Ich.'],
-    en: ['Tap a tile. That is where it starts.', 'Below you find Start, Reading, Adventures, Painting and Me.'],
-    es: ['Toca un mosaico. Ahí empieza todo.', 'Abajo encuentras Inicio, Leer, Aventuras, Pintar y Yo.']
+    de: ['Tipp auf eine Kachel. Dort geht es los.', 'Unten findest du Start, Lesen, Abenteuer, Malen und Spielen.'],
+    en: ['Tap a tile. That is where it starts.', 'Below you find Start, Reading, Adventures, Painting and Play.'],
+    es: ['Toca un mosaico. Ahí empieza todo.', 'Abajo encuentras Inicio, Leer, Aventuras, Pintar y Jugar.']
   },
   'app-adventure': {
     de: ['Jedes Abenteuer erzählt eine Geschichte aus der Bibel.', 'Du kannst ein Abenteuer jederzeit unterbrechen und später weitermachen.'],
@@ -334,6 +334,11 @@ export const TIPS: Record<string, L3<string[]>> = {
     de: ['Hier gibt es Geschichten zum Lesen und Anhören.'],
     en: ['Here are stories to read and to listen to.'],
     es: ['Aquí hay historias para leer y escuchar.']
+  },
+  'app-gameroom': {
+    de: ['Quiz und Puzzle stehen ganz oben. Beide sind gratis.', 'Tipp mich an, dann puzzeln wir zusammen.', 'Meine Möhre liegt unten in meinem Stall.'],
+    en: ['The quiz and the puzzle are at the very top. Both are free.', 'Tap me and we puzzle together.', 'My carrot is at the bottom, in my stall.'],
+    es: ['El quiz y el puzle están arriba del todo. Los dos son gratis.', 'Tócame y hacemos el puzle juntos.', 'Mi zanahoria está abajo, en mi establo.']
   },
   'app-profile': {
     de: ['Hier kannst du die Sprache ändern.', 'Hier findest du auch deine Sachen.'],
@@ -447,7 +452,7 @@ export const INVITES: Invite[] = [
   { id: 'adventure', text: { de: 'Lass uns in ein Abenteuer einsteigen!', en: 'Let us start an adventure!', es: '¡Vamos a empezar una aventura!' }, act: { tour: 'abenteuer' } },
   { id: 'exhibition', text: { de: 'Soll eins deiner Bilder in die Ausstellung?', en: 'Shall one of your pictures go into the exhibition?', es: '¿Ponemos un dibujo tuyo en la exposición?' }, act: { tour: 'ausstellung' } },
   { id: 'book', text: { de: 'Wollen wir ein Buch suchen?', en: 'Shall we look for a book?', es: '¿Buscamos un libro?' }, act: { tour: 'buch' } },
-  { id: 'games', text: { de: 'Soll ich dir dein Spielzimmer zeigen?', en: 'Shall I show you your game room?', es: '¿Te enseño tu sala de juegos?' }, act: { tour: 'spiele' } },
+  { id: 'games', text: { de: 'Soll ich dir deine Spiele zeigen?', en: 'Shall I show you your games?', es: '¿Te enseño tus juegos?' }, act: { tour: 'spiele' } },
   { id: 'family', text: { de: 'Spielt jemand mit dir? Ich zeige euch die Familienspiele.', en: 'Is somebody playing with you? I can show you the family games.', es: '¿Alguien juega contigo? Os enseño los juegos en familia.' }, act: { tour: 'familie' } },
   { id: 'journal', text: { de: 'Wofür bist du heute dankbar? Im Dankbuch ist Platz dafür.', en: 'What are you thankful for today? There is room for it in the thank-you book.', es: '¿De qué das gracias hoy? En el libro de gratitud hay sitio.' }, act: { tour: 'dankbuch' } },
   { id: 'jesus', text: { de: 'Weißt du, wo du etwas über Jesus erfährst?', en: 'Do you know where to find out about Jesus?', es: '¿Sabes dónde conocer a Jesús?' }, act: { tour: 'jesus' } },

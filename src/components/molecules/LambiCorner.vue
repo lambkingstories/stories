@@ -7,7 +7,7 @@
  */
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { CONTROLS, CORNER_UI, FALLBACK, SAID, TASKS, TUTORIAL, type Control, type LambiScene } from '@/data/lambiControls'
 import { paintLines, PAINT_HELLO_SAID, PAINT_UI } from '@/data/lambiPaint'
 import { ALONG_SAYS, ALONG_UI } from '@/data/lambiAlong'
@@ -29,6 +29,7 @@ import { newPoseUrl, oldPoseOf, oldPoseUrl, speakingPose, type NewPose } from '@
 
 const { locale } = useI18n({ useScope: 'global' })
 const route = useRoute()
+const router = useRouter()
 const lambi = useLambi()
 const { coloringMenuShown } = useChrome()
 const { hasCustomName, userName } = useUserName()
@@ -420,9 +421,22 @@ const reachable = (c: Control) => !!seen(c.find) || (!!c.open && !!seen(c.open))
 
 const pause = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))
 let turn = 0
+/** The tutorial is walking to another screen. */
+let walking = false
 /** Frames the thing and says what it is. Opens the folded bar first when that is needed. */
 async function point(c: Control): Promise<boolean> {
   const mine = ++turn
+  // a step of the tutorial on another screen: she goes there first (the change of screen must not end the tour)
+  if (c.go && String(route.name ?? '') !== c.go) {
+    walking = true
+    try {
+      await router.push({ name: c.go })
+      await pause(900)
+    } finally {
+      walking = false
+    }
+    if (mine !== turn || mode.value !== 'explain') return false
+  }
   if (c.open) {
     const opener = seen(c.open)
     if (opener) {
@@ -620,7 +634,14 @@ function look() {
   }
 }
 
-watch(() => [route.fullPath, cornerScene.value, lambi.sheet.value?.key] as const, () => void nextTick(arrive))
+watch(
+  () => [route.fullPath, cornerScene.value, lambi.sheet.value?.key] as const,
+  () => {
+    // the tutorial walks through the screens: it goes on there
+    if (walking) return
+    void nextTick(arrive)
+  }
+)
 // asked for at the painting sheet: he comes and opens his small menu
 watch(
   () => lambi.askRequest.value,

@@ -7,6 +7,8 @@ import type { LambiLang } from './lambiTalk'
 type L3<T> = Record<LambiLang, T>
 
 export interface Control {
+  /** In the tutorial: the screen (its name in the router) she walks to before this step; she says the words there. */
+  go?: string
   find: string
   /** `{text}` is replaced by the words that stand in the thing itself (the task of an adventure, the task of a big game). */
   say: L3<string>
@@ -17,6 +19,8 @@ export interface Control {
 }
 
 const c = (find: string, de: string, en: string, es: string, open?: string): Control => ({ find, say: { de, en, es }, ...(open ? { open } : {}) })
+/** A step of the tutorial on another screen. */
+const at = (go: string, find: string, de: string, en: string, es: string): Control => ({ ...c(find, de, en, es), go })
 
 const tool = (find: string, de: string, en: string, es: string) => c(find, de, en, es, '.tb.collapsed .tb-tab')
 
@@ -115,8 +119,7 @@ const PROFILE: Control[] = [
   c('.profile-card', 'Dein Bild und dein Name. Beides kannst du ändern.', 'Your picture and your name. You can change both.', 'Tu imagen y tu nombre. Puedes cambiar las dos cosas.'),
   c('[data-guide="me-rewards"]', 'Deine Belohnungen: Sammelkarten, Pokale und Auszeichnungen.', 'Your rewards: collector cards, cups and awards.', 'Tus premios: cartas, copas y medallas.'),
   c('[data-guide="me-journal"]', 'Dein Dankbuch.', 'Your thank-you book.', 'Tu libro de gratitud.'),
-  c('[data-test="open-settings"]', 'Das Zahnrad: Dahinter sind die Einstellungen.', 'The gear: the settings are behind it.', 'La rueda: detrás están los ajustes.'),
-  c('[data-test="lambi-stall"]', 'Hier stellst du ein, wie laut ich bin und wie oft ich etwas sage.', 'Here you set how loud I am and how often I say something.', 'Aquí ajustas mi volumen y cuántas veces digo algo.')
+  c('[data-test="open-settings"]', 'Das Zahnrad: Dahinter sind die Einstellungen.', 'The gear: the settings are behind it.', 'La rueda: detrás están los ajustes.')
 ]
 // the settings (behind the gear of "Me")
 const SETTINGS: Control[] = [
@@ -128,11 +131,13 @@ const SETTINGS: Control[] = [
 ]
 // the page "Spielen": the three kinds of games, her stall with the carrot, and who has won how often
 const GAMES: Control[] = [
+  c('[data-free]', 'Ganz oben stehen Quiz und Puzzle. Beide sind gratis. Tipp eins an.', 'At the very top are the quiz and the puzzle. Both are free. Tap one.', 'Arriba del todo están el quiz y el puzle. Los dos son gratis. Toca uno.'),
   c('[data-room="adventure"]', 'Die Abenteuer-Spiele: große Spiele, die du dir mit Sternen aussuchst.', 'The adventure games: big games you pick with your stars.', 'Los juegos de aventura: juegos grandes que eliges con tus estrellas.'),
   c('[data-room="stage"]', 'Die Minispiele: die kleinen Spiele aus den Abenteuern.', 'The mini games: the small games from the adventures.', 'Los minijuegos: los juegos pequeños de las aventuras.'),
   c('[data-room="family"]', 'Die Familien-Spiele: für alle zusammen. Bei manchen spiele ich mit.', 'The family games: for everybody together. In some of them I play along.', 'Los juegos en familia: para todos juntos. En algunos juego yo también.'),
-  c('[data-guide="games-stall"] .stall-scene', 'Das ist mein Stall.', 'This is my stall.', 'Este es mi establo.'),
+  c('[data-guide="games-stall"]', 'Das ist mein Stall.', 'This is my stall.', 'Este es mi establo.'),
   c('[data-test="stall-carrot"]', 'Meine Möhre: Ist sie bunt, habe ich Hunger. Dann tipp sie an.', 'My carrot: when it is bright, I am hungry. Then tap it.', 'Mi zanahoria: si tiene color, tengo hambre. Entonces tócala.'),
+  c('[data-test="stall-settings"]', 'Dieser runde Knopf öffnet meine Einstellungen. Dort stellst du ein, wie laut und wie aktiv ich bin, und dort steht, wie du mich bedienst.', 'This round button opens my settings. There you set how loud and how active I am, and it says how to use me.', 'Este botón redondo abre mis ajustes. Allí ajustas mi volumen y lo activa que estoy, y pone cómo se me usa.'),
   c('[data-guide="games-wins"]', 'Hier steht, wer wie oft gewonnen hat.', 'Here you see who has won how often.', 'Aquí ves quién ha ganado cuántas veces.')
 ]
 // pages without the tab bar (found in the audit of 6.12.2026: "explain this page" had nothing to show there)
@@ -163,13 +168,52 @@ const TABS: Control[] = [
  */
 export const TUTORIAL: Control[] = [
   c('', 'Ich zeige dir, was du hier alles machen kannst. Tipp immer auf „Weiter“.', 'I will show you everything you can do here. Just keep tapping “Next”.', 'Te enseño todo lo que puedes hacer aquí. Toca siempre «Siguiente».'),
+  c('', 'Wir gehen zusammen durch die ganze App, Seite für Seite. Du kannst jederzeit aufhören.', 'We go through the whole app together, page by page. You can stop at any time.', 'Recorremos juntos toda la app, página por página. Puedes parar cuando quieras.'),
+  // the start page
+  at('app-main', '.app-head .head-right', 'Oben rechts bist du. Tipp auf dein Bild, dann kommst du zu „Ich“: zu deinen Belohnungen, deinem Dankbuch und den Einstellungen.', 'You are at the top right. Tap your picture and you get to “Me”: to your rewards, your thank-you book and the settings.', 'Arriba a la derecha estás tú. Toca tu imagen y llegas a «Yo»: tus premios, tu libro de gratitud y los ajustes.'),
+  at('app-main', '.hero-slide', 'Die großen Bilder oben wischst du zur Seite. Dort findest du den Bücher-Shop und Lamby Plus. Beides ist für Erwachsene.', 'You swipe the big pictures at the top sideways. There you find the book shop and Lamby Plus. Both are for grown-ups.', 'Las imágenes grandes de arriba se deslizan a un lado. Allí están la tienda de libros y Lamby Plus. Las dos cosas son para adultos.'),
+  at('app-main', '.hg-grid', 'Das sind deine Kacheln. Mit einem Tipp geht es los. Hältst du eine Kachel lange fest, kannst du sie verschieben.', 'These are your tiles. One tap and off you go. Hold a tile and you can move it.', 'Estos son tus mosaicos. Un toque y empieza. Si mantienes uno, puedes moverlo.'),
   c('tab:start', 'Auf „Start“ siehst du, was neu ist. Dort machst du weiter, wo du aufgehört hast.', 'On “Start” you see what is new. There you go on where you stopped.', 'En «Inicio» ves lo nuevo. Allí sigues donde lo dejaste.'),
-  c('tab:lesen', 'Bei „Lesen“ gibt es Geschichten, Bücher, Malbücher und die Gute-Nacht-Geschichte.', 'In “Read” there are stories, books, coloring books and the good-night story.', 'En «Leer» hay historias, libros, libros para colorear y el cuento de buenas noches.'),
-  c('tab:abenteuer', 'Bei „Abenteuer“ wanderst du durch die Bibel: zuhören, spielen und Fragen beantworten. Dafür gibt es Sterne.', 'In “Adventures” you travel through the Bible: listen, play and answer questions. You win stars for it.', 'En «Aventuras» viajas por la Biblia: escuchas, juegas y respondes preguntas. Ganas estrellas.'),
-  c('tab:malen', 'Bei „Malen“ malst du Bilder aus: auf einem leeren Blatt oder in einem Malbuch.', 'In “Paint” you color pictures: on an empty sheet or in a coloring book.', 'En «Pintar» coloreas dibujos: en una hoja en blanco o en un libro para colorear.'),
-  c('tab:spielen', 'Bei „Spielen“ sind alle deine Spiele. Ganz unten ist mein Stall.', 'In “Play” are all your games. At the very bottom is my stall.', 'En «Jugar» están todos tus juegos. Abajo del todo está mi establo.'),
-  c('tab:ich', 'Bei „Ich“ sind deine Belohnungen und dein Dankbuch. Hinter dem Zahnrad sind die Einstellungen.', 'In “Me” are your rewards and your thank-you book. The settings are behind the gear.', 'En «Yo» están tus premios y tu libro de gratitud. Los ajustes están detrás de la rueda.'),
-  c('', 'Und ich? Tipp mich an. Ich erkläre dir jede Seite und beantworte deine Fragen.', 'And me? Tap me. I explain every page and answer your questions.', '¿Y yo? Tócame. Te explico cada página y respondo a tus preguntas.'),
+  // reading
+  at('app-read', 'tab:lesen', 'Bei „Lesen“ gibt es Geschichten, Bücher, Malbücher und die Gute-Nacht-Geschichte.', 'In “Read” there are stories, books, coloring books and the good-night story.', 'En «Leer» hay historias, libros, libros para colorear y el cuento de buenas noches.'),
+  at('app-read', '.door.is-books', 'Bei „Bücher“ blätterst du durch Bilderbücher. Reinschauen darf jeder. Kaufen dürfen nur Erwachsene.', 'In “Books” you page through picture books. Anybody may look inside. Only grown-ups may buy.', 'En «Libros» hojeas libros ilustrados. Ojear puede cualquiera. Comprar solo los adultos.'),
+  at('app-read', '.door.is-goodnight', 'Bei „Gute Nacht“ stellst du ein, wie lange vorgelesen wird. Dann wird es dunkel, und die Geschichte hört von selbst auf.', 'In “Good night” you set how long the story is read. Then it gets dark, and the story stops by itself.', 'En «Buenas noches» eliges cuánto tiempo se lee. Luego se oscurece y el cuento se para solo.'),
+  at('app-read', '', 'Geschichten zum Selberlesen sind immer gratis. Vorlesen lassen kannst du dir mit Lamby Plus.', 'Stories to read yourself are always free. To have them read to you, you need Lamby Plus.', 'Las historias para leer tú mismo siempre son gratis. Para que te las lean, hace falta Lamby Plus.'),
+  // adventures
+  at('app-adventure', 'tab:abenteuer', 'Bei „Abenteuer“ wanderst du durch die Bibel: zuhören, spielen und Fragen beantworten. Dafür gibt es Sterne.', 'In “Adventures” you travel through the Bible: listen, play and answer questions. You win stars for it.', 'En «Aventuras» viajas por la Biblia: escuchas, juegas y respondes preguntas. Ganas estrellas.'),
+  at('app-adventure', '.tile-grid', 'Jede Kachel ist ein Abenteuer aus der Bibel. Vier sind gratis. Die anderen gehören zu Lamby Plus.', 'Every tile is an adventure from the Bible. Four are free. The others belong to Lamby Plus.', 'Cada ficha es una aventura de la Biblia. Cuatro son gratis. Las demás son de Lamby Plus.'),
+  at('app-adventure', '', 'In einem Abenteuer gehst du Etappe für Etappe. Jede Etappe hat drei Teile: die Geschichte, ein Spiel und Fragen.', 'In an adventure you go stage by stage. Every stage has three parts: the story, a game and questions.', 'En una aventura vas etapa por etapa. Cada etapa tiene tres partes: la historia, un juego y preguntas.'),
+  at('app-adventure', '', 'Für Spiele und richtige Antworten bekommst du Sterne. Am Ende wartet eine Prüfung, ein Pokal und eine goldene Sammelkarte.', 'You get stars for games and right answers. At the end wait a big quiz, a cup and a golden collector card.', 'Por los juegos y las respuestas correctas ganas estrellas. Al final esperan una prueba, una copa y una carta dorada.'),
+  at('app-adventure', '.jesus-row', 'Bei „Wer ist Jesus?“ erfährst du Schritt für Schritt, wer er ist.', 'In “Who is Jesus?” you find out step by step who he is.', 'En «¿Quién es Jesús?» descubres paso a paso quién es.'),
+  at('app-adventure', '', 'Du kannst ein Abenteuer jederzeit unterbrechen. Auf der Startseite machst du dann dort weiter, wo du aufgehört hast.', 'You can stop an adventure at any time. On the start page you then go on where you stopped.', 'Puedes parar una aventura cuando quieras. En la página de inicio sigues donde lo dejaste.'),
+  // painting
+  at('app-coloring', 'tab:malen', 'Bei „Malen“ malst du Bilder aus: auf einem leeren Blatt oder in einem Malbuch.', 'In “Paint” you color pictures: on an empty sheet or in a coloring book.', 'En «Pintar» coloreas dibujos: en una hoja en blanco o en un libro para colorear.'),
+  at('app-coloring', '[data-test="new-sheet"]', 'Hier gibt es ein leeres Blatt. Dort malst du, was du willst.', 'Here is an empty sheet. You paint whatever you like there.', 'Aquí hay una hoja en blanco. Allí pintas lo que quieras.'),
+  at('app-coloring', '.ac-allbooks, .ac-door, .ac-onebook-go', 'Hier findest du die Malbücher. Der erste Band ist gratis.', 'Here are the coloring books. The first one is free.', 'Aquí están los libros para colorear. El primero es gratis.'),
+  at('app-coloring', '[data-test="own-image"]', 'Hier öffnest du ein Foto oder ein eigenes Bild von deinem Gerät.', 'Here you open a photo or a picture of your own from your device.', 'Aquí abres una foto o una imagen tuya de tu aparato.'),
+  at('app-coloring', '[data-test="exhibition"]', 'Deine Ausstellung: Hier hängen deine drei schönsten Bilder.', 'Your exhibition: your three best pictures hang here.', 'Tu exposición: aquí cuelgan tus tres mejores dibujos.'),
+  at('app-coloring', '', 'Beim Malen gibt es viele Stifte, Farben, Stempel und die Gießkanne. Was du malst, wird von selbst gespeichert.', 'When you paint there are many pens, colors, stamps and the watering can. What you paint is saved by itself.', 'Al pintar hay muchos lápices, colores, sellos y la regadera. Lo que pintas se guarda solo.'),
+  // playing
+  at('app-gameroom', 'tab:spielen', 'Bei „Spielen“ sind alle deine Spiele. Ganz unten ist mein Stall.', 'In “Play” are all your games. At the very bottom is my stall.', 'En «Jugar» están todos tus juegos. Abajo del todo está mi establo.'),
+  at('app-gameroom', '[data-free]', 'Ganz oben stehen Quiz und Puzzle. Beide sind gratis. Tipp eins an.', 'At the very top are the quiz and the puzzle. Both are free. Tap one.', 'Arriba del todo están el quiz y el puzle. Los dos son gratis. Toca uno.'),
+  at('app-gameroom', '[data-room="family"]', 'Die Familien-Spiele sind für alle zusammen. Bei manchen spiele ich mit. Vor jedem Spiel steht, wie es geht.', 'The family games are for everybody together. In some of them I play along. Before every game it says how it works.', 'Los juegos en familia son para todos juntos. En algunos juego yo también. Antes de cada juego pone cómo se juega.'),
+  at('app-gameroom', '[data-room="adventure"]', 'Die Abenteuer-Spiele sind große Spiele. Für gesammelte Sterne suchst du dir eins aus.', 'The adventure games are big games. You pick one for the stars you have collected.', 'Los juegos de aventura son juegos grandes. Eliges uno con las estrellas que has juntado.'),
+  at('app-gameroom', '[data-room="stage"]', 'Die Minispiele sind die kleinen Spiele aus den Abenteuern. Hast du in einer Etappe drei Sterne geholt, kannst du ihr Spiel hier noch einmal spielen.', 'The mini games are the small games from the adventures. With three stars in a stage, you can play its game again here.', 'Los minijuegos son los juegos pequeños de las aventuras. Con tres estrellas en una etapa, puedes volver a jugar su juego aquí.'),
+  at('app-gameroom', '[data-guide="games-stall"]', 'Das ist mein Stall. Mit der kleinen Möhre kannst du mich füttern. Eine Möhre gibt es pro Stunde.', 'This is my stall. With the small carrot you can feed me. There is one carrot an hour.', 'Este es mi establo. Con la zanahoria pequeña puedes darme de comer. Hay una zanahoria por hora.'),
+  at('app-gameroom', '[data-test="stall-settings"]', 'Dieser runde Knopf öffnet meine Einstellungen. Dort stellst du ein, wie laut und wie aktiv ich bin.', 'This round button opens my settings. There you set how loud and how active I am.', 'Este botón redondo abre mis ajustes. Allí ajustas mi volumen y lo activa que estoy.'),
+  at('app-gameroom', '[data-guide="games-wins"]', 'Hier steht, wer in welchem Spiel wie oft gewonnen hat.', 'Here you see who has won how often in which game.', 'Aquí ves quién ha ganado cuántas veces en cada juego.'),
+  // me
+  at('app-profile', '.profile-card', 'Das ist „Ich“. Hier siehst du dein Bild und deinen Namen. Beides kannst du ändern.', 'This is “Me”. Here you see your picture and your name. You can change both.', 'Esto es «Yo». Aquí ves tu imagen y tu nombre. Puedes cambiar las dos cosas.'),
+  at('app-profile', '[data-guide="me-rewards"]', 'Hier sind deine Belohnungen: Sammelkarten, Pokale, Auszeichnungen und Ausmalbilder.', 'Here are your rewards: collector cards, cups, awards and coloring pictures.', 'Aquí están tus premios: cartas, copas, medallas y dibujos para colorear.'),
+  at('app-profile', '[data-guide="me-journal"]', 'Im Dankbuch schreibst oder malst du, wofür du dankbar bist. Es bleibt auf deinem Gerät.', 'In the thank-you book you write or draw what you are thankful for. It stays on your device.', 'En el libro de gratitud escribes o dibujas de qué das gracias. Se queda en tu aparato.'),
+  at('app-profile', '[data-test="open-settings"]', 'Hinter dem Zahnrad sind die Einstellungen: die Sprache, die Farben und der Knopf für Mama und Papa.', 'Behind the gear are the settings: the language, the colors and the button for mum and dad.', 'Detrás de la rueda están los ajustes: el idioma, los colores y el botón para mamá y papá.'),
+  // Lamby herself
+  at('app-main', '', 'Und jetzt zu mir. Tipp mich an, dann siehst du drei Knöpfe: Seite erklären, eine Frage stellen oder zusammen etwas machen.', 'And now about me. Tap me and you see three buttons: explain the page, ask a question or do something together.', 'Y ahora yo. Tócame y verás tres botones: explicar la página, hacer una pregunta o hacer algo juntos.'),
+  c('', 'Mit „Erklär mir diese Seite“ zeige ich dir jeden Knopf der Seite, auf der du gerade bist, und sage, was er macht.', 'With “Explain this page” I show you every button of the page you are on and say what it does.', 'Con «Explícame esta página» te enseño cada botón de la página en la que estás y digo qué hace.'),
+  c('', 'Fragen kannst du mir zu allem in der App. Ich antworte und zeige dir auf Wunsch den Weg.', 'You can ask me about everything in the app. I answer and, if you like, show you the way.', 'Puedes preguntarme por todo en la app. Respondo y, si quieres, te enseño el camino.'),
+  c('', 'Mit „Zusammen etwas machen“ malen wir, spielen Quiz, Puzzle oder Paare finden, suchen einen Schatz oder spielen Fangen und Verstecken.', 'With “Do something together” we paint, play the quiz, the puzzle or Find the Pairs, look for a treasure or play tag and hide and seek.', 'Con «Hacer algo juntos» pintamos, jugamos al quiz, al puzle o a las parejas, buscamos un tesoro o jugamos a pillar y al escondite.'),
+  c('', 'Mit „Komm mit“ laufe ich mit dir durch die App. Beim Start bin ich still. Wenn du mich hören willst, tipp auf „Ton an“.', 'With “Come along” I walk through the app with you. I am quiet when the app starts. If you want to hear me, tap “Sound on”.', 'Con «Ven conmigo» paseo contigo por la app. Al abrir la app estoy callada. Si quieres oírme, toca «Con sonido».'),
+  c('', 'Meine Möhre findest du in meinem Stall. Tippst du sie an, komme ich und fresse sie.', 'You find my carrot in my stall. If you tap it, I come and eat it.', 'Mi zanahoria está en mi establo. Si la tocas, vengo y me la como.'),
   c('', 'Wir können auch zusammen malen, spielen und Abenteuer erleben. Viel Spaß!', 'We can also paint, play and have adventures together. Have fun!', 'También podemos pintar, jugar y vivir aventuras juntos. ¡Que te diviertas!')
 ]
 
