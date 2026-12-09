@@ -18,7 +18,7 @@ import FamilyButton from './FamilyButton.vue'
 import FamilyCard from './FamilyCard.vue'
 import FamilyChip from './FamilyChip.vue'
 import MapToken from '@/components/molecules/map/MapToken.vue'
-import { MAP_MAX_PLAYERS, TOKEN_COLORS } from '@/components/molecules/map/tokenColors'
+import { MAP_MAX_PLAYERS } from '@/components/molecules/map/tokenColors'
 import useFamilyTokens from '@/use/useFamilyTokens'
 import useLambiPlayer from '@/use/useLambiPlayer'
 import { LAMBI_PLAY_UI } from '@/data/lambiPlay'
@@ -61,8 +61,6 @@ const { t, locale } = useI18n({ useScope: 'global' })
 const { tokens, setToken } = useFamilyTokens()
 const { play } = useSfx()
 
-/** The colour of the figure a seat has chosen (the card of the player wears it). */
-const colorOf = (seat: number) => TOKEN_COLORS[tokens.value[seat] ?? seat] ?? '#1d666a'
 const heading = computed(() => props.title || t('app.bigGames.familyFlow.whoPlays'))
 const seats = computed(() => Array.from({ length: props.count }, (_, i) => i))
 
@@ -132,7 +130,7 @@ function pickTeams(on: boolean) {
 
         //- a card for every player: the big figure (a tap gives the next one) and the name
         ul(:class="['fam-lobby-seats', 'is-' + Math.min(count + (lambiSeat ? 1 : 0), 4)]")
-          li(v-for="i in seats" :key="i" :class="['fam-lobby-seat', { 'has-team': teamOption && teams }]" :style="{ '--tc': colorOf(i) }")
+          li(v-for="i in seats" :key="i" :class="['fam-lobby-seat', { 'has-team': teamOption && teams }]")
             span(v-if="teamOption && teams" :class="['fam-lobby-team', 'is-team-' + teamOf(i)]") {{ t('app.family.team', { n: teamOf(i) + 1 }) }}
             button(type="button" class="fam-lobby-fig" :aria-label="t('app.bigGames.familyFlow.figureNext')" @click="nextFigure(i)")
               span(:key="tokens[i]" class="fam-lobby-fig-in")
@@ -227,7 +225,6 @@ function pickTeams(on: boolean) {
   list-style: none
 
 .fam-lobby-seat, .fam-lobby-guest
-  --tc: var(--fam-line)
   position: relative
   box-sizing: border-box
   display: flex
@@ -237,7 +234,7 @@ function pickTeams(on: boolean) {
   flex: 0 1 calc(50% - 7px)
   min-width: 0
   padding: 14px 10px 12px
-  border: 2.5px solid var(--tc)
+  border: 1.5px solid var(--fam-line)
   border-radius: var(--fam-r-card)
   background: var(--fam-card)
   box-shadow: var(--fam-shadow)
