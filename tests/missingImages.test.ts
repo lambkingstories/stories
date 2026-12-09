@@ -20,7 +20,8 @@ import { JESUS_PATH } from '@/data/jesusPath'
 import { medalThumb } from '@/utils/medalThumb'
 
 /** Teile von Pfaden, die vorerst fehlen dürfen (laufender Bilder-Nachzug: Gideon, Lamm, Bogen, Karawane, Wortreise). */
-const AUSNAHMEN = ['spiele-gross/lamm/', 'spiele-gross/bogen/', 'spiele-gross/karawane/', 'wortreise']
+/** Dazu `familie/brett/`: Brett, Felder und Würfel des Quiz-Bretts malt Codex (codex-auftrag-quiz-brett.md), bis dahin zeichnet die App sie schlicht. */
+const AUSNAHMEN = ['spiele-gross/lamm/', 'spiele-gross/bogen/', 'spiele-gross/karawane/', 'wortreise', 'familie/brett/']
 const erlaubt = (p: string) => AUSNAHMEN.some((a) => p.includes(a))
 const da = (p: string) => existsSync(`public/${p}`)
 

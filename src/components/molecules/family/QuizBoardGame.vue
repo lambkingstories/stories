@@ -25,13 +25,18 @@ import FamilyStart from '@/components/molecules/family/FamilyStart.vue'
 import { loadBibleQuiz } from '@/data/bibleQuiz'
 import useSfx from '@/use/useSfx'
 import useUserName from '@/use/useUserName'
+import { prependBaseUrl } from '@/utils/function'
+import { TOKEN_COLORS } from '@/components/molecules/map/tokenColors'
+import { tokenOf } from '@/use/useFamilyTokens'
 import type { FamilyQuestion } from '@/utils/familyQuiz'
 import {
   BOARD_LENGTHS,
   BOARD_LEVELS,
   BOARD_MAX_SEATS,
   BOARD_MIN_SEATS,
+  BOARD_LYING,
   BOARD_STEPS,
+  BOARD_UPRIGHT,
   boardRanking,
   drawQuestion,
   fieldPoint,
@@ -47,6 +52,27 @@ import {
   type Deck
 } from '@/utils/quizBoard'
 
+/**
+ * The painted pieces of the board (Codex draws them, see `codex-auftrag-quiz-brett.md`): the board in two proportions, the three kinds of field and the
+ * die. While a picture is not there (or does not load) the field or die is drawn plain, so the game works without them.
+ */
+const ART = {
+  boardUpright: 'images/familie/brett/brett-hoch.webp',
+  boardLying: 'images/familie/brett/brett-quer.webp',
+  field: 'images/familie/brett/feld.webp',
+  start: 'images/familie/brett/feld-start.webp',
+  goal: 'images/familie/brett/feld-ziel.webp',
+  dieBlank: 'images/familie/brett/wuerfel-leer.webp',
+  die1: 'images/familie/brett/wuerfel-1.webp',
+  die2: 'images/familie/brett/wuerfel-2.webp',
+  die3: 'images/familie/brett/wuerfel-3.webp'
+} as const
+const missing = reactive<Record<string, boolean>>({})
+const art = (key: keyof typeof ART) => prependBaseUrl(ART[key])
+const artOk = (key: keyof typeof ART) => !missing[key]
+const boardArt = computed<keyof typeof ART>(() => (wide.value ? 'boardLying' : 'boardUpright'))
+const fieldArt = (i: number): keyof typeof ART => (i === 0 ? 'start' : i === steps.value ? 'goal' : 'field')
+const dieArt = computed<keyof typeof ART>(() => (rolled.value ? (`die${shown.value}` as keyof typeof ART) : 'dieBlank'))
 const emit = defineEmits<{ exit: [] }>()
 const { t, locale } = useI18n({ useScope: 'global' })
 const { play } = useSfx()
@@ -132,6 +158,17 @@ const canGo = computed(() => bank.value.length > 0 && levels.value.some((l) => b
 // ── the game ────────────────────────────────────────────────────────────────────────────────────────────────────
 const seatsInGame = ref(2)
 const steps = ref<number>(BOARD_STEPS.mid)
+/** The screen is held wide: the board lies (5 : 4), else it stands (4 : 5). */
+const wide = ref(false)
+const aspect = computed(() => (wide.value ? BOARD_LYING : BOARD_UPRIGHT))
+let wideQuery: MediaQueryList | undefined
+const onWide = () => (wide.value = !!wideQuery?.matches)
+onMounted(() => {
+  wideQuery = window.matchMedia?.('(orientation: landscape) and (min-width: 720px)')
+  onWide()
+  wideQuery?.addEventListener?.('change', onWide)
+})
+onBeforeUnmount(() => wideQuery?.removeEventListener?.('change', onWide))
 const positions = ref<number[]>([])
 const round = ref(1)
 const die = ref<BoardLevel>(1)
@@ -292,22 +329,25 @@ watch(boardEl, (el) => {
 })
 onBeforeUnmount(() => observer?.disconnect())
 
-const fieldPct = computed(() => fieldSize(steps.value))
+const fieldPct = computed(() => fieldSize(steps.value, aspect.value))
 /** A piece is bigger than its circle (the figure has to be recognized), but never huge. */
-const piecePct = computed(() => Math.max(9, Math.min(13, fieldPct.value * 1.25)))
+const piecePct = computed(() => Math.max(10, Math.min(14, fieldPct.value * 1.5)))
+/** The colour of a player: the rim of the figure (every figure has its own, the discs and rings of the board use it, so that the players are told apart at a glance). */
+const colorOf = (seat: number) => TOKEN_COLORS[tokenOf(seat)] ?? '#1d666a'
 const pieceSize = computed(() => Math.round((boardPx.value * piecePct.value) / 100))
 const fields = computed(() => Array.from({ length: steps.value + 1 }, (_, i) => i))
 const fieldStyle = (i: number) => {
-  const p = fieldPoint(i, steps.value)
-  const d = i === 0 || i === steps.value ? Math.min(13, fieldPct.value * 1.18) : fieldPct.value
-  return { left: p.x + '%', top: p.y + '%', width: d + '%', height: d + '%', fontSize: Math.max(9, Math.round(boardPx.value * (d / 100) * 0.4)) + 'px' }
+  const p = fieldPoint(i, steps.value, aspect.value)
+  const d = i === 0 || i === steps.value ? Math.min(13, fieldPct.value * 1.2) : fieldPct.value
+  return { left: p.x + '%', top: p.y + '%', width: d + '%', fontSize: Math.max(9, Math.round(boardPx.value * (d / 100) * 0.4)) + 'px' }
 }
 const pieceStyle = (seat: number) => {
   const here = positions.value[seat] ?? 0
   const mates = positions.value.map((p, i) => (p === here ? i : -1)).filter((i) => i >= 0)
   const o = pieceOffset(mates.indexOf(seat), mates.length, piecePct.value)
-  const p = fieldPoint(here, steps.value)
-  return { left: p.x + o.x + '%', top: p.y + o.y + '%', width: piecePct.value + '%', zIndex: String(2 + (mates.indexOf(seat) + 1)) }
+  const p = fieldPoint(here, steps.value, aspect.value)
+  // (a step of the offset is measured in the width of the board, the height of the board is another number of percent)
+  return { left: p.x + o.x + '%', top: p.y + o.y * aspect.value + '%', width: piecePct.value + '%', zIndex: String(2 + (mates.indexOf(seat) + 1)) }
 }
 const pieceSeats = computed(() => positions.value.map((_, i) => i))
 /** The pips of the die: the places (of nine) that carry a dot. */
@@ -396,34 +436,38 @@ defineExpose({ phase, roll, resolve, setAnswer, toEnter, nextRound, positions, d
             span(class="qb-fine") {{ t(F + 'boardLevelsNote') }}
           FamilyCard(:title="t(F + 'boardLengthHead')")
             div(class="qb-levels" role="radiogroup" :aria-label="t(F + 'boardLengthHead')")
-              FamilyChip(v-for="l in BOARD_LENGTHS" :key="l" :selected="length === l" :data-test="`board-length-${l}`" @click="pickLength(l)") {{ t(F + 'board' + l.charAt(0).toUpperCase() + l.slice(1)) }}
+              FamilyChip(v-for="l in BOARD_LENGTHS" :key="l" :selected="length === l" :data-test="`board-length-${l}`" @click="pickLength(l)") {{ t(F + 'boardLength', { n: BOARD_STEPS[l] }) }}
 
       //- ===== 3. the board and what belongs to the round =====
       div(v-else-if="playing" :class="['qb-play', 'is-' + phase]")
         section(class="qb-boardwrap")
-          div(ref="boardEl" class="qb-board" data-test="board")
+          div(ref="boardEl" class="qb-board" :style="{ aspectRatio: String(aspect) }" data-test="board")
+            img(v-if="artOk(boardArt)" class="qb-bg" :src="art(boardArt)" alt="" draggable="false" @error="missing[boardArt] = true")
             div(
               v-for="i in fields"
               :key="i"
-              :class="['qb-field', { 'is-start': i === 0, 'is-goal': i === steps }]"
+              :class="['qb-field', { 'is-start': i === 0, 'is-goal': i === steps, 'has-art': artOk(fieldArt(i)) }]"
               :style="fieldStyle(i)"
               :data-test="i === 0 ? 'board-start' : i === steps ? 'board-goal' : undefined"
             )
+              img(v-if="artOk(fieldArt(i))" class="qb-field-art" :src="art(fieldArt(i))" alt="" draggable="false" @error="missing[fieldArt(i)] = true")
               span(v-if="i === 0") {{ t(F + 'boardStart') }}
               span(v-else-if="i === steps") {{ t(F + 'boardGoal') }}
               span(v-else class="qb-no") {{ i }}
             span(v-for="s in pieceSeats" :key="'p' + s" class="qb-piece" :style="pieceStyle(s)" :data-test="`board-piece-${s}`")
-              MapToken(:index="s" :size="pieceSize" :lit="phase === 'reveal' && !!result?.right[s]")
+              span(class="qb-disc" :style="{ '--tc': colorOf(s) }")
+                MapToken(:index="s" :size="Math.round(pieceSize * 0.82)" :lit="phase === 'reveal' && !!result?.right[s]")
             button(
               type="button"
-              :class="['qb-die', 'is-level-' + shown, { 'is-ready': phase === 'roll' && !rolling, 'is-rolling': rolling }]"
+              :class="['qb-die', 'is-level-' + shown, { 'is-ready': phase === 'roll' && !rolling, 'is-rolling': rolling, 'has-art': artOk(dieArt) }]"
               :disabled="phase !== 'roll' || rolling"
               :aria-label="phase === 'roll' ? t(F + 'boardRollAria') : t(F + 'boardDieShows', { n: shown })"
               data-test="board-die"
               @click="roll"
             )
+              img(v-if="artOk(dieArt)" class="qb-die-art" :src="art(dieArt)" alt="" draggable="false" @error="missing[dieArt] = true")
               span(v-if="!rolled" class="qb-q" aria-hidden="true") ?
-              template(v-else)
+              template(v-else-if="!artOk(dieArt)")
                 span(v-for="n in 9" :key="n" class="qb-pip" :class="{ 'is-on': pips.includes(n) }")
 
         section(class="qb-panel")
@@ -462,7 +506,8 @@ defineExpose({ phase, roll, resolve, setAnswer, toEnter, nextRound, positions, d
               ul(class="qb-rows")
                 li(v-for="(n, s) in playerNames" :key="s" class="qb-row")
                   span(class="qb-who")
-                    MapToken(:index="s" :size="36")
+                    span(class="qb-ring" :style="{ '--tc': colorOf(s) }")
+                      MapToken(:index="s" :size="34")
                     span(class="qb-name") {{ n }}
                   span(class="qb-nums" role="radiogroup" :aria-label="n")
                     FamilyChip(
@@ -484,7 +529,8 @@ defineExpose({ phase, roll, resolve, setAnswer, toEnter, nextRound, positions, d
               span(v-if="question?.ref" class="qb-ref") {{ question.ref }}
             ul(class="qb-rows qb-results")
               li(v-for="(n, s) in playerNames" :key="s" :class="['qb-res', { 'is-right': result?.right[s], 'is-wrong': !result?.right[s] }]")
-                MapToken(:index="s" :size="34")
+                span(class="qb-ring" :style="{ '--tc': colorOf(s) }")
+                  MapToken(:index="s" :size="32")
                 span(class="qb-res-t") {{ movedLine(s) }}
                 span(class="qb-mark" aria-hidden="true") {{ result?.right[s] ? '✓' : '✗' }}
             FamilyButton(:disabled="moving" data-test="board-next" @click="nextRound") {{ winners.length ? t(F + 'boardToResult') : t(F + 'boardNext') }}
@@ -545,11 +591,11 @@ defineExpose({ phase, roll, resolve, setAnswer, toEnter, nextRound, positions, d
   align-items: center
   gap: 16px
   width: 100%
-  --board: min(100%, 52vh, 34rem)
+  --board: min(100%, 44vh, 30rem)
 
 // while the question is read and the answers are typed in the board is small, so that the question has room
 .qb-play.is-ask, .qb-play.is-enter
-  --board: min(100%, 34vh, 22rem)
+  --board: min(100%, 30vh, 22rem)
 
 .qb-boardwrap
   flex: none
@@ -560,14 +606,28 @@ defineExpose({ phase, roll, resolve, setAnswer, toEnter, nextRound, positions, d
 .qb-board
   position: relative
   width: var(--board)
-  aspect-ratio: 1
-  border-radius: 50%
-  background: radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--fam-accent) 10%, var(--fam-card)) 0 55%, transparent 56%)
+  aspect-ratio: 4 / 5
+  border-radius: 24px
+  background: color-mix(in srgb, var(--fam-accent) 9%, var(--fam-card))
+  border: 3px solid var(--fam-line-strong)
+  box-sizing: border-box
+
+// the painted board: it fills the whole rectangle (the plain colours above only show while there is no picture)
+.qb-bg
+  position: absolute
+  inset: 0
+  width: 100%
+  height: 100%
+  border-radius: 24px
+  object-fit: fill
+  pointer-events: none
+  user-select: none
 
 .qb-field
   position: absolute
   display: grid
   place-items: center
+  aspect-ratio: 1
   transform: translate(-50%, -50%)
   border-radius: 50%
   border: 2px solid var(--fam-line-strong)
@@ -586,6 +646,43 @@ defineExpose({ phase, roll, resolve, setAnswer, toEnter, nextRound, positions, d
     border-color: var(--fam-gold-deep)
     background: var(--fam-gold)
     color: var(--fam-on-gold)
+
+.qb-field.has-art
+  border: 0
+  background: transparent
+  box-shadow: none
+
+.qb-field-art
+  position: absolute
+  inset: 0
+  width: 100%
+  height: 100%
+  object-fit: contain
+  pointer-events: none
+
+// (the numbers lie over the painted circle)
+.qb-field > span
+  position: relative
+  z-index: 1
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.7)
+
+.qb-disc, .qb-ring
+  display: inline-grid
+  place-items: center
+  flex: none
+  box-sizing: border-box
+  border: 3px solid var(--tc)
+  border-radius: 50%
+  background: color-mix(in srgb, var(--tc) 22%, #fff)
+
+// on the board: a white outer edge and a soft shadow, so that the colour shows on every kind of field
+.qb-disc
+  width: 100%
+  aspect-ratio: 1
+  box-shadow: 0 0 0 2px #fff, 0 3px 6px rgba(10, 30, 40, 0.4)
+
+.qb-ring
+  padding: 1px
 
 .qb-piece
   position: absolute
@@ -622,6 +719,10 @@ defineExpose({ phase, roll, resolve, setAnswer, toEnter, nextRound, positions, d
   &.is-level-3
     --pip: #c0442f
 
+  &.has-art
+    background: transparent
+    box-shadow: none
+
   &.is-ready
     cursor: pointer
     outline: 4px solid var(--fam-gold)
@@ -631,7 +732,17 @@ defineExpose({ phase, roll, resolve, setAnswer, toEnter, nextRound, positions, d
     outline: 4px solid var(--fam-focus)
     outline-offset: 3px
 
+// the painted die fills the whole button
+.qb-die-art
+  position: absolute
+  inset: 0
+  width: 100%
+  height: 100%
+  object-fit: contain
+  pointer-events: none
+
 .qb-q
+  position: relative
   grid-column: 1 / -1
   grid-row: 1 / -1
   align-self: center
@@ -798,10 +909,10 @@ defineExpose({ phase, roll, resolve, setAnswer, toEnter, nextRound, positions, d
     flex-direction: row
     align-items: flex-start
     justify-content: center
-    --board: min(46vw, calc(100vh - 190px), 34rem)
+    --board: min(48vw, calc((100vh - 190px) * 1.25), 40rem)
 
   .qb-play.is-ask, .qb-play.is-enter
-    --board: min(40vw, calc(100vh - 190px), 30rem)
+    --board: min(42vw, calc((100vh - 190px) * 1.25), 34rem)
 
   // the board stays in view while the panel on the right is scrolled
   .qb-boardwrap

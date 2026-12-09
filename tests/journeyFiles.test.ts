@@ -15,7 +15,8 @@ describe('the download of a journey', () => {
   it('knows every painted sign and every sound of the folder (a new file has to be added to the list)', () => {
     const ui = readdirSync('public/images/abenteuer/ui').map((n) => `images/abenteuer/ui/${n}`)
     expect([...ui].sort()).toEqual([...ADVENTURE_UI_FILES].sort())
-    const sounds = readdirSync('public/audio/abenteuer').filter((n) => n.endsWith('.mp3')).map((n) => `audio/abenteuer/${n}`)
+    // (the calm pieces of the family games and the puzzle are no part of an adventure and its download)
+    const sounds = readdirSync('public/audio/abenteuer').filter((n) => n.endsWith('.mp3') && !n.startsWith('musik-ruhig-')).map((n) => `audio/abenteuer/${n}`)
     expect([...sounds].sort()).toEqual([...ADVENTURE_SOUND_FILES].sort())
   })
 

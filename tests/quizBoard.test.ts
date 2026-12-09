@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import {
   BOARD_LEVELS,
+  BOARD_LYING,
+  BOARD_MARGIN,
+  BOARD_UPRIGHT,
   BOARD_STEPS,
   boardRanking,
   drawQuestion,
@@ -36,35 +39,54 @@ describe('the die', () => {
   })
 })
 
-describe('the ring', () => {
+describe('the way on the rectangle', () => {
+  const both = [BOARD_UPRIGHT, BOARD_LYING]
+  it('offers 20, 30 and 40 fields', () => {
+    expect(Object.values(BOARD_STEPS)).toEqual([20, 30, 40])
+  })
   it('has START at the bottom left and the GOAL at the bottom right, with the gap between them', () => {
-    const steps = BOARD_STEPS.mid
-    const start = fieldPoint(0, steps)
-    const goal = fieldPoint(steps, steps)
-    expect(start.y).toBeGreaterThan(80)
-    expect(goal.y).toBeGreaterThan(80)
-    expect(start.x).toBeLessThan(50)
-    expect(goal.x).toBeGreaterThan(50)
-    // the next field after the START goes up on the left (clockwise)
-    expect(fieldPoint(1, steps).x).toBeLessThan(start.x)
-  })
-  it('keeps every field inside the board', () => {
-    for (const steps of Object.values(BOARD_STEPS)) {
-      for (let i = 0; i <= steps; i++) {
-        const p = fieldPoint(i, steps)
-        expect(p.x).toBeGreaterThan(5)
-        expect(p.x).toBeLessThan(95)
-        expect(p.y).toBeGreaterThan(5)
-        expect(p.y).toBeLessThan(95)
+    for (const aspect of both)
+      for (const steps of Object.values(BOARD_STEPS)) {
+        const start = fieldPoint(0, steps, aspect)
+        const goal = fieldPoint(steps, steps, aspect)
+        expect(start.y, 'start y').toBeGreaterThan(80)
+        expect(goal.y, 'goal y').toBeGreaterThan(80)
+        expect(start.x).toBeLessThan(50)
+        expect(goal.x).toBeGreaterThan(50)
+        // symmetrical around the middle of the bottom edge
+        expect(start.x + goal.x).toBeCloseTo(100, 5)
+        // the first step after the START goes on (clockwise, up the left side)
+        expect(fieldPoint(1, steps, aspect).x).toBeLessThanOrEqual(start.x + 0.001)
       }
-    }
   })
-  it('gives the circles a size that never lets two touch', () => {
-    for (const steps of Object.values(BOARD_STEPS)) {
-      const gap = Math.hypot(fieldPoint(1, steps).x - fieldPoint(2, steps).x, fieldPoint(1, steps).y - fieldPoint(2, steps).y)
-      expect(fieldSize(steps)).toBeLessThan(gap)
-      expect(fieldSize(steps)).toBeLessThanOrEqual(12)
-    }
+  it('keeps every field inside the board and on the rectangle', () => {
+    for (const aspect of both)
+      for (const steps of Object.values(BOARD_STEPS))
+        for (let i = 0; i <= steps; i++) {
+          const p = fieldPoint(i, steps, aspect)
+          expect(p.x).toBeGreaterThanOrEqual(BOARD_MARGIN - 0.001)
+          expect(p.x).toBeLessThanOrEqual(100 - BOARD_MARGIN + 0.001)
+          const margin = (BOARD_MARGIN * aspect * 100) / 100
+          expect(p.y).toBeGreaterThanOrEqual(margin - 0.001)
+          expect(p.y).toBeLessThanOrEqual(100 - margin + 0.001)
+          // on the edge of the rectangle: left, right, top or bottom
+          const edge = [p.x, 100 - p.x].some((d) => Math.abs(d - BOARD_MARGIN) < 0.001) || [p.y, 100 - p.y].some((d) => Math.abs(d - margin) < 0.001)
+          expect(edge, `${aspect}/${steps}/${i}`).toBe(true)
+        }
+  })
+  it('spaces the fields evenly, and the circles never touch', () => {
+    for (const aspect of both)
+      for (const steps of Object.values(BOARD_STEPS)) {
+        const h = 1 / aspect
+        const px = (i: number) => {
+          const p = fieldPoint(i, steps, aspect)
+          return { x: p.x, y: p.y * h }
+        }
+        let min = Infinity
+        for (let i = 0; i < steps; i++) min = Math.min(min, Math.hypot(px(i).x - px(i + 1).x, px(i).y - px(i + 1).y))
+        expect(fieldSize(steps, aspect), `${aspect}/${steps}`).toBeLessThan(min)
+        expect(fieldSize(steps, aspect)).toBeLessThanOrEqual(11)
+      }
   })
   it('spreads pieces that share a field', () => {
     expect(pieceOffset(0, 1, 10)).toEqual({ x: 0, y: 0 })
