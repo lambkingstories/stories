@@ -34,6 +34,7 @@ import useAdventure from '@/use/useAdventure'
 import useSfx from '@/use/useSfx'
 import useUserName from '@/use/useUserName'
 import useFamilySave from '@/use/useFamilySave'
+import { isResumeAsked, takeResume } from '@/use/useContinue'
 import {
   MAX_PLAYERS,
   MIN_PLAYERS,
@@ -65,7 +66,7 @@ const SOURCE_TONE: Record<Source, string> = { easy: '#3a9d6f', mid: '#d98b1d', h
 const LEVEL_OF: Partial<Record<Source, 1 | 2 | 3>> = { easy: 1, mid: 2, hard: 3 }
 
 /** The two ways to play: the quiz as it was (`classic`), and the one with the dice and the board (`board`, Anton 10.12.2026). */
-const variant = ref<'classic' | 'board'>('classic')
+const variant = ref<'classic' | 'board'>(isResumeAsked('board') ? 'board' : 'classic')
 const mode = ref<Mode>('table')
 const source = ref<Source>('mixed')
 
@@ -499,6 +500,11 @@ function choiceState(i: number): 'idle' | 'right' | 'wrong' | 'dim' {
 const questionSize = computed(() => {
   const n = current.value?.q.length ?? 0
   return n > 120 ? '1rem' : n > 80 ? '1.1rem' : '1.22rem'
+})
+
+// opened with a tap on "keep playing" somewhere else: the kept round goes on at once
+onMounted(() => {
+  if (takeResume('quiz')) resume()
 })
 </script>
 

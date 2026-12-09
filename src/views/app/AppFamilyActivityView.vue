@@ -7,7 +7,7 @@
  * the words, the ways, the number of words and the time, "Let's go"), the game (`handover`, `card`, with the bar of the game in its colour) and the end
  * (`result`: podium). A word that is painted goes to the painting app and comes back to the same card (`returnFromPaint`).
  */
-import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
+import { computed, onMounted, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import MapTable from '@/components/molecules/map/MapTable.vue'
@@ -24,6 +24,7 @@ import FamilyPodium from '@/components/molecules/family/FamilyPodium.vue'
 import { PREMIUM_TEASER, hasFeature, showUpsell } from '@/use/usePremium'
 import useSfx from '@/use/useSfx'
 import useFamilySave from '@/use/useFamilySave'
+import { takeResume } from '@/use/useContinue'
 import { ranking } from '@/utils/familyQuiz'
 import {
   ACTIVITY_KINDS,
@@ -346,6 +347,11 @@ function change() {
 const share = computed(() => (seconds.value ? Math.max(0, Math.min(1, left.value / seconds.value)) : 0))
 
 returnFromPaint()
+
+// opened with a tap on "keep playing" somewhere else: the kept round goes on at once
+onMounted(() => {
+  if (takeResume('activity')) takeUp()
+})
 </script>
 
 <template lang="pug">

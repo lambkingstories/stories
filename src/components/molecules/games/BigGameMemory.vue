@@ -14,7 +14,7 @@ import GameIntroBox from '@/components/molecules/games/GameIntroBox.vue'
 import { journeys } from '@/data/adventures'
 import { EPOCHS, TIMELINE } from '@/data/adventures/timeline'
 import { adventureLanguage } from '@/use/adventureLanguage'
-import useBigGames, { howSeen, markHowSeen } from '@/use/useBigGames'
+import useBigGames, { bigRoundToResume, howSeen, keepBigRound, markHowSeen } from '@/use/useBigGames'
 import useMusic from '@/use/useMusic'
 import useSfx from '@/use/useSfx'
 import { prependBaseUrl } from '@/utils/function'
@@ -106,6 +106,7 @@ function preload(b: Board) {
 }
 
 function begin(b: Board) {
+  keepBigRound({ id: ID, level: b.index })
   window.clearTimeout(settleTimer)
   window.clearTimeout(hintTimer)
   window.clearTimeout(doneTimer)
@@ -361,6 +362,9 @@ onMounted(() => {
   music.playGame('memory')
   how.value = !howSeen(ID)
   setProbe()
+  const kept = bigRoundToResume(ID)
+  const again = kept && boards.value.find((x) => x.index === kept.level)
+  if (again) void nextTick(() => begin(again))
 })
 onBeforeUnmount(() => {
   window.clearTimeout(settleTimer)

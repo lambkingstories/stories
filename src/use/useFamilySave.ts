@@ -26,14 +26,19 @@ export interface FamilySave<T> {
   clear: () => void
 }
 
-export function readSaved<T>(key: string, version: number, now: number = Date.now()): T | null {
+/** The kept round with the time it was kept, or null (none, of another version, or older than a week). */
+export function readSavedEntry<T>(key: string, version: number, now: number = Date.now()): { at: number; state: T } | null {
   try {
     const raw = JSON.parse(localStorage.getItem(PREFIX + key) ?? 'null') as Stored<T> | null
-    if (raw && raw.v === version && Number.isFinite(raw.at) && now - raw.at < MAX_AGE && raw.state && typeof raw.state === 'object') return raw.state
+    if (raw && raw.v === version && Number.isFinite(raw.at) && now - raw.at < MAX_AGE && raw.state && typeof raw.state === 'object') return { at: raw.at, state: raw.state }
   } catch {
     // nothing kept
   }
   return null
+}
+
+export function readSaved<T>(key: string, version: number, now: number = Date.now()): T | null {
+  return readSavedEntry<T>(key, version, now)?.state ?? null
 }
 
 export default function useFamilySave<T>(key: string, version = 1): FamilySave<T> {

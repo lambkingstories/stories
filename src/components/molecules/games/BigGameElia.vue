@@ -12,7 +12,7 @@ import useCanvasGuard from '@/use/useCanvasGuard'
 import AdvButton from '@/components/atoms/AdvButton.vue'
 import AdventureStars from '@/components/molecules/AdventureStars.vue'
 import GameIntroBox from '@/components/molecules/games/GameIntroBox.vue'
-import useBigGames, { howSeen, markHowSeen } from '@/use/useBigGames'
+import useBigGames, { bigRoundToResume, howSeen, keepBigRound, markHowSeen } from '@/use/useBigGames'
 import useSfx from '@/use/useSfx'
 import useMusic from '@/use/useMusic'
 import { prependBaseUrl } from '@/utils/function'
@@ -222,6 +222,7 @@ async function start(i: number) {
     starting = false
   }
   level.value = i
+  keepBigRound({ id: ID, level: i })
   run = newRun(i)
   // with `?probe=1` the run can be looked at from the console (to try the pictures of the worlds)
   if (window.location.hash.includes('probe=1')) (window as unknown as { __elia?: unknown }).__elia = { get run() { return run } }
@@ -930,6 +931,8 @@ onMounted(async () => {
   loaded.value = true
   last = performance.now()
   raf = requestAnimationFrame(frame)
+  const kept = bigRoundToResume(ID)
+  if (kept) void start(kept.level)
 })
 onBeforeUnmount(() => {
   cancelAnimationFrame(raf)

@@ -259,6 +259,7 @@ import { inBibleOrder } from '@/utils/continueJourney'
 import { albumCards, albumSetCard } from '@/utils/collection'
 import { memoryVerseOf } from '@/data/memoryVerses'
 import { JESUS_PATH } from '@/data/jesusPath'
+import useFamilySave from '@/use/useFamilySave'
 import useAwards from '@/use/useAwards'
 import { adventureLanguage } from '@/use/adventureLanguage'
 import { isJourneyPlusLocked } from '@/utils/adventureAccess'
@@ -593,6 +594,7 @@ function toTask() {
 /** A game that was not even begun earns no star (the questions can still bring some). */
 function skipTask() {
   if (freePlay.value) {
+    miniKept.clear()
     phase.value = 'free'
     return
   }
@@ -637,8 +639,14 @@ const started = ref(false)
 watch(phase, (p) => {
   if (p === 'task') started.value = false
 })
+// a game of "Minispiele" that was begun can be taken up again from the page "Spielen"
+const miniKept = useFamilySave<{ journeyId: string; stageId: number }>('mini')
+function keepMini() {
+  if (freePlay.value && journey.value && stage.value) miniKept.save({ journeyId: journey.value.id, stageId: stage.value.id })
+}
 function startGame() {
   started.value = true
+  keepMini()
 }
 
 // Some games say the task themselves in their first round ("Runde 1: Lege die Bilder …"). Then the hint of the page is not shown a second time
@@ -676,6 +684,7 @@ function restartGame() {
   progress.reset()
   gameKey.value++
   started.value = true
+  keepMini()
 }
 
 function partTask() {
@@ -687,6 +696,7 @@ function partTask() {
 function taskDone(stars: number) {
   if (!journey.value || !stage.value) return
   if (freePlay.value) {
+    miniKept.clear()
     phase.value = 'free'
     return
   }

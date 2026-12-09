@@ -9,7 +9,7 @@ import useCanvasGuard from '@/use/useCanvasGuard'
 import AdvButton from '@/components/atoms/AdvButton.vue'
 import AdventureStars from '@/components/molecules/AdventureStars.vue'
 import GameIntroBox from '@/components/molecules/games/GameIntroBox.vue'
-import useBigGames, { howSeen, markHowSeen } from '@/use/useBigGames'
+import useBigGames, { bigRoundToResume, howSeen, keepBigRound, markHowSeen } from '@/use/useBigGames'
 import useSfx from '@/use/useSfx'
 import useMusic from '@/use/useMusic'
 import { prependBaseUrl } from '@/utils/function'
@@ -127,6 +127,7 @@ let puffs: Puff[] = []
 let runners: { x: number; t: number }[] = []
 
 function start(i: number) {
+  keepBigRound({ id: ID, level: i })
   level.value = i
   g = newGame(LEVELS[i]!)
   aim = null
@@ -605,6 +606,8 @@ onMounted(async () => {
   await loadAll()
   last = performance.now()
   raf = requestAnimationFrame(frame)
+  const kept = bigRoundToResume(ID)
+  if (kept) start(kept.level)
 })
 onBeforeUnmount(() => {
   cancelAnimationFrame(raf)

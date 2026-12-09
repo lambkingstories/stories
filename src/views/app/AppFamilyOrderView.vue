@@ -25,6 +25,7 @@ import FamilyPodium, { type FamilyPodiumRow } from '@/components/molecules/famil
 import { journeys } from '@/data/adventures'
 import { PREMIUM_TEASER, hasFeature, showUpsell } from '@/use/usePremium'
 import useFamilySave from '@/use/useFamilySave'
+import { takeResume } from '@/use/useContinue'
 import useSfx from '@/use/useSfx'
 import useUserName from '@/use/useUserName'
 import { prependBaseUrl } from '@/utils/function'
@@ -414,6 +415,11 @@ function hide(e: Event) {
   const el = e.target
   if (el instanceof HTMLImageElement) gone[el.getAttribute('src') ?? ''] = true
 }
+
+// opened with a tap on "keep playing" somewhere else: the kept round goes on at once
+onMounted(() => {
+  if (takeResume('order')) resume()
+})
 </script>
 
 <template lang="pug">

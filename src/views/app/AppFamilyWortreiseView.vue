@@ -27,6 +27,7 @@ import WortreiseGrid from '@/components/molecules/wortreise/WortreiseGrid.vue'
 import WortreiseJourney from '@/components/molecules/wortreise/WortreiseJourney.vue'
 import { PREMIUM_TEASER, hasFeature, showUpsell } from '@/use/usePremium'
 import useFamilySave from '@/use/useFamilySave'
+import { takeResume } from '@/use/useContinue'
 import useSfx from '@/use/useSfx'
 import useUserName from '@/use/useUserName'
 import { goBackToOrigin } from '@/utils/navBack'
@@ -521,6 +522,11 @@ onBeforeUnmount(() => {
 const levelNames = computed(() => WR_LEVELS.map((l) => ({ id: l, title: T(`level_${l}`), text: T(`levelText_${l}`) })))
 const stageWinner = computed(() => (game.value ? (game.value.stageWinners[game.value.stage] ?? game.value.turn) : 0))
 const stageWinnerName = computed(() => players.value[stageWinner.value] ?? '')
+
+// opened with a tap on "keep playing" somewhere else: the kept round goes on at once
+onMounted(() => {
+  if (takeResume('wortreise')) resume()
+})
 </script>
 
 <template lang="pug">

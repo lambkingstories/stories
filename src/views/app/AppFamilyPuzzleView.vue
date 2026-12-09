@@ -17,6 +17,8 @@ import confetti from 'canvas-confetti'
 import LkPageHead from '@/components/molecules/LkPageHead.vue'
 import ZIconography from '@/components/atoms/ZIconography.vue'
 import useLambi from '@/use/useLambi'
+import useFamilySave from '@/use/useFamilySave'
+import { takeResume } from '@/use/useContinue'
 import usePuzzlePictures, { isGrouped, type PuzzleGroup, type PuzzlePicture } from '@/use/usePuzzlePictures'
 import { clipsFor, speakLambi } from '@/use/useLambiVoice'
 import { PLAY_SAYS } from '@/data/lambiPlay'
@@ -31,7 +33,7 @@ import { fits, gridFor, makeJigsaw, seeded, shuffled, type Jigsaw, type JigsawPi
 import { newPoseUrl, type NewPose } from '@/utils/lambyPoses'
 import { goBackToOrigin } from '@/utils/navBack'
 
-const { locale } = useI18n({ useScope: 'global' })
+const { locale, t } = useI18n({ useScope: 'global' })
 const router = useRouter()
 const { play } = useSfx()
 const lambi = useLambi()
@@ -205,6 +207,7 @@ async function start(p: PuzzlePicture) {
     const seed = (Date.now() + ++seedCount * 7919) >>> 0
     const rnd = seeded(seed)
     const cut = makeJigsaw(cols, rows, w, h, seed)
+    cutOf = { cols, rows, w, h, seed }
     picture.value = p
     jig.value = cut
     stopTimers()
@@ -222,6 +225,8 @@ async function start(p: PuzzlePicture) {
     allOpen.value = false
     ghost.value = level.value === 'easy'
     screen.value = 'play'
+    // (kept at once, with the whole row: leaving during the cutting loses nothing)
+    persist(order)
     await nextTick()
     measure()
     if (quick) centreWheel()
@@ -232,6 +237,96 @@ async function start(p: PuzzlePicture) {
     loading.value = false
   }
 }
+// ── keep playing ───────────────────────────────────────────────────────────────────────────────────────────────
+/** A puzzle that was begun and not finished (Anton 9.12.2026: every game can be taken up again). The pieces are cut anew from the same numbers. */
+interface PuzzleSnap {
+  picture: PuzzlePicture
+  level: PuzzleLevel
+  cut: { cols: number; rows: number; w: number; h: number; seed: number }
+  /** Per piece: where it lies, how it is turned, its place while loose, its group, who laid it. */
+  bits: [Bit['where'], number, number, number, number, Bit['by']][]
+  tray: number[]
+  ghost: boolean
+  joined: boolean
+}
+const keep = useFamilySave<PuzzleSnap>('puzzle')
+let cutOf: PuzzleSnap['cut'] | null = null
+function isSnap(s: PuzzleSnap | null): s is PuzzleSnap {
+  return !!s && !!s.picture?.src && LEVEL_IDS.includes(s.level) && Array.isArray(s.tray) && Array.isArray(s.bits) && !!s.cut && s.bits.length === s.cut.cols * s.cut.rows
+}
+const kept = computed(() => (isSnap(keep.saved.value) ? keep.saved.value : null))
+const keptInfo = computed(() => {
+  const k = kept.value
+  return k ? ui.value.progress.replace('{n}', String(k.bits.filter((b) => b[0] === 'placed').length)).replace('{all}', String(k.bits.length)) : ''
+})
+/** `row`: the whole order of the row, while the pieces are still on their way up into it. */
+function persist(row?: number[]) {
+  if (screen.value !== 'play' || !picture.value || !cutOf || done.value) return
+  const cutting = !!row || intro.value
+  if (cutting && !row) return
+  const { id, source: from, title, src } = picture.value
+  keep.save({
+    picture: { id, source: from, title, src },
+    level: level.value,
+    cut: cutOf,
+    // (a piece that Lamby is carrying has arrived; a piece in the air during the cutting belongs to the row)
+    bits: bits.value.map((b) => (b.fly ? ['placed', Math.round(b.turn / 360) * 360, b.x, b.y, b.g, 'lamby'] : [cutting ? 'tray' : b.where, b.turn, b.x, b.y, b.g, b.by])),
+    tray: [...(row ?? tray.value)],
+    ghost: ghost.value,
+    joined: everJoined.value
+  })
+}
+let keepTimer = 0
+watch(
+  [bits, tray, ghost],
+  () => {
+    window.clearTimeout(keepTimer)
+    keepTimer = window.setTimeout(() => persist(), 250)
+  },
+  { deep: true }
+)
+async function resume() {
+  const s = kept.value
+  if (!s || loading.value) return
+  play('tap')
+  loading.value = true
+  failed.value = false
+  try {
+    // (the picture may be gone meanwhile, e.g. a book of the server without a net)
+    await loadSize(s.picture.src)
+    const cut = makeJigsaw(s.cut.cols, s.cut.rows, s.cut.w, s.cut.h, s.cut.seed)
+    stopTimers()
+    calm()
+    level.value = s.level
+    picture.value = s.picture
+    jig.value = cut
+    cutOf = s.cut
+    bits.value = cut.pieces.map((piece, i) => {
+      const [where, turn, x, y, g, by] = s.bits[i]!
+      return { piece, where: where === 'cut' ? 'tray' : where, up: false, turn, x, y, drag: false, fly: false, by, z: 0, g, glow: false }
+    })
+    groupCount = Math.max(cut.pieces.length, ...bits.value.map((b) => b.g))
+    everJoined.value = s.joined
+    myCount = 0
+    herCount = 0
+    tray.value = [...s.tray]
+    intro.value = false
+    done.value = false
+    allOpen.value = false
+    ghost.value = s.ghost
+    screen.value = 'play'
+    await nextTick()
+    measure()
+    centreWheel()
+  } catch {
+    failed.value = true
+  } finally {
+    loading.value = false
+  }
+}
+onMounted(() => {
+  if (takeResume('puzzle')) void resume()
+})
 /**
  * The puzzle is made before the eyes of the child: the picture lies whole on the board with its cuts, then one piece after the other goes up into the
  * row (in the order of the row), and the board is free.
@@ -265,6 +360,8 @@ function again() {
   if (p) void start(p)
 }
 function toPick() {
+  persist()
+  window.clearTimeout(keepTimer)
   stopTimers()
   calm()
   intro.value = false
@@ -827,6 +924,8 @@ function lambyMoves() {
 }
 function finish() {
   done.value = true
+  window.clearTimeout(keepTimer)
+  keep.clear()
   allOpen.value = false
   play('fanfare')
   later(() => feel('cheer', PLAY_SAYS.cheer[toLang(String(locale.value))][0] ?? ''), 900)
@@ -854,6 +953,8 @@ watch(
   { immediate: true }
 )
 onBeforeUnmount(() => {
+  persist()
+  window.clearTimeout(keepTimer)
   music.stop('game')
   stopTimers()
   window.clearTimeout(mateTimer)
@@ -871,6 +972,12 @@ defineExpose({ bits, tray, place, start, done, intro, lambyMoves, askLamby, drop
   div(v-if="screen === 'pick'" class="app-page min-h-screen w-full")
     LkPageHead(:title="ui.title" :subtitle="ui.sub" @back="goBack")
     div(class="pz-pick")
+      button(v-if="kept" type="button" class="pz-resume" data-test="puzzle-resume" :disabled="loading" @click="resume")
+        img(class="pz-resume-pic" :src="kept.picture.src" alt="" draggable="false")
+        span(class="pz-resume-text")
+          span(class="pz-resume-title") {{ t('app.family.resume') }}
+          span(class="pz-resume-info") {{ keptInfo }}
+        span(class="pz-resume-go" aria-hidden="true") ›
       section(class="pz-card")
         h2(class="pz-label") {{ ui.pieces }}
         div(class="pz-seg" role="radiogroup" :aria-label="ui.pieces")
@@ -1045,7 +1152,48 @@ defineExpose({ bits, tray, place, start, done, intro, lambyMoves, askLamby, drop
 </template>
 
 <style scoped lang="sass">
-// ── choosing ──
+// ── choosing ──
+// "keep playing": the puzzle that was begun, on top of the page
+.pz-resume
+  display: flex
+  align-items: center
+  gap: 12px
+  width: 100%
+  padding: 10px 14px 10px 10px
+  border: 0
+  border-radius: 22px
+  background: var(--lk-fill)
+  color: var(--lk-on-color)
+  font: inherit
+  text-align: left
+  cursor: pointer
+  box-shadow: var(--lk-shadow)
+
+.pz-resume-pic
+  flex: none
+  width: 64px
+  height: 64px
+  border-radius: 14px
+  object-fit: cover
+
+.pz-resume-text
+  display: flex
+  flex: 1
+  flex-direction: column
+  min-width: 0
+
+.pz-resume-title
+  font-size: 1.2rem
+  font-weight: 900
+
+.pz-resume-info
+  font-weight: 700
+  opacity: 0.85
+
+.pz-resume-go
+  font-size: 1.8rem
+  font-weight: 800
+
 .pz-pick
   display: flex
   flex-direction: column

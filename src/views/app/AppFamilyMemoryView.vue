@@ -22,6 +22,7 @@ import FamilyGameBar from '@/components/molecules/family/FamilyGameBar.vue'
 import FamilyPodium from '@/components/molecules/family/FamilyPodium.vue'
 import { PREMIUM_TEASER, hasFeature, showUpsell } from '@/use/usePremium'
 import useFamilySave from '@/use/useFamilySave'
+import { takeResume } from '@/use/useContinue'
 import useSfx from '@/use/useSfx'
 import useUserName from '@/use/useUserName'
 import { MEMORY_SCENES } from '@/data/memoryScenes'
@@ -414,6 +415,11 @@ function hideBroken(e: Event) {
   const el = e.target
   if (el instanceof HTMLElement) el.style.display = 'none'
 }
+
+// opened with a tap on "keep playing" somewhere else: the kept round goes on at once
+onMounted(() => {
+  if (takeResume('memory')) resume()
+})
 </script>
 
 <template lang="pug">

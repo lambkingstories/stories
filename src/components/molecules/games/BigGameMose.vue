@@ -13,7 +13,7 @@ import LambiTipButton from '@/components/atoms/LambiTipButton.vue'
 import useLambi from '@/use/useLambi'
 import AdventureStars from '@/components/molecules/AdventureStars.vue'
 import GameIntroBox from '@/components/molecules/games/GameIntroBox.vue'
-import useBigGames, { howSeen, markHowSeen } from '@/use/useBigGames'
+import useBigGames, { bigRoundToResume, howSeen, keepBigRound, markHowSeen } from '@/use/useBigGames'
 import useSfx from '@/use/useSfx'
 import useMusic from '@/use/useMusic'
 import { prependBaseUrl } from '@/utils/function'
@@ -193,6 +193,7 @@ let tipRopeId = -1
 let ending = false
 
 function begin(i: number) {
+  keepBigRound({ id: ID, level: i })
   level.value = i
   g = levelGame(i)
   for (const p of parts) p.on = false
@@ -1087,6 +1088,8 @@ onMounted(async () => {
   }
   last = performance.now()
   raf = requestAnimationFrame(frame)
+  const kept = bigRoundToResume(ID)
+  if (kept) begin(kept.level)
 })
 onBeforeUnmount(() => {
   cancelAnimationFrame(raf)

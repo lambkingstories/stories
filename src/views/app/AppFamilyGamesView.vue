@@ -10,6 +10,7 @@ import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import LkPageHead from '@/components/molecules/LkPageHead.vue'
 import PlusBadge from '@/components/atoms/PlusBadge.vue'
+import ContinueGameCard from '@/components/molecules/ContinueGameCard.vue'
 import useSfx from '@/use/useSfx'
 import { PREMIUM_TEASER, hasFeature, showUpsell } from '@/use/usePremium'
 import { prependBaseUrl } from '@/utils/function'
@@ -54,8 +55,8 @@ function label(g: Game, sub: boolean): string {
 }
 
 const locked = computed(() => PREMIUM_TEASER && !hasFeature('family'))
-// the bingo symbol was painted again (the first lamb had too many legs): its file has a new name, so no phone keeps the old picture
-const FILE: Record<string, string> = { bingo: 'bingo-2' }
+// the bingo symbol (too many legs) and the puzzle symbol (a lamb twice as broad) were painted again: new file names, so no phone keeps the old pictures
+const FILE: Record<string, string> = { bingo: 'bingo-2', puzzle: 'puzzle-2' }
 const emblem = (key: string) => prependBaseUrl(`images/familie/symbole/${FILE[key] ?? key}.webp`)
 function hide(e: Event) {
   ;(e.target as HTMLElement).style.display = 'none'
@@ -76,6 +77,7 @@ function open(g: Game) {
   div(class="app-page min-h-screen w-full")
     LkPageHead(:title="t('app.family.hubTitle')" :subtitle="PREMIUM_TEASER ? t('app.family.hubNote') : ''" @back="goBack")
     div(class="fh")
+      ContinueGameCard(family)
       //- every game a box like the others; the two free ones (quiz, puzzle) first
       div(class="fh-grid")
         button(

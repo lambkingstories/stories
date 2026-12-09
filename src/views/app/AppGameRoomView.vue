@@ -12,6 +12,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AppHeader from '@/components/molecules/AppHeader.vue'
+import ContinueGameCard from '@/components/molecules/ContinueGameCard.vue'
 import LkCompanion from '@/components/atoms/LkCompanion.vue'
 import LambiStall from '@/components/molecules/LambiStall.vue'
 import GameWinsCard from '@/components/molecules/GameWinsCard.vue'
@@ -87,9 +88,11 @@ const rooms = computed<Room[]>(() => [
         p(class="gr-subtitle") {{ t('app.profile.playSub') }}
       LkCompanion(class="gr-lamb" pose="zeigen" :size="92")
     div(class="gr-wrap")
+      //- the game that was begun and left: one tap and it goes on
+      ContinueGameCard
       div(class="gr-free" data-guide="games-free")
         router-link(v-for="g in free" :key="g.key" :to="{ name: g.to }" :class="['gr-box', 'gr-box--' + g.key]" :data-free="g.key")
-          img(:src="prependBaseUrl(`images/familie/symbole/${g.key}.webp`)" alt="" draggable="false")
+          img(:src="prependBaseUrl(`images/familie/symbole/${g.key === 'puzzle' ? 'puzzle-2' : g.key}.webp`)" alt="" draggable="false")
           span(class="gr-box-name") {{ g.title }}
           span(v-if="PREMIUM_TEASER" class="gr-box-free") {{ t('app.bigGames.rooms.free') }}
       router-link(

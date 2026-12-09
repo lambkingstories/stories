@@ -24,6 +24,8 @@ import FamilyQuestionCard from '@/components/molecules/family/FamilyQuestionCard
 import FamilyStart from '@/components/molecules/family/FamilyStart.vue'
 import { loadBibleQuiz } from '@/data/bibleQuiz'
 import useSfx from '@/use/useSfx'
+import useFamilySave from '@/use/useFamilySave'
+import { takeResume } from '@/use/useContinue'
 import useUserName from '@/use/useUserName'
 import { prependBaseUrl } from '@/utils/function'
 import type { FamilyQuestion } from '@/utils/familyQuiz'
@@ -201,7 +203,7 @@ let deck: Deck = newDeck()
 /** What every seat said: the index of the option (0-based), or null while nothing was typed in. */
 const answers = ref<(number | null)[]>([])
 const moving = ref(false)
-const result = ref<{ right: boolean[]; from: number[]; winners: number[] } | null>(null)
+const result = ref<{ right: boolean[]; from: number[]; to: number[]; winners: number[] } | null>(null)
 const winners = ref<number[]>([])
 
 const timers: ReturnType<typeof setTimeout>[] = []
@@ -264,7 +266,7 @@ function restCube(level: BoardLevel) {
 
 /** The die is rolled (the same one for everybody): the cube spins in 3D and lands on its number, then the question comes. */
 function roll() {
-  if (phase.value !== 'roll' || rolling.value) return
+  if (phase.value !== 'roll' || rolling.value || !bank.value.length) return
   rolling.value = true
   void play('tap')
   const allowed = normalizeLevels(levels.value).filter(levelHas)
@@ -307,7 +309,7 @@ function resolve() {
   if (!q || phase.value !== 'enter') return
   const from = [...positions.value]
   const res = playRound(from, answers.value, q.answer, die.value, steps.value)
-  result.value = { right: res.right, from, winners: res.winners }
+  result.value = { right: res.right, from, to: res.positions, winners: res.winners }
   winners.value = res.winners
   phase.value = 'reveal'
   void play(res.right.some(Boolean) ? 'familyRight' : 'familyWrong')
@@ -337,6 +339,7 @@ function resolve() {
 function nextRound() {
   if (moving.value) return
   if (winners.value.length) {
+    keep.clear()
     phase.value = 'result'
     return
   }
@@ -348,6 +351,94 @@ function nextRound() {
   phase.value = 'roll'
   void play('tap')
 }
+
+// ── keep playing ───────────────────────────────────────────────────────────────────────────────────────────────
+/** A round on the board that was begun and not finished (Anton 9.12.2026: every game can be taken up again). */
+interface BoardSnap {
+  teams: boolean
+  names: string[]
+  levels: BoardLevel[]
+  length: BoardLength
+  advanced: boolean
+  part: Part
+  seats: number
+  steps: number
+  positions: number[]
+  round: number
+  die: BoardLevel
+  deck: Deck
+  phase: 'roll' | 'ask' | 'enter' | 'reveal'
+  question: FamilyQuestion | null
+  answers: (number | null)[]
+  result: { right: boolean[]; from: number[]; to: number[]; winners: number[] } | null
+}
+const keep = useFamilySave<BoardSnap>('board')
+function isSnap(s: BoardSnap | null): s is BoardSnap {
+  if (!s || !Array.isArray(s.positions) || s.positions.length !== s.seats || !Array.isArray(s.names) || !s.deck?.used) return false
+  if (!BOARD_LEVELS.includes(s.die) || !BOARD_LENGTHS.includes(s.length) || !(s.steps > 0)) return false
+  if (s.phase === 'roll') return true
+  if (!s.question || !Array.isArray(s.question.options)) return false
+  return s.phase === 'reveal' ? !!s.result : s.phase === 'ask' || s.phase === 'enter'
+}
+function persist() {
+  const p = phase.value
+  if (p !== 'roll' && p !== 'ask' && p !== 'enter' && p !== 'reveal') return
+  keep.save({
+    teams: teams.value,
+    names: names.map((n) => n.trim()),
+    levels: [...levels.value],
+    length: length.value,
+    advanced: advanced.value,
+    part: part.value,
+    seats: seatsInGame.value,
+    steps: steps.value,
+    // (while the figures are still walking, what counts is where they arrive)
+    positions: [...(p === 'reveal' && result.value ? result.value.to : positions.value)],
+    round: round.value,
+    die: die.value,
+    deck,
+    phase: p,
+    question: p === 'roll' ? null : question.value,
+    answers: [...answers.value],
+    result: p === 'reveal' ? result.value : null
+  })
+}
+watch([phase, answers], persist)
+const resumeInfo = computed(() => (isSnap(keep.saved.value) ? t(F + 'boardRound', { n: keep.saved.value.round }) : ''))
+function resume() {
+  const s = keep.saved.value
+  if (!isSnap(s)) {
+    keep.clear()
+    return
+  }
+  stopTimers()
+  teams.value = s.teams
+  setNames(s.names)
+  levels.value = normalizeLevels(s.levels)
+  length.value = s.length
+  advanced.value = s.advanced
+  part.value = s.part
+  playerCount.value = s.seats
+  seatsInGame.value = s.seats
+  steps.value = s.steps
+  positions.value = [...s.positions]
+  round.value = s.round
+  die.value = s.die
+  shown.value = s.die
+  restCube(s.die)
+  deck = s.deck
+  question.value = s.question
+  answers.value = [...s.answers]
+  result.value = s.result
+  winners.value = s.result?.winners ?? []
+  moving.value = false
+  rolling.value = false
+  phase.value = s.phase
+  void play('tap')
+}
+onMounted(() => {
+  if (takeResume('board')) resume()
+})
 
 function goBack() {
   if (phase.value === 'lobby') {
@@ -437,7 +528,7 @@ defineExpose({ phase, roll, resolve, setAnswer, toEnter, nextRound, positions, d
         :title="t(F + 'boardName')"
         :subtitle="t(F + 'boardRound', { n: round })"
         :players="barPlayers"
-        :leave-text="t(F + 'boardLeaveLost')"
+        :leave-text="t(F + 'leaveKept')"
         @leave="leave"
       )
 
@@ -449,7 +540,9 @@ defineExpose({ phase, roll, resolve, setAnswer, toEnter, nextRound, positions, d
         :name="t(F + 'boardName')"
         :tagline="t(F + 'boardTagline')"
         :rules="rules"
+        :resume-info="resumeInfo"
         @play="phase = 'lobby'"
+        @resume="resume"
       )
 
       //- ===== 2. who plays (people or teams, each with a figure and a name), which questions, how long the way is =====
@@ -773,8 +866,9 @@ defineExpose({ phase, roll, resolve, setAnswer, toEnter, nextRound, positions, d
   position: absolute
   left: 8%
   right: 8%
-  bottom: -14%
-  height: 16%
+  bottom: -30%
+  z-index: -1
+  height: 18%
   border-radius: 50%
   background: radial-gradient(closest-side, rgba(10, 30, 40, 0.38), transparent)
   pointer-events: none
@@ -787,7 +881,7 @@ defineExpose({ phase, roll, resolve, setAnswer, toEnter, nextRound, positions, d
   grid-template-rows: repeat(3, 1fr)
   padding: 12%
   box-sizing: border-box
-  border-radius: 18%
+  // (square sides: rounded ones leave holes at the corners and the green board shows through, Anton 9.12.2026)
   background: linear-gradient(145deg, #fff, #eef1ee)
   box-shadow: inset 0 0 0 3px rgba(31, 58, 52, 0.12)
   backface-visibility: hidden
@@ -804,7 +898,6 @@ defineExpose({ phase, roll, resolve, setAnswer, toEnter, nextRound, positions, d
   inset: 0
   width: 100%
   height: 100%
-  border-radius: 18%
   object-fit: fill
   pointer-events: none
 

@@ -3,6 +3,8 @@
  * (the choice is for good). Everything stays on the device.
  */
 import { reactive, ref } from 'vue'
+import { readSaved, default as useFamilySave } from '@/use/useFamilySave'
+import { takeResume } from '@/use/useContinue'
 
 const KEY = 'lk-biggames-v1'
 
@@ -74,6 +76,28 @@ export function markHowSeen(id: string): void {
   }
 }
 
+/** The level that is being played: kept so that "keep playing" can start it again (the last one only). */
+export interface BigRound {
+  id: string
+  level: number
+  /** The caravan: the camp it had reached and the time of day there. */
+  cp?: number
+  cpClock?: number
+}
+export function keepBigRound(round: BigRound) {
+  useFamilySave<BigRound>('big').save(round)
+}
+export function keptBigRound(): BigRound | null {
+  const s = readSaved<BigRound>('big', 1)
+  return s && typeof s.id === 'string' && Number.isInteger(s.level) && s.level >= 0 ? s : null
+}
+/** The level to start at once, when the child came here with "keep playing"; else null. */
+export function bigRoundToResume(id: string): BigRound | null {
+  if (!takeResume('big')) return null
+  const s = keptBigRound()
+  return s && s.id === id ? s : null
+}
+
 export default function useBigGames() {
   return {
     /** The best stars of every level of a game (0 for a level not won). */
@@ -103,6 +127,8 @@ export default function useBigGames() {
     },
     /** A round ended: the stars of the level are kept when they are the best so far. */
     record(id: string, level: number, stars: number) {
+      // the round is over: there is nothing left to keep playing
+      if (keptBigRound()?.id === id) useFamilySave<BigRound>('big').clear()
       const g = (state[id] ??= { levels: [], plays: 0 })
       g.plays++
       const old = g.levels[level] ?? 0

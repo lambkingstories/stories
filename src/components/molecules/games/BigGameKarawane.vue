@@ -11,7 +11,7 @@ import useCanvasGuard from '@/use/useCanvasGuard'
 import AdvButton from '@/components/atoms/AdvButton.vue'
 import AdventureStars from '@/components/molecules/AdventureStars.vue'
 import GameIntroBox from '@/components/molecules/games/GameIntroBox.vue'
-import useBigGames, { howSeen, markHowSeen } from '@/use/useBigGames'
+import useBigGames, { bigRoundToResume, howSeen, keepBigRound, markHowSeen } from '@/use/useBigGames'
 import useSfx from '@/use/useSfx'
 import useMusic from '@/use/useMusic'
 import { prependBaseUrl } from '@/utils/function'
@@ -270,6 +270,7 @@ async function start(i: number, fromCheckpoint = 0, practice = false) {
   await load(STONES[(practice ? 0 : i) + 1] ?? [])
   makeBand(i)
   practiceMode = practice
+  if (!practice) keepBigRound({ id: ID, level: i, cp: fromCheckpoint, cpClock: fromCheckpoint > 0 ? lastCpClock : 0 })
   track = generateTrack(practice ? 0 : i)
   updateWagon()
   run = newRun(track, statsFor(save), fromCheckpoint, fromCheckpoint > 0 ? lastCpClock : 0)
@@ -339,6 +340,8 @@ function leaveFullscreen() {
 function bankRun() {
   if (ended || screen.value !== 'play' || practiceMode) return
   ended = true
+  // left in the middle of the way: the camp reached so far is where "keep playing" begins
+  if (run.phase !== 'won') keepBigRound({ id: ID, level: route.value, cp: run.checkpoint, cpClock: run.cpClock })
   const meters = Math.floor(run.meters)
   const coins = run.coins + Math.floor(meters / 12)
   if (meters > 0 || coins > 0) {
@@ -1226,6 +1229,11 @@ onMounted(async () => {
   loaded.value = true
   last = performance.now()
   raf = requestAnimationFrame(frame)
+  const kept = bigRoundToResume(ID)
+  if (kept) {
+    lastCpClock = kept.cpClock ?? 0
+    void start(kept.level, kept.cp ?? 0)
+  }
 })
 onBeforeUnmount(() => {
   bankRun()

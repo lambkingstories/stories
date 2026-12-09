@@ -50,6 +50,7 @@ import type { ActivityLocale } from '@/data/activityWords'
 import { BINGO_CELLS, SOLO_CALM_MS, SOLO_HER_MS, SOLO_NEXT_MS, SOLO_SHOUT_MS, SOLO_TIPS, drawOrder, hasBingo, isTrueBingo, liveIsOver, makeCard, overlooks, parseBingoSnap, soloResult, type BingoSnap } from '@/utils/bibleBingo'
 import { mulberry32, newCode, readCode, showCode } from '@/utils/familyCode'
 import useFamilySave from '@/use/useFamilySave'
+import { takeResume } from '@/use/useContinue'
 import useLandscapePlay from '@/use/useLandscapePlay'
 import useSfx from '@/use/useSfx'
 import useUserName from '@/use/useUserName'
@@ -706,6 +707,11 @@ function onPlay() {
   }
   phase.value = 'lobby'
 }
+
+// opened with a tap on "keep playing" somewhere else: the kept round goes on at once
+onMounted(() => {
+  if (takeResume('bingo')) resume()
+})
 </script>
 
 <template lang="pug">

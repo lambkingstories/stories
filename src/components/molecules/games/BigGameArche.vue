@@ -11,7 +11,7 @@ import useCanvasGuard from '@/use/useCanvasGuard'
 import AdvButton from '@/components/atoms/AdvButton.vue'
 import LambiTipButton from '@/components/atoms/LambiTipButton.vue'
 import AdventureStars from '@/components/molecules/AdventureStars.vue'
-import useBigGames, { howSeen, markHowSeen } from '@/use/useBigGames'
+import useBigGames, { bigRoundToResume, howSeen, keepBigRound, markHowSeen } from '@/use/useBigGames'
 import useSfx from '@/use/useSfx'
 import useMusic from '@/use/useMusic'
 import { prependBaseUrl } from '@/utils/function'
@@ -606,6 +606,7 @@ function finish() {
 const TIP_LEVELS = [1, 3, 4, 5, 6, 7, 9, 11, 13, 21, 22]
 
 function start(i: number) {
+  keepBigRound({ id: ID, level: i })
   level.value = i
   const lv = LEVELS[i]!
   g = newGame(lv)
@@ -1306,6 +1307,8 @@ onMounted(async () => {
       }
     }
   }
+  const kept = bigRoundToResume(ID)
+  if (kept) start(kept.level)
 })
 onBeforeUnmount(() => {
   cancelAnimationFrame(raf)

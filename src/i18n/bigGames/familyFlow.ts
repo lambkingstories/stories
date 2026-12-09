@@ -82,8 +82,7 @@ export default {
     boardStays: '{name} bleibt stehen',
     boardNext: 'Nächste Runde',
     boardToResult: 'Zum Ergebnis',
-    boardAtField: 'Feld {n} von {total}',
-    boardLeaveLost: 'Die Runde auf dem Brett geht verloren.'
+    boardAtField: 'Feld {n} von {total}'
   },
   en: {
     play: 'Play',
@@ -162,8 +161,7 @@ export default {
     boardStays: '{name} stays',
     boardNext: 'Next round',
     boardToResult: 'To the result',
-    boardAtField: 'Field {n} of {total}',
-    boardLeaveLost: 'The round on the board will be lost.'
+    boardAtField: 'Field {n} of {total}'
   },
   es: {
     play: 'Jugar',
@@ -242,7 +240,6 @@ export default {
     boardStays: '{name} se queda',
     boardNext: 'Siguiente ronda',
     boardToResult: 'Al resultado',
-    boardAtField: 'Casilla {n} de {total}',
-    boardLeaveLost: 'La ronda del tablero se perderá.'
+    boardAtField: 'Casilla {n} de {total}'
   }
 }

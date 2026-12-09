@@ -25,6 +25,7 @@ import FamilyPodium from '@/components/molecules/family/FamilyPodium.vue'
 import { PREMIUM_TEASER, hasFeature, showUpsell } from '@/use/usePremium'
 import useSfx from '@/use/useSfx'
 import useFamilySave from '@/use/useFamilySave'
+import { takeResume } from '@/use/useContinue'
 import { MAX_PLAYERS, MIN_PLAYERS, ranking } from '@/utils/familyQuiz'
 import { MAX_QUESTIONS, WHO_ROUND_CHOICES, buildWhoDeck, cardsFor, guesserOf, pointsFor, readWhoSnap, whoSnapDeck, type WhoSnap } from '@/utils/whoAmI'
 import { WHO_PEOPLE, type WhoPerson } from '@/data/whoAmI'
@@ -270,6 +271,10 @@ function next() {
   keep()
 }
 
+// opened with a tap on "keep playing" somewhere else: the kept round goes on at once
+onMounted(() => {
+  if (takeResume('who')) takeUp()
+})
 </script>
 
 <template lang="pug">

@@ -13,7 +13,7 @@ import useCanvasGuard from '@/use/useCanvasGuard'
 import AdvButton from '@/components/atoms/AdvButton.vue'
 import AdventureStars from '@/components/molecules/AdventureStars.vue'
 import GameIntroBox from '@/components/molecules/games/GameIntroBox.vue'
-import useBigGames, { howSeen, markHowSeen } from '@/use/useBigGames'
+import useBigGames, { bigRoundToResume, howSeen, keepBigRound, markHowSeen } from '@/use/useBigGames'
 import useSfx from '@/use/useSfx'
 import useMusic from '@/use/useMusic'
 import { prependBaseUrl } from '@/utils/function'
@@ -193,6 +193,7 @@ function resize() {
 
 // ── starting a level ────────────────────────────────────────────────────────────────────────────────────────────────────────
 function begin(i: number) {
+  keepBigRound({ id: ID, level: i })
   level.value = i
   run = newRun(i)
   layout()
@@ -1288,6 +1289,8 @@ onMounted(async () => {
   await loadAll()
   last = performance.now()
   raf = requestAnimationFrame(frame)
+  const kept = bigRoundToResume(ID)
+  if (kept) begin(kept.level)
 })
 onBeforeUnmount(() => {
   cancelAnimationFrame(raf)

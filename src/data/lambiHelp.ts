@@ -335,7 +335,7 @@ export const TOGETHER: Together[] = [
     l('Au ja, wir spielen das Reihenfolge-Rennen!', 'Hooray, let us play the order race!', '¡Bien, vamos a jugar a la carrera del orden!')),
   t('wortreise', 'games', 'familie/symbole/wortreise', l('Wortreise', 'Word Journey', 'Palabras'),
     l('Au ja, wir spielen Wortreise!', 'Hooray, let us play Word Journey!', '¡Bien, vamos a jugar al viaje de palabras!')),
-  t('puzzle', 'games', 'familie/symbole/puzzle', l('Puzzle', 'Puzzle', 'Puzle'),
+  t('puzzle', 'games', 'familie/symbole/puzzle-2', l('Puzzle', 'Puzzle', 'Puzle'),
     l('Los geht’s! Ich komme mit.', 'Here we go! I am coming with you.', '¡Vamos! Yo voy contigo.')),
   t('tag', 'lambi', 'maskottchen/neu/huepf-2', l('Fangen', 'Tag', 'Pillar'),
     l('Au ja, lass uns Fangen spielen!', 'Hooray, let us play tag!', '¡Bien, vamos a jugar a pillar!')),
