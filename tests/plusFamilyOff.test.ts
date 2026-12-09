@@ -28,8 +28,10 @@ afterEach(() => {
 })
 
 describe('the family plan on the Plus page', () => {
-  it('is offered by default (iOS, web)', async () => {
+  it('is offered by default (iOS, web), after the prices were asked for', async () => {
     const w = await mountPlus()
+    expect(w.find('.plus-family-title').exists()).toBe(false)
+    await w.get('[data-test="plus-show-prices"]').trigger('click')
     expect(w.find('.plus-family-title').exists()).toBe(true)
     expect(w.findAll('.plus-plan').length).toBeGreaterThanOrEqual(2)
     w.unmount()

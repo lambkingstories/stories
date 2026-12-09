@@ -25,8 +25,10 @@ describe('prices of the stores, country by country', () => {
     const book = readFileSync('src/views/app/AppColoringBookView.vue', 'utf-8')
     expect(book).not.toContain('{{ plusOffer.month }}')
     expect(book).not.toContain('{{ plusOffer.year }}')
-    for (const f of ['src/views/app/AppColoringBookView.vue', 'src/views/app/AppPlusView.vue', 'src/components/molecules/PremiumSheet.vue']) {
-      expect(readFileSync(f, 'utf-8'), f).toContain('yearIsCheaper(')
+    expect(readFileSync('src/views/app/AppPlusView.vue', 'utf-8')).toContain('yearIsCheaper(')
+    // the sheet and the book page show no Plus price at all: the page of Plus shows it after a tap (Anton 9.12.2026)
+    for (const f of ['src/views/app/AppColoringBookView.vue', 'src/components/molecules/PremiumSheet.vue']) {
+      expect(readFileSync(f, 'utf-8'), f).not.toMatch(/shownPrice\('(month|year)'/)
     }
   })
 

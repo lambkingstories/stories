@@ -12,24 +12,30 @@ export const PLUS_FAMILY: boolean = import.meta.env.VITE_PLUS_FAMILY !== 'false'
 
 export const plusOffer = {
   /** Price per month and per year, as text. */
-  month: '2,99 €',
-  year: '29,99 €',
+  month: '1,99 €',
+  year: '19,99 €',
   /** The family plan: up to five people share it (Apple Family Sharing). */
   familyMonth: '9,99 €',
-  familyYear: '69,99 €',
+  /** The family plan is offered for a year only (Anton, 9.12.2026: about 35 dollars). */
+  familyYear: '34,99 €',
   /** The introductory price of the family plan for the first year, or `null` when there is none (same days as `introUntil`). */
-  familyIntroPrice: '49,99 €' as string | null,
+  familyIntroPrice: null as string | null,
   /** A malbook bought once. */
   book: '1,99 €',
   /** The introductory price for the first year (a start offer), or `null` when there is none. */
-  introPrice: '19,99 €' as string | null,
-  /** The last day of the introductory offer as "YYYY-MM-DD" (the whole day counts), or `null` while it has no end date. */
-  introUntil: '2027-02-28' as string | null
+  introPrice: '9,99 €' as string | null,
+  /** The introductory price for the first month. */
+  introMonthPrice: '0,99 €' as string | null,
+  /**
+   * The last day of the introductory offer as "YYYY-MM-DD" (the whole day counts), or `null` while it has no end date. Anton, 9.12.2026: a start offer
+   * without a fixed end; the stores end it (in the app only what the store still offers is shown), so the app does not guess a day.
+   */
+  introUntil: null as string | null
 }
 
 /** True while the sentence about the introductory price is shown. */
 export function introRuns(now: Date = new Date()): boolean {
-  if (!plusOffer.introPrice) return false
+  if (!plusOffer.introPrice && !plusOffer.introMonthPrice) return false
   if (!plusOffer.introUntil) return true
   const end = new Date(`${plusOffer.introUntil}T23:59:59`)
   return now.getTime() <= end.getTime()

@@ -42,7 +42,7 @@ import { NEW_POSES, hasNewPose, newPoseUrl, oldPoseOf, oldPoseUrl, probeNewPose,
 
 type Act = 'idle' | 'walk' | 'hop' | 'bounce' | 'pet'
 type Trick = '' | 'salto' | 'dreh' | 'sprung' | 'tanz'
-type Panel = '' | 'ask' | 'together' | 'pick' | 'verse'
+type Panel = '' | 'menu' | 'ask' | 'together' | 'pick' | 'verse'
 interface Chip {
   key: string
   label: string
@@ -1058,9 +1058,10 @@ function onTap() {
       if (act.value === 'bounce') act.value = 'idle'
     })
   }
-  // now and then she just bleats
+  // now and then she just bleats; the menu is a window of picture tiles (Anton 9.12.2026, design A)
   const line = Math.random() < BAA_SHARE ? REACT.baa![lang.value] : REACT.found![lang.value]
-  say(pickLine(line, lastLine), 9000, menuChips())
+  say(pickLine(line, lastLine), 3500)
+  openPanel('menu')
 }
 /** How often a tap is answered with a bleat. */
 const BAA_SHARE = 0.45
@@ -1075,6 +1076,20 @@ function menuChips(): Chip[] {
     { key: 'stay', kind: 'quiet', label: ui.value.stay!, run: () => void goToStall() }
   ]
 }
+/** The picture tiles of the menu (one word each), and the round buttons under them. */
+const MENU_TILES: TogetherId[] = ['paint', 'adventure', 'story', 'night', 'quiz', 'puzzle', 'memory']
+const menuTiles = computed(() => MENU_TILES.map((id) => TOGETHER.find((t) => t.id === id)!))
+const menuRounds = computed(() => {
+  const chip = (key: string) => menuChips().find((c) => c.key === key)!
+  const follow = chip('follow')
+  return [
+    { key: 'ask', icon: 'maskottchen/neu/denken', label: helpUi.value.roundAsk, run: chip('ask').run },
+    { key: 'explain', icon: 'maskottchen/neu/schild', label: helpUi.value.roundExplain, run: chip('explain').run },
+    { key: 'tutorial', icon: 'maskottchen/neu/kompass', label: helpUi.value.roundTour, run: () => void startTutorial() },
+    { key: 'follow', icon: 'maskottchen/neu/lauf-2', label: follow.label, run: follow.run }
+  ]
+})
+const menuStay = computed(() => menuChips().find((c) => c.key === 'stay')!)
 const isMenu = computed(() => chips.value.some((c) => c.kind === 'main'))
 const upperChips = computed(() => (isMenu.value ? chips.value.filter((c) => c.kind !== 'quiet') : chips.value))
 const footChips = computed(() => (isMenu.value ? chips.value.filter((c) => c.kind === 'quiet') : []))
@@ -2607,7 +2622,24 @@ const pillText = computed(() => {
     //- asking and doing something together are two windows of their own, each with its own button in her menu (Anton 6.12.2026: simple, not
     //- two things in one window)
     LambiQuestions(v-if="panel === 'ask'" :lang="lang" :area="topic" tutorial @update:area="openTopic" @ask="ask" @tutorial="startTutorial")
-    template(v-if="panel === 'together'")
+    //- the menu: picture tiles with one word each, and four round buttons under them (Anton 9.12.2026)
+    template(v-if="panel === 'menu'")
+      h2(class="lg-h lg-h--menu") {{ helpUi.togetherTitle }}
+      div(class="lg-tiles")
+        button(v-for="item in menuTiles" :key="item.id" type="button" class="lg-tile" :class="`is-${item.id}`" :data-test="`play-${item.id}`" @click="choose(item.id)")
+          img(class="lg-tile-img" :src="picture(item.icon)" alt="" draggable="false")
+          span(class="lg-tile-name") {{ item.label[lang] }}
+        button(type="button" class="lg-tile is-more" data-test="menu-more" @click="openPanel('together')")
+          img(class="lg-tile-img" :src="picture('icons/navi/spielen')" alt="" draggable="false")
+          span(class="lg-tile-name") {{ helpUi.menuMore }}
+      div(class="lg-rounds")
+        button(v-for="r in menuRounds" :key="r.key" type="button" class="lg-round" :data-test="`chip-${r.key}`" @click="r.run()")
+          img(class="lg-round-img" :src="picture(r.icon)" alt="" draggable="false")
+          span(class="lg-round-name") {{ r.label }}
+      div(class="lg-menu-foot")
+        button(type="button" class="lg-link" data-test="chip-stay" @click="menuStay.run()") {{ menuStay.label }}
+        LambiSound(:lang="lang" @on="sayNow")
+    template(v-else-if="panel === 'together'")
       h2(class="lg-h") {{ helpUi.togetherTitle }}
       template(v-for="g in togetherGroups" :key="g.id")
         h3(class="lg-sub") {{ g.title }}
@@ -3028,6 +3060,149 @@ const pillText = computed(() => {
   box-shadow: 0 18px 44px -10px rgba(20, 24, 32, 0.45)
   pointer-events: auto
   animation: lg-fade 0.25s ease-out
+
+// the menu of a tap: big picture tiles, one word each, and four round buttons under them
+.lg-sheet.is-menu
+  max-width: 720px
+  padding: 18px 16px 12px
+
+.lg-h--menu
+  margin: 0 44px 12px 4px
+  font-size: 1.35rem
+
+.lg-tiles
+  display: grid
+  grid-template-columns: repeat(4, minmax(0, 1fr))
+  gap: 10px
+
+.lg-tile
+  --tile: #2f5fb0
+  display: flex
+  flex-direction: column
+  align-items: center
+  justify-content: center
+  gap: 6px
+  min-height: 96px
+  padding: 8px 4px
+  border: 0
+  border-radius: 20px
+  background: var(--tile)
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.16)
+  color: #fff
+  font: inherit
+  cursor: pointer
+  touch-action: manipulation
+  -webkit-tap-highlight-color: transparent
+
+  &:active
+    transform: translateY(2px)
+
+  &.is-paint, &.is-puzzle
+    --tile: #a8567a
+
+  &.is-adventure
+    --tile: #23808a
+
+  &.is-story
+    --tile: #b45a1f
+
+  &.is-night
+    --tile: #3b4c8f
+
+  &.is-quiz
+    --tile: #2f5fb0
+
+  &.is-memory
+    --tile: #7a5a30
+
+  &.is-more
+    --tile: #7d52a6
+
+.lg-tile-img
+  width: 52px
+  height: 52px
+  max-width: none
+  object-fit: contain
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.3))
+
+.lg-tile-name
+  font-size: 0.82rem
+  font-weight: 800
+  line-height: 1.1
+  text-align: center
+
+.lg-rounds
+  display: flex
+  justify-content: center
+  gap: 12px
+  margin-top: 14px
+
+.lg-round
+  display: flex
+  flex-direction: column
+  align-items: center
+  justify-content: center
+  gap: 2px
+  width: 78px
+  height: 78px
+  padding: 0
+  border: 2px solid var(--lk-line, #cfe0da)
+  border-radius: 50%
+  background: #fff
+  color: var(--lk-text, #1f2a3a)
+  font: inherit
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.12)
+  cursor: pointer
+  touch-action: manipulation
+
+.lg-round-img
+  width: 40px
+  height: 40px
+  max-width: none
+  object-fit: contain
+
+.lg-round-name
+  font-size: 0.68rem
+  font-weight: 800
+  line-height: 1
+
+.lg-menu-foot
+  display: flex
+  align-items: center
+  justify-content: center
+  gap: 14px
+  margin-top: 8px
+
+@media (min-width: 700px) and (min-height: 600px)
+  .lg-sheet.is-menu
+    max-width: 880px
+    padding: 24px 22px 16px
+
+  .lg-tile
+    min-height: 150px
+    gap: 10px
+
+  .lg-tile-img
+    width: 84px
+    height: 84px
+
+  .lg-tile-name
+    font-size: 1.2rem
+
+  .lg-round
+    width: 116px
+    height: 116px
+    gap: 4px
+
+  .lg-round-img
+    width: 66px
+    height: 66px
+
+  .lg-round-name
+    font-size: 1rem
+
+  .lg-h--menu
+    font-size: 1.7rem
 
 .lg-close
   position: absolute

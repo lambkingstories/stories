@@ -60,11 +60,11 @@ async function iosIntroOffers(ids: string[]): Promise<Record<string, string>> {
   }
 }
 
-/** The start price to show for a yearly plan: in the app only what the store still offers, in the browser the text of the page. */
-export function shownIntro(plan: 'year' | 'familyYear'): string | null {
+/** The start price to show for a plan: in the app only what the store still offers, in the browser the text of the page. */
+export function shownIntro(plan: 'year' | 'month' | 'familyYear'): string | null {
   if (!introRuns()) return null
   if (PURCHASES_AVAILABLE) return introPrices.value[plan] ?? null
-  return plan === 'year' ? plusOffer.introPrice : plusOffer.familyIntroPrice
+  return plan === 'year' ? plusOffer.introPrice : plan === 'month' ? plusOffer.introMonthPrice : plusOffer.familyIntroPrice
 }
 
 const iapApi = () => import('@choochmeque/tauri-plugin-iap-api')
@@ -210,8 +210,8 @@ export function loadPlusProducts(): Promise<void> {
           const price = label(products.find((p) => p.productId === PLUS_PRODUCTS.ios[plan]))
           if (price) prices.value = { ...prices.value, [plan]: price }
         }
-        const offers = await iosIntroOffers([PLUS_PRODUCTS.ios.year, PLUS_PRODUCTS.ios.familyYear])
-        for (const plan of ['year', 'familyYear'] as const) {
+        const offers = await iosIntroOffers([PLUS_PRODUCTS.ios.year, PLUS_PRODUCTS.ios.month, PLUS_PRODUCTS.ios.familyYear])
+        for (const plan of ['year', 'month', 'familyYear'] as const) {
           const start = offers[PLUS_PRODUCTS.ios[plan]]
           if (start) introPrices.value = { ...introPrices.value, [plan]: start }
         }

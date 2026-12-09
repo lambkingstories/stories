@@ -111,7 +111,7 @@ describe('seven family games', () => {
       expect(feat.s2f8Text.startsWith(count)).toBe(true)
       // the Plus card lists only the six paid games; the quiz is named once as the free one
       expect(plus.card3Text.startsWith(lang === 'de' ? 'Sechs' : 'Six')).toBe(true)
-      expect(plus.card3Text.toLowerCase()).toContain(lang === 'de' ? 'quiz bleibt gratis' : 'quiz stays free')
+      expect(plus.card3Text.toLowerCase()).toContain(lang === 'de' ? 'quiz und puzzle bleiben gratis' : 'quiz and the puzzle stay free')
       expect(plus.card3Point1.toLowerCase()).not.toContain('quiz')
       expect(plus.familyText.toLowerCase()).toContain(lang === 'de' ? 'quiz ist für alle gratis' : 'quiz is free')
       for (const word of GAME_WORDS[lang]) {

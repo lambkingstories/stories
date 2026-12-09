@@ -8,9 +8,8 @@
 import { computed, onMounted, onUnmounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import usePremium, { PLUS_TEST, setTestBook } from '@/use/usePremium'
-import usePurchases, { shownIntro, shownPrice } from '@/use/usePurchases'
+import usePurchases, { shownPrice } from '@/use/usePurchases'
 import { plusOffer } from '@/data/plus'
-import { yearIsCheaper } from '@/utils/priceCompare'
 import { bookProductId } from '@/data/plusProducts'
 import { openExternal } from '@/utils/openExternal'
 import { prependBaseUrl } from '@/utils/function'
@@ -26,8 +25,6 @@ const crown = prependBaseUrl('images/icons/navi/plus.webp')
 /** The single book of the open sheet can be bought for good (in the app from the store; the test build pretends). */
 const bookId = computed(() => upsellContext.value?.bookId ?? '')
 const bookPrice = computed(() => shownPrice(bookProductId(bookId.value), plusOffer.book, t('app.plus.priceLoading')))
-const monthPrice = computed(() => shownPrice('month', plusOffer.month, t('app.plus.priceLoading')))
-const yearPrice = computed(() => shownPrice('year', plusOffer.year, t('app.plus.priceLoading')))
 const canBuyBook = computed(() => !!bookId.value && (purchases.available || PLUS_TEST))
 watch(bookId, (id) => {
   purchases.resetPurchaseStatus()
@@ -87,17 +84,10 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
 
           //- a coloring book: the two ways to open it
           div(v-if="upsellContext" class="premium-opts")
-            button(type="button" class="premium-opt is-plus" @click="openPlusPage")
-              span(class="premium-opt-name") {{ t('app.premium.optPlus') }}
-              span(class="premium-opt-price") {{ monthPrice }}
-              span(class="premium-opt-sub") {{ t('app.premium.optPlusMonth') }}
+            //- Plus: one button, no price (the page of Plus shows it after a tap, as the store gives it for this country)
             button(type="button" class="premium-opt is-plus is-best" @click="openPlusPage")
-              span(v-if="yearIsCheaper(yearPrice, monthPrice)" class="premium-badge") {{ t('app.plus.cheaper') }}
               span(class="premium-opt-name") {{ t('app.premium.optPlus') }}
-              span(class="premium-opt-price") {{ shownIntro('year') ?? yearPrice }}
-              span(class="premium-opt-sub")
-                s(v-if="shownIntro('year')" class="premium-old") {{ yearPrice }}
-                | {{ t('app.premium.optPlusYear') }}
+              span(class="premium-opt-sub") {{ t('app.premium.optPlusAll') }}
             button(v-if="canBuyBook" type="button" class="premium-opt is-book" :disabled="purchases.status.value === 'purchasing'" @click="buyThisBook")
               span(class="premium-opt-name") {{ t('app.premium.optBook') }}
               span(class="premium-opt-price") {{ bookPrice }}

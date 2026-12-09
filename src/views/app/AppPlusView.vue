@@ -2,10 +2,12 @@
 /**
  * The page about Lamby Plus, meant for parents (it is reached from the window for parents and from the slide on the start page).
  * Made to show off what Plus brings (Anton, 18.11.2026: "the advantages must be clear, beautiful and distinct"): the whole title picture with the
- * promise on it, four big colourful cards for what Plus brings, then the two prices with the buttons, what stays free as a list of ticks, why it
+ * promise on it, four big colourful cards for what Plus brings, then a button that shows the prices, what stays free as a list of ticks, why it
  * exists, and the small print the stores ask for. In the test build a switch lets Anton try the app with Plus on and off.
+ * No price stands on the page before it is asked for (Anton, 9.12.2026: the price differs from country to country, and there is a start offer):
+ * a tap on "Show prices" asks the store and then shows the price of this country for the month, the year and the family.
  */
-import { computed, onMounted } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import LkPageHead from '@/components/molecules/LkPageHead.vue'
@@ -31,8 +33,13 @@ function goBack() {
 const { status, available, loadPlusProducts, buyPlus, restoreAll, resetPurchaseStatus } = usePurchases()
 onMounted(() => {
   resetPurchaseStatus()
-  void loadPlusProducts()
 })
+/** The prices are shown only after a tap; then the store is asked (the words "loading" stand there until it answers). */
+const priceShown = ref(false)
+function showPrices() {
+  priceShown.value = true
+  void loadPlusProducts()
+}
 /** The price of a plan in the money of the store of this country; in the app "loading" until the store has answered (never a wrong amount). */
 const priceOf = (plan: 'year' | 'month' | 'familyYear' | 'familyMonth') => shownPrice(plan, plusOffer[plan], t('app.plus.priceLoading'))
 const manageUrl = computed(() => (isIOS ? MANAGE_URL.ios : MANAGE_URL.android))
@@ -88,22 +95,30 @@ const hero = img('bg/willkommen-plus-4')
               li(v-for="(pt, i) in pointsOf(c.n)" :key="i") {{ pt }}
             p(v-else) {{ t(`app.plus.card${c.n}Text`) }}
 
-      //- the prices with the buttons (what the stores ask for stays together: price, period, the buttons)
+      //- the prices with the buttons: only after a tap, so that the price of this country (and a start offer, where there is one) is the one that stands there
       h2(class="plus-h") {{ t('app.plus.priceTitle') }}
-      div(class="plus-plans")
-        div(class="plus-plan is-year")
-          span(v-if="yearIsCheaper(priceOf('year'), priceOf('month'))" class="plus-badge") {{ t('app.plus.cheaper') }}
-          span(class="plus-plan-name") {{ t('app.plus.priceYear') }}
-          strong(v-if="shownIntro('year')" class="plus-plan-price")
-            s(class="plus-old") {{ priceOf('year') }}
-            span(class="plus-new") {{ shownIntro('year') }}
-          strong(v-else class="plus-plan-price") {{ priceOf('year') }}
-          button(v-if="available" type="button" class="lk-btn lk-btn--full lk-btn--small" :disabled="busy" @click="buyPlus('year')") {{ t('app.plus.chooseYear') }}
-        div(class="plus-plan")
-          span(class="plus-plan-name") {{ t('app.plus.priceMonth') }}
-          strong(class="plus-plan-price") {{ priceOf('month') }}
-          button(v-if="available" type="button" class="lk-btn lk-btn--outline lk-btn--full lk-btn--small" :disabled="busy" @click="buyPlus('month')") {{ t('app.plus.chooseMonth') }}
-      p(v-if="shownIntro('year')" class="plus-intro") {{ t('app.plus.priceIntro', { intro: shownIntro('year'), year: priceOf('year') }) }}
+      div(v-if="!priceShown" class="plus-reveal")
+        p(class="plus-reveal-text") {{ t('app.plus.priceRevealText') }}
+        button(type="button" class="lk-btn lk-btn--full" data-test="plus-show-prices" @click="showPrices") {{ t('app.plus.priceReveal') }}
+      template(v-else)
+        div(class="plus-plans" data-test="plus-prices")
+          div(class="plus-plan is-year")
+            span(v-if="yearIsCheaper(priceOf('year'), priceOf('month'))" class="plus-badge") {{ t('app.plus.cheaper') }}
+            span(class="plus-plan-name") {{ t('app.plus.priceYear') }}
+            strong(v-if="shownIntro('year')" class="plus-plan-price")
+              s(class="plus-old") {{ priceOf('year') }}
+              span(class="plus-new") {{ shownIntro('year') }}
+            strong(v-else class="plus-plan-price") {{ priceOf('year') }}
+            button(v-if="available" type="button" class="lk-btn lk-btn--full lk-btn--small" :disabled="busy" @click="buyPlus('year')") {{ t('app.plus.chooseYear') }}
+          div(class="plus-plan")
+            span(class="plus-plan-name") {{ t('app.plus.priceMonth') }}
+            strong(v-if="shownIntro('month')" class="plus-plan-price")
+              s(class="plus-old") {{ priceOf('month') }}
+              span(class="plus-new") {{ shownIntro('month') }}
+            strong(v-else class="plus-plan-price") {{ priceOf('month') }}
+            button(v-if="available" type="button" class="lk-btn lk-btn--outline lk-btn--full lk-btn--small" :disabled="busy" @click="buyPlus('month')") {{ t('app.plus.chooseMonth') }}
+        p(v-if="shownIntro('year')" class="plus-intro") {{ t('app.plus.priceIntro', { intro: shownIntro('year'), year: priceOf('year') }) }}
+        p(v-if="shownIntro('month')" class="plus-intro") {{ t('app.plus.priceIntroMonth', { intro: shownIntro('month'), month: priceOf('month') }) }}
       p(v-if="!available && !PLUS_TEST" class="plus-soon") {{ t('app.plus.webHint') }}
       p(v-else-if="!available" class="plus-soon") {{ t('app.plus.soon') }}
 
@@ -115,11 +130,11 @@ const hero = img('bg/willkommen-plus-4')
             span(class="plus-tick" aria-hidden="true") ✓
             span {{ t(k) }}
 
-      //- the family: up to five people, one price (switched off in the Android build for now)
-      template(v-if="PLUS_FAMILY")
+      //- the family: up to five people, one price for a year (switched off in the Android build for now); the price comes with the others
+      template(v-if="PLUS_FAMILY && priceShown")
         h3(class="plus-family-title") {{ t('app.plus.familyTitle') }}
         p(class="plus-family-text") {{ t('app.plus.familyText') }}
-        div(class="plus-plans")
+        div(class="plus-plans plus-plans--one")
           div(class="plus-plan is-year")
             span(class="plus-badge") {{ t('app.plus.familySave') }}
             span(class="plus-plan-name") {{ t('app.plus.familyYear') }}
@@ -128,10 +143,6 @@ const hero = img('bg/willkommen-plus-4')
               span(class="plus-new") {{ shownIntro('familyYear') }}
             strong(v-else class="plus-plan-price") {{ priceOf('familyYear') }}
             button(v-if="available" type="button" class="lk-btn lk-btn--full lk-btn--small" :disabled="busy" @click="buyPlus('familyYear')") {{ t('app.plus.chooseFamilyYear') }}
-          div(class="plus-plan")
-            span(class="plus-plan-name") {{ t('app.plus.familyMonth') }}
-            strong(class="plus-plan-price") {{ priceOf('familyMonth') }}
-            button(v-if="available" type="button" class="lk-btn lk-btn--outline lk-btn--full lk-btn--small" :disabled="busy" @click="buyPlus('familyMonth')") {{ t('app.plus.chooseFamilyMonth') }}
         p(v-if="shownIntro('familyYear')" class="plus-intro") {{ t('app.plus.priceIntro', { intro: shownIntro('familyYear'), year: priceOf('familyYear') }) }}
         p(class="plus-note") {{ t('app.plus.familyHow') }}
 
@@ -296,6 +307,25 @@ const hero = img('bg/willkommen-plus-4')
   display: grid
   grid-template-columns: 1fr 1fr
   gap: 12px
+
+.plus-reveal
+  display: flex
+  flex-direction: column
+  gap: 10px
+  padding: 16px
+  border-radius: 22px
+  background: var(--lk-surface)
+  border: 1px solid var(--lk-line)
+  box-shadow: var(--lk-shadow)
+
+.plus-reveal-text
+  margin: 0
+  text-align: center
+  color: var(--lk-muted)
+  line-height: 1.4
+
+.plus-plans--one
+  grid-template-columns: 1fr
 
 .plus-plan
   position: relative

@@ -25,7 +25,6 @@ import { rememberFreePages } from '@/use/artworkAccess'
 import usePremium from '@/use/usePremium'
 import usePurchases, { shownPrice } from '@/use/usePurchases'
 import { plusOffer } from '@/data/plus'
-import { yearIsCheaper } from '@/utils/priceCompare'
 import { bookProductId } from '@/data/plusProducts'
 import { requireParent } from '@/use/useParentalGate'
 import { pickLocalizedImage } from '@/types/apiBook'
@@ -84,8 +83,6 @@ const bookLocked = computed(() => pages.value.length > 0 && allowed.value < page
 const purchases = usePurchases()
 const bookPrice = computed(() => shownPrice(bookProductId(bookId.value), plusOffer.book, t('app.plus.priceLoading')))
 // the prices of the country of the store (the page's own words only until the store has answered)
-const monthPrice = computed(() => shownPrice('month', plusOffer.month, t('app.plus.priceLoading')))
-const yearPrice = computed(() => shownPrice('year', plusOffer.year, t('app.plus.priceLoading')))
 watch(bookId, (id) => {
   purchases.resetPurchaseStatus()
   if (id) void purchases.loadPlusProducts()
@@ -442,18 +439,11 @@ watch(bookId, () => {
         div(v-if="bookLocked" class="bk-offer")
           p(class="bk-offer-title") {{ t('app.coloring.offerTitle') }}
           div(class="bk-offer-cols")
-            button(type="button" class="bk-offer-opt is-plus" @click="openPlus")
-              span(class="bk-offer-name")
-                img(:src="crown" alt="" draggable="false")
-                | {{ t('app.premium.optPlus') }}
-              span(class="bk-offer-price") {{ monthPrice }}
-              span(class="bk-offer-text") {{ t('app.premium.optPlusMonth') }}
             button(type="button" class="bk-offer-opt is-plus is-best" @click="openPlus")
               span(class="bk-offer-name")
                 img(:src="crown" alt="" draggable="false")
                 | {{ t('app.premium.optPlus') }}
-              span(class="bk-offer-price") {{ yearPrice }}
-              span(class="bk-offer-text") {{ t('app.premium.optPlusYear') }}{{ yearIsCheaper(yearPrice, monthPrice) ? ` · ${t('app.plus.cheaper')}` : '' }}
+              span(class="bk-offer-text") {{ t('app.premium.optPlusAll') }}
             button(type="button" class="bk-offer-opt is-book" @click="buyBook")
               span(class="bk-offer-name") {{ t('app.premium.optBook') }}
               span(class="bk-offer-price") {{ bookPrice }}
