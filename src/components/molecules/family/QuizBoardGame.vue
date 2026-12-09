@@ -62,7 +62,6 @@ const ART = {
   start: 'images/familie/brett/feld-start.webp',
   goal: 'images/familie/brett/feld-ziel.webp',
   /** The flat sides of the die (the die itself is a cube of CSS that turns in 3D; these are its painted faces). */
-  faceBlank: 'images/familie/brett/wuerfel-flaeche-leer.webp',
   face1: 'images/familie/brett/wuerfel-flaeche-1.webp',
   face2: 'images/familie/brett/wuerfel-flaeche-2.webp',
   face3: 'images/familie/brett/wuerfel-flaeche-3.webp'
@@ -197,8 +196,6 @@ const round = ref(1)
 const die = ref<BoardLevel>(1)
 const rolling = ref(false)
 const shown = ref<number>(1)
-/** The die has been rolled in this round (before that it shows a question mark, not a number). */
-const rolled = ref(false)
 const question = ref<FamilyQuestion | null>(null)
 let deck: Deck = newDeck()
 /** What every seat said: the index of the option (0-based), or null while nothing was typed in. */
@@ -232,8 +229,7 @@ function start() {
   moving.value = false
   rolling.value = false
   shown.value = levels.value[0]!
-  rolled.value = false
-  resetCube()
+  restCube(levels.value[0]!)
   phase.value = 'roll'
 }
 
@@ -256,12 +252,12 @@ const cubeStyle = computed(() => ({
   transition: cube.spin ? 'transform 1.1s cubic-bezier(0.15, 0.7, 0.2, 1)' : 'none'
 }))
 const faceStyle = (f: (typeof FACES)[number]) => ({ transform: `${f.tf} translateZ(${dieSize.value / 2}px)` })
-const faceArt = (f: (typeof FACES)[number]): keyof typeof ART => (f.key === 'front' && !rolled.value ? 'faceBlank' : (`face${f.value}` as keyof typeof ART))
+const faceArt = (f: (typeof FACES)[number]): keyof typeof ART => `face${f.value}` as keyof typeof ART
 
-/** The cube lies with its front to the child again (the question mark side). */
-function resetCube() {
-  cube.x = 0
-  cube.y = 0
+/** Before the first roll the die already lies with a number to the child (one that can come up); no side is ever empty (Anton 10.12.2026). */
+function restCube(level: BoardLevel) {
+  cube.x = BASE[level]!.x
+  cube.y = BASE[level]!.y
   cube.turns = 0
   cube.spin = false
 }
@@ -270,7 +266,6 @@ function resetCube() {
 function roll() {
   if (phase.value !== 'roll' || rolling.value) return
   rolling.value = true
-  rolled.value = true
   void play('tap')
   const allowed = normalizeLevels(levels.value).filter(levelHas)
   const final = rollDie(allowed.length ? allowed : BOARD_LEVELS)
@@ -348,9 +343,8 @@ function nextRound() {
   round.value++
   question.value = null
   result.value = null
-  shown.value = levels.value[0]!
-  rolled.value = false
-  resetCube()
+  // (the die keeps showing the last number until it is rolled again)
+  shown.value = die.value
   phase.value = 'roll'
   void play('tap')
 }
@@ -526,7 +520,6 @@ defineExpose({ phase, roll, resolve, setAnswer, toEnter, nextRound, positions, d
                     img(v-if="artOk(faceArt(f))" class="qb-face-art" :src="art(faceArt(f))" alt="" draggable="false" @error="missing[faceArt(f)] = true")
                     template(v-else)
                       span(v-for="n in 9" :key="n" class="qb-pip" :class="{ 'is-on': pipOn(f.value, n) }")
-                    span(v-if="f.key === 'front' && !rolled" class="qb-q" aria-hidden="true") ?
 
         section(class="qb-panel")
           //- the die has to be rolled
@@ -723,6 +716,8 @@ defineExpose({ phase, roll, resolve, setAnswer, toEnter, nextRound, positions, d
   height: 100%
   object-fit: contain
   pointer-events: none
+  // the stones lift a little off the painted path, so that every step is clear to see
+  filter: drop-shadow(0 1px 2px rgba(80, 40, 10, 0.55))
 
 // (the numbers lie over the painted circle)
 .qb-field > span
@@ -812,17 +807,6 @@ defineExpose({ phase, roll, resolve, setAnswer, toEnter, nextRound, positions, d
   border-radius: 18%
   object-fit: fill
   pointer-events: none
-
-.qb-q
-  position: relative
-  grid-column: 1 / -1
-  grid-row: 1 / -1
-  align-self: center
-  justify-self: center
-  color: var(--fam-gold-deep)
-  font-size: clamp(1.6rem, 9vw, 3.4rem)
-  font-weight: 800
-  line-height: 1
 
 .qb-pip
   align-self: center

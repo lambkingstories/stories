@@ -19,7 +19,7 @@ const isLambi = computed(() => !props.raw && props.index === LAMBI_SEAT)
 // (her small picture shows what she does: she thinks while it is her turn, and is glad or surprised for a moment)
 const lambiPlay = useLambiPlayer()
 const LAMBI_POSE = { idle: 'sitzen', think: 'denken', glad: 'freuen', oops: 'staunen', cheer: 'freuen' } as const
-const src = computed(() => (isLambi.value ? newPoseUrl(LAMBI_POSE[lambiPlay.mood.value]) : prependBaseUrl(`images/familie/figuren/figur-${token.value + 1}.webp`)))
+const src = computed(() => (isLambi.value ? newPoseUrl(LAMBI_POSE[lambiPlay.mood.value]) : prependBaseUrl(`images/familie/figuren/figur-${token.value + 1}-v2.webp`)))
 const color = computed(() => (isLambi.value ? '#1d666a' : TOKEN_COLORS[token.value]))
 /** `disc`: the figure stands on a round disc in the colour of its token (a clear colour for every player). */
 /** The picture is missing: a colored disc stands in. */
