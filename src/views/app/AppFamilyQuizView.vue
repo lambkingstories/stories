@@ -60,6 +60,8 @@ const MODES: Mode[] = ['table', 'code']
 /** Which questions: three levels of the Bible quiz, all of them mixed, or from the adventures (the order is the number in the round code). */
 type Source = 'easy' | 'mid' | 'hard' | 'mixed' | 'adventure'
 const SOURCES: Source[] = ['easy', 'mid', 'hard', 'mixed', 'adventure']
+/** A colour for every kind of question (easy green, medium amber, hard red ...), so that the choice is seen at a glance. */
+const SOURCE_TONE: Record<Source, string> = { easy: '#3a9d6f', mid: '#d98b1d', hard: '#c0442f', mixed: '#2563eb', adventure: '#8e44ad' }
 const LEVEL_OF: Partial<Record<Source, 1 | 2 | 3>> = { easy: 1, mid: 2, hard: 3 }
 
 /** The two ways to play: the quiz as it was (`classic`), and the one with the dice and the board (`board`, Anton 10.12.2026). */
@@ -87,7 +89,30 @@ const roundCode = ref('')
 const isDaily = ref(false)
 const dailyResult = ref<{ day: string; score: number; total: number } | null>(null)
 /** The questions of the Bible quiz in the language of the app (loaded when the page opens). */
-const bank = ref<FamilyQuestion[]>([])
+const fullBank = ref<FamilyQuestion[]>([])
+/** The round-by-round quiz uses the levels 1 to 3 (the expert level 4 belongs to the quiz with the board and "advanced"). */
+const bank = computed(() => fullBank.value.filter((q) => (q.level ?? 1) <= 3))
+/** Which part of the Bible (only when the people pass the device round; the round code needs the same questions on every phone). */
+type Part = 'all' | 'ot' | 'nt'
+const PARTS: Part[] = ['all', 'ot', 'nt']
+const PART_KEY = 'lk-quiz-part-v1'
+const part = ref<Part>((() => {
+  try {
+    const v = localStorage.getItem(PART_KEY)
+    return v === 'ot' || v === 'nt' ? v : 'all'
+  } catch {
+    return 'all'
+  }
+})())
+function pickPart(p: Part) {
+  part.value = p
+  try {
+    localStorage.setItem(PART_KEY, p)
+  } catch {
+    // only until the app is closed
+  }
+  play('tap')
+}
 
 onMounted(() => {
   let saved: string[] = []
@@ -107,7 +132,7 @@ onMounted(() => {
   } catch {
     // no result of an earlier day is shown
   }
-  void loadBibleQuiz(locale.value).then((list) => (bank.value = list))
+  void loadBibleQuiz(locale.value).then((list) => (fullBank.value = list))
 })
 
 const openJourneys = computed(() => journeys.filter((j) => !isJourneyPlusLocked(j.id)))
@@ -122,8 +147,9 @@ function poolOf(src: Source, forCode: boolean): FamilyQuestion[] {
       examDone: (jid) => !!adv.progressOf(jid)?.exam
     })
   }
-  if (src === 'mixed') return bank.value
-  return bank.value.filter((q) => q.level === LEVEL_OF[src])
+  const inPart = (list: FamilyQuestion[]) => (forCode || part.value === 'all' ? list : list.filter((q) => q.testament === part.value))
+  if (src === 'mixed') return inPart(bank.value)
+  return inPart(bank.value.filter((q) => q.level === LEVEL_OF[src]))
 }
 const pool = computed(() => poolOf(source.value, mode.value === 'code'))
 /** All the questions of the open adventures (what the bar of the adventure questions fills up to). */
@@ -529,14 +555,19 @@ const questionSize = computed(() => {
         //- how: one device, or several phones with the round code
         template(v-slot:top)
           div(class="fq-modes" role="radiogroup" :aria-label="t('app.family.modeLabel')")
-            FamilyChip(v-for="m in MODES" :key="m" class="fq-wide-chip" :selected="mode === m" @click="pickMode(m)") {{ t(`app.family.mode_${m}`) }}
+            FamilyChip(v-for="m in MODES" :key="m" class="fq-wide-chip" :tone="m === 'table' ? '#2563eb' : '#f77f00'" :selected="mode === m" @click="pickMode(m)") {{ t(`app.family.mode_${m}`) }}
 
         template(v-slot:settings)
           //- which questions (the level, or the adventures)
           FamilyCard(:title="t('app.family.questionsHead')" symbol="quiz")
             div(class="fq-levels" role="radiogroup" :aria-label="t('app.family.questionsHead')")
-              FamilyChip(v-for="s in SOURCES" :key="s" :selected="source === s" @click="pickSource(s)") {{ t(`app.family.src_${s}`) }}
+              FamilyChip(v-for="s in SOURCES" :key="s" :tone="SOURCE_TONE[s]" :selected="source === s" @click="pickSource(s)") {{ t(`app.family.src_${s}`) }}
             span(class="fq-fine") {{ t(`app.family.srcText_${source}`) }}
+
+          //- which part of the Bible (old, new, all)
+          FamilyCard(v-if="mode === 'table' && source !== 'adventure'" :title="t('app.bigGames.familyFlow.testamentHead')")
+            div(class="fq-levels" role="radiogroup" :aria-label="t('app.bigGames.familyFlow.testamentHead')")
+              FamilyChip(v-for="(p, k) in PARTS" :key="p" :tone="['#2563eb', '#b45a1f', '#2ea44f'][k]" :selected="part === p" :data-test="`quiz-part-${p}`" @click="pickPart(p)") {{ t('app.bigGames.familyFlow.testament' + p.charAt(0).toUpperCase() + p.slice(1)) }}
 
           //- the questions of the adventures grow with every stage and exam the child has been through
           FamilyCard(v-if="source === 'adventure' && pool.length" compact)

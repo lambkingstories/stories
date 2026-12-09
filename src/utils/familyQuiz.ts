@@ -15,8 +15,10 @@ export interface FamilyQuestion {
   journey: string
   stage: string
   /** A question of the Bible quiz: its level (1 easy, 2 medium, 3 hard) and the Bible passage that holds the answer ("1. Mose 7,12"). */
-  level?: 1 | 2 | 3
+  level?: 1 | 2 | 3 | 4
   ref?: string
+  /** Old or New Testament (the book of the passage). */
+  testament?: 'ot' | 'nt'
 }
 
 export const MIN_PLAYERS = 2

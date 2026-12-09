@@ -26,8 +26,6 @@ import { loadBibleQuiz } from '@/data/bibleQuiz'
 import useSfx from '@/use/useSfx'
 import useUserName from '@/use/useUserName'
 import { prependBaseUrl } from '@/utils/function'
-import { TOKEN_COLORS } from '@/components/molecules/map/tokenColors'
-import { tokenOf } from '@/use/useFamilyTokens'
 import type { FamilyQuestion } from '@/utils/familyQuiz'
 import {
   BOARD_LENGTHS,
@@ -60,19 +58,22 @@ const ART = {
   boardUpright: 'images/familie/brett/brett-hoch.webp',
   boardLying: 'images/familie/brett/brett-quer.webp',
   field: 'images/familie/brett/feld.webp',
+  mark: 'images/familie/brett/feld-marke.webp',
   start: 'images/familie/brett/feld-start.webp',
   goal: 'images/familie/brett/feld-ziel.webp',
-  dieBlank: 'images/familie/brett/wuerfel-leer.webp',
-  die1: 'images/familie/brett/wuerfel-1.webp',
-  die2: 'images/familie/brett/wuerfel-2.webp',
-  die3: 'images/familie/brett/wuerfel-3.webp'
+  /** The flat sides of the die (the die itself is a cube of CSS that turns in 3D; these are its painted faces). */
+  faceBlank: 'images/familie/brett/wuerfel-flaeche-leer.webp',
+  face1: 'images/familie/brett/wuerfel-flaeche-1.webp',
+  face2: 'images/familie/brett/wuerfel-flaeche-2.webp',
+  face3: 'images/familie/brett/wuerfel-flaeche-3.webp'
 } as const
 const missing = reactive<Record<string, boolean>>({})
 const art = (key: keyof typeof ART) => prependBaseUrl(ART[key])
 const artOk = (key: keyof typeof ART) => !missing[key]
 const boardArt = computed<keyof typeof ART>(() => (wide.value ? 'boardLying' : 'boardUpright'))
-const fieldArt = (i: number): keyof typeof ART => (i === 0 ? 'start' : i === steps.value ? 'goal' : 'field')
-const dieArt = computed<keyof typeof ART>(() => (rolled.value ? (`die${shown.value}` as keyof typeof ART) : 'dieBlank'))
+/** Every fifth field is a marked one (a gold rim), so that the child can count the way in fives. */
+const isMark = (i: number) => i > 0 && i < steps.value && i % 5 === 0
+const fieldArt = (i: number): keyof typeof ART => (i === 0 ? 'start' : i === steps.value ? 'goal' : isMark(i) ? 'mark' : 'field')
 const emit = defineEmits<{ exit: [] }>()
 const { t, locale } = useI18n({ useScope: 'global' })
 const { play } = useSfx()
@@ -91,6 +92,12 @@ const playerCount = ref(2)
 const teams = ref(false)
 const levels = ref<BoardLevel[]>([...BOARD_LEVELS])
 const length = ref<BoardLength>('mid')
+/** "Advanced": for adults and experts. The die numbers then mean harder questions (1 demanding, 2 hard, 3 very hard). */
+const advanced = ref(false)
+/** Which part of the Bible: everything, the Old or the New Testament. */
+type Part = 'all' | 'ot' | 'nt'
+const PARTS: Part[] = ['all', 'ot', 'nt']
+const part = ref<Part>('all')
 const bank = ref<FamilyQuestion[]>([])
 
 onMounted(() => {
@@ -103,21 +110,23 @@ onMounted(() => {
   }
   for (let i = 0; i < BOARD_MAX_SEATS; i++) names[i] = saved[i] || (i === 0 && hasCustomName.value ? displayName.value : '')
   try {
-    const s = JSON.parse(localStorage.getItem(SETUP_KEY) ?? 'null') as { count?: number; teams?: boolean; levels?: number[]; length?: string } | null
+    const s = JSON.parse(localStorage.getItem(SETUP_KEY) ?? 'null') as { count?: number; teams?: boolean; levels?: number[]; length?: string; advanced?: boolean; part?: string } | null
     if (s) {
       if (Number.isInteger(s.count)) playerCount.value = Math.min(BOARD_MAX_SEATS, Math.max(BOARD_MIN_SEATS, s.count!))
       teams.value = s.teams === true
       if (Array.isArray(s.levels)) levels.value = normalizeLevels(s.levels.filter((l): l is BoardLevel => l === 1 || l === 2 || l === 3))
       if (BOARD_LENGTHS.includes(s.length as BoardLength)) length.value = s.length as BoardLength
+      advanced.value = s.advanced === true
+      if (PARTS.includes(s.part as Part)) part.value = s.part as Part
     }
   } catch {
     // the standard setup
   }
   void loadBibleQuiz(locale.value).then((list) => (bank.value = list))
 })
-watch([playerCount, teams, levels, length], () => {
+watch([playerCount, teams, levels, length, advanced, part], () => {
   try {
-    localStorage.setItem(SETUP_KEY, JSON.stringify({ count: playerCount.value, teams: teams.value, levels: levels.value, length: length.value }))
+    localStorage.setItem(SETUP_KEY, JSON.stringify({ count: playerCount.value, teams: teams.value, levels: levels.value, length: length.value, advanced: advanced.value, part: part.value }))
   } catch {
     // only until the app is closed
   }
@@ -151,9 +160,23 @@ function pickLength(l: BoardLength) {
   length.value = l
   void play('tap')
 }
-/** A level can only come up when the bank has questions of it. */
-const levelHas = (l: BoardLevel) => !bank.value.length || bank.value.some((q) => q.level === l)
-const canGo = computed(() => bank.value.length > 0 && levels.value.some((l) => bank.value.some((q) => q.level === l)))
+function toggleAdvanced() {
+  advanced.value = !advanced.value
+  void play('tap')
+}
+function pickPart(p: Part) {
+  part.value = p
+  void play('tap')
+}
+/** The die number and the level of the question: with "advanced" every number means the next harder level of the bank (the expert level 4 is only there). */
+const bankLevel = (l: BoardLevel) => (advanced.value ? l + 1 : l)
+/** The questions of the chosen part of the Bible. */
+const partBank = computed(() => (part.value === 'all' ? bank.value : bank.value.filter((q) => q.testament === part.value)))
+/** A level can only come up when the bank has questions of it (in the chosen part of the Bible). */
+const levelHas = (l: BoardLevel) => !bank.value.length || partBank.value.some((q) => q.level === bankLevel(l))
+const canGo = computed(() => bank.value.length > 0 && levels.value.some((l) => partBank.value.some((q) => q.level === bankLevel(l))))
+const LEVEL_TONE: Record<number, string> = { 1: '#3a9d6f', 2: '#d98b1d', 3: '#c0442f' }
+const levelName = (l: number) => (advanced.value ? t(F + 'boardLevelShortA_' + l) : t(`app.family.level_${l}`))
 
 // ── the game ────────────────────────────────────────────────────────────────────────────────────────────────────
 const seatsInGame = ref(2)
@@ -210,37 +233,66 @@ function start() {
   rolling.value = false
   shown.value = levels.value[0]!
   rolled.value = false
+  resetCube()
   phase.value = 'roll'
 }
 
-/** The die is rolled (the same one for everybody): it shakes a moment, then shows its number, then the question comes. */
+/** The cube: how it lies (turns in degrees); each roll adds whole turns, so it always spins on and lands on the face of the number. */
+const cube = reactive({ x: 0, y: 0, turns: 0, spin: false })
+/** The six sides: the faces of the number 1, 2 and 3 twice, each side with its own place. */
+const FACES = [
+  { key: 'front', value: 1, tf: 'rotateY(0deg)' },
+  { key: 'back', value: 2, tf: 'rotateY(180deg)' },
+  { key: 'right', value: 3, tf: 'rotateY(90deg)' },
+  { key: 'left', value: 1, tf: 'rotateY(-90deg)' },
+  { key: 'top', value: 2, tf: 'rotateX(90deg)' },
+  { key: 'bottom', value: 3, tf: 'rotateX(-90deg)' }
+] as const
+/** The turn that brings the side of a number to the front (1: the front, 2: the top, 3: the right side). */
+const BASE: Record<number, { x: number; y: number }> = { 1: { x: 0, y: 0 }, 2: { x: -90, y: 0 }, 3: { x: 0, y: -90 } }
+const dieSize = computed(() => Math.round(boardPx.value * 0.3))
+const cubeStyle = computed(() => ({
+  transform: `rotateX(-18deg) rotateY(22deg) rotateX(${cube.x}deg) rotateY(${cube.y}deg)`,
+  transition: cube.spin ? 'transform 1.1s cubic-bezier(0.15, 0.7, 0.2, 1)' : 'none'
+}))
+const faceStyle = (f: (typeof FACES)[number]) => ({ transform: `${f.tf} translateZ(${dieSize.value / 2}px)` })
+const faceArt = (f: (typeof FACES)[number]): keyof typeof ART => (f.key === 'front' && !rolled.value ? 'faceBlank' : (`face${f.value}` as keyof typeof ART))
+
+/** The cube lies with its front to the child again (the question mark side). */
+function resetCube() {
+  cube.x = 0
+  cube.y = 0
+  cube.turns = 0
+  cube.spin = false
+}
+
+/** The die is rolled (the same one for everybody): the cube spins in 3D and lands on its number, then the question comes. */
 function roll() {
   if (phase.value !== 'roll' || rolling.value) return
   rolling.value = true
   rolled.value = true
   void play('tap')
   const allowed = normalizeLevels(levels.value).filter(levelHas)
-  const pool = allowed.length ? allowed : BOARD_LEVELS
-  const final = rollDie(pool)
+  const final = rollDie(allowed.length ? allowed : BOARD_LEVELS)
   const quick = reduced()
-  if (!quick) {
-    ticker = setInterval(() => (shown.value = rollDie(pool)), 90)
-  }
+  cube.spin = !quick
+  cube.turns++
+  cube.x = BASE[final]!.x + 720 * cube.turns
+  cube.y = BASE[final]!.y + 1080 * cube.turns
   later(
     () => {
-      clearInterval(ticker)
       die.value = final
       shown.value = final
       rolling.value = false
       void play('coin')
-      const drawn = drawQuestion(bank.value, final, deck)
+      const drawn = drawQuestion(partBank.value, bankLevel(final), deck)
       if (!drawn) return
       deck = drawn.deck
       question.value = drawn.question
       answers.value = Array.from({ length: seatsInGame.value }, () => null)
       later(() => (phase.value = 'ask'), quick ? 200 : 900)
     },
-    quick ? 150 : 1100
+    quick ? 150 : 1150
   )
 }
 
@@ -298,6 +350,7 @@ function nextRound() {
   result.value = null
   shown.value = levels.value[0]!
   rolled.value = false
+  resetCube()
   phase.value = 'roll'
   void play('tap')
 }
@@ -332,8 +385,6 @@ onBeforeUnmount(() => observer?.disconnect())
 const fieldPct = computed(() => fieldSize(steps.value, aspect.value))
 /** A piece is bigger than its circle (the figure has to be recognized), but never huge. */
 const piecePct = computed(() => Math.max(10, Math.min(14, fieldPct.value * 1.5)))
-/** The colour of a player: the rim of the figure (every figure has its own, the discs and rings of the board use it, so that the players are told apart at a glance). */
-const colorOf = (seat: number) => TOKEN_COLORS[tokenOf(seat)] ?? '#1d666a'
 const pieceSize = computed(() => Math.round((boardPx.value * piecePct.value) / 100))
 const fields = computed(() => Array.from({ length: steps.value + 1 }, (_, i) => i))
 const fieldStyle = (i: number) => {
@@ -352,7 +403,7 @@ const pieceStyle = (seat: number) => {
 const pieceSeats = computed(() => positions.value.map((_, i) => i))
 /** The pips of the die: the places (of nine) that carry a dot. */
 const PIPS: Record<number, number[]> = { 1: [5], 2: [1, 9], 3: [1, 5, 9] }
-const pips = computed(() => (rolled.value ? (PIPS[shown.value] ?? [5]) : []))
+const pipOn = (value: number, place: number) => (PIPS[value] ?? []).includes(place)
 
 // ── what the panel shows ────────────────────────────────────────────────────────────────────────────────────────
 const barPlayers = computed(() => playerNames.value.map((name, i) => ({ name, score: positions.value[i] ?? 0, index: i })))
@@ -381,7 +432,6 @@ const endHeadline = computed(() => {
   return w.length > 1 ? t('app.family.winners', { names: w.join(' & ') }) : t('app.family.winner', { name: w[0] ?? '' })
 })
 const rules = computed(() => [1, 2, 3, 4, 5].map((n) => t(F + `boardRule${n}`)))
-const levelLabel = (l: BoardLevel) => t(`app.family.level_${l}`)
 defineExpose({ phase, roll, resolve, setAnswer, toEnter, nextRound, positions, die, answers, question, winners, start })
 </script>
 
@@ -425,18 +475,23 @@ defineExpose({ phase, roll, resolve, setAnswer, toEnter, nextRound, positions, d
       )
         template(v-slot:top)
           div(class="qb-modes" role="radiogroup" :aria-label="t(F + 'boardWhoPlays')")
-            FamilyChip(class="qb-wide" :selected="!teams" data-test="board-solo" @click="pickTeams(false)") {{ t(F + 'boardSolo') }}
-            FamilyChip(class="qb-wide" :selected="teams" data-test="board-teams" @click="pickTeams(true)") {{ t(F + 'boardTeams') }}
+            FamilyChip(class="qb-wide" tone="#2563eb" :selected="!teams" data-test="board-solo" @click="pickTeams(false)") {{ t(F + 'boardSolo') }}
+            FamilyChip(class="qb-wide" tone="#f77f00" :selected="teams" data-test="board-teams" @click="pickTeams(true)") {{ t(F + 'boardTeams') }}
           p(v-if="teams" class="qb-fine") {{ t(F + 'boardTeamNote') }}
 
         template(v-slot:settings)
           FamilyCard(:title="t(F + 'boardLevelsHead')" symbol="quiz")
             div(class="qb-levels" role="group" :aria-label="t(F + 'boardLevelsHead')")
-              FamilyChip(v-for="l in BOARD_LEVELS" :key="l" role="checkbox" :selected="levels.includes(l)" :disabled="!levelHas(l)" :data-test="`board-level-${l}`" @click="toggleLevel(l)") {{ l }} · {{ levelLabel(l) }}
+              FamilyChip(v-for="l in BOARD_LEVELS" :key="l" role="checkbox" :tone="LEVEL_TONE[l]" :selected="levels.includes(l)" :disabled="!levelHas(l)" :data-test="`board-level-${l}`" @click="toggleLevel(l)") {{ l }} · {{ levelName(l) }}
             span(class="qb-fine") {{ t(F + 'boardLevelsNote') }}
+            FamilyChip(role="checkbox" tone="#8e44ad" :selected="advanced" data-test="board-advanced" @click="toggleAdvanced") {{ t(F + 'boardAdvanced') }}
+            span(v-if="advanced" class="qb-fine") {{ t(F + 'boardAdvancedNote') }}
+          FamilyCard(:title="t(F + 'testamentHead')")
+            div(class="qb-levels" role="radiogroup" :aria-label="t(F + 'testamentHead')")
+              FamilyChip(v-for="(p, k) in PARTS" :key="p" :tone="['#2563eb', '#b45a1f', '#2ea44f'][k]" :selected="part === p" :data-test="`board-part-${p}`" @click="pickPart(p)") {{ t(F + 'testament' + p.charAt(0).toUpperCase() + p.slice(1)) }}
           FamilyCard(:title="t(F + 'boardLengthHead')")
             div(class="qb-levels" role="radiogroup" :aria-label="t(F + 'boardLengthHead')")
-              FamilyChip(v-for="l in BOARD_LENGTHS" :key="l" :selected="length === l" :data-test="`board-length-${l}`" @click="pickLength(l)") {{ t(F + 'boardLength', { n: BOARD_STEPS[l] }) }}
+              FamilyChip(v-for="l in BOARD_LENGTHS" :key="l" tone="#2563eb" :selected="length === l" :data-test="`board-length-${l}`" @click="pickLength(l)") {{ t(F + 'boardLength', { n: BOARD_STEPS[l] }) }}
 
       //- ===== 3. the board and what belongs to the round =====
       div(v-else-if="playing" :class="['qb-play', 'is-' + phase]")
@@ -446,7 +501,7 @@ defineExpose({ phase, roll, resolve, setAnswer, toEnter, nextRound, positions, d
             div(
               v-for="i in fields"
               :key="i"
-              :class="['qb-field', { 'is-start': i === 0, 'is-goal': i === steps, 'has-art': artOk(fieldArt(i)) }]"
+              :class="['qb-field', { 'is-start': i === 0, 'is-goal': i === steps, 'is-mark': isMark(i), 'has-art': artOk(fieldArt(i)) }]"
               :style="fieldStyle(i)"
               :data-test="i === 0 ? 'board-start' : i === steps ? 'board-goal' : undefined"
             )
@@ -455,20 +510,23 @@ defineExpose({ phase, roll, resolve, setAnswer, toEnter, nextRound, positions, d
               span(v-else-if="i === steps") {{ t(F + 'boardGoal') }}
               span(v-else class="qb-no") {{ i }}
             span(v-for="s in pieceSeats" :key="'p' + s" class="qb-piece" :style="pieceStyle(s)" :data-test="`board-piece-${s}`")
-              span(class="qb-disc" :style="{ '--tc': colorOf(s) }")
-                MapToken(:index="s" :size="Math.round(pieceSize * 0.82)" :lit="phase === 'reveal' && !!result?.right[s]")
+              MapToken(:index="s" :size="pieceSize" :lit="phase === 'reveal' && !!result?.right[s]" disc)
             button(
               type="button"
-              :class="['qb-die', 'is-level-' + shown, { 'is-ready': phase === 'roll' && !rolling, 'is-rolling': rolling, 'has-art': artOk(dieArt) }]"
+              :class="['qb-die', { 'is-ready': phase === 'roll' && !rolling, 'is-rolling': rolling }]"
+              :style="{ width: dieSize + 'px', height: dieSize + 'px' }"
               :disabled="phase !== 'roll' || rolling"
               :aria-label="phase === 'roll' ? t(F + 'boardRollAria') : t(F + 'boardDieShows', { n: shown })"
               data-test="board-die"
               @click="roll"
             )
-              img(v-if="artOk(dieArt)" class="qb-die-art" :src="art(dieArt)" alt="" draggable="false" @error="missing[dieArt] = true")
-              span(v-if="!rolled" class="qb-q" aria-hidden="true") ?
-              template(v-else-if="!artOk(dieArt)")
-                span(v-for="n in 9" :key="n" class="qb-pip" :class="{ 'is-on': pips.includes(n) }")
+              span(class="qb-scene")
+                span(class="qb-cube" :style="cubeStyle")
+                  span(v-for="f in FACES" :key="f.key" :class="['qb-face', 'is-v-' + f.value]" :style="faceStyle(f)")
+                    img(v-if="artOk(faceArt(f))" class="qb-face-art" :src="art(faceArt(f))" alt="" draggable="false" @error="missing[faceArt(f)] = true")
+                    template(v-else)
+                      span(v-for="n in 9" :key="n" class="qb-pip" :class="{ 'is-on': pipOn(f.value, n) }")
+                    span(v-if="f.key === 'front' && !rolled" class="qb-q" aria-hidden="true") ?
 
         section(class="qb-panel")
           //- the die has to be rolled
@@ -480,7 +538,7 @@ defineExpose({ phase, roll, resolve, setAnswer, toEnter, nextRound, positions, d
             FamilyQuestionCard(
               :key="round"
               class="qb-qcard"
-              :chip="t(F + 'boardLevel_' + die)"
+              :chip="advanced ? t(F + 'boardLevelA_' + die) : t(F + 'boardLevel_' + die)"
               :sub="t(F + 'boardFields', die)"
               :text="question?.q ?? ''"
               :size="questionSize"
@@ -498,16 +556,13 @@ defineExpose({ phase, roll, resolve, setAnswer, toEnter, nextRound, positions, d
               )
 
             //- reading it out, then typing in the answers
-            div(v-if="phase === 'ask'" class="qb-ask")
-              p(class="qb-fine") {{ t(F + 'boardReadAloud') }}
-              FamilyButton(data-test="board-enter" @click="toEnter") {{ t(F + 'boardEnter') }}
+            p(v-if="phase === 'ask'" class="qb-fine qb-read") {{ t(F + 'boardReadAloud') }}
 
             FamilyCard(v-else-if="phase === 'enter'" :title="t(F + 'boardEnterHead')" class="qb-enter")
               ul(class="qb-rows")
                 li(v-for="(n, s) in playerNames" :key="s" class="qb-row")
                   span(class="qb-who")
-                    span(class="qb-ring" :style="{ '--tc': colorOf(s) }")
-                      MapToken(:index="s" :size="34")
+                    MapToken(:index="s" :size="38" disc)
                     span(class="qb-name") {{ n }}
                   span(class="qb-nums" role="radiogroup" :aria-label="n")
                     FamilyChip(
@@ -519,7 +574,6 @@ defineExpose({ phase, roll, resolve, setAnswer, toEnter, nextRound, positions, d
                       :data-test="`board-answer-${s}-${k}`"
                       @click="setAnswer(s, k)"
                     ) {{ k + 1 }}
-              FamilyButton(data-test="board-resolve" @click="resolve") {{ t(F + 'boardResolve') }}
 
           //- the answer is shown: the board above moves, here stands what was right and who goes how far
           div(v-else class="qb-reveal")
@@ -529,11 +583,15 @@ defineExpose({ phase, roll, resolve, setAnswer, toEnter, nextRound, positions, d
               span(v-if="question?.ref" class="qb-ref") {{ question.ref }}
             ul(class="qb-rows qb-results")
               li(v-for="(n, s) in playerNames" :key="s" :class="['qb-res', { 'is-right': result?.right[s], 'is-wrong': !result?.right[s] }]")
-                span(class="qb-ring" :style="{ '--tc': colorOf(s) }")
-                  MapToken(:index="s" :size="32")
+                MapToken(:index="s" :size="36" disc)
                 span(class="qb-res-t") {{ movedLine(s) }}
                 span(class="qb-mark" aria-hidden="true") {{ result?.right[s] ? '✓' : '✗' }}
-            FamilyButton(:disabled="moving" data-test="board-next" @click="nextRound") {{ winners.length ? t(F + 'boardToResult') : t(F + 'boardNext') }}
+
+          //- the button that goes on sticks to the foot of the screen: nobody has to scroll to find it
+          div(v-if="phase === 'ask' || phase === 'enter' || phase === 'reveal'" class="qb-action")
+            FamilyButton(v-if="phase === 'ask'" data-test="board-enter" @click="toEnter") {{ t(F + 'boardEnter') }}
+            FamilyButton(v-else-if="phase === 'enter'" data-test="board-resolve" @click="resolve") {{ t(F + 'boardResolve') }}
+            FamilyButton(v-else :disabled="moving" data-test="board-next" @click="nextRound") {{ winners.length ? t(F + 'boardToResult') : t(F + 'boardNext') }}
 
       //- ===== 4. the end =====
       FamilyPodium(
@@ -647,6 +705,12 @@ defineExpose({ phase, roll, resolve, setAnswer, toEnter, nextRound, positions, d
     background: var(--fam-gold)
     color: var(--fam-on-gold)
 
+  // every fifth field: a gold rim and the number a little darker
+  &.is-mark
+    border-color: var(--fam-gold-deep)
+    color: var(--fam-ink)
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--fam-gold) 70%, transparent), 0 2px 0 rgba(0, 0, 0, 0.12)
+
 .qb-field.has-art
   border: 0
   background: transparent
@@ -666,24 +730,6 @@ defineExpose({ phase, roll, resolve, setAnswer, toEnter, nextRound, positions, d
   z-index: 1
   text-shadow: 0 1px 0 rgba(255, 255, 255, 0.7)
 
-.qb-disc, .qb-ring
-  display: inline-grid
-  place-items: center
-  flex: none
-  box-sizing: border-box
-  border: 3px solid var(--tc)
-  border-radius: 50%
-  background: color-mix(in srgb, var(--tc) 22%, #fff)
-
-// on the board: a white outer edge and a soft shadow, so that the colour shows on every kind of field
-.qb-disc
-  width: 100%
-  aspect-ratio: 1
-  box-shadow: 0 0 0 2px #fff, 0 3px 6px rgba(10, 30, 40, 0.4)
-
-.qb-ring
-  padding: 1px
-
 .qb-piece
   position: absolute
   display: grid
@@ -692,53 +738,79 @@ defineExpose({ phase, roll, resolve, setAnswer, toEnter, nextRound, positions, d
   transition: left 0.45s ease, top 0.45s ease
   pointer-events: none
 
-// the die in the middle
+// the die in the middle: a cube of six sides that turns in 3D (painted sides where there are pictures, else plain sides with dots)
 .qb-die
   position: absolute
   left: 50%
   top: 50%
-  display: grid
-  grid-template-columns: repeat(3, 1fr)
-  grid-template-rows: repeat(3, 1fr)
-  width: 27%
-  aspect-ratio: 1
-  padding: 5%
+  display: block
+  padding: 0
   transform: translate(-50%, -50%)
   border: 0
-  border-radius: 22%
-  background: #fff
-  box-shadow: 0 5px 0 rgba(0, 0, 0, 0.18), 0 14px 22px -10px rgba(10, 30, 40, 0.5)
-  --pip: #3a9d6f
+  border-radius: 24%
+  background: transparent
   cursor: default
   touch-action: manipulation
   -webkit-tap-highlight-color: transparent
 
-  &.is-level-2
-    --pip: #d98b1d
-
-  &.is-level-3
-    --pip: #c0442f
-
-  &.has-art
-    background: transparent
-    box-shadow: none
-
   &.is-ready
     cursor: pointer
-    outline: 4px solid var(--fam-gold)
-    outline-offset: 3px
 
   &:focus-visible
     outline: 4px solid var(--fam-focus)
-    outline-offset: 3px
+    outline-offset: 6px
 
-// the painted die fills the whole button
-.qb-die-art
+.qb-scene
+  position: absolute
+  inset: 0
+  display: block
+  perspective: 520px
+
+.qb-cube
+  position: absolute
+  inset: 0
+  display: block
+  transform-style: preserve-3d
+
+// a soft shadow on the board under the die
+.qb-die::after
+  content: ''
+  position: absolute
+  left: 8%
+  right: 8%
+  bottom: -14%
+  height: 16%
+  border-radius: 50%
+  background: radial-gradient(closest-side, rgba(10, 30, 40, 0.38), transparent)
+  pointer-events: none
+
+.qb-face
+  position: absolute
+  inset: 0
+  display: grid
+  grid-template-columns: repeat(3, 1fr)
+  grid-template-rows: repeat(3, 1fr)
+  padding: 12%
+  box-sizing: border-box
+  border-radius: 18%
+  background: linear-gradient(145deg, #fff, #eef1ee)
+  box-shadow: inset 0 0 0 3px rgba(31, 58, 52, 0.12)
+  backface-visibility: hidden
+  --pip: #3a9d6f
+
+  &.is-v-2
+    --pip: #d98b1d
+
+  &.is-v-3
+    --pip: #c0442f
+
+.qb-face-art
   position: absolute
   inset: 0
   width: 100%
   height: 100%
-  object-fit: contain
+  border-radius: 18%
+  object-fit: fill
   pointer-events: none
 
 .qb-q
@@ -755,32 +827,22 @@ defineExpose({ phase, roll, resolve, setAnswer, toEnter, nextRound, positions, d
 .qb-pip
   align-self: center
   justify-self: center
-  width: 70%
+  width: 78%
   aspect-ratio: 1
   border-radius: 50%
   background: transparent
 
   &.is-on
     background: var(--pip)
+    box-shadow: inset 0 -2px 3px rgba(0, 0, 0, 0.25)
 
 @media (prefers-reduced-motion: no-preference)
   .qb-die.is-ready
     animation: qb-pulse 1.4s ease-in-out infinite
 
-  .qb-die.is-rolling
-    animation: qb-roll 0.5s linear infinite
-
 @keyframes qb-pulse
   50%
     transform: translate(-50%, -50%) scale(1.07)
-
-@keyframes qb-roll
-  0%
-    transform: translate(-50%, -50%) rotate(0deg) scale(1.05)
-  50%
-    transform: translate(-50%, -50%) rotate(180deg) scale(0.95)
-  100%
-    transform: translate(-50%, -50%) rotate(360deg) scale(1.05)
 
 // ── the panel under (or beside) the board ──
 .qb-panel
@@ -807,14 +869,23 @@ defineExpose({ phase, roll, resolve, setAnswer, toEnter, nextRound, positions, d
   gap: 12px
   padding: 0 7px
 
-.qb-ask, .qb-reveal
+.qb-reveal
   display: flex
   flex-direction: column
   gap: 12px
   width: 100%
 
-.qb-ask :deep(.fam-btn), .qb-reveal :deep(.fam-btn), .qb-enter :deep(.fam-btn)
-  width: 100%
+.qb-action
+  position: sticky
+  bottom: 0
+  z-index: 5
+  margin-top: auto
+  padding: 14px 0 max(14px, env(safe-area-inset-bottom))
+  // the content scrolls softly under the button
+  background: linear-gradient(to top, var(--lk-bg, #edf3f1) 70%, transparent)
+
+  :deep(.fam-btn)
+    width: 100%
 
 .qb-rows
   display: flex

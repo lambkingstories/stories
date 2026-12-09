@@ -40,6 +40,6 @@ describe('Bible quiz data', () => {
   it('refuses items without a right answer, with doubled options or with a wrong level', () => {
     expect(isValidItem({ id: 'x', level: 1, q: 'Q', options: ['a', 'b'], answer: 5, ref: 'r' })).toBe(false)
     expect(isValidItem({ id: 'x', level: 1, q: 'Q', options: ['a', 'a', 'b'], answer: 0, ref: 'r' })).toBe(false)
-    expect(isValidItem({ id: 'x', level: 4, q: 'Q', options: ['a', 'b'], answer: 0, ref: 'r' })).toBe(false)
+    expect(isValidItem({ id: 'x', level: 5 as never, q: 'Q', options: ['a', 'b'], answer: 0, ref: 'r' })).toBe(false)
   })
 })

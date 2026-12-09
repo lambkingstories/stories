@@ -6,13 +6,15 @@
  */
 import { computed } from 'vue'
 
-const props = withDefaults(defineProps<{ selected?: boolean; round?: boolean; disabled?: boolean; role?: 'radio' | 'checkbox' | 'button' }>(), { selected: false, round: false, disabled: false, role: 'radio' })
+const props = withDefaults(defineProps<{ selected?: boolean; round?: boolean; disabled?: boolean; role?: 'radio' | 'checkbox' | 'button'; tone?: string }>(), { selected: false, round: false, disabled: false, role: 'radio', tone: '' })
 const emit = defineEmits<{ click: [e: MouseEvent] }>()
+/** A colour of its own for the chosen state (the standard is the gold of the game); the ink on it is white. */
+const toneStyle = computed(() => (props.tone ? { '--fam-gold': props.tone, '--fam-gold-deep': `color-mix(in srgb, ${props.tone} 70%, #000)`, '--fam-on-gold': '#fff' } : undefined))
 const aria = computed(() => (props.role === 'button' ? { 'aria-pressed': props.selected } : { 'aria-checked': props.selected }))
 </script>
 
 <template lang="pug">
-  button(type="button" :role="role" v-bind="aria" :disabled="disabled" :class="['fam-chip', { 'is-on': selected, 'is-round': round }]" @click="emit('click', $event)")
+  button(type="button" :role="role" v-bind="aria" :disabled="disabled" :style="toneStyle" :class="['fam-chip', { 'is-on': selected, 'is-round': round, 'has-tone': !!tone }]" @click="emit('click', $event)")
     span(class="fam-chip-text")
       slot
     span(v-if="selected" class="fam-chip-tick" aria-hidden="true")
@@ -52,6 +54,10 @@ const aria = computed(() => (props.role === 'button' ? { 'aria-pressed': props.s
   &:disabled
     opacity: 0.4
     cursor: default
+
+  // a chip with its own colour shows it also when it is not chosen
+  &.has-tone:not(.is-on)
+    border-color: var(--fam-gold)
 
   &.is-on
     background: var(--fam-gold)

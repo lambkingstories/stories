@@ -92,15 +92,15 @@ export function pieceOffset(order: number, together: number, size: number): Boar
 
 /** The state of the questions during a round: which ones were asked already (per level, they are used up before one is asked again). */
 export interface Deck {
-  used: Record<BoardLevel, string[]>
+  used: Record<number, string[]>
 }
-export const newDeck = (): Deck => ({ used: { 1: [], 2: [], 3: [] } })
+export const newDeck = (): Deck => ({ used: { 1: [], 2: [], 3: [], 4: [] } })
 
 /** A question of the level that was not asked yet (when all of the level were asked, they start again); the options are shuffled. */
-export function drawQuestion(bank: readonly FamilyQuestion[], level: BoardLevel, deck: Deck, rand: () => number = Math.random): { question: FamilyQuestion; deck: Deck } | null {
+export function drawQuestion(bank: readonly FamilyQuestion[], level: number, deck: Deck, rand: () => number = Math.random): { question: FamilyQuestion; deck: Deck } | null {
   const all = bank.filter((q) => q.level === level)
   if (!all.length) return null
-  let used = deck.used[level]
+  let used = deck.used[level] ?? []
   let fresh = all.filter((q) => !used.includes(q.q))
   if (!fresh.length) {
     used = []

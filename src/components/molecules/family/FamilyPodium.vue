@@ -43,13 +43,13 @@ const level = (rank: number) => Math.min(3, Math.max(1, rank))
 <template lang="pug">
   section(:class="['fam-pod', game ? 'fam-game--' + game : '']")
     div(v-if="!hasPodium && winnerIndex !== undefined" class="fam-pod-solo")
-      MapToken(:index="winnerIndex" :size="96" lit)
+      MapToken(:index="winnerIndex" :size="96" lit disc)
     h1(class="fam-pod-head") {{ headline }}
 
     ol(v-if="hasPodium" class="fam-pod-stage")
       li(v-for="r in stage" :key="r.name + r.rank + r.index" :class="['fam-pod-col', 'is-place-' + level(r.rank)]")
         span(class="fam-pod-figure")
-          MapToken(:index="r.index" :size="level(r.rank) === 1 ? 84 : 64" :lit="level(r.rank) === 1")
+          MapToken(:index="r.index" :size="level(r.rank) === 1 ? 84 : 64" :lit="level(r.rank) === 1" disc)
         span(class="fam-pod-name") {{ r.name }}
         span(v-if="r.sub" class="fam-pod-sub") {{ r.sub }}
         span(class="fam-pod-score") {{ r.score }}
@@ -59,7 +59,7 @@ const level = (rank: number) => Math.min(3, Math.max(1, rank))
     ol(v-if="rest.length" class="fam-pod-rest")
       li(v-for="r in rest" :key="r.name + r.rank + r.index")
         span(class="fam-pod-n") {{ r.rank }}
-        MapToken(:index="r.index" :size="34")
+        MapToken(:index="r.index" :size="34" disc)
         span(class="fam-pod-rname") {{ r.name }}
         span(class="fam-pod-rscore") {{ r.score }}
 

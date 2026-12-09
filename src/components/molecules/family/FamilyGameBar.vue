@@ -64,7 +64,7 @@ function onKey(e: KeyboardEvent) {
       FamilySoundButtons
     ul(v-if="players.length" :class="['fam-bar-players', { 'is-many': players.length > 4 }]" :aria-label="title")
       li(v-for="(p, i) in players" :key="i" :class="['fam-bar-chip', { 'is-turn': p.turn }]")
-        MapToken(:index="p.index" :size="players.length > 4 ? 26 : 30" :lit="p.turn")
+        MapToken(:index="p.index" :size="players.length > 4 ? 28 : 32" :lit="p.turn" disc)
         span(class="fam-bar-name") {{ p.name }}
         span(class="fam-bar-score") {{ p.score }}
       //- a tool of the round next to the players (Lamby's tip): up beside the title it would cut the title off on a phone
