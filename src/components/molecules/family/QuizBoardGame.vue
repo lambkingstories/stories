@@ -218,6 +218,8 @@ const answers = ref<(number | null)[]>([])
 const moving = ref(false)
 const result = ref<{ right: boolean[]; from: number[]; to: number[]; winners: number[] } | null>(null)
 const winners = ref<number[]>([])
+/** How many questions every seat answered right (for the page of the winner, Anton 10.12.2026); null for a round kept before this was counted. */
+const hits = ref<number[] | null>([])
 
 const timers: ReturnType<typeof setTimeout>[] = []
 let ticker: ReturnType<typeof setInterval> | undefined
@@ -237,6 +239,7 @@ function start() {
   steps.value = BOARD_STEPS[length.value]
   positions.value = Array.from({ length: seatsInGame.value }, () => 0)
   answers.value = Array.from({ length: seatsInGame.value }, () => null)
+  hits.value = Array.from({ length: seatsInGame.value }, () => 0)
   deck = newDeck()
   round.value = 1
   question.value = null
@@ -331,6 +334,7 @@ function resolve() {
   const from = [...positions.value]
   const res = playRound(from, answers.value, q.answer, die.value, steps.value)
   result.value = { right: res.right, from, to: res.positions, winners: res.winners }
+  hits.value = hits.value?.map((n, i) => n + (res.right[i] ? 1 : 0)) ?? null
   winners.value = res.winners
   phase.value = 'reveal'
   void play(res.right.some(Boolean) ? 'familyRight' : 'familyWrong')
@@ -390,6 +394,7 @@ function nextRound() {
 interface BoardSnap {
   /** Lamby plays along (her level); she has the last seat. */
   lambi?: BotLevel | null
+  hits?: number[] | null
   names: string[]
   levels: BoardLevel[]
   length: BoardLength
@@ -419,6 +424,7 @@ function persist() {
   if (p !== 'roll' && p !== 'ask' && p !== 'enter' && p !== 'reveal') return
   keep.save({
     lambi: lambiLevel.value,
+    hits: hits.value ? [...hits.value] : null,
     names: names.map((n) => n.trim()),
     levels: [...levels.value],
     length: length.value,
@@ -455,6 +461,7 @@ function resume() {
   seatsInGame.value = s.seats
   steps.value = s.steps
   positions.value = [...s.positions]
+  hits.value = Array.isArray(s.hits) && s.hits.length === s.seats ? [...s.hits] : null
   round.value = s.round
   die.value = s.die
   shown.value = s.die
@@ -570,13 +577,17 @@ const movedLine = (seat: number): string => {
 // ── the end ─────────────────────────────────────────────────────────────────────────────────────────────────────
 const rows = computed<FamilyPodiumRow[]>(() => {
   const ranking = boardRanking(positions.value)
-  return ranking.map((r) => ({ rank: r.rank, name: nameOf(r.seat), score: t(F + 'boardAtField', { n: positions.value[r.seat] ?? 0, total: steps.value }), index: seatOf(r.seat) }))
+  return ranking.map((r) => {
+    const field = t(F + 'boardAtField', { n: positions.value[r.seat] ?? 0, total: steps.value })
+    const right = hits.value ? t(F + 'boardRightCount', { n: hits.value[r.seat] ?? 0, total: round.value }) : ''
+    return { rank: r.rank, name: nameOf(r.seat), score: right || field, sub: right ? field : undefined, index: seatOf(r.seat) }
+  })
 })
 const endHeadline = computed(() => {
   const w = winners.value.map(nameOf)
   return w.length > 1 ? t('app.family.winners', { names: w.join(' & ') }) : t('app.family.winner', { name: w[0] ?? '' })
 })
-defineExpose({ phase, roll, resolve, setAnswer, toEnter, nextRound, positions, die, answers, question, winners, start, big })
+defineExpose({ phase, hits, roll, resolve, setAnswer, toEnter, nextRound, positions, die, answers, question, winners, start, big })
 </script>
 
 <template lang="pug">

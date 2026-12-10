@@ -20,7 +20,7 @@ export interface FamilyPodiumRow {
   score: string
   /** The seat of the figure (0 for the first player). */
   index: number
-  /** A small line under the name (e.g. the people of a team). */
+  /** A small line under the score (e.g. the field on the board). */
   sub?: string
 }
 
@@ -51,8 +51,8 @@ const level = (rank: number) => Math.min(3, Math.max(1, rank))
         span(class="fam-pod-figure")
           MapToken(:index="r.index" :size="level(r.rank) === 1 ? 84 : 64" :lit="level(r.rank) === 1" disc)
         span(class="fam-pod-name") {{ r.name }}
+        span(:class="['fam-pod-score', { 'is-main': r.sub }]") {{ r.score }}
         span(v-if="r.sub" class="fam-pod-sub") {{ r.sub }}
-        span(class="fam-pod-score") {{ r.score }}
         span(class="fam-pod-block")
           span(class="fam-pod-place" :aria-label="t('app.bigGames.familyFlow.place', { n: r.rank })") {{ r.rank }}
 
@@ -148,6 +148,7 @@ const level = (rank: number) => Math.min(3, Math.max(1, rank))
 
 .fam-pod-sub
   max-width: 100%
+  margin-bottom: 8px
   overflow: hidden
   color: var(--fam-muted)
   font-size: 0.85rem
@@ -160,6 +161,13 @@ const level = (rank: number) => Math.min(3, Math.max(1, rank))
   color: var(--fam-muted)
   font-size: 1rem
   font-weight: 700
+
+  // with a second line below it, the score is the one that counts
+  &.is-main
+    margin-bottom: 0
+    color: var(--fam-ink)
+    font-size: 1.08rem
+    font-weight: 800
 
 .fam-pod-block
   display: grid

@@ -453,9 +453,26 @@ describe('the quiz: Start -> Lobby -> Game -> End', () => {
     await w.find('[data-test="board-resolve"]').trigger('click')
     await vi.advanceTimersByTimeAsync(4000)
     expect(w.find('.qb-res-her').exists()).toBe(true)
-    const kept = JSON.parse(localStorage.getItem('lk-family-save-board') ?? 'null') as { state: { lambi: string; seats: number } }
+    const kept = JSON.parse(localStorage.getItem('lk-family-save-board') ?? 'null') as { state: { lambi: string; seats: number; hits: number[] } }
     expect(kept.state.seats).toBe(2)
     expect(kept.state.lambi).toBeTruthy()
+    expect(kept.state.hits).toHaveLength(2)
+    // play on to the end: the page of the winner says how many each one had right
+    const vm = w.vm as unknown as { nextRound: () => void; roll: () => void; toEnter: () => void; resolve: () => void; setAnswer: (s: number, o: number) => void; question: { answer: number } | null; phase: string }
+    for (let r = 0; r < 60 && vm.phase !== 'result'; r++) {
+      vm.nextRound()
+      if (vm.phase === 'result') break
+      vm.roll()
+      await vi.advanceTimersByTimeAsync(2500)
+      vm.toEnter()
+      vm.setAnswer(0, vm.question!.answer)
+      vm.resolve()
+      await vi.advanceTimersByTimeAsync(5000)
+    }
+    await w.vm.$nextTick()
+    expect(vm.phase).toBe('result')
+    expect(w.find('.fam-pod').text()).toMatch(/\d+ von \d+ richtig/)
+    expect(w.find('.fam-pod').text()).toContain('Feld')
     w.unmount()
     vi.useRealTimers()
     useLambiPlayer().reset()
