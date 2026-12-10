@@ -8,7 +8,8 @@
  * the length of the way. The title screen is the one of the quiz (there the way of playing is picked); here: players page, the game, the end.
  * All of it stays on the device; nobody is read to by the device (a person reads), so no recording is needed. A tap on the board (or on the
  * button under it) shows it over the whole screen; in its free middle (instead of the die) stands who is where (Anton 10.12.2026).
- * Prop: `resume` (take up the kept round at once). Events: `exit` (back to the title screen of the quiz).
+ * Lamby can play along (a seat after the people): her answer is worked out on the device when the question is drawn and stays hidden until the
+ * answer is shown, so nobody can copy her. Prop: `resume` (take up the kept round at once). Events: `exit` (back to the title screen of the quiz).
  */
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -26,6 +27,10 @@ import { loadBibleQuiz } from '@/data/bibleQuiz'
 import useSfx from '@/use/useSfx'
 import useFamilySave from '@/use/useFamilySave'
 import { takeResume } from '@/use/useContinue'
+import useLambiPlayer from '@/use/useLambiPlayer'
+import useGameWins from '@/use/useGameWins'
+import FamilyLambiMate from '@/components/molecules/family/FamilyLambiMate.vue'
+import { LAMBI_NAME, LAMBI_SEAT, botAnswer, isBotLevel, roundWinner, type BotLevel } from '@/utils/lambiBot'
 import useUserName from '@/use/useUserName'
 import { prependBaseUrl } from '@/utils/function'
 import type { FamilyQuestion } from '@/utils/familyQuiz'
@@ -113,7 +118,7 @@ onMounted(() => {
   try {
     const s = JSON.parse(localStorage.getItem(SETUP_KEY) ?? 'null') as { count?: number; levels?: number[]; length?: string; advanced?: boolean; part?: string } | null
     if (s) {
-      if (Number.isInteger(s.count)) playerCount.value = Math.min(BOARD_MAX_SEATS, Math.max(BOARD_MIN_SEATS, s.count!))
+      if (Number.isInteger(s.count)) playerCount.value = Math.min(BOARD_MAX_SEATS, Math.max(minPeople.value, s.count!))
       if (Array.isArray(s.levels)) levels.value = normalizeLevels(s.levels.filter((l): l is BoardLevel => l === 1 || l === 2 || l === 3))
       if (BOARD_LENGTHS.includes(s.length as BoardLength)) length.value = s.length as BoardLength
       advanced.value = s.advanced === true
@@ -142,8 +147,21 @@ function saveNames() {
     // the names are not remembered in a private window
   }
 }
-const nameOf = (i: number) => names[i]?.trim() || t('app.family.player', { n: i + 1 })
+// Lamby plays along: her seat comes after the people; her level in the round that runs (null = she does not play)
+const lambiPlay = useLambiPlayer()
+const wins = useGameWins()
+const lambiLevel = ref<BotLevel | null>(null)
+/** On the players page: she would play in the round that is set up now. */
+const lambiLobby = computed(() => lambiPlay.on.value)
+const minPeople = computed(() => (lambiLobby.value ? 1 : BOARD_MIN_SEATS))
+const isHer = (seat: number) => !!lambiLevel.value && seat === seatsInGame.value - 1
+/** The figure of a seat (hers shows her). */
+const seatOf = (i: number) => (isHer(i) ? LAMBI_SEAT : i)
+const nameOf = (i: number) => (isHer(i) ? LAMBI_NAME : names[i]?.trim() || t('app.family.player', { n: i + 1 }))
 const playerNames = computed(() => Array.from({ length: seatsInGame.value }, (_, i) => nameOf(i)))
+watch(lambiLobby, (on) => {
+  if (!on && playerCount.value < BOARD_MIN_SEATS) playerCount.value = BOARD_MIN_SEATS
+})
 
 /** A level is switched on or off; one of them always stays on (the die needs a number). */
 function toggleLevel(l: BoardLevel) {
@@ -214,7 +232,8 @@ function start() {
   if (!canGo.value) return
   saveNames()
   stopTimers()
-  seatsInGame.value = playerCount.value
+  lambiLevel.value = lambiLobby.value ? lambiPlay.level.value : null
+  seatsInGame.value = playerCount.value + (lambiLevel.value ? 1 : 0)
   steps.value = BOARD_STEPS[length.value]
   positions.value = Array.from({ length: seatsInGame.value }, () => 0)
   answers.value = Array.from({ length: seatsInGame.value }, () => null)
@@ -281,11 +300,18 @@ function roll() {
       if (!drawn) return
       deck = drawn.deck
       question.value = drawn.question
-      answers.value = Array.from({ length: seatsInGame.value }, () => null)
+      answers.value = Array.from({ length: seatsInGame.value }, (_, i) => (isHer(i) ? herAnswer(drawn.question) : null))
       later(() => (phase.value = 'ask'), quick ? 200 : 900)
     },
     quick ? 150 : 1150
   )
+}
+
+/** What Lamby says to this question (by her level; far ahead she slips on purpose, like in every game). A field counts half of a point of the other games. */
+function herAnswer(q: FamilyQuestion): number {
+  const best = Math.max(...positions.value.slice(0, -1))
+  const lead = Math.floor(((positions.value[positions.value.length - 1] ?? 0) - best) / 2)
+  return botAnswer(q.answer, q.options.length, lambiPlay.skillOf(lambiLevel.value ?? 'easy'), Math.random, { lead })
 }
 
 function toEnter() {
@@ -321,6 +347,10 @@ function resolve() {
       }, 700 + k * stepMs)
     })
   })
+  if (lambiLevel.value) {
+    const hers = res.right[res.right.length - 1]
+    lambiPlay.feel(hers ? 'glad' : res.right.some(Boolean) ? 'cheer' : 'oops')
+  }
   later(
     () => {
       moving.value = false
@@ -336,6 +366,14 @@ function nextRound() {
   if (winners.value.length) {
     keep.clear()
     phase.value = 'result'
+    // the statistics on the page "Spielen": who has won how often
+    wins.record('quiz', winners.value.map(nameOf))
+    // "like me": she gets a little better or eases off
+    if (lambiLevel.value) {
+      const won = roundWinner(positions.value)
+      lambiPlay.finish(won, lambiLevel.value)
+      lambiPlay.feel(won === 'lambi' ? 'glad' : 'cheer', 2600, won === 'lambi' ? 'iWon' : won === 'child' ? 'youWon' : 'even')
+    }
     return
   }
   round.value++
@@ -350,6 +388,8 @@ function nextRound() {
 // ── keep playing ───────────────────────────────────────────────────────────────────────────────────────────────
 /** A round on the board that was begun and not finished (Anton 9.12.2026: every game can be taken up again). */
 interface BoardSnap {
+  /** Lamby plays along (her level); she has the last seat. */
+  lambi?: BotLevel | null
   names: string[]
   levels: BoardLevel[]
   length: BoardLength
@@ -378,6 +418,7 @@ function persist() {
   const p = phase.value
   if (p !== 'roll' && p !== 'ask' && p !== 'enter' && p !== 'reveal') return
   keep.save({
+    lambi: lambiLevel.value,
     names: names.map((n) => n.trim()),
     levels: [...levels.value],
     length: length.value,
@@ -409,7 +450,8 @@ function resume() {
   length.value = s.length
   advanced.value = s.advanced
   part.value = s.part
-  playerCount.value = s.seats
+  lambiLevel.value = isBotLevel(s.lambi) ? s.lambi : null
+  playerCount.value = s.seats - (lambiLevel.value ? 1 : 0)
   seatsInGame.value = s.seats
   steps.value = s.steps
   positions.value = [...s.positions]
@@ -440,7 +482,10 @@ function leave() {
   stopTimers()
   emit('exit')
 }
-onBeforeUnmount(stopTimers)
+onBeforeUnmount(() => {
+  stopTimers()
+  lambiPlay.calm()
+})
 
 // ── the board over the whole screen ─────────────────────────────────────────────────────────────────────────────
 const big = ref(false)
@@ -506,7 +551,7 @@ const PIPS: Record<number, number[]> = { 1: [5], 2: [1, 9], 3: [1, 5, 9] }
 const pipOn = (value: number, place: number) => (PIPS[value] ?? []).includes(place)
 
 // ── what the panel shows ────────────────────────────────────────────────────────────────────────────────────────
-const barPlayers = computed(() => playerNames.value.map((name, i) => ({ name, score: positions.value[i] ?? 0, index: i })))
+const barPlayers = computed(() => playerNames.value.map((name, i) => ({ name, score: positions.value[i] ?? 0, index: seatOf(i) })))
 const questionSize = computed(() => {
   const n = question.value?.q.length ?? 0
   return n > 120 ? '1rem' : n > 80 ? '1.1rem' : '1.22rem'
@@ -525,7 +570,7 @@ const movedLine = (seat: number): string => {
 // ── the end ─────────────────────────────────────────────────────────────────────────────────────────────────────
 const rows = computed<FamilyPodiumRow[]>(() => {
   const ranking = boardRanking(positions.value)
-  return ranking.map((r) => ({ rank: r.rank, name: nameOf(r.seat), score: t(F + 'boardAtField', { n: positions.value[r.seat] ?? 0, total: steps.value }), index: r.seat }))
+  return ranking.map((r) => ({ rank: r.rank, name: nameOf(r.seat), score: t(F + 'boardAtField', { n: positions.value[r.seat] ?? 0, total: steps.value }), index: seatOf(r.seat) }))
 })
 const endHeadline = computed(() => {
   const w = winners.value.map(nameOf)
@@ -546,14 +591,16 @@ defineExpose({ phase, roll, resolve, setAnswer, toEnter, nextRound, positions, d
         @leave="leave"
       )
 
+    FamilyLambiMate(v-if="playing || phase === 'result'")
     div(class="qb" data-test="quiz-board")
       //- ===== 1. who plays (each with a figure and a name), which questions, how long the way is =====
       FamilyLobby(
         v-if="phase === 'lobby'"
         game="quiz"
+        :lambi="true"
         :count="playerCount"
         :names="names"
-        :min="BOARD_MIN_SEATS"
+        :min="minPeople"
         :max="BOARD_MAX_SEATS"
         :can-go="canGo"
         @update:count="playerCount = $event"
@@ -594,7 +641,7 @@ defineExpose({ phase, roll, resolve, setAnswer, toEnter, nextRound, positions, d
               span(v-else-if="i === steps") {{ t(F + 'boardGoal') }}
               span(v-else class="qb-no") {{ i }}
             span(v-for="s in pieceSeats" :key="'p' + s" :class="['qb-piece', { 'is-spot': spot === s, 'is-faded': spot !== null && spot !== s }]" :style="pieceStyle(s)" :data-test="`board-piece-${s}`")
-              MapToken(:index="s" :size="pieceSize" :lit="phase === 'reveal' && !!result?.right[s]" disc)
+              MapToken(:index="seatOf(s)" :size="pieceSize" :lit="phase === 'reveal' && !!result?.right[s]" disc)
             button(
               v-show="!big"
               type="button"
@@ -615,7 +662,7 @@ defineExpose({ phase, roll, resolve, setAnswer, toEnter, nextRound, positions, d
             ul(v-if="big" class="qb-big-list" :style="{ fontSize: Math.round(boardPx * 0.042) + 'px' }")
               li(v-for="p in standing" :key="p.seat")
                 button(type="button" :class="['qb-big-row', { 'is-on': spot === p.seat }]" :aria-pressed="spot === p.seat" :data-test="`board-who-${p.seat}`" @click="pickSpot(p.seat)")
-                  MapToken(:index="p.seat" :size="Math.round(boardPx * 0.075)" disc)
+                  MapToken(:index="seatOf(p.seat)" :size="Math.round(boardPx * 0.075)" disc)
                   span(class="qb-big-name") {{ p.name }}
                   strong {{ atText(p.at) }}
 
@@ -657,9 +704,11 @@ defineExpose({ phase, roll, resolve, setAnswer, toEnter, nextRound, positions, d
               ul(class="qb-rows")
                 li(v-for="(n, s) in playerNames" :key="s" class="qb-row")
                   span(class="qb-who")
-                    MapToken(:index="s" :size="38" disc)
+                    MapToken(:index="seatOf(s)" :size="38" disc)
                     span(class="qb-name") {{ n }}
-                  span(class="qb-nums" role="radiogroup" :aria-label="n")
+                  //- hers stays hidden until the answer is shown
+                  span(v-if="isHer(s)" class="qb-her" data-test="board-lambi-chose") {{ t(F + 'boardLambiChose') }}
+                  span(v-else class="qb-nums" role="radiogroup" :aria-label="n")
                     FamilyChip(
                       v-for="(_, k) in question?.options ?? []"
                       :key="k"
@@ -678,8 +727,9 @@ defineExpose({ phase, roll, resolve, setAnswer, toEnter, nextRound, positions, d
               span(v-if="question?.ref" class="qb-ref") {{ question.ref }}
             ul(class="qb-rows qb-results")
               li(v-for="(n, s) in playerNames" :key="s" :class="['qb-res', { 'is-right': result?.right[s], 'is-wrong': !result?.right[s] }]")
-                MapToken(:index="s" :size="36" disc)
+                MapToken(:index="seatOf(s)" :size="36" disc)
                 span(class="qb-res-t") {{ movedLine(s) }}
+                  small(v-if="isHer(s) && answers[s] !== null" class="qb-res-her") {{ t(F + 'boardLambiShowed', { n: (answers[s] ?? 0) + 1 }) }}
                 span(class="qb-mark" aria-hidden="true") {{ result?.right[s] ? '✓' : '✗' }}
 
           //- the button that goes on sticks to the foot of the screen: nobody has to scroll to find it
@@ -1139,6 +1189,15 @@ defineExpose({ phase, roll, resolve, setAnswer, toEnter, nextRound, positions, d
 .qb-nums
   display: flex
   gap: 8px
+
+.qb-her
+  color: var(--fam-muted)
+  font-weight: 700
+
+.qb-res-her
+  display: block
+  color: var(--fam-muted)
+  font-size: 0.86rem
 
 .qb-right
   display: block

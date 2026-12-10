@@ -429,6 +429,38 @@ describe('the quiz: Start -> Lobby -> Game -> End', () => {
     w.unmount()
   })
 
+  it('the board with Lamby: one person is enough, her answer stays hidden, she moves like the others and the win is counted', async () => {
+    localStorage.removeItem('lk-family-save-board')
+    localStorage.removeItem('lk-board-setup-v1')
+    const { default: useLambiPlayer } = await import('@/use/useLambiPlayer')
+    const { default: Board } = await import('@/components/molecules/family/QuizBoardGame.vue')
+    useLambiPlayer().reset()
+    vi.useFakeTimers()
+    const w = mount(Board, opts)
+    for (let i = 0; i < 40 && w.find('.fam-lobby-go .fam-btn').attributes('disabled') !== undefined; i++) await vi.advanceTimersByTimeAsync(25)
+    await w.find('[data-test="lambi-seat"]').trigger('click')
+    expect(w.findAll('.fam-lobby-seat')).toHaveLength(1)
+    await w.find('.fam-lobby-go .fam-btn').trigger('click')
+    expect(w.findAll('.fam-bar-chip')).toHaveLength(2)
+    expect(w.find('.fam-bar').text()).toContain('Lamby')
+    await w.find('[data-test="board-die"]').trigger('click')
+    await vi.advanceTimersByTimeAsync(2500)
+    await w.find('[data-test="board-enter"]').trigger('click')
+    // only the person types in; hers is hidden
+    expect(w.find('[data-test="board-lambi-chose"]').exists()).toBe(true)
+    expect(w.findAll('[data-test^="board-answer-1-"]')).toHaveLength(0)
+    expect(w.findAll('[data-test^="board-answer-0-"]').length).toBeGreaterThan(1)
+    await w.find('[data-test="board-resolve"]').trigger('click')
+    await vi.advanceTimersByTimeAsync(4000)
+    expect(w.find('.qb-res-her').exists()).toBe(true)
+    const kept = JSON.parse(localStorage.getItem('lk-family-save-board') ?? 'null') as { state: { lambi: string; seats: number } }
+    expect(kept.state.seats).toBe(2)
+    expect(kept.state.lambi).toBeTruthy()
+    w.unmount()
+    vi.useRealTimers()
+    useLambiPlayer().reset()
+  })
+
   it('several phones: one card for the person, no number chips, no capsule, and the three cards (day, new round, code)', async () => {
     const w = await open()
     await toLobby(w)

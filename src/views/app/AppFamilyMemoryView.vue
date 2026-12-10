@@ -4,7 +4,7 @@
  * The course of a real game: the title screen (`start`: painted picture, name, "Play", "How to play", "Continue"), the players page (`lobby`: one to
  * four people with their figures and names, small / medium / large), the game (`play`, with the bar of the game in its colour: figures, names and
  * pairs) and the end (`done`: podium). The cards lie face down (teal with a golden pattern), two are turned over at a time. A pair is the same big
- * painted scene of a Bible story twice (the name of the scene stands at the foot of the card). One to four people take turns (who finds a pair
+ * painted scene of a Bible story twice (no writing on the cards: nobody reads while a card is open for a moment, Anton 10.12.2026; the name of the scene is only for the screen reader). One to four people take turns (who finds a pair
  * goes on); alone it counts the moves. Pairs that are found stay face up with a golden edge. The cards are as big as the screen allows (the board is
  * measured). A round that was left is kept and can be taken up again. Everything runs on the device.
  */
@@ -462,7 +462,6 @@ onMounted(() => {
             span(class="fm-face fm-back" aria-hidden="true")
             span(class="fm-face fm-front")
               img(:src="picture(c.scene)" alt="" draggable="false" @error="hideBroken")
-              span(class="fm-band") {{ nameOf(c.scene) }}
 
     FamilyLambiMate(v-if="!locked && (playing || phase === 'done')")
     div(v-if="!(playing && !locked)" class="fm")
@@ -748,31 +747,14 @@ onMounted(() => {
   background: var(--fam-card)
   justify-content: flex-end
 
+  // (the painted pictures have a hair-thin pink rim from cutting them out of the sheet: they are shown a little bigger, so it falls outside the card)
   img
     position: absolute
     inset: 0
     width: 100%
     height: 100%
     object-fit: cover
-
-// the name of the scene at the foot of the card: a white strip, the size of the writing follows the size of the card
-.fm-band
-  position: relative
-  box-sizing: border-box
-  width: 100%
-  min-height: 22px
-  padding: 4px 5px 3px
-  display: flex
-  align-items: center
-  justify-content: center
-  border-top: 1.5px solid var(--fam-line-strong)
-  background: color-mix(in srgb, var(--fam-card) 96%, transparent)
-  color: var(--fam-ink)
-  font-size: clamp(0.6rem, calc(var(--fm-w) * 0.115), 1rem)
-  font-weight: 800
-  line-height: 1.1
-  text-align: center
-  overflow-wrap: anywhere
+    transform: scale(1.04)
 
 // a pair that is found stays face up with a golden edge (no glow that keeps on)
 .is-found

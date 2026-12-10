@@ -122,8 +122,9 @@ describe('Find the Pairs: the game', () => {
     expect(w.find('.mt-top').exists()).toBe(false)
     const cards = w.findAll('.fm-card')
     expect(cards).toHaveLength(MEMORY_SIZES.small.pairs * 2)
-    // a card that is turned shows the name of its scene; none of the old parchment bands or linen
-    expect(w.find('.fm-band').exists()).toBe(true)
+    // a card shows its picture only, no writing on it
+    expect(w.find('.fm-band').exists()).toBe(false)
+    expect(w.find('.fm-front').text()).toBe('')
     const st = keptMemory()
     const byScene = new Map<number, number[]>()
     for (const c of st.cards as { id: number; scene: number }[]) byScene.set(c.scene, [...(byScene.get(c.scene) ?? []), c.id])
