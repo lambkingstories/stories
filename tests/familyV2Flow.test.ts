@@ -144,18 +144,11 @@ describe('FamilyLobby', () => {
     w.unmount()
   })
 
-  it('the choice alone / in two teams (only with team-option) and the team of every card', async () => {
-    const off = mount(FamilyLobby, { props, ...opts })
-    expect(off.find('.fam-lobby-teams').exists()).toBe(false)
-    off.unmount()
-    const w = mount(FamilyLobby, { props: { ...props, teamOption: true, teams: false }, ...opts })
-    expect(w.findAll('.fam-lobby-teamchip')).toHaveLength(2)
-    expect(w.find('.fam-lobby-team').exists()).toBe(false)
-    await w.findAll('.fam-lobby-teamchip')[1]!.trigger('click')
-    expect(w.emitted('update:teams')?.[0]).toEqual([true])
-    await w.setProps({ teams: true })
-    const tags = w.findAll('.fam-lobby-team').map((t) => t.text())
-    expect(tags).toEqual(['Team 1', 'Team 2', 'Team 1'])
+  it('there is no choice "alone or in teams": a card has the figure and the name', async () => {
+    const w = mount(FamilyLobby, { props, ...opts })
+    expect(w.text()).not.toContain('Team')
+    expect(w.findAll('.fam-lobby-seat .fam-lobby-fig')).toHaveLength(3)
+    expect(w.findAll('.fam-lobby-seat .fam-lobby-name')).toHaveLength(3)
     w.unmount()
   })
 
@@ -312,13 +305,16 @@ describe('the quiz: Start -> Lobby -> Game -> End', () => {
     }
   }
 
-  it('the title screen has the picture, the name and the line of the texts of the game, and the four rules', async () => {
+  it('the title screen has the picture, the name, the two ways to play and the rules of both', async () => {
     const w = await open()
     expect(w.find('.fam-start .fam-hero').exists()).toBe(true)
     expect(w.find('.fam-start-name').text()).toBe(all.de.app.family.hub_quiz)
-    expect(w.find('.fam-start-line').text()).toBe(all.de.app.family.hub_quizSub)
+    expect(w.find('.fam-start-line').text()).toBe(all.de.app.bigGames.familyFlow.wayAsk)
+    expect(w.findAll('.fq-way-go')).toHaveLength(2)
+    expect(w.find('[data-test="open-points"]').text()).toContain(all.de.app.bigGames.familyFlow.wayPoints)
+    expect(w.find('[data-test="open-board"]').text()).toContain(all.de.app.bigGames.familyFlow.boardName)
     await w.find('.fam-start-how').trigger('click')
-    expect(w.findAll('.fam-start-list li')).toHaveLength(4)
+    expect(w.findAll('.fq-rules li')).toHaveLength(9)
     // no round yet: no "Weiterspielen"
     expect(w.find('.fam-start-resume').exists()).toBe(false)
     w.unmount()
@@ -390,24 +386,46 @@ describe('the quiz: Start -> Lobby -> Game -> End', () => {
     await w.find('.fam-bar-end').trigger('click')
     await flushPromises()
     expect(w.find('.fam-start').exists()).toBe(true)
-    expect(w.find('.fam-start-info').text()).toContain('2')
-    await w.find('.fam-start-resume').trigger('click')
+    expect(w.find('[data-test="quiz-resume"]').text()).toContain('2')
+    await w.find('[data-test="quiz-resume"]').trigger('click')
     await flushPromises()
     expect(w.find('.fam-bar-sub').text()).toContain('2')
     w.unmount()
   })
 
-  it('two teams: the capsule of the page has the choice, the cards say Team 1 and Team 2, the podium has the two teams', async () => {
+  it('the board: a card leads straight to the players page, the big board lists who stands where, leaving keeps the round', async () => {
     const w = await open()
-    await toLobby(w)
-    await w.findAll('.fam-lobby-teamchip')[1]!.trigger('click')
-    expect(w.findAll('.fam-lobby-team').map((t) => t.text())).toEqual(['Team 1', 'Team 2'])
+    await w.find('[data-test="open-board"]').trigger('click')
+    await flushPromises()
+    for (let i = 0; i < 40 && w.find('.fam-lobby-go .fam-btn').attributes('disabled') !== undefined; i++) {
+      await new Promise((r) => setTimeout(r, 25))
+      await flushPromises()
+    }
+    expect(w.find('.fam-lobby').exists()).toBe(true)
+    expect(w.text()).not.toContain('Team')
     await w.find('.fam-lobby-go .fam-btn').trigger('click')
     await flushPromises()
-    await answerAll(w, () => 0)
-    expect(w.findAll('.fam-pod-col')).toHaveLength(2)
-    expect(w.find('.fam-pod-sub').exists()).toBe(true)
-    expect(w.findAll('.fq-endlist li')).toHaveLength(2)
+    expect(w.find('[data-test="board-zoom-close"]').exists()).toBe(false)
+    await w.find('[data-test="board-zoom"]').trigger('click')
+    expect(w.find('.qb-boardwrap').classes()).toContain('is-big')
+    expect(w.findAll('.qb-big-row')).toHaveLength(2)
+    expect(w.find('.qb-big-row').text()).toContain(all.de.app.bigGames.familyFlow.boardAtStart)
+    await w.find('[data-test="board-who-1"]').trigger('click')
+    expect(w.find('[data-test="board-piece-1"]').classes()).toContain('is-spot')
+    expect(w.find('[data-test="board-piece-0"]').classes()).toContain('is-faded')
+    await w.find('[data-test="board-zoom-close"]').trigger('click')
+    expect(w.find('.qb-boardwrap').classes()).not.toContain('is-big')
+    // a tap on the board itself opens it too
+    await w.find('[data-test="board"]').trigger('click')
+    expect(w.find('.qb-boardwrap').classes()).toContain('is-big')
+    await w.find('[data-test="board-zoom-close"]').trigger('click')
+    await w.find('.fam-bar-btn').trigger('click')
+    await w.find('.fam-bar-end').trigger('click')
+    await flushPromises()
+    expect(w.find('[data-test="board-resume"]').exists()).toBe(true)
+    await w.find('[data-test="board-resume"]').trigger('click')
+    await flushPromises()
+    expect(w.find('[data-test="board-die"]').exists()).toBe(true)
     w.unmount()
   })
 

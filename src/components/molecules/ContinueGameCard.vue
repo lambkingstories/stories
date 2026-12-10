@@ -45,7 +45,7 @@ function cardOf(entry: ContinueEntry): Card | null {
   }
   if (key === 'board') return { entry, title: t('app.bigGames.familyFlow.boardName'), image: symbol('quiz'), to: { name: 'app-family-quiz' }, plus: false }
   if (key === 'quiz') return { entry, title: t('app.family.hub_quiz'), image: symbol('quiz'), to: { name: 'app-family-quiz' }, plus: false }
-  if (key === 'puzzle') return { entry, title: PUZZLE_UI[toLang(String(locale.value))].hub, image: symbol('puzzle-2'), to: { name: 'app-family-puzzle' }, plus: false }
+  if (key === 'puzzle') return { entry, title: PUZZLE_UI[toLang(String(locale.value))].hub, image: symbol('puzzle-3'), to: { name: 'app-family-puzzle' }, plus: false }
   const title = key === 'wortreise' ? t('app.bigGames.wortreise.hub') : t(`app.family.hub_${key}`)
   return { entry, title, image: symbol(key === 'bingo' ? 'bingo-2' : key), to: { name: `app-family-${key}` }, plus: true }
 }

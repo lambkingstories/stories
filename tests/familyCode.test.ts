@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { CODE_ALPHABET, dailySeed, dayKey, hashText, mulberry32, newCode, readCode, showCode } from '../src/utils/familyCode'
-import { pickQuestions, teamOf, teamScores, type FamilyQuestion } from '../src/utils/familyQuiz'
+import { pickQuestions, type FamilyQuestion } from '../src/utils/familyQuiz'
 import { ACTIVITY_WORDS } from '../src/data/activityWords'
 import { buildDeck, teamOnTurn, wordsFor } from '../src/utils/familyActivity'
 
@@ -68,14 +68,6 @@ describe('round codes', () => {
     expect(dayKey(new Date(2026, 10, 3))).toBe('2026-11-03')
     expect(dailySeed(new Date(2026, 10, 3, 8))).toBe(dailySeed(new Date(2026, 10, 3, 22)))
     expect(dailySeed(new Date(2026, 10, 3))).not.toBe(dailySeed(new Date(2026, 10, 4)))
-  })
-})
-
-describe('teams', () => {
-  it('people sit alternately in two teams and the points are added up', () => {
-    expect([0, 1, 2, 3, 4].map(teamOf)).toEqual([0, 1, 0, 1, 0])
-    expect(teamScores([2, 1, 3, 0, 1])).toEqual([6, 1])
-    expect(teamScores([])).toEqual([0, 0])
   })
 })
 

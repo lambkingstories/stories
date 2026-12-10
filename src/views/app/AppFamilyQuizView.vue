@@ -1,11 +1,12 @@
 <script setup lang="ts">
 /**
  * The family quiz (free, all of it), in the light look of "Familien-Spiele v2" (white cards, capsules, chips, answer tiles; see components/molecules/family/). All of it stays on the device, nothing is sent anywhere.
- * The course of a real game: the title screen (`start`: picture, name, "Play", "How to play", "Continue"), the players page (`lobby`: figures, names,
+ * The course of a real game: the title screen (`start`: picture, name, the two ways to play as two big cards, each with its own "Continue", and
+ * "How to play"), the players page (`lobby`: figures, names,
  * the settings of the quiz, "Let's go"), the game (`ask`/`reveal`, with the bar of the game in its colour) and the end (`result`: podium).
  *  - Which questions: the Bible quiz (real questions with a Bible passage, three levels: easy, medium, hard, or all mixed) or the
  *    questions of the adventures the child has been through (they grow with the adventures).
- *  - How: `table` (two to eight people pass the device around, also in two teams) or `code` (every person plays on their own phone;
+ *  - How: `table` (two to eight people pass the device around) or `code` (every person plays on their own phone;
  *    a short round code decides which questions come in which order, there is also a "quiz of the day").
  * Every question says where it comes from (the level, or the adventure); after the answer the Bible passage is shown. At the end the
  * people are ranked. A round that was left can be taken up again (`useFamilySave`); leaving a running round (after "End the game?") goes to the
@@ -33,7 +34,8 @@ import { isJourneyPlusLocked } from '@/utils/adventureAccess'
 import useAdventure from '@/use/useAdventure'
 import useSfx from '@/use/useSfx'
 import useUserName from '@/use/useUserName'
-import useFamilySave from '@/use/useFamilySave'
+import useFamilySave, { readSaved } from '@/use/useFamilySave'
+import { prependBaseUrl } from '@/utils/function'
 import { isResumeAsked, takeResume } from '@/use/useContinue'
 import {
   MAX_PLAYERS,
@@ -44,8 +46,6 @@ import {
   playerOf,
   ranking,
   roundsFor,
-  teamOf,
-  teamScores,
   type FamilyQuestion
 } from '@/utils/familyQuiz'
 import { DAILY_QUESTIONS, ROUND_QUESTIONS, dailySeed, dayKey, mulberry32, showCode } from '@/utils/familyCode'
@@ -65,8 +65,15 @@ const SOURCES: Source[] = ['easy', 'mid', 'hard', 'mixed', 'adventure']
 const SOURCE_TONE: Record<Source, string> = { easy: '#3a9d6f', mid: '#d98b1d', hard: '#c0442f', mixed: '#2563eb', adventure: '#8e44ad' }
 const LEVEL_OF: Partial<Record<Source, 1 | 2 | 3>> = { easy: 1, mid: 2, hard: 3 }
 
-/** The two ways to play: the quiz as it was (`classic`), and the one with the dice and the board (`board`, Anton 10.12.2026). */
+/** The two ways to play: the quiz for points (`classic`), and the one with the dice and the board (`board`, Anton 10.12.2026). */
 const variant = ref<'classic' | 'board'>(isResumeAsked('board') ? 'board' : 'classic')
+/** The board was opened with its own "Continue" (the kept round goes on at once). */
+const boardResume = ref(false)
+function openBoard(resumeKept: boolean) {
+  boardResume.value = resumeKept
+  variant.value = 'board'
+  void play('tap')
+}
 const mode = ref<Mode>('table')
 const source = ref<Source>('mixed')
 
@@ -83,7 +90,6 @@ const DAILY_KEY = 'lk-daily-quiz-v1'
 const names = reactive<string[]>([])
 const playerCount = ref(2)
 const rounds = ref<number>(5)
-const teams = ref(false)
 const codeInput = ref('')
 const codeError = ref<'' | 'format' | 'version'>('')
 const roundCode = ref('')
@@ -164,7 +170,7 @@ const lambiPlay = useLambiPlayer()
 const wins = useGameWins()
 const lambiLevel = ref<BotLevel | null>(null)
 /** On the players page: she would play in the round that is set up now. */
-const lambiLobby = computed(() => mode.value === 'table' && !teams.value && lambiPlay.on.value)
+const lambiLobby = computed(() => mode.value === 'table' && lambiPlay.on.value)
 /** The seats of the round that is set up (the people, and Lamby). */
 const lobbySeats = computed(() => playerCount.value + (lambiLobby.value ? 1 : 0))
 /** The seats of the round that runs. */
@@ -176,7 +182,6 @@ watch(lambiLobby, (on) => {
   if (!on && playerCount.value < MIN_PLAYERS) playerCount.value = MIN_PLAYERS
 })
 const maxRounds = computed(() => roundsFor(Math.max(...ROUND_CHOICES), lobbySeats.value, pool.value.length))
-const useTeams = computed(() => mode.value === 'table' && teams.value)
 const today = dayKey()
 const roundsText = computed(() => t('app.family.roundsNote', { n: Math.min(rounds.value, maxRounds.value) * lobbySeats.value }))
 
@@ -218,52 +223,26 @@ const nextLabel = computed(() => {
   return mode.value === 'code' ? t('app.family.nextQuestion') : t('app.family.nextFor', { name: nextName.value })
 })
 
-/** The two teams: who is in them and how many points they have. */
-const teamLines = computed(() => {
-  const points = teamScores(scores.value)
-  return [0, 1].map((k) => ({
-    name: t('app.family.team', { n: k + 1 }),
-    members: players.value.filter((_, i) => teamOf(i) === k).join(', '),
-    points: points[k]!
-  }))
-})
-const teamHeadline = computed(() => {
-  const [a, b] = teamLines.value
-  if (a!.points === b!.points) return t('app.family.teamTie')
-  return t('app.family.teamWinner', { team: (a!.points > b!.points ? a : b)!.name })
-})
-
 // the end on the map: the ranking with the token of every person (the same order as `ranking`, which sorts by score and keeps the seats' order)
 const rankRows = computed<FamilyPodiumRow[]>(() => {
   const order = players.value.map((_, i) => i).sort((a, b) => (scores.value[b] ?? 0) - (scores.value[a] ?? 0))
   return placing.value.map((p, k) => ({ rank: p.rank, name: p.name, score: t('app.family.points', p.score), index: seatOf(order[k] ?? 0) }))
 })
-/** With two teams the podium has the two teams (a figure of their people stands for them), the single players are listed below it. */
-const teamRows = computed<FamilyPodiumRow[]>(() => {
-  const [a, b] = teamLines.value
-  const first = a!.points >= b!.points ? 0 : 1
-  const tie = a!.points === b!.points
-  return [first, 1 - first].map((k, n) => ({ rank: tie || n === 0 ? 1 : 2, name: teamLines.value[k]!.name, sub: teamLines.value[k]!.members, score: t('app.family.points', teamLines.value[k]!.points), index: k }))
-})
-const podiumRows = computed(() => (mode.value === 'code' ? [] : useTeams.value ? teamRows.value : rankRows.value))
-const winnerIndex = computed(() => {
-  if (useTeams.value) {
-    const [a, b] = teamLines.value
-    return a!.points === b!.points ? undefined : a!.points > b!.points ? 0 : 1
-  }
-  return rankRows.value[0]?.index
-})
+const podiumRows = computed(() => (mode.value === 'code' ? [] : rankRows.value))
+const winnerIndex = computed(() => rankRows.value[0]?.index)
 const endHeadline = computed(() => {
   if (mode.value === 'code') return t('app.family.codeResult', { n: scores.value[0] ?? 0, total: questions.value.length })
-  if (useTeams.value) return teamHeadline.value
   return winners.value.length > 1 ? t('app.family.winners', { names: winners.value.map((w) => w.name).join(' & ') }) : t('app.family.winner', { name: winners.value[0]?.name ?? '' })
 })
 
 /** The chips in the bar of the game: the figure, the name and the points of everybody; the one whose turn it is shines (with the round code there is only one person, no turns). */
 const barPlayers = computed(() =>
   players.value.map((name, i) => ({ name, score: scores.value[i] ?? 0, index: seatOf(i), turn: mode.value === 'table' && i === who.value })))
-/** The four lines of "How to play". */
+/** "How to play": the lines of both ways. */
 const rules = computed(() => [1, 2, 3, 4].map((n) => t(`app.bigGames.familyFlow.quizRule${n}`)))
+const boardRules = computed(() => [1, 2, 3, 4, 5].map((n) => t(`app.bigGames.familyFlow.boardRule${n}`)))
+/** A round on the board that was begun (read again whenever the title screen comes back). */
+const boardKept = computed(() => (variant.value === 'classic' && phase.value === 'start' ? readSaved<{ round: number }>('board', 1) : null))
 
 function saveNames() {
   try {
@@ -279,7 +258,6 @@ interface Snap {
   source: Source
   playerCount: number
   names: string[]
-  teams: boolean
   rounds: number
   questions: FamilyQuestion[]
   index: number
@@ -304,7 +282,6 @@ function persist() {
     source: source.value,
     playerCount: playerCount.value,
     names: names.map((n) => n.trim()),
-    teams: teams.value,
     rounds: rounds.value,
     questions: questions.value,
     index: index.value,
@@ -329,8 +306,7 @@ function resume() {
   source.value = s.source
   playerCount.value = Math.min(MAX_PLAYERS, Math.max(1, s.playerCount))
   setNames(s.names)
-  teams.value = !!s.teams
-  lambiLevel.value = s.mode === 'table' && !s.teams && isBotLevel(s.lambi) && s.scores.length === s.playerCount + 1 ? s.lambi : null
+  lambiLevel.value = s.mode === 'table' && isBotLevel(s.lambi) && s.scores.length === s.playerCount + 1 ? s.lambi : null
   rounds.value = s.rounds
   questions.value = s.questions
   index.value = s.index
@@ -474,7 +450,7 @@ function next() {
     phase.value = 'result'
     void play('familyResult')
     // the statistics on the page "Spielen": who has won how often
-    if (mode.value === 'table' && !useTeams.value) wins.record('quiz', winners.value.map((w) => w.name))
+    if (mode.value === 'table') wins.record('quiz', winners.value.map((w) => w.name))
     // "like me": she gets a little better or eases off
     if (lambiLevel.value) {
       const won = roundWinner(scores.value)
@@ -509,7 +485,7 @@ onMounted(() => {
 </script>
 
 <template lang="pug">
-  QuizBoardGame(v-if="variant === 'board'" @exit="variant = 'classic'")
+  QuizBoardGame(v-if="variant === 'board'" :resume="boardResume" @exit="variant = 'classic'")
   MapTable(v-else title="" game="quiz" @back="goBack")
     //- ===== the bar of the game (while a round runs): the colour of the game, the people with their points, leaving asks first =====
     template(v-if="playing" v-slot:top)
@@ -529,33 +505,52 @@ onMounted(() => {
         v-if="phase === 'start'"
         game="quiz"
         :name="t('app.family.hub_quiz')"
-        :tagline="t('app.family.hub_quizSub')"
-        :rules="rules"
-        :resume-info="resumeInfo"
-        @play="phase = 'lobby'"
-        @resume="resume"
+        :tagline="t('app.bigGames.familyFlow.wayAsk')"
       )
-        //- the second way to play: the dice and the board
-        template(v-slot:second)
-          FamilyButton(quiet data-test="open-board" @click="variant = 'board'") {{ t('app.bigGames.familyFlow.boardOpen') }}
+        //- the two ways to play, equal in weight: a picture, a name, one line (Anton 10.12.2026: "Play" above "with dice and board" was confusing)
+        template(v-slot:actions)
+          div(class="fq-ways")
+            div(class="fq-way")
+              button(type="button" class="fq-way-go fam-start-play" data-test="open-points" @click="phase = 'lobby'")
+                span(class="fq-way-pic" aria-hidden="true")
+                  img(:src="prependBaseUrl('images/familie/symbole/quiz.webp')" alt="" draggable="false")
+                span(class="fq-way-words")
+                  strong {{ t('app.bigGames.familyFlow.wayPoints') }}
+                  span {{ t('app.bigGames.familyFlow.wayPointsLine') }}
+                span(class="fq-way-chev" aria-hidden="true")
+              FamilyButton(v-if="resumeInfo" class="fam-start-resume" data-test="quiz-resume" @click="resume") {{ t('app.family.resume') }} · {{ resumeInfo }}
+            div(class="fq-way")
+              button(type="button" class="fq-way-go" data-test="open-board" @click="openBoard(false)")
+                span(class="fq-way-pic is-board" aria-hidden="true")
+                  img(class="fq-way-board" :src="prependBaseUrl('images/familie/brett/brett-hoch.webp')" alt="" draggable="false")
+                  img(class="fq-way-die" :src="prependBaseUrl('images/familie/brett/wuerfel-flaeche-3.webp')" alt="" draggable="false")
+                span(class="fq-way-words")
+                  strong {{ t('app.bigGames.familyFlow.boardName') }}
+                  span {{ t('app.bigGames.familyFlow.wayBoardLine') }}
+                span(class="fq-way-chev" aria-hidden="true")
+              FamilyButton(v-if="boardKept" data-test="board-resume" @click="openBoard(true)") {{ t('app.family.resume') }} · {{ t('app.bigGames.familyFlow.boardRound', { n: boardKept.round }) }}
+        template(v-slot:rules)
+          h3(class="fq-rules-head") {{ t('app.bigGames.familyFlow.wayPoints') }}
+          ol(class="fq-rules")
+            li(v-for="(r, i) in rules" :key="'p' + i") {{ r }}
+          h3(class="fq-rules-head") {{ t('app.bigGames.familyFlow.boardName') }}
+          ol(class="fq-rules")
+            li(v-for="(r, i) in boardRules" :key="'b' + i") {{ r }}
 
       //- ===== 2. who plays, and the settings of the quiz =====
       FamilyLobby(
         v-else-if="phase === 'lobby'"
         game="quiz"
-        :lambi="mode === 'table' && !teams"
+        :lambi="mode === 'table'"
         :count="count"
         :names="names"
         :min="lambiLobby ? 1 : MIN_PLAYERS"
         :max="MAX_PLAYERS"
         :fixed="mode === 'code'"
-        :team-option="mode === 'table'"
-        :teams="teams"
         :can-go="maxRounds >= 1"
         :hide-go="mode === 'code'"
         @update:count="playerCount = $event"
         @update:names="setNames"
-        @update:teams="teams = $event"
         @go="start"
       )
         //- how: one device, or several phones with the round code
@@ -645,12 +640,6 @@ onMounted(() => {
         @exit="toGames"
       )
         template(v-slot:extra)
-          //- with teams: the people below the two teams
-          ol(v-if="useTeams" class="fq-endlist")
-            li(v-for="r in rankRows" :key="r.name + r.index")
-              MapToken(:index="r.index" :size="34")
-              span(class="fq-endlist-name") {{ r.name }}
-              strong {{ r.score }}
           template(v-if="mode === 'code'")
             p(v-if="!isDaily" class="fq-codebig") {{ showCode(roundCode) }}
             FamilyCard(compact)
@@ -669,6 +658,118 @@ onMounted(() => {
   max-width: 36rem
   margin: 0 auto
   padding: 6px 0 24px
+
+// ── the title screen: the two ways to play ──
+.fq-ways
+  display: flex
+  flex-direction: column
+  gap: 14px
+  width: 100%
+  max-width: 26rem
+
+.fq-way
+  display: flex
+  flex-direction: column
+  align-items: center
+  gap: 8px
+
+.fq-way-go
+  display: flex
+  align-items: center
+  gap: 14px
+  width: 100%
+  min-height: 104px
+  padding: 10px 16px 10px 10px
+  border: 2px solid var(--fam-line-strong)
+  border-radius: var(--fam-r-card)
+  background: var(--fam-card)
+  box-shadow: var(--fam-shadow)
+  color: var(--fam-ink)
+  font: inherit
+  text-align: left
+  cursor: pointer
+  touch-action: manipulation
+  -webkit-tap-highlight-color: transparent
+
+  &:active
+    transform: scale(0.98)
+
+  &:focus-visible
+    outline: 3px solid var(--fam-focus)
+    outline-offset: 3px
+
+.fq-way-pic
+  position: relative
+  flex: none
+  display: grid
+  place-items: center
+  width: 84px
+  height: 84px
+
+  img
+    width: 100%
+    height: 100%
+    object-fit: contain
+    pointer-events: none
+
+// the board with the die on it, both painted pictures of the game
+.fq-way-pic.is-board
+  .fq-way-board
+    width: 68px
+    height: 84px
+    object-fit: fill
+    border-radius: 8px
+
+  .fq-way-die
+    position: absolute
+    width: 40px
+    height: 40px
+    border-radius: 8px
+    transform: rotate(-9deg)
+    filter: drop-shadow(0 3px 3px rgba(60, 30, 0, 0.35))
+
+.fq-way-words
+  flex: 1
+  min-width: 0
+  display: flex
+  flex-direction: column
+  gap: 3px
+
+  strong
+    font-size: 1.25rem
+    font-weight: 800
+    line-height: 1.15
+
+  span
+    color: var(--fam-muted)
+    font-size: 0.98rem
+    font-weight: 600
+    line-height: 1.3
+
+.fq-way-chev
+  flex: none
+  width: 10px
+  height: 10px
+  border: solid currentColor
+  border-width: 3px 3px 0 0
+  transform: rotate(45deg)
+
+.fq-rules-head
+  margin: 4px 0 0
+  font-size: 1.1rem
+  font-weight: 800
+  text-align: center
+
+.fq-rules
+  display: grid
+  gap: 8px
+  width: 100%
+  margin: 0
+  padding: 0 0 0 1.4em
+  text-align: left
+  font-size: 1.02rem
+  font-weight: 600
+  line-height: 1.35
 
 // ── the players page: how, which questions, how many ──
 .fq-modes
@@ -885,34 +986,6 @@ onMounted(() => {
   font-size: 2rem
   font-weight: 800
   letter-spacing: 0.14em
-
-.fq-endlist
-  display: grid
-  gap: 8px
-  width: 100%
-  margin: 0
-  padding: 0
-  list-style: none
-
-  li
-    display: grid
-    grid-template-columns: 38px minmax(0, 1fr) auto
-    align-items: center
-    gap: 10px
-    min-height: 48px
-    padding: 4px 14px 4px 8px
-    border: 1.5px solid var(--fam-line)
-    border-radius: 16px
-    background: var(--fam-card)
-    box-shadow: var(--fam-shadow)
-    font-size: 1.05rem
-    font-weight: 700
-
-.fq-endlist-name
-  overflow: hidden
-  text-align: left
-  text-overflow: ellipsis
-  white-space: nowrap
 
 // ── sideways: the game in two columns (the players page and the end arrange themselves) ──
 @media (orientation: landscape)

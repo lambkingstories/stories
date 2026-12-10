@@ -56,7 +56,7 @@ function label(g: Game, sub: boolean): string {
 
 const locked = computed(() => PREMIUM_TEASER && !hasFeature('family'))
 // the bingo symbol (too many legs) and the puzzle symbol (a lamb twice as broad) were painted again: new file names, so no phone keeps the old pictures
-const FILE: Record<string, string> = { bingo: 'bingo-2', puzzle: 'puzzle-2' }
+const FILE: Record<string, string> = { bingo: 'bingo-2', puzzle: 'puzzle-3' }
 const emblem = (key: string) => prependBaseUrl(`images/familie/symbole/${FILE[key] ?? key}.webp`)
 function hide(e: Event) {
   ;(e.target as HTMLElement).style.display = 'none'

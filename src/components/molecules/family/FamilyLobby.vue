@@ -2,20 +2,19 @@
 /**
  * Familien-Spiele v2: "Who is playing?", the page of the players before a round (the lobby). From the top: the heading, a slot `top` (e.g. the way of
  * playing, "one device / several phones"), the number of players (round chips), a card for EVERY player with a big painted figure (a tap on it gives the
- * next free figure; two players never have the same one: `useFamilyTokens` swaps) and the name field, the choice "alone / in two teams" (with
- * `team-option`), a slot `settings` for the cards of the settings of the game (questions, time, size ...), and fixed at the bottom the big teal capsule
+ * next free figure; two players never have the same one: `useFamilyTokens` swaps) and the name field (there is no choice "alone or in teams": it
+ * made no difference, Anton 10.12.2026), a slot `settings` for the cards of the settings of the game (questions, time, size ...), and fixed at the bottom the big teal capsule
  * (sticky, safe area kept). The game name never stands in here. `fixed` = no choice of the number (one fixed number of cards, e.g. one person with the
  * round code); `hide-go` = no capsule (the game brings its own buttons in the `settings` slot). `lambi` = the game has a seat for Lamby: her
  * figure stands after the people ("Lamby spielt mit", Anton 6.12.2026: she is picked where the figures are picked); a tap takes her into the round
  * (with one person) or out of it, and only while she plays her window shows the small level buttons. She is not asked for from the start: only when the
  * child came to the game through her menu (`lambiRouteChanged`). The choice is the same in all games (`useLambiPlayer`); the parents can
  * switch her off as a player, then her seat is not there.
- * Events: `update:count`, `update:names`, `update:teams`, `go`.
+ * Events: `update:count`, `update:names`, `go`.
  */
 import { computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import FamilyButton from './FamilyButton.vue'
-import FamilyCard from './FamilyCard.vue'
 import FamilyChip from './FamilyChip.vue'
 import MapToken from '@/components/molecules/map/MapToken.vue'
 import { MAP_MAX_PLAYERS } from '@/components/molecules/map/tokenColors'
@@ -40,11 +39,6 @@ const props = withDefaults(
     fixed?: boolean
     /** Text of the empty name field; `{n}` is the number of the player. */
     placeholderKey?: string
-    /** Show the choice "alone / in two teams". */
-    teamOption?: boolean
-    teams?: boolean
-    /** Which team a seat is in (0 or 1); standard: the seats take turns (1st, 3rd ... against 2nd, 4th ...). */
-    teamOf?: (seat: number) => number
     /** Text of the capsule (standard: "Los geht's"). */
     goLabel?: string
     /** The capsule is off (the round cannot begin yet). */
@@ -54,9 +48,9 @@ const props = withDefaults(
     /** The game has a seat for Lamby. */
     lambi?: boolean
   }>(),
-  { title: '', min: 1, max: MAP_MAX_PLAYERS, fixed: false, placeholderKey: 'app.family.player', teamOption: false, teams: false, teamOf: (seat: number) => seat % 2, goLabel: '', canGo: true, hideGo: false, lambi: false }
+  { title: '', min: 1, max: MAP_MAX_PLAYERS, fixed: false, placeholderKey: 'app.family.player', goLabel: '', canGo: true, hideGo: false, lambi: false }
 )
-const emit = defineEmits<{ 'update:count': [n: number]; 'update:names': [names: string[]]; 'update:teams': [on: boolean]; go: [] }>()
+const emit = defineEmits<{ 'update:count': [n: number]; 'update:names': [names: string[]]; go: [] }>()
 const { t, locale } = useI18n({ useScope: 'global' })
 const { tokens, setToken } = useFamilyTokens()
 const { play } = useSfx()
@@ -108,11 +102,6 @@ function nextFigure(seat: number) {
   setToken(seat, pick)
   void play('tap')
 }
-
-function pickTeams(on: boolean) {
-  emit('update:teams', on)
-  void play('tap')
-}
 </script>
 
 <template lang="pug">
@@ -130,8 +119,7 @@ function pickTeams(on: boolean) {
 
         //- a card for every player: the big figure (a tap gives the next one) and the name
         ul(:class="['fam-lobby-seats', 'is-' + Math.min(count + (lambiSeat ? 1 : 0), 4)]")
-          li(v-for="i in seats" :key="i" :class="['fam-lobby-seat', { 'has-team': teamOption && teams }]")
-            span(v-if="teamOption && teams" :class="['fam-lobby-team', 'is-team-' + teamOf(i)]") {{ t('app.family.team', { n: teamOf(i) + 1 }) }}
+          li(v-for="i in seats" :key="i" class="fam-lobby-seat")
             button(type="button" class="fam-lobby-fig" :aria-label="t('app.bigGames.familyFlow.figureNext')" @click="nextFigure(i)")
               span(:key="tokens[i]" class="fam-lobby-fig-in")
                 MapToken(:index="i" :size="80" disc)
@@ -157,13 +145,6 @@ function pickTeams(on: boolean) {
             div(v-if="lambiOn" class="fam-lobby-lambi-levels" role="radiogroup" :aria-label="lambiUi.how" data-test="lambi-levels")
               button(v-for="l in lambiPlay.levels.value" :key="l" type="button" role="radio" :aria-checked="lambiPlay.level.value === l" :title="lambiUi.hints[l]" :class="['fam-lobby-lambi-level', { 'is-on': lambiPlay.level.value === l }]" :data-test="`lambi-level-${l}`" @click="setLambiLevel(l)") {{ lambiUi.levels[l] }}
         p(v-if="count > 0" class="fam-lobby-hint") {{ t('app.bigGames.familyFlow.figureHint') }}
-
-        //- alone or in two teams
-        div(v-if="teamOption" class="fam-lobby-teams" role="radiogroup" :aria-label="t('app.family.teamsOn')")
-          FamilyChip(class="fam-lobby-teamchip" tone="#2563eb" :selected="!teams" @click="pickTeams(false)") {{ t('app.bigGames.familyFlow.teamSolo') }}
-          FamilyChip(class="fam-lobby-teamchip" tone="#f77f00" :selected="teams" @click="pickTeams(true)") {{ t('app.family.teamsOn') }}
-        FamilyCard(v-if="teamOption && teams" compact)
-          span(class="fam-lobby-note") {{ t('app.family.teamsNote') }}
 
       //- the settings of the game
       div(class="fam-lobby-settings")
@@ -239,28 +220,8 @@ function pickTeams(on: boolean) {
   background: var(--fam-card)
   box-shadow: var(--fam-shadow)
 
-  &.has-team
-    padding-top: 36px
-
 .is-1 .fam-lobby-seat
   flex-basis: min(100%, 17rem)
-
-.fam-lobby-team
-  position: absolute
-  top: 0
-  left: 50%
-  transform: translateX(-50%)
-  padding: 3px 14px 4px
-  border-radius: 0 0 14px 14px
-  background: var(--fam-c-bg)
-  color: var(--fam-c-ink)
-  font-size: 0.9rem
-  font-weight: 800
-  white-space: nowrap
-
-  &.is-team-1
-    background: var(--fam-b-bg)
-    color: var(--fam-b-ink)
 
 .fam-lobby-fig
   position: relative
@@ -488,26 +449,6 @@ function pickTeams(on: boolean) {
   font-weight: 600
   text-align: center
 
-.fam-lobby-teams
-  display: grid
-  grid-template-columns: repeat(2, minmax(0, 1fr))
-  gap: 10px
-  width: 100%
-
-.fam-lobby-teamchip
-  width: 100%
-  min-height: 56px
-  padding: 8px 10px
-
-.fam-lobby-note
-  display: block
-  width: 100%
-  color: var(--fam-muted)
-  font-size: 1.02rem
-  font-weight: 600
-  line-height: 1.35
-  text-align: center
-
 .fam-lobby-settings
   display: flex
   flex-direction: column
@@ -575,9 +516,6 @@ function pickTeams(on: boolean) {
   .fam-lobby-seat
     gap: 6px
     padding: 10px 10px 10px
-
-    &.has-team
-      padding-top: 30px
 
   .fam-lobby-fig
     width: 76px

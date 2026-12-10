@@ -101,12 +101,3 @@ export function ranking(names: string[], scores: number[]): Placing[] {
     return acc
   }, [])
 }
-
-/** Two teams: the people sit alternately (1st, 3rd, 5th … against 2nd, 4th, 6th …). The score of a team is the sum of its people. */
-export const teamOf = (player: number): 0 | 1 => (player % 2 === 0 ? 0 : 1)
-
-export function teamScores(scores: number[]): [number, number] {
-  const sum: [number, number] = [0, 0]
-  scores.forEach((s, i) => (sum[teamOf(i)] += s))
-  return sum
-}

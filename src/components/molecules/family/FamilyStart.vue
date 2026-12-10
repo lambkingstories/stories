@@ -5,7 +5,7 @@
  * on a card. When a round was begun (`resumeInfo` is set) the main capsule is "Weiterspielen" (with the line where it stands) and "Spielen"
  * becomes the quiet capsule "Neues Spiel". The NAME of the game and every line come in as props (the piece never knows a game name).
  * Events: `play` (to the players page), `resume` (take up the kept round). Slots: `rules` (own content of the rules card instead of the
- * `rules` list), `second` (a second big way to play, right under "Play"), `extra` (below the buttons, e.g. a result of the day).
+ * `rules` list), `actions` (instead of the buttons, e.g. the two ways to play the quiz), `second` (a second big way to play, right under "Play"), `extra` (below the buttons, e.g. a result of the day).
  */
 import { computed, ref, useSlots } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -34,12 +34,13 @@ const hasRules = computed(() => props.rules.length > 0 || !!slots.rules)
       h1(class="fam-start-name") {{ name }}
       p(v-if="tagline" class="fam-start-line") {{ tagline }}
       div(class="fam-start-actions")
-        template(v-if="resumeInfo")
-          p(class="fam-start-info") {{ resumeInfo }}
-          FamilyButton(class="fam-start-resume" @click="emit('resume')") {{ t('app.family.resume') }}
-          FamilyButton(class="fam-start-play" quiet @click="emit('play')") {{ t('app.bigGames.familyFlow.newGame') }}
-        FamilyButton(v-else class="fam-start-play" @click="emit('play')") {{ t('app.bigGames.familyFlow.play') }}
-        slot(name="second")
+        slot(name="actions")
+          template(v-if="resumeInfo")
+            p(class="fam-start-info") {{ resumeInfo }}
+            FamilyButton(class="fam-start-resume" @click="emit('resume')") {{ t('app.family.resume') }}
+            FamilyButton(class="fam-start-play" quiet @click="emit('play')") {{ t('app.bigGames.familyFlow.newGame') }}
+          FamilyButton(v-else class="fam-start-play" @click="emit('play')") {{ t('app.bigGames.familyFlow.play') }}
+          slot(name="second")
         button(v-if="hasRules" type="button" :class="['fam-start-how', { 'is-open': open }]" :aria-expanded="open" aria-controls="fam-start-rules" @click="open = !open")
           span(class="fam-start-q" aria-hidden="true") ?
           span {{ t('app.bigGames.familyFlow.howTo') }}

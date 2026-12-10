@@ -92,7 +92,7 @@ const rooms = computed<Room[]>(() => [
       ContinueGameCard
       div(class="gr-free" data-guide="games-free")
         router-link(v-for="g in free" :key="g.key" :to="{ name: g.to }" :class="['gr-box', 'gr-box--' + g.key]" :data-free="g.key")
-          img(:src="prependBaseUrl(`images/familie/symbole/${g.key === 'puzzle' ? 'puzzle-2' : g.key}.webp`)" alt="" draggable="false")
+          img(:src="prependBaseUrl(`images/familie/symbole/${g.key === 'puzzle' ? 'puzzle-3' : g.key}.webp`)" alt="" draggable="false")
           span(class="gr-box-name") {{ g.title }}
           span(v-if="PREMIUM_TEASER" class="gr-box-free") {{ t('app.bigGames.rooms.free') }}
       router-link(
