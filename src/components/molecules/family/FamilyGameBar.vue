@@ -20,6 +20,9 @@ export interface FamilyBarPlayer {
   /** The seat (0 for the first one): its figure is shown. */
   index: number
   turn?: boolean
+  /** A figure of the game's own and its colour. */
+  image?: string
+  color?: string
 }
 
 const props = withDefaults(defineProps<{ game: FamilyGameKey; title: string; subtitle?: string; players?: FamilyBarPlayer[]; confirm?: boolean; leaveText?: string }>(), {
@@ -64,7 +67,7 @@ function onKey(e: KeyboardEvent) {
       FamilySoundButtons
     ul(v-if="players.length" :class="['fam-bar-players', { 'is-many': players.length > 4 }]" :aria-label="title")
       li(v-for="(p, i) in players" :key="i" :class="['fam-bar-chip', { 'is-turn': p.turn }]")
-        MapToken(:index="p.index" :size="players.length > 4 ? 28 : 32" :lit="p.turn" disc)
+        MapToken(:index="p.index" :size="players.length > 4 ? 28 : 32" :lit="p.turn" disc :image="p.image" :tint="p.color")
         span(class="fam-bar-name") {{ p.name }}
         span(class="fam-bar-score") {{ p.score }}
       //- a tool of the round next to the players (Lamby's tip): up beside the title it would cut the title off on a phone

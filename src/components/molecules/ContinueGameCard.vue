@@ -43,6 +43,8 @@ function cardOf(entry: ContinueEntry): Card | null {
     if (!stage) return null
     return { entry, title: stage.title, image: stage.image ?? symbol('quiz'), to: { name: 'app-adventure-stage', params: { journeyId: s.journeyId!, stageId: String(s.stageId) }, query: { free: '1' } }, plus: false }
   }
+  if (key === 'sheep') return { entry, title: t('app.bigGames.sheepGame.hub'), image: symbol('sheep'), to: { name: 'app-family-sheep' }, plus: true }
+  if (key === 'scouts') return { entry, title: t('app.bigGames.scoutGame.hub'), image: symbol('scouts'), to: { name: 'app-family-scouts' }, plus: true }
   if (key === 'board') return { entry, title: t('app.bigGames.familyFlow.boardName'), image: symbol('quiz'), to: { name: 'app-family-quiz' }, plus: false }
   if (key === 'quiz') return { entry, title: t('app.family.hub_quiz'), image: symbol('quiz'), to: { name: 'app-family-quiz' }, plus: false }
   if (key === 'puzzle') return { entry, title: PUZZLE_UI[toLang(String(locale.value))].hub, image: symbol('puzzle-3'), to: { name: 'app-family-puzzle' }, plus: false }

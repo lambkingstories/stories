@@ -8,7 +8,7 @@ import { computed, reactive } from 'vue'
 
 const KEY = 'lk-game-wins-v1'
 /** The games that are counted (the ones with a winner on one device; the order of the statistics). */
-export const WIN_GAMES = ['memory', 'quiz', 'order', 'wortreise', 'bingo'] as const
+export const WIN_GAMES = ['memory', 'quiz', 'order', 'wortreise', 'bingo', 'sheep', 'scouts'] as const
 export type WinGame = (typeof WIN_GAMES)[number]
 export type GameWins = Record<WinGame, Record<string, number>>
 /** At most this many names are kept for a game (the ones with the fewest wins make room). */

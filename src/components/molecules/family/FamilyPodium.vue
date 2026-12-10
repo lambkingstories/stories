@@ -22,6 +22,9 @@ export interface FamilyPodiumRow {
   index: number
   /** A small line under the score (e.g. the field on the board). */
   sub?: string
+  /** A figure of the game's own and its colour. */
+  image?: string
+  color?: string
 }
 
 const props = withDefaults(defineProps<{ game?: FamilyGameKey; headline: string; rows?: FamilyPodiumRow[]; winnerIndex?: number }>(), { game: undefined, rows: () => [], winnerIndex: undefined })
@@ -49,7 +52,7 @@ const level = (rank: number) => Math.min(3, Math.max(1, rank))
     ol(v-if="hasPodium" class="fam-pod-stage")
       li(v-for="r in stage" :key="r.name + r.rank + r.index" :class="['fam-pod-col', 'is-place-' + level(r.rank)]")
         span(class="fam-pod-figure")
-          MapToken(:index="r.index" :size="level(r.rank) === 1 ? 84 : 64" :lit="level(r.rank) === 1" disc)
+          MapToken(:index="r.index" :size="level(r.rank) === 1 ? 84 : 64" :lit="level(r.rank) === 1" :image="r.image" :tint="r.color" disc)
         span(class="fam-pod-name") {{ r.name }}
         span(:class="['fam-pod-score', { 'is-main': r.sub }]") {{ r.score }}
         span(v-if="r.sub" class="fam-pod-sub") {{ r.sub }}
@@ -59,7 +62,7 @@ const level = (rank: number) => Math.min(3, Math.max(1, rank))
     ol(v-if="rest.length" class="fam-pod-rest")
       li(v-for="r in rest" :key="r.name + r.rank + r.index")
         span(class="fam-pod-n") {{ r.rank }}
-        MapToken(:index="r.index" :size="34" disc)
+        MapToken(:index="r.index" :size="34" :image="r.image" :tint="r.color" disc)
         span(class="fam-pod-rname") {{ r.name }}
         span(class="fam-pod-rscore") {{ r.score }}
 

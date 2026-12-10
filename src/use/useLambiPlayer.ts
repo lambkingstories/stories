@@ -54,7 +54,7 @@ let moodTimer: ReturnType<typeof setTimeout> | undefined
 let thinking = false
 
 /** The games she can play in: she is only at the table from the start there when the child came to the game through her (her menu "Zusammen etwas machen"). */
-export const LAMBI_GAME_ROUTES = ['app-family-memory', 'app-family-quiz', 'app-family-order', 'app-family-wortreise'] as const
+export const LAMBI_GAME_ROUTES = ['app-family-memory', 'app-family-quiz', 'app-family-order', 'app-family-wortreise', 'app-family-sheep', 'app-family-scouts'] as const
 const INVITE_MS = 20000
 let invitedAt = 0
 /** She was invited and the players page has not made room for her yet (one person, she is the second). */

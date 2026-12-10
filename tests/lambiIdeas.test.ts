@@ -208,7 +208,7 @@ describe('who has won how often', () => {
   })
 
   it('reads anything broken without a fuss and keeps only a few names for a game', () => {
-    const none = { memory: {}, quiz: {}, order: {}, wortreise: {}, bingo: {} }
+    const none = { memory: {}, quiz: {}, order: {}, wortreise: {}, bingo: {}, sheep: {}, scouts: {} }
     expect(readGameWins('{nonsense')).toEqual(none)
     expect(readGameWins(JSON.stringify({ memory: { Mia: 2, '': 3, Bo: -1, Li: 1.5 }, chess: { A: 1 } }))).toEqual({ ...none, memory: { Mia: 2 } })
     const w = readGameWins(null)

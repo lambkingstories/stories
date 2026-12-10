@@ -1,0 +1,148 @@
+import { describe, expect, it } from 'vitest'
+import {
+  BLESSINGS_MAX,
+  GOAL,
+  PEN,
+  RING,
+  afterRoll,
+  botDecide,
+  botMove,
+  cornerOf,
+  decide,
+  fieldOf,
+  kindOf,
+  move,
+  movable,
+  newSheepGame,
+  pass,
+  readSheepState,
+  rollDie6,
+  sheepSpot,
+  useBlessing,
+  type SheepState
+} from '@/utils/sheepGame'
+
+const seeded = (seed: number) => () => (seed = (seed * 16807) % 2147483647) / 2147483647
+const roll = (s: SheepState, die: number) => afterRoll(s, die).state
+/** Puts sheep on given steps (seat by seat). */
+const place = (s: SheepState, steps: number[][]): SheepState => ({ ...s, seats: s.seats.map((x, i) => ({ ...x, sheep: steps[i] ?? x.sheep })) })
+
+describe('Alle Schafe heim: the rules', () => {
+  it('starts with one sheep on the start field, two players opposite each other', () => {
+    const s = newSheepGame(2, 3)
+    expect(s.seats.map((x) => x.sheep)).toEqual([[0, PEN, PEN], [0, PEN, PEN]])
+    expect(s.seats.map((x) => x.corner)).toEqual([0, 2])
+    expect(cornerOf(2, 3)).toBe(2)
+    expect(newSheepGame(9, 2).seats).toHaveLength(4)
+  })
+
+  it('lets a sheep out with a 5 or a 6 only', () => {
+    const s = place(newSheepGame(2, 2), [[PEN, PEN]])
+    expect(movable(roll(s, 4))).toEqual([])
+    expect(afterRoll(s, 4).events).toContain('stuck')
+    expect(movable(roll(s, 5))).toEqual([0])
+    expect(move(roll(s, 5), 0).state.seats[0]!.sheep).toEqual([0, PEN])
+    // two sheep in the pen: tapping the second one works as well
+    expect(move(roll(s, 6), 1).state.seats[0]!.sheep).toContain(0)
+  })
+
+  it('gives another roll after a 6, twice at most', () => {
+    let s = newSheepGame(2, 2)
+    for (let i = 0; i < 2; i++) {
+      s = move(roll(s, 6), 0).state
+      expect(s.turn).toBe(0)
+    }
+    s = move(roll(s, 6), 0).state
+    expect(s.turn).toBe(1)
+  })
+
+  it('has the staff, the dove and the spring', () => {
+    expect([2, 4, 6].map(kindOf)).toEqual(['dove', 'spring', 'staff'])
+    const staff = move(roll(newSheepGame(2, 2), 6), 0)
+    expect(staff.events).toContain('staff')
+    expect(staff.state.seats[0]!.sheep[0]).toBe(9)
+    const dove = move(roll(newSheepGame(2, 2), 2), 0)
+    expect(dove.events).toContain('dove')
+    expect(dove.state.seats[0]!.blessings).toBe(1)
+    expect(move(roll(newSheepGame(2, 2), 4), 0).events).toContain('spring')
+  })
+
+  it('lets one spare the other sheep (a blessing) or send it home', () => {
+    // seat 1 sits at corner 2 (field 16): its step 19 is field 3
+    const s = place(newSheepGame(2, 2), [[0, PEN], [19, PEN]])
+    expect(fieldOf(2, 19)).toBe(3)
+    const met = move(roll(s, 3), 0)
+    expect(met.state.phase).toBe('meet')
+    const spared = decide(met.state, 'spare')
+    expect(spared.state.seats[0]!.blessings).toBe(1)
+    expect(spared.state.seats[1]!.sheep[0]).toBe(19)
+    expect(spared.state.turn).toBe(1)
+    const sent = decide(met.state, 'send')
+    expect(sent.state.seats[1]!.sheep[0]).toBe(PEN)
+  })
+
+  it('never sends anybody home at the spring or on a start field', () => {
+    const s = place(newSheepGame(2, 2), [[0, PEN], [20, PEN]])
+    expect(kindOf(fieldOf(2, 20))).toBe('spring')
+    expect(move(roll(s, 4), 0).state.phase).toBe('roll')
+  })
+
+  it('needs no exact number into the fold, and the last sheep wins', () => {
+    const s = place(newSheepGame(2, 2), [[GOAL, RING + 1]])
+    const r = move(roll(s, 6), 1)
+    expect(r.state.phase).toBe('over')
+    expect(r.state.winner).toBe(0)
+    expect(r.events).toContain('win')
+  })
+
+  it('comforts with a blessing after two turns without a move, and a blessing rolls again', () => {
+    let s = place(newSheepGame(2, 2), [[PEN, PEN], [0, PEN]])
+    s = pass(roll(s, 1)).state
+    s = move(roll(s, 1), 0).state
+    const second = pass(roll(s, 2))
+    expect(second.events).toContain('comfort')
+    expect(second.state.seats[0]!.blessings).toBe(1)
+    const own: SheepState = { ...newSheepGame(2, 2), seats: newSheepGame(2, 2).seats.map((x) => ({ ...x, blessings: BLESSINGS_MAX })) }
+    const again = useBlessing(roll(own, 1))
+    expect(again.phase).toBe('roll')
+    expect(again.seats[0]!.blessings).toBe(BLESSINGS_MAX - 1)
+    expect(useBlessing(roll(newSheepGame(2, 2), 1))).toEqual(roll(newSheepGame(2, 2), 1))
+  })
+
+  it('every game of Lambys comes to an end', () => {
+    for (const [players, per] of [[2, 2], [3, 3], [4, 4]] as const) {
+      const rand = seeded(7 + players)
+      let s = newSheepGame(players, per)
+      for (let i = 0; i < 6000 && s.phase !== 'over'; i++) {
+        if (s.phase === 'roll') s = roll(s, rollDie6(rand))
+        else if (s.phase === 'meet') s = decide(s, botDecide(s, 0.7, rand)).state
+        else if (movable(s).length) s = move(s, botMove(s, 0.7, rand)).state
+        else s = pass(s).state
+      }
+      expect(s.phase).toBe('over')
+      expect(s.seats[s.winner!]!.sheep.every((x) => x === GOAL)).toBe(true)
+    }
+  })
+
+  it('draws every sheep on the board, two on one spot apart from each other', () => {
+    const s = newSheepGame(4, 4)
+    s.seats.forEach((x, j) =>
+      x.sheep.forEach((_, i) => {
+        const p = sheepSpot(s, j, i)
+        expect(p.x).toBeGreaterThan(2)
+        expect(p.x).toBeLessThan(98)
+        expect(p.y).toBeGreaterThan(2)
+        expect(p.y).toBeLessThan(98)
+      })
+    )
+    const two = place(newSheepGame(2, 2), [[3, 3]])
+    expect(sheepSpot(two, 0, 0)).not.toEqual(sheepSpot(two, 0, 1))
+  })
+
+  it('reads a kept round and refuses a broken one', () => {
+    expect(readSheepState(newSheepGame(3, 3))).toBeTruthy()
+    expect(readSheepState(null)).toBeNull()
+    expect(readSheepState({ ...newSheepGame(2, 2), phase: 'over' })).toBeNull()
+    expect(readSheepState({ ...newSheepGame(2, 2), turn: 5 })).toBeNull()
+  })
+})

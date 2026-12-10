@@ -47,10 +47,15 @@ const props = withDefaults(
     hideGo?: boolean
     /** The game has a seat for Lamby. */
     lambi?: boolean
+    /** Figures of the game's own (picture and colour); `picks` says which one every seat has, a tap gives the next free one. */
+    skins?: { image: string; color: string }[]
+    picks?: number[]
+    /** The line under the figures (standard: "tap a figure to get another one"). */
+    hint?: string
   }>(),
-  { title: '', min: 1, max: MAP_MAX_PLAYERS, fixed: false, placeholderKey: 'app.family.player', goLabel: '', canGo: true, hideGo: false, lambi: false }
+  { title: '', min: 1, max: MAP_MAX_PLAYERS, fixed: false, placeholderKey: 'app.family.player', goLabel: '', canGo: true, hideGo: false, lambi: false, skins: undefined, picks: () => [], hint: '' }
 )
-const emit = defineEmits<{ 'update:count': [n: number]; 'update:names': [names: string[]]; go: [] }>()
+const emit = defineEmits<{ 'update:count': [n: number]; 'update:names': [names: string[]]; 'update:picks': [picks: number[]]; go: [] }>()
 const { t, locale } = useI18n({ useScope: 'global' })
 const { tokens, setToken } = useFamilyTokens()
 const { play } = useSfx()
@@ -90,6 +95,17 @@ function onInput(i: number, e: Event) {
 
 /** A tap on the figure: the next one that nobody of the round has (if all eight are taken, it swaps with the next one). */
 function nextFigure(seat: number) {
+  if (props.skins) {
+    const picks = Array.from({ length: props.skins.length }, (_, i) => props.picks[i] ?? i)
+    const next = (picks[seat]! + 1) % props.skins.length
+    // two never have the same colour: who had it takes the old one
+    const other = picks.indexOf(next)
+    if (other >= 0) picks[other] = picks[seat]!
+    picks[seat] = next
+    emit('update:picks', picks)
+    void play('tap')
+    return
+  }
   const cur = tokens.value[seat] ?? seat
   let pick = (cur + 1) % 8
   for (let k = 1; k < 8; k++) {
@@ -121,8 +137,8 @@ function nextFigure(seat: number) {
         ul(:class="['fam-lobby-seats', 'is-' + Math.min(count + (lambiSeat ? 1 : 0), 4)]")
           li(v-for="i in seats" :key="i" class="fam-lobby-seat")
             button(type="button" class="fam-lobby-fig" :aria-label="t('app.bigGames.familyFlow.figureNext')" @click="nextFigure(i)")
-              span(:key="tokens[i]" class="fam-lobby-fig-in")
-                MapToken(:index="i" :size="80" disc)
+              span(:key="skins ? picks[i] ?? i : tokens[i]" class="fam-lobby-fig-in")
+                MapToken(:index="i" :size="80" :image="skins?.[picks[i] ?? i]?.image" :tint="skins?.[picks[i] ?? i]?.color" disc)
               span(class="fam-lobby-swap" aria-hidden="true")
             input(
               :value="names[i] ?? ''"
@@ -144,7 +160,7 @@ function nextFigure(seat: number) {
                 | {{ lambiUi.title }}
             div(v-if="lambiOn" class="fam-lobby-lambi-levels" role="radiogroup" :aria-label="lambiUi.how" data-test="lambi-levels")
               button(v-for="l in lambiPlay.levels.value" :key="l" type="button" role="radio" :aria-checked="lambiPlay.level.value === l" :title="lambiUi.hints[l]" :class="['fam-lobby-lambi-level', { 'is-on': lambiPlay.level.value === l }]" :data-test="`lambi-level-${l}`" @click="setLambiLevel(l)") {{ lambiUi.levels[l] }}
-        p(v-if="count > 0" class="fam-lobby-hint") {{ t('app.bigGames.familyFlow.figureHint') }}
+        p(v-if="count > 0" class="fam-lobby-hint") {{ hint || t('app.bigGames.familyFlow.figureHint') }}
 
       //- the settings of the game
       div(class="fam-lobby-settings")

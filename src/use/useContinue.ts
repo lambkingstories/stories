@@ -7,7 +7,7 @@
 import { readSavedEntry } from '@/use/useFamilySave'
 
 /** The kept rounds of all games: the key of `useFamilySave` and the version of its state. */
-export const CONTINUE_KEYS = ['quiz', 'board', 'puzzle', 'activity', 'who', 'order', 'bingo', 'memory', 'wortreise', 'big', 'mini'] as const
+export const CONTINUE_KEYS = ['quiz', 'board', 'puzzle', 'activity', 'who', 'order', 'bingo', 'memory', 'wortreise', 'sheep', 'scouts', 'big', 'mini'] as const
 export type ContinueKey = (typeof CONTINUE_KEYS)[number]
 
 export interface ContinueEntry {

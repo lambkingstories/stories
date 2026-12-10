@@ -66,27 +66,27 @@ describe('seven family games', () => {
     push.mockClear()
   })
 
-  it('the hub has eight boxes: quiz and puzzle open and stand first, the six others ask for Plus without Plus', async () => {
+  it('the hub has ten boxes: quiz and puzzle open and stand first, the eight others ask for Plus without Plus', async () => {
     const { default: Hub } = await import('@/views/app/AppFamilyGamesView.vue')
     const w = mount(Hub, opts)
     await flushPromises()
     const places = w.findAll('.fh-box')
     // (seven and the puzzle; the two free ones stand first, Anton 8.12.2026)
-    expect(places.length).toBe(8)
+    expect(places.length).toBe(10)
     await places[0]!.trigger('click')
     expect(push).toHaveBeenLastCalledWith({ name: 'app-family-quiz' })
     expect(showUpsell).not.toHaveBeenCalled()
     await places[1]!.trigger('click')
     expect(push).toHaveBeenLastCalledWith({ name: 'app-family-puzzle' })
     expect(showUpsell).not.toHaveBeenCalled()
-    for (let i = 2; i < 8; i++) await places[i]!.trigger('click')
-    expect(showUpsell).toHaveBeenCalledTimes(6)
+    for (let i = 2; i < 10; i++) await places[i]!.trigger('click')
+    expect(showUpsell).toHaveBeenCalledTimes(8)
     expect(push).toHaveBeenCalledTimes(2)
     w.unmount()
   })
 
   it('every Plus game shows the lock without Plus and opens the Plus sheet; the quiz does not lock', async () => {
-    const views = ['Activity', 'Who', 'Order', 'Bingo', 'Memory', 'Wortreise']
+    const views = ['Activity', 'Who', 'Order', 'Bingo', 'Memory', 'Wortreise', 'Sheep', 'Scouts']
     for (const name of views) {
       showUpsell.mockClear()
       const { default: View } = await import(`../src/views/app/AppFamily${name}View.vue`)

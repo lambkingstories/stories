@@ -12,15 +12,16 @@ import { newPoseUrl } from '@/utils/lambyPoses'
  * `index` is the SEAT of a player (0 for the first one): the token that seat has chosen is shown (see useFamilyTokens). With `raw` the index
  * is the token itself (the choice row on the setup page shows all eight).
  */
-const props = withDefaults(defineProps<{ index: number; size?: number; lit?: boolean; dim?: boolean; raw?: boolean; disc?: boolean }>(), { size: 56, lit: false, dim: false, raw: false, disc: false })
+// `image` / `tint`: a game with figures of its own (the sheep) gives the picture and the colour of the disc itself
+const props = withDefaults(defineProps<{ index: number; size?: number; lit?: boolean; dim?: boolean; raw?: boolean; disc?: boolean; image?: string; tint?: string }>(), { size: 56, lit: false, dim: false, raw: false, disc: false, image: '', tint: '' })
 const token = computed(() => (props.raw ? ((props.index % 8) + 8) % 8 : tokenOf(props.index)))
 /** Lamby's own seat (she plays along): her picture instead of one of the eight figures. */
 const isLambi = computed(() => !props.raw && props.index === LAMBI_SEAT)
 // (her small picture shows what she does: she thinks while it is her turn, and is glad or surprised for a moment)
 const lambiPlay = useLambiPlayer()
 const LAMBI_POSE = { idle: 'sitzen', think: 'denken', glad: 'freuen', oops: 'staunen', cheer: 'freuen' } as const
-const src = computed(() => (isLambi.value ? newPoseUrl(LAMBI_POSE[lambiPlay.mood.value]) : prependBaseUrl(`images/familie/figuren/figur-${token.value + 1}-v2.webp`)))
-const color = computed(() => (isLambi.value ? '#1d666a' : TOKEN_COLORS[token.value]))
+const src = computed(() => (isLambi.value ? newPoseUrl(LAMBI_POSE[lambiPlay.mood.value]) : props.image || prependBaseUrl(`images/familie/figuren/figur-${token.value + 1}-v2.webp`)))
+const color = computed(() => props.tint || (isLambi.value ? '#1d666a' : TOKEN_COLORS[token.value]))
 /** `disc`: the figure stands on a round disc in the colour of its token (a clear colour for every player). */
 /** The picture is missing: a colored disc stands in. */
 const failed = ref(false)

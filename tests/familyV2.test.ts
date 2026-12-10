@@ -46,9 +46,9 @@ async function loaded(w: { find: (s: string) => { exists: () => boolean; attribu
   }
 }
 
-describe('the list of the seven games', () => {
+describe('the list of the games', () => {
   it('has a colour and a painted symbol for each, the same as the boxes of the page of the family games', () => {
-    expect(FAMILY_GAMES).toHaveLength(7)
+    expect(FAMILY_GAMES).toHaveLength(9)
     const hub = src('src/views/app/AppFamilyGamesView.vue')
     for (const k of FAMILY_GAMES) {
       expect(FAMILY_ACCENT[k]).toMatch(/^#[0-9a-f]{6}$/)

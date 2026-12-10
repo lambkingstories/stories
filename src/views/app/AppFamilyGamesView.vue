@@ -29,7 +29,7 @@ function goBack() {
 }
 
 interface Game {
-  key: 'quiz' | 'activity' | 'who' | 'order' | 'bingo' | 'memory' | 'wortreise' | 'puzzle'
+  key: 'quiz' | 'activity' | 'who' | 'order' | 'bingo' | 'memory' | 'wortreise' | 'puzzle' | 'sheep' | 'scouts'
   to: string
   /** Comes with Plus. */
   plus: boolean
@@ -39,6 +39,9 @@ const GAMES: Game[] = [
   { key: 'quiz', to: 'app-family-quiz', plus: false },
   // the puzzle of the child's own pictures, with Lamby (Anton 8.12.2026): free; the two free games stand at the very top, boxes like all the others
   { key: 'puzzle', to: 'app-family-puzzle', plus: false },
+  // the two board games of 10.12.2026 stand first among the Plus games
+  { key: 'sheep', to: 'app-family-sheep', plus: true },
+  { key: 'scouts', to: 'app-family-scouts', plus: true },
   { key: 'activity', to: 'app-family-activity', plus: true },
   { key: 'who', to: 'app-family-who', plus: true },
   { key: 'order', to: 'app-family-order', plus: true },
@@ -49,6 +52,7 @@ const GAMES: Game[] = [
 
 /** The title or the line under it; the newer games keep their texts in their own file. */
 function label(g: Game, sub: boolean): string {
+  if (g.key === 'sheep' || g.key === 'scouts') return t(`app.bigGames.${g.key === 'sheep' ? 'sheepGame' : 'scoutGame'}.${sub ? 'hubSub' : 'hub'}`)
   if (g.key === 'wortreise') return t(`app.bigGames.wortreise.${sub ? 'hubSub' : 'hub'}`)
   if (g.key === 'puzzle') return PUZZLE_UI[toLang(String(locale.value))][sub ? 'hubSub' : 'hub']
   return t(`app.family.hub_${g.key}${sub ? 'Sub' : ''}`)
@@ -136,6 +140,12 @@ function open(g: Game) {
 
   &:active
     transform: translateY(2px) scale(0.98)
+
+.fh-box--sheep
+  --bx: #4a7c3a
+
+.fh-box--scouts
+  --bx: #8a5a23
 
 .fh-box--quiz
   --bx: #2f5fb0

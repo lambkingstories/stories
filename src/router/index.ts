@@ -32,6 +32,8 @@ const AppFeaturesView = () => import('@/views/app/AppFeaturesView.vue')
 const AppVoicesView = () => import('@/views/app/AppVoicesView.vue')
 const AppJournalView = () => import('@/views/app/AppJournalView.vue')
 const AppFamilyQuizView = () => import('@/views/app/AppFamilyQuizView.vue')
+const AppFamilySheepView = () => import('@/views/app/AppFamilySheepView.vue')
+const AppFamilyScoutsView = () => import('@/views/app/AppFamilyScoutsView.vue')
 const AppFamilyGamesView = () => import('@/views/app/AppFamilyGamesView.vue')
 const AppFamilyActivityView = () => import('@/views/app/AppFamilyActivityView.vue')
 const AppFamilyWhoView = () => import('@/views/app/AppFamilyWhoView.vue')
@@ -104,6 +106,8 @@ const routes: RouteRecordRaw[] = [
   { path: '/app/activity', name: 'app-family-activity', component: AppFamilyActivityView },
   { path: '/app/wer-bin-ich', name: 'app-family-who', component: AppFamilyWhoView },
   { path: '/app/reihenfolge', name: 'app-family-order', component: AppFamilyOrderView },
+  { path: '/app/schafe-heim', name: 'app-family-sheep', component: AppFamilySheepView },
+  { path: '/app/kundschafter', name: 'app-family-scouts', component: AppFamilyScoutsView },
   { path: '/app/bibel-bingo', name: 'app-family-bingo', component: AppFamilyBingoView },
   { path: '/app/memory', name: 'app-family-memory', component: AppFamilyMemoryView },
   { path: '/app/wortreise', name: 'app-family-wortreise', component: AppFamilyWortreiseView },

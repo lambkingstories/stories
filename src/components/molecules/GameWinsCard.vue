@@ -20,7 +20,7 @@ function clearAll() {
   wins.clear()
   asking.value = false
 }
-const NAME: Record<WinGame, string> = { memory: 'app.family.hub_memory', quiz: 'app.family.hub_quiz', order: 'app.family.hub_order', wortreise: 'app.bigGames.wortreise.hub', bingo: 'app.family.hub_bingo' }
+const NAME: Record<WinGame, string> = { sheep: 'app.bigGames.sheepGame.hub', scouts: 'app.bigGames.scoutGame.hub', memory: 'app.family.hub_memory', quiz: 'app.family.hub_quiz', order: 'app.family.hub_order', wortreise: 'app.bigGames.wortreise.hub', bingo: 'app.family.hub_bingo' }
 </script>
 
 <template lang="pug">

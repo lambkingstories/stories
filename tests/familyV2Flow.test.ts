@@ -538,7 +538,7 @@ describe('the texts of the course (de, en, es)', () => {
     }
     expect((BIG_GAME_TEXTS.de.familyFlow as Record<string, string>).leaveTitle).toBe('Spiel beenden?')
   })
-  it('the seven games are still the same seven', () => {
-    expect(FAMILY_GAMES).toHaveLength(7)
+  it('the games are the seven and the two board games of 10.12.2026', () => {
+    expect(FAMILY_GAMES).toHaveLength(9)
   })
 })
