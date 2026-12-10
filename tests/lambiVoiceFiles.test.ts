@@ -21,6 +21,7 @@ function lines(l: 'de' | 'en'): string[] {
   T.MOODS.forEach((m) => out.push(m.reply[l]))
   T.FAQ.forEach((f) => out.push(f.answer[l]))
   T.INVITES.forEach((i) => out.push(i.text[l]))
+  Object.values(T.NOTICES).forEach((n) => out.push(...n[l]))
   for (const group of Object.values(T.REACT)) {
     for (const line of group[l]) {
       if (line.includes('{page}')) Object.values(T.PAGE_NAMES).forEach((p) => out.push(line.replace('{page}', p[l])))

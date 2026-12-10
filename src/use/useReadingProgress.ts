@@ -10,6 +10,7 @@
  * The "total pages" counted excludes the synthetic celebration page — the
  * last real content page IS the lastRealPageIndex passed in by the caller.
  */
+import { noticeLambi } from '@/use/useLambiNotice'
 import { computed, reactive } from 'vue'
 import { useActivity } from '@/use/useActivity'
 
@@ -73,6 +74,7 @@ export const useReadingProgress = () => {
     rec.updatedAt = Date.now()
     if (rec.pagesRead.length >= totalPages && !rec.completedAt) {
       rec.completedAt = Date.now()
+      noticeLambi('story')
     }
     persist()
   }

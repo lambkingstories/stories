@@ -23,6 +23,7 @@
  * BookDetail "Use in coloring app" CTA can drop straight into the
  * artwork, without going through the upload card.
  */
+import { noticeLambi } from '@/use/useLambiNotice'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch, watchEffect } from 'vue'
 import { useI18n } from 'vue-i18n'
 import useContentLanguage from '@/use/useContentLanguage'
@@ -1477,6 +1478,7 @@ async function persistNow() {
     )
     hasUserAction.value = false
     lastSavedId = snapshot.id
+    noticeLambi('painted')
     saveToolMap()
     celebrate(awards.paintedToday())
   } catch (err) {

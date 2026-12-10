@@ -3,6 +3,8 @@
  * (a fixed list of topics found by key words, nothing is sent anywhere) and the places he takes a child to ("Come with me!").
  * Short, warm, a little funny; he never teaches, never scolds and says only what is true about the app. German, English, Spanish.
  */
+import type { LambiNotice } from '@/use/useLambiNotice'
+
 export type LambiLang = 'de' | 'en' | 'es'
 type L3<T> = Record<LambiLang, T>
 
@@ -309,11 +311,22 @@ export const INTRO: L3<string[]> = {
 }
 
 /** Tips, by the screen he is on (the screen's name in the router, or `any`). Short; a tip is told again only after the others. */
+/** What she says when she has noticed something (Anton 10.12.2026, see `use/useLambiNotice`). */
+export const NOTICES: Record<LambiNotice, L3<string[]>> = {
+  journey: { de: ['Du hast ein ganzes Abenteuer geschafft, {name}!', 'Ein Abenteuer ganz bis zum Ende. Das war was!'], en: ['You have finished a whole adventure, {name}!', 'A whole adventure, right to the end. Well done!'], es: ['¡Has terminado una aventura entera, {name}!', 'Una aventura hasta el final. ¡Qué bien!'] },
+  stage: { de: ['Geschafft! Wieder ein Stück weiter.', 'Das war eine gute Etappe, {name}.', 'Schon wieder ein Schritt auf deinem Weg.'], en: ['Done! One more step on your way.', 'That was a good stop, {name}.', 'Another step along the road.'], es: ['¡Hecho! Un paso más.', 'Ha sido una buena etapa, {name}.', 'Otro paso en tu camino.'] },
+  story: { de: ['Die Geschichte mochte ich. Und du?', 'Bis zum Ende gelesen. Welche Stelle war am schönsten?', 'Das war eine schöne Geschichte, {name}.'], en: ['I liked that story. Did you?', 'Right to the end. Which part did you like best?', 'That was a lovely story, {name}.'], es: ['Me ha gustado el cuento. ¿Y a ti?', 'Hasta el final. ¿Qué parte te gustó más?', 'Ha sido un cuento bonito, {name}.'] },
+  puzzle: { de: ['Das Puzzle ist ganz. Schau mal, wie schön!', 'Alle Teile an ihrem Platz. Gut gemacht!'], en: ['The puzzle is whole. Look how lovely!', 'Every piece in its place. Well done!'], es: ['El puzle está entero. ¡Mira qué bonito!', 'Cada pieza en su sitio. ¡Muy bien!'] },
+  painted: { de: ['Du hast gemalt. Die Farben mag ich.', 'Schön, was du da gemalt hast.', 'Dein Bild ist gespeichert. Du kannst später weitermalen.'], en: ['You have been painting. I like the colours.', 'What you painted is lovely.', 'Your picture is saved. You can go on later.'], es: ['Has estado pintando. Me gustan los colores.', 'Qué bonito lo que has pintado.', 'Tu dibujo está guardado. Puedes seguir luego.'] },
+  back: { de: ['Schön, dass du wieder da bist, {name}.', 'Da bist du ja! Was machen wir heute?'], en: ['It is nice to have you back, {name}.', 'There you are! What shall we do today?'], es: ['Qué bien que hayas vuelto, {name}.', '¡Ya estás aquí! ¿Qué hacemos hoy?'] },
+  game: { de: ['Gut gespielt!', 'Das hat Spaß gemacht, oder?', 'So eine Runde mag ich.'], en: ['Well played!', 'That was fun, wasn’t it?', 'I like a game like that.'], es: ['¡Bien jugado!', 'Ha sido divertido, ¿verdad?', 'Me gustan estas partidas.'] }
+}
+
 export const TIPS: Record<string, L3<string[]>> = {
   any: {
-    de: ['Du kannst mich etwas fragen. Tipp mich einfach an.', 'Hast du schon einen Stern gesammelt, {name}?', 'Ich kann einen Purzelbaum. Tipp mich an!', 'Ich zeige dir gern, wo etwas ist.'],
-    en: ['You can ask me something. Just tap me.', 'Have you collected a star yet, {name}?', 'I can do a somersault. Tap me!', 'I am happy to show you where things are.'],
-    es: ['Puedes preguntarme algo. Solo tócame.', '¿Ya has ganado una estrella, {name}?', 'Sé dar volteretas. ¡Tócame!', 'Me encanta enseñarte dónde está cada cosa.']
+    de: ['Du kannst mich etwas fragen. Tipp mich einfach an.', 'Hast du schon einen Stern gesammelt, {name}?', 'Ich kann einen Purzelbaum. Tipp mich an!', 'Ich zeige dir gern, wo etwas ist.', 'Ich schaue mich gern um. Du auch?', 'Gott hat dich lieb, {name}.', 'Erzähl doch jemandem, was du heute entdeckt hast.', 'Draußen gibt es auch viel zu entdecken.', 'Eine kleine Pause tut auch gut.', 'Welche Geschichte aus der Bibel magst du am liebsten?'],
+    en: ['You can ask me something. Just tap me.', 'Have you collected a star yet, {name}?', 'I can do a somersault. Tap me!', 'I am happy to show you where things are.', 'I like looking around. Do you?', 'God loves you, {name}.', 'Why not tell somebody what you found today?', 'There is a lot to discover outside, too.', 'A little break does you good.', 'Which Bible story do you like best?'],
+    es: ['Puedes preguntarme algo. Solo tócame.', '¿Ya has ganado una estrella, {name}?', 'Sé dar volteretas. ¡Tócame!', 'Me encanta enseñarte dónde está cada cosa.', 'Me gusta mirar por aquí. ¿Y a ti?', 'Dios te ama, {name}.', 'Cuéntale a alguien lo que has descubierto hoy.', 'Fuera también hay mucho que descubrir.', 'Un pequeño descanso viene bien.', '¿Qué historia de la Biblia te gusta más?']
   },
   'app-main': {
     de: ['Tipp auf eine Kachel. Dort geht es los.', 'Unten findest du Start, Lesen, Abenteuer, Malen und Spielen.'],

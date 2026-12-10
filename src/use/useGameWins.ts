@@ -3,6 +3,7 @@
  * Statistik"). Counted under the name on the players page (Lamby under her own name), only for rounds with at least two seats, kept on the device
  * only. A round that ends even counts for everybody in front.
  */
+import { noticeLambi } from '@/use/useLambiNotice'
 import { computed, reactive } from 'vue'
 
 const KEY = 'lk-game-wins-v1'
@@ -62,6 +63,7 @@ export default function useGameWins() {
     /** A round is over: these people are in front. */
     record(game: WinGame, names: readonly string[]) {
       addWins(state, game, names)
+      noticeLambi('game')
       try {
         localStorage.setItem(KEY, JSON.stringify(state))
       } catch {

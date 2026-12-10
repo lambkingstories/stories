@@ -10,6 +10,7 @@
  * While playing the game fills the whole screen (Anton 8.12.2026): the row at the top, below it one big table with the picture on it. Loose pieces may
  * lie anywhere on the table. Lamby sits in a lower corner, and in the other one are small round buttons (all pieces, the picture, bigger pieces).
  */
+import { noticeLambi } from '@/use/useLambiNotice'
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
@@ -924,6 +925,7 @@ function lambyMoves() {
 }
 function finish() {
   done.value = true
+  noticeLambi('puzzle')
   window.clearTimeout(keepTimer)
   keep.clear()
   allOpen.value = false

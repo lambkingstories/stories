@@ -2,6 +2,7 @@
  * What the child reached in the big games: the stars of every level (the best one counts), and which games it picked with its wishes
  * (the choice is for good). Everything stays on the device.
  */
+import { noticeLambi } from '@/use/useLambiNotice'
 import { reactive, ref } from 'vue'
 import { readSaved, default as useFamilySave } from '@/use/useFamilySave'
 import { takeResume } from '@/use/useContinue'
@@ -131,6 +132,7 @@ export default function useBigGames() {
       if (keptBigRound()?.id === id) useFamilySave<BigRound>('big').clear()
       const g = (state[id] ??= { levels: [], plays: 0 })
       g.plays++
+      noticeLambi('game')
       const old = g.levels[level] ?? 0
       if (stars > old) {
         while (g.levels.length < level) g.levels.push(0)

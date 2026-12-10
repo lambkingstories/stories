@@ -4,6 +4,7 @@
  * The round picture at the top is the stage's scene cut out of the painted map. The coloring task opens the coloring screen and
  * comes back here (`?back=task`) with the stars it earned.
  */
+import { noticeLambi } from '@/use/useLambiNotice'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch, defineAsyncComponent } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
@@ -696,6 +697,7 @@ function partTask() {
 function taskDone(stars: number) {
   if (!journey.value || !stage.value) return
   if (freePlay.value) {
+    noticeLambi('game')
     miniKept.clear()
     phase.value = 'free'
     return

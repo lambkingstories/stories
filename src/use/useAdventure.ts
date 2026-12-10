@@ -3,6 +3,7 @@
  * anywhere. A stage can be played again: the result of the new try replaces the old one, but the best stars of all tries are kept
  * (`bestStars`), so a worse try later never takes a star, a card or a cup away.
  */
+import { noticeLambi } from '@/use/useLambiNotice'
 import { computed, reactive } from 'vue'
 import type { JourneyProgress, StageProgress } from '@/types/adventure'
 import { MAX_STARS } from '@/utils/adventureScore'
@@ -80,11 +81,13 @@ export default function useAdventure() {
       const s = stage(journeyId, stageId)
       if (!s.done) useActivity().count('stages')
       s.done = true
+      noticeLambi('stage')
       save()
     },
     recordExam(journeyId: string, correct: number, total: number) {
       const j = journey(journeyId)
       if (!j.exam || correct >= j.exam.correct) j.exam = { correct, total }
+      noticeLambi('journey')
       save()
     },
     /** The test build only: put the whole progress in one go (all stars unlocked) or back (what was kept before). */

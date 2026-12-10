@@ -15,8 +15,9 @@ import useChrome from '@/use/useChrome'
 import useUserName from '@/use/useUserName'
 import useLambi from '@/use/useLambi'
 import { ALONG_SAYS } from '@/data/lambiAlong'
-import { INVITES, MOODS, MOOD_ASK, PAGE_NAMES, REACT, TOURS, UI, INTRO, type Invite, type TourId } from '@/data/lambiTalk'
+import { NOTICES, INVITES, MOODS, MOOD_ASK, PAGE_NAMES, REACT, TOURS, UI, INTRO, type Invite, type TourId } from '@/data/lambiTalk'
 import { lambiMayWalkOn, nextTip, pickLine, toLang, withName } from '@/utils/lambiBrain'
+import { noteVisit, takeNotice } from '@/use/useLambiNotice'
 import { tabButton } from '@/utils/tabButton'
 import useLambiPlayer from '@/use/useLambiPlayer'
 import { freshOr } from '@/utils/lambiFresh'
@@ -532,6 +533,11 @@ async function randomAction() {
     await jumpAway()
     return
   }
+  // when it is time to say something, she often does (Anton 10.12.2026: "she hardly talks"): about every two minutes
+  if (!lambi.calm.value && now - lastTip >= TIP_EVERY_MS && Math.random() < 0.55) {
+    tip()
+    return
+  }
   const roll = Math.random()
   if (roll < 0.45) {
     // to a tile near him: the next one, mostly on the screen
@@ -562,9 +568,10 @@ async function randomAction() {
   tip()
 }
 
+const TIP_EVERY_MS = 100 * 1000
 function tip() {
   const now = Date.now()
-  if (now - lastTip < (lambi.calm.value ? 8 : 2.5) * 60 * 1000) return
+  if (now - lastTip < (lambi.calm.value ? 8 * 60 * 1000 : TIP_EVERY_MS)) return
   lastTip = now
   if (!moodAsked && now - sessionStart > 60000) {
     moodAsked = true
@@ -575,6 +582,23 @@ function tip() {
   if (Math.random() < 0.65 && invite()) return
   pose.value = (['winken', 'denken', 'stift', 'sitzen'] as const)[Math.floor(Math.random() * 4)]!
   say(nextTip(String(route.name ?? ''), lang.value, toldTips), 5200)
+}
+
+// ── she has noticed something (a stage, a story, a picture ...): one sentence about it, as soon as the child can see her again
+let noticeFrom = 0
+let lastNoticeLine = ''
+function remark(now: number): boolean {
+  if (now < noticeFrom || introducing) return false
+  // "Lamby quieter": only a whole adventure is worth a word then
+  const kind = takeNotice(now, lambi.calm.value ? ['journey'] : undefined)
+  if (!kind) return false
+  const line = pickLine(NOTICES[kind][lang.value], lastNoticeLine)
+  lastNoticeLine = line
+  lastTip = now
+  nextAction = Math.max(nextAction, now + 9000)
+  pose.value = kind === 'game' || kind === 'painted' || kind === 'story' ? 'winken' : 'freuen'
+  say(line, 5200)
+  return true
 }
 
 // ── suggestions: "shall we paint?", "shall we play tag?" ... not more than one in two minutes, none in the first moments, and none after a "not now" for a while
@@ -2384,6 +2408,8 @@ function tick() {
     getTired()
     return
   }
+  // something to say about what the child has just done
+  if (!busy() && onScreen() && now - lastScroll > 1500 && remark(now)) return
   // the page is being scrolled (or has been a moment ago): he keeps still
   if (busy() || now - lastScroll < 1500 || reduced()) return
   if (now >= nextAction) void randomAction()
@@ -2436,6 +2462,7 @@ watch(
     const here = String(route.name ?? '')
     // just arrived on a screen: no talk at once
     lastTip = Date.now()
+    noticeFrom = Date.now() + 2500
     nextAction = Math.max(nextAction, Date.now() + 15000)
     if (!placed.value) {
       void firstAppear()
@@ -2503,6 +2530,8 @@ onMounted(() => {
   NEW_POSES.forEach((p, i) => setTimeout(() => probeNewPose(p, () => poseVersion.value++), 400 + i * 120))
   lambi.setWalkScreen(walkScreen.value)
   sessionStart = Date.now()
+  noticeFrom = Date.now() + 5000
+  noteVisit()
   tickTimer = setInterval(tick, 500)
   needTimer = setInterval(checkNeeds, 15000)
   setTimeout(checkNeeds, 3000)
