@@ -7,7 +7,7 @@
 import { computed, reactive, watch } from 'vue'
 import { prependBaseUrl } from '@/utils/function'
 
-const props = withDefaults(defineProps<{ value: number; spins?: number; ready?: boolean; size?: number; label?: string }>(), { spins: 0, ready: false, size: 84, label: '' })
+const props = withDefaults(defineProps<{ value: number; spins?: number; ready?: boolean; size?: number; label?: string; fast?: boolean }>(), { spins: 0, ready: false, size: 84, label: '', fast: false })
 const emit = defineEmits<{ roll: [] }>()
 
 /** The six sides with their places on the cube. */
@@ -41,7 +41,7 @@ watch(
 <template lang="pug">
   button(type="button" :class="['fdie', { 'is-ready': ready }]" :disabled="!ready" :style="{ width: size + 'px', height: size + 'px' }" :aria-label="label" :data-value="value" data-test="die" @click="emit('roll')")
     span(class="fdie-scene")
-      span(class="fdie-cube" :style="{ transform: turn, transition: state.spinning ? 'transform 1s cubic-bezier(0.15, 0.7, 0.2, 1)' : 'none' }")
+      span(class="fdie-cube" :style="{ transform: turn, transition: state.spinning ? `transform ${fast ? 0.45 : 1}s cubic-bezier(0.15, 0.7, 0.2, 1)` : 'none' }")
         span(v-for="f in FACES" :key="f.n" class="fdie-face" :style="{ transform: `${f.tf} translateZ(${size / 2}px)` }")
           img(v-if="!missing[f.n]" :src="art(f.n)" alt="" draggable="false" @error="missing[f.n] = true")
           template(v-else)

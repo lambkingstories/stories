@@ -396,6 +396,12 @@ function stopSolo() {
   tipPlace.value = null
 }
 
+/** From the page of the person: Lamby's seat is on ("Lamby plays along"), the round against her begins with the level picked there. */
+function startSoloFromLobby() {
+  saveName()
+  startSolo()
+}
+
 function startSolo() {
   if (locked.value || !lambiPlay.allowed.value) return
   play('tap')
@@ -762,29 +768,36 @@ onMounted(() => {
         :count="1"
         fixed
         hide-go
+        lambi
         :names="names"
         @update:names="setNames"
       )
         //- how: at the table, or several phones with a round code
         template(v-slot:top)
-          div(class="fb-ways" role="radiogroup" :aria-label="t('app.bingo.wayLabel')")
-            FamilyChip(v-for="w in WAYS" :key="w" class="fb-wide-chip" :selected="way === w" @click="pickWay(w)") {{ t(`app.bingo.way_${w}`) }}
-          span(class="fb-fine") {{ t(`app.bingo.wayText_${way}`) }}
+          template(v-if="!lambiPlay.on.value")
+            div(class="fb-ways" role="radiogroup" :aria-label="t('app.bingo.wayLabel')")
+              FamilyChip(v-for="w in WAYS" :key="w" class="fb-wide-chip" :selected="way === w" @click="pickWay(w)") {{ t(`app.bingo.way_${w}`) }}
+            span(class="fb-fine") {{ t(`app.bingo.wayText_${way}`) }}
 
         template(v-slot:settings)
+          //- Lamby plays along (her seat above): only the round against her, one phone, the level of her seat
+          FamilyCard(v-if="lambiPlay.on.value" compact class="fb-begin" data-test="bingo-lobby-lambi")
+            span(class="fb-fine") {{ t('app.bigGames.bingoFlow.vsText') }}
+            FamilyButton(data-test="bingo-lobby-vs-lambi" @click="startSoloFromLobby") {{ t('app.bigGames.bingoFlow.vsLamby') }}
+
           //- how hard: the name, or three hints
-          FamilyCard(:title="t('app.bingo.levelLabel')" symbol="bingo")
+          FamilyCard(v-if="!lambiPlay.on.value" :title="t('app.bingo.levelLabel')" symbol="bingo")
             div(class="fb-levels" role="radiogroup" :aria-label="t('app.bingo.levelLabel')")
               FamilyChip(v-for="l in LEVELS" :key="l" class="fb-wide-chip" :selected="level === l" @click="pickLevel(l)") {{ t(`app.bingo.level_${l}`) }}
             span(class="fb-fine") {{ t(`app.bingo.levelText_${level}`) }}
 
           //- at the table: read aloud, or only a card
-          FamilyCard(v-if="way === 'table'" compact class="fb-begin")
+          FamilyCard(v-if="!lambiPlay.on.value && way === 'table'" compact class="fb-begin")
             FamilyButton(@click="startTable('host')") {{ t('app.bingo.iRead') }}
             FamilyButton(quiet @click="startTable('card')") {{ t('app.bingo.iPlay') }}
 
           //- several phones: a new round with a code, or join with a code
-          template(v-else)
+          template(v-else-if="!lambiPlay.on.value")
             FamilyCard(:title="t('app.bingo.codeNew')")
               span(class="fb-fine") {{ t('app.bingo.codeNewText') }}
               FamilyButton(@click="newRound") {{ t('app.bingo.codeNewGo') }}

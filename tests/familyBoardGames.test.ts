@@ -54,17 +54,21 @@ describe('the two new board games on the screen', () => {
     expect(new Set(w.findAll('.sh-pen img').map((i) => i.attributes('src'))).size).toBe(4)
     expect(w.find('.sh-fold').exists()).toBe(false)
     expect(w.findAll('.sh-sheep')).toHaveLength(6)
+    // whose turn it is stands big in a plate; the die lives in its own stage; the switch for faster rounds is there
+    expect(w.find('[data-test="turn-plate"]').exists()).toBe(true)
+    expect(w.find('[data-test="die-stage"] [data-test="die"]').exists()).toBe(true)
+    expect(w.find('[data-test="speed"]').exists()).toBe(true)
     vi.spyOn(Math, 'random').mockReturnValue(0.4) // a 3
     await w.find('[data-test="die"]').trigger('click')
     await vi.advanceTimersByTimeAsync(3000)
     // one sheep only, nothing to choose: it walked by itself and the other one is on turn
-    expect(w.find('.sh-turn').text()).toContain('Spieler 2')
+    expect(w.find('[data-test="turn-name"]').text()).toContain('Spieler 2')
     vi.spyOn(Math, 'random').mockRestore()
     await w.find('.fam-bar-btn').trigger('click')
     await w.find('.fam-bar-end').trigger('click')
     expect(w.find('.fam-start-resume').exists()).toBe(true)
     await w.find('.fam-start-resume').trigger('click')
-    expect(w.find('.sh-turn').text()).toContain('Spieler 2')
+    expect(w.find('[data-test="turn-name"]').text()).toContain('Spieler 2')
     w.unmount()
   })
 
@@ -77,7 +81,7 @@ describe('the two new board games on the screen', () => {
     vi.spyOn(Math, 'random').mockReturnValue(0.4)
     await w.find('[data-test="die"]').trigger('click')
     await vi.advanceTimersByTimeAsync(9000)
-    expect(w.find('.sh-turn').text()).toContain('Spieler 1')
+    expect(w.find('[data-test="turn-name"]').text()).toContain('Spieler 1')
     vi.spyOn(Math, 'random').mockRestore()
     w.unmount()
   })
@@ -108,7 +112,7 @@ describe('the two new board games on the screen', () => {
     await w.find('[data-test="sheep-per-2"]').trigger('click')
     await w.find('.fam-lobby-go .fam-btn').trigger('click')
     const vm = w.vm as unknown as { game: { seats: { sheep: number[] }[]; die: number; phase: string }; go: (i: number) => void; GOAL: number }
-    vm.game.seats[0]!.sheep = [34, 33]
+    vm.game.seats[0]!.sheep = [vm.GOAL, vm.GOAL - 1]
     vm.game.die = 4
     vm.game.phase = 'move'
     await w.vm.$nextTick()
@@ -119,11 +123,13 @@ describe('the two new board games on the screen', () => {
     w.unmount()
   })
 
-  it('the scouts: roll, walk to a tree, look in secret by holding, then the next one', async () => {
+  it('the scouts: two dice, walk step by step to a tree, look in secret by holding, the other number, then the next one', async () => {
     const w = await open('AppFamilyScoutsView')
     await w.find('.fam-lobby-go .fam-btn').trigger('click')
     expect(w.find('[data-test="scout-quest"]').text()).toContain('Mose fragt')
-    vi.spyOn(Math, 'random').mockReturnValue(0.99) // a 6
+    // a 3 and a 5
+    vi.spyOn(Math, 'random').mockReturnValueOnce(0.34).mockReturnValueOnce(0.67)
+    expect(w.findAll('[data-test="die-stage"] [data-test="die"]')).toHaveLength(2)
     await w.find('[data-test="die"]').trigger('click')
     await vi.advanceTimersByTimeAsync(1200)
     vi.spyOn(Math, 'random').mockRestore()
@@ -133,8 +139,15 @@ describe('the two new board games on the screen', () => {
     const pictures = w.findAll('.sc-tree img').map((i) => i.attributes('src')!.split('/').pop())
     expect(new Set(pictures).size).toBe(12)
     expect(pictures).toContain('ort-hoehle.webp')
-    // a tap on the tree itself goes to its field
-    await w.find('[data-test="scout-tree-9"]').trigger('click')
+    // the ways are drawn lines, no little stones; only the fields the numbers reach can be tapped
+    expect(w.findAll('.sc-way').length).toBeGreaterThan(30)
+    expect(w.find('.sc-pebble').exists()).toBe(false)
+    expect(w.find('[data-test="scout-place-3"]').attributes('disabled')).toBeUndefined()
+    expect(w.find('[data-test="scout-place-16"]').attributes('disabled')).toBeDefined()
+    // a tap on the tree itself goes to its field; the scout walks field by field first
+    await w.find('[data-test="scout-tree-0"]').trigger('click')
+    expect(w.find('[data-test="scout-peek"]').exists()).toBe(false)
+    await vi.advanceTimersByTimeAsync(1500)
     expect(w.find('[data-test="scout-peek"]').exists()).toBe(true)
     expect(w.find('[data-test="scout-finding"]').exists()).toBe(false)
     expect(w.find('[data-test="scout-done"]').attributes('disabled')).toBeDefined()
@@ -143,7 +156,31 @@ describe('the two new board games on the screen', () => {
     await w.find('[data-test="scout-hold"]').trigger('pointerup')
     expect(w.find('[data-test="scout-finding"]').exists()).toBe(false)
     await w.find('[data-test="scout-done"]').trigger('click')
-    expect(w.find('[data-test="scout-say"]').text()).toContain('Spieler 2')
+    // the 5 can still be walked; one may also stop
+    expect(w.find('[data-test="turn-name"]').text()).toContain('Spieler 1')
+    await w.find('[data-test="scout-finish"]').trigger('click')
+    expect(w.find('[data-test="turn-name"]').text()).toContain('Spieler 2')
+    w.unmount()
+  })
+
+  it('the scouts: two equal numbers give help (cloud, eagle, scroll), named after the Bible and without any magic', async () => {
+    const w = await open('AppFamilyScoutsView')
+    await w.find('.fam-lobby-go .fam-btn').trigger('click')
+    vi.spyOn(Math, 'random').mockReturnValue(0.34) // 3 and 3
+    await w.find('[data-test="die"]').trigger('click')
+    await vi.advanceTimersByTimeAsync(1200)
+    vi.spyOn(Math, 'random').mockRestore()
+    expect(w.find('[data-test="scout-help"]').exists()).toBe(true)
+    expect(w.find('[data-test="turn-perks"]').exists()).toBe(true)
+    const help = w.find('[data-test="scout-help"]').text()
+    for (const word of ['Wolkensäule', 'Adlerflügel', 'Schriftrolle']) expect(help).toContain(word)
+    expect(w.text().toLowerCase()).not.toMatch(/zauber|fee\b|magie/)
+    // the pillar of cloud: then any hiding place can be tapped
+    await w.find('[data-test="scout-help-cloud"]').trigger('click')
+    expect(w.find('[data-test="scout-place-30"]').attributes('disabled')).toBeUndefined()
+    await w.find('[data-test="scout-place-30"]').trigger('click')
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(w.find('[data-test="scout-peek"]').exists()).toBe(true)
     w.unmount()
   })
 

@@ -7,6 +7,9 @@ import {
   waitSpot,
   wayBox,
   GOAL,
+  HOME_PATH,
+  isHome,
+  startField,
   PEN,
   RING,
   afterRoll,
@@ -24,6 +27,9 @@ import {
   rollDie6,
   sheepSpot,
   useBlessing,
+  swapDie,
+  botBlessing,
+  botSwap,
   type SheepState
 } from '@/utils/sheepGame'
 
@@ -32,7 +38,7 @@ const roll = (s: SheepState, die: number) => afterRoll(s, die).state
 /** Puts sheep on given steps (seat by seat). */
 const place = (s: SheepState, steps: number[][]): SheepState => ({ ...s, seats: s.seats.map((x, i) => ({ ...x, sheep: steps[i] ?? x.sheep })) })
 
-describe('Alle Schafe heim: the rules', () => {
+describe('Schafe im Stall: the rules', () => {
   it('starts with one sheep on the start field, two players opposite each other', () => {
     const s = newSheepGame(2, 3)
     expect(s.seats.map((x) => x.sheep)).toEqual([[0, PEN, PEN], [0, PEN, PEN]])
@@ -112,6 +118,48 @@ describe('Alle Schafe heim: the rules', () => {
     expect(again.phase).toBe('roll')
     expect(again.seats[0]!.blessings).toBe(BLESSINGS_MAX - 1)
     expect(useBlessing(roll(newSheepGame(2, 2), 1))).toEqual(roll(newSheepGame(2, 2), 1))
+  })
+
+  it('after one round the sheep comes back to its start field and only then goes into its stall', () => {
+    // the 32 fields of the way: step 31 is the last one, step RING the start field again, then the own way, then the fold
+    let s = place(newSheepGame(3, 2), [[RING - 1, PEN]])
+    const gate = move(roll(s, 1), 0).state
+    expect(gate.seats[0]!.sheep[0]).toBe(RING)
+    expect(isHome(RING)).toBe(false)
+    expect(fieldOf(0, RING)).toBe(startField(0))
+    // from the gate the next two steps lie on the own way, the third is the fold
+    s = place(newSheepGame(3, 2), [[RING, PEN]])
+    expect(move(roll(s, 1), 0).state.seats[0]!.sheep[0]).toBe(RING + 1)
+    expect(move(roll(s, 3), 0).state.seats[0]!.sheep[0]).toBe(GOAL)
+    expect(GOAL).toBe(RING + 1 + HOME_PATH)
+    // no sheep of the others is sent back at the gate (it is a start field)
+    for (const seats of [3, 4]) {
+      const g = place(newSheepGame(seats, 1), [[RING - 2]])
+      expect(move(roll(g, 2), 0).state.phase).not.toBe('meet')
+    }
+  })
+
+  it('a blessing gives a second roll and one takes the better number', () => {
+    const base: SheepState = { ...newSheepGame(2, 2), seats: newSheepGame(2, 2).seats.map((x) => ({ ...x, blessings: 2 })) }
+    const first = roll(place(base, [[3, PEN]]), 2)
+    const blessed = useBlessing(first)
+    expect(blessed.phase).toBe('roll')
+    expect(blessed.alt).toBe(2)
+    expect(useBlessing(blessed)).toBe(blessed)
+    // the second number is 5: both numbers can be taken, the better one by Lamby
+    const second = afterRoll(blessed, 5)
+    expect(second.state.die).toBe(5)
+    expect(second.state.alt).toBe(2)
+    expect(swapDie(second.state).die).toBe(2)
+    expect(swapDie(swapDie(second.state)).die).toBe(5)
+    expect(botSwap(second.state)).toBe(false)
+    expect(botSwap(swapDie(second.state))).toBe(true)
+    // after the move the next one is on turn and the memory of the first number is gone
+    const moved = move(second.state, 0).state
+    expect(moved.alt).toBe(0)
+    // a small number is a reason for Lamby to use a blessing, a big one is not
+    expect(botBlessing(first, 1, () => 0)).toBe(true)
+    expect(botBlessing(roll(place(base, [[3, PEN]]), 6), 1, () => 0)).toBe(false)
   })
 
   it('every game of Lambys comes to an end', () => {
