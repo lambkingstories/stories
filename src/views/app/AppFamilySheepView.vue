@@ -604,9 +604,10 @@ defineExpose({ phase, game, roll, go, choose, skip, blessingRoll, start, GOAL })
   object-fit: cover
   pointer-events: none
 
+// (above everything of the game: the question "End the game?" opens inside this bar and must never lie under the die)
 .sh-bar
   position: relative
-  z-index: 6
+  z-index: 100
   flex: none
 
 // the meadow with its way takes all the room that is left: the round way becomes an oval on a tall phone

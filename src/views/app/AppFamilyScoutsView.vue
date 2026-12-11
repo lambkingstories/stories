@@ -517,7 +517,7 @@ defineExpose({ phase, game, roll, tapPlace, closePeek, tell, courage, start, min
             :key="'pl' + i"
             type="button"
             :class="['sc-place', { 'is-treefield': treeAt(i) >= 0, 'is-camp': i === CAMP }, open.get(i) ? 'is-' + open.get(i) : '']"
-            :style="treeAt(i) >= 0 || open.get(i) ? at(p) : { ...at(p), backgroundImage: `url(${art.stone})` }"
+            :style="treeAt(i) >= 0 ? at(p) : { ...at(p), backgroundImage: `url(${art.stone})` }"
             :disabled="!open.get(i)"
             :aria-label="i === CAMP ? t(F + 'camp') : treeAt(i) >= 0 ? landmarkName(treeAt(i)) : String(i + 1)"
             :data-test="`scout-place-${i}`"
@@ -634,9 +634,10 @@ defineExpose({ phase, game, roll, tapPlace, closePeek, tell, courage, start, min
   filter: saturate(0.72) brightness(0.8) blur(0.6px)
   pointer-events: none
 
+// (above everything of the game: the question "End the game?" opens inside this bar and must never lie under the die)
 .sc-top
   position: relative
-  z-index: 6
+  z-index: 100
   flex: none
   display: flex
   flex-direction: column
@@ -741,22 +742,14 @@ defineExpose({ phase, game, roll, tapPlace, closePeek, tell, courage, start, min
   &.is-camp
     width: 13cqw
 
-  // within reach: bright green all over, and it pulses
+  // within reach: it shines white and pulses (green stays for the places where something can be found, Anton 11.12.2026)
   &.is-walk, &.is-tell, &.is-cloud
     cursor: pointer
-    background: #52d53a
-    box-shadow: 0 0 0 3px #fff, 0 0 12px 5px rgba(255, 255, 255, 0.95)
+    box-shadow: 0 0 0 3.5px #fff, 0 0 13px 6px rgba(255, 255, 255, 0.95)
 
-  // (reached by the pillar of cloud only: the same green with a light blue shine)
+  // (reached by the pillar of cloud only: a light blue shine)
   &.is-cloud
-    box-shadow: 0 0 0 3px #fff, 0 0 12px 5px rgba(160, 215, 255, 0.95)
-
-  &.is-treefield.is-walk::after, &.is-treefield.is-tell::after, &.is-treefield.is-cloud::after
-    content: ''
-    width: 42%
-    height: 42%
-    border-radius: 50%
-    background: #1f7a35
+    box-shadow: 0 0 0 3.5px #fff, 0 0 13px 6px rgba(160, 215, 255, 0.95)
 
 .sc-tree
   width: 18cqw
