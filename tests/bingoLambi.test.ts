@@ -9,7 +9,7 @@ import messages from '@/i18n/app'
 import { withGameTexts } from '@/i18n/bigGames'
 import { resetTokens } from '@/use/useFamilyTokens'
 import useLambi from '@/use/useLambi'
-import useLambiPlayer from '@/use/useLambiPlayer'
+import useLambiPlayer, { LAMBI_GAME_ROUTES, lambiRouteChanged } from '@/use/useLambiPlayer'
 import useGameWins from '@/use/useGameWins'
 import voice from '@/data/lambiVoice.json'
 import { PLAY_MORE } from '@/data/lambiPlay'
@@ -38,7 +38,7 @@ vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: vi.fn(), 
 const i18n = createI18n({ legacy: false, locale: 'de', fallbackLocale: 'de', messages: withGameTexts(messages as never) as never, missingWarn: false, fallbackWarn: false })
 const opts = { global: { plugins: [i18n], stubs: { RouterLink: true } }, attachTo: document.body }
 
-type Vm = { phase: string; order: number[]; step: number; card: number[]; marked: boolean[]; herCard: number[]; herMarked: boolean[]; callNow: () => void }
+type Vm = { phase: string; herLevel: string; order: number[]; step: number; card: number[]; marked: boolean[]; herCard: number[]; herMarked: boolean[]; callNow: () => void }
 
 async function open() {
   const { default: View } = await import('@/views/app/AppFamilyBingoView.vue')
@@ -303,5 +303,87 @@ describe('the winner screen at the table', () => {
     await w.get('.fb-confirm').trigger('click')
     expect(w.find('.fam-pod-head').text()).toBe('Bingo!')
     w.unmount()
+  })
+})
+
+describe('Lamby\'s seat on the page of the person (the players page of the game)', () => {
+  const lobby = async () => {
+    const w = await open()
+    await w.find('.fam-start-play').trigger('click')
+    return w
+  }
+  it('is there like in the other games: the seat is off at first, the ways and the level of the table game are shown', async () => {
+    const w = await lobby()
+    expect(vm(w).phase).toBe('lobby')
+    expect(w.find('[data-test="lambi-seat"]').exists()).toBe(true)
+    expect(w.get('[data-test="lambi-seat"]').attributes('aria-pressed')).toBe('false')
+    expect(w.find('[data-test="lambi-levels"]').exists()).toBe(false)
+    expect(w.find('[data-test="bingo-lobby-vs-lambi"]').exists()).toBe(false)
+    expect(w.find('.fb-ways').exists()).toBe(true)
+    expect(button(w, 'Ich lese vor')).toBeDefined()
+    w.unmount()
+  })
+  it('a tap on her seat shows her levels and one button; the round against her begins with the level that was picked', async () => {
+    const w = await lobby()
+    await w.get('[data-test="lambi-seat"]').trigger('click')
+    expect(w.get('[data-test="lambi-seat"]').attributes('aria-pressed')).toBe('true')
+    expect(w.find('[data-test="lambi-levels"]').exists()).toBe(true)
+    // the table and code ways are not offered while she plays along (only one phone, only against her)
+    expect(w.find('.fb-ways').exists()).toBe(false)
+    expect(button(w, 'Ich lese vor')).toBeUndefined()
+    expect(w.find('[data-test="bingo-lobby-lambi"]').text()).toContain('Das Handy nennt die Namen')
+    await w.get('[data-test="lambi-level-easy"]').trigger('click')
+    expect(useLambiPlayer().level.value).toBe('easy')
+    await w.get('[data-test="bingo-lobby-vs-lambi"]').trigger('click')
+    expect(vm(w).phase).toBe('solo')
+    expect(vm(w).herLevel).toBe('easy')
+    expect(mine(w)).toHaveLength(16)
+    expect(w.findAll('[data-test="bingo-her"] .bg-cell')).toHaveLength(16)
+    w.unmount()
+  })
+  it('a tap on her seat again takes her out: the ways of the table game are back', async () => {
+    const w = await lobby()
+    await w.get('[data-test="lambi-seat"]').trigger('click')
+    await w.get('[data-test="lambi-seat"]').trigger('click')
+    expect(w.find('[data-test="bingo-lobby-vs-lambi"]').exists()).toBe(false)
+    expect(w.find('.fb-ways').exists()).toBe(true)
+    expect(button(w, 'Ich lese vor')).toBeDefined()
+    w.unmount()
+  })
+  it('the name typed on the page stays, and "Again" at the end begins another round against her', async () => {
+    const w = await lobby()
+    await w.get('.fam-lobby input').setValue('Mia')
+    await w.get('[data-test="lambi-seat"]').trigger('click')
+    await w.get('[data-test="bingo-lobby-vs-lambi"]').trigger('click')
+    expect(JSON.parse(localStorage.getItem('lk-family-names') ?? '[]')[0]).toBe('Mia')
+    expect(w.findAll('.fam-bar-chip')[0]!.text()).toContain('Mia')
+    w.unmount()
+  })
+  it('there is no seat when she is switched off in the app or the parents do not let her play', async () => {
+    useLambi().setEnabled(false)
+    let w = await lobby()
+    expect(w.find('[data-test="lambi-seat"]').exists()).toBe(false)
+    w.unmount()
+    useLambi().setEnabled(true)
+    useLambiPlayer().setAllowed(false)
+    w = await lobby()
+    expect(w.find('[data-test="lambi-seat"]').exists()).toBe(false)
+    expect(w.find('.fb-ways').exists()).toBe(true)
+    w.unmount()
+  })
+  it('the old way stays: the button "Against Lamby" on the title screen', async () => {
+    const w = await open()
+    await w.get('[data-test="bingo-vs-lambi"]').trigger('click')
+    expect(vm(w).phase).toBe('solo')
+    w.unmount()
+  })
+  it('coming to the game from outside she is only at the table when the child came through her menu', () => {
+    expect(LAMBI_GAME_ROUTES).toContain('app-family-bingo')
+    useLambiPlayer().setOn(true)
+    lambiRouteChanged('app-family-bingo', 'app-family')
+    expect(useLambiPlayer().on.value).toBe(false)
+    useLambiPlayer().invite()
+    lambiRouteChanged('app-family-bingo', 'app-family')
+    expect(useLambiPlayer().on.value).toBe(true)
   })
 })

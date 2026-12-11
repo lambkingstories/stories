@@ -1,19 +1,25 @@
 /**
- * "Alle Schafe heim" (Anton 10.12.2026): the shepherds bring their sheep home. The pure rules, so they can be tested; the screen is
+ * "Schafe im Stall" (Anton 10.12.2026; renamed 12.12.2026): the shepherds bring their sheep home. The pure rules, so they can be tested; the screen is
  * `views/app/AppFamilySheepView.vue`. An own game with an own board and own rules (the way goes round as a rectangle, not as a cross).
  *
  * A way of 32 fields goes round the meadow, with round corners. In its middle lie four stone pens, one for every shepherd. Every shepherd has
  * a corner: there the sheep wait outside the way, there is the start field, and from there two fields of their own lead into their pen (the
  * "fold" of the rules). One sheep stands on the start field from the beginning; the others come out with a 5 or a 6. A 6 gives another
- * roll (twice at most). On another sheep one may send it home to its pasture, or spare it and get a blessing; a blessing lets one roll again.
+ * roll (twice at most). On another sheep one may send it back to wait, or spare it and get a blessing; a blessing lets one roll a second time and
+ * take the better of the two numbers (Anton 12.12.2026: a plain re-roll could give less).
  * Special fields: the spring (nobody is sent away there), the shepherd's staff (three fields further), the dove (a blessing). No exact number
  * is needed to get into the fold. Whoever has all sheep in the fold first has won.
+ *
+ * One round: a sheep walks the whole way and arrives at its own start field again (the "gate", step `RING`), and only then turns into its own way
+ * (Anton 12.12.2026: after one round the sheep go into the stall).
  */
 export const RING = 32
 /** The two fields of one's own way inward. */
 export const HOME_PATH = 2
-/** From this many steps on a sheep is in the fold. */
-export const GOAL = RING + HOME_PATH
+/** From this many steps on a sheep is in the fold: round (the gate on the start field), the own way, the fold. */
+export const GOAL = RING + 1 + HOME_PATH
+/** The version of a kept round (older ones counted the way inward differently). */
+export const SHEEP_VERSION = 2
 export const PEN = -1
 export const SHEEP_CHOICES = [2, 3, 4] as const
 export const SHEEP_PLAYERS_MIN = 2
@@ -56,6 +62,10 @@ export interface SheepState {
   phase: SheepPhase
   /** How many sixes in a row this turn already gave another roll. */
   extra: number
+  /** After a blessing: the number of the first roll (the second one lies in `die`); one may take either. 0 = no blessing used. */
+  alt: number
+  /** For kept rounds: which counting of the way it was made with. */
+  ver?: number
   /** The sheep that has just landed on others (phase `meet`). */
   meet: { sheep: number; field: number } | null
   winner: number | null
@@ -80,6 +90,8 @@ export function newSheepGame(players: number, perSeat: number): SheepState {
     die: 0,
     phase: 'roll',
     extra: 0,
+    alt: 0,
+    ver: SHEEP_VERSION,
     meet: null,
     winner: null
   }
@@ -97,12 +109,12 @@ export function target(steps: number, die: number): number | null {
 }
 
 /** The sheep of the one on turn that can move with the number that lies (of two on the same spot only one). */
-export function movable(s: SheepState): number[] {
+export function movable(s: SheepState, die: number = s.die): number[] {
   const seat = s.seats[s.turn]!
   const out: number[] = []
   const seen = new Set<number>()
   seat.sheep.forEach((steps, i) => {
-    if (target(steps, s.die) === null || seen.has(steps)) return
+    if (target(steps, die) === null || seen.has(steps)) return
     seen.add(steps)
     out.push(i)
   })
@@ -129,6 +141,12 @@ export function afterRoll(s: SheepState, die: number): SheepStep {
   const next = clone(s)
   next.die = die
   next.phase = 'move'
+  // (with a blessing there are two numbers: the one that moves a sheep, or the bigger one, is taken first; stuck only when neither moves)
+  if (next.alt > 0) {
+    const mine = movable(next).length > 0
+    const other = movable(next, next.alt).length > 0
+    if ((!mine && other) || (mine && other && next.alt > next.die)) [next.die, next.alt] = [next.alt, next.die]
+  }
   return { state: next, events: movable(next).length ? [] : ['stuck'] }
 }
 
@@ -148,15 +166,22 @@ export function pass(s: SheepState): SheepStep {
   return finishTurn(next, events)
 }
 
-/** A blessing: the number is thrown away and the die is rolled again. */
+/** A blessing: the die is rolled a second time; the first number is kept in `alt` and one takes the better one (or the other, if one likes). */
 export function useBlessing(s: SheepState): SheepState {
   const seat = s.seats[s.turn]!
-  if (s.phase !== 'move' || seat.blessings <= 0) return s
+  if (s.phase !== 'move' || seat.blessings <= 0 || s.alt > 0) return s
   const next = clone(s)
   next.seats[next.turn]!.blessings--
+  next.alt = s.die
   next.phase = 'roll'
   next.die = 0
   return next
+}
+
+/** After a blessing: take the other of the two numbers. */
+export function swapDie(s: SheepState): SheepState {
+  if (s.phase !== 'move' || s.alt <= 0) return s
+  return { ...clone(s), die: s.alt, alt: s.die }
 }
 
 /** The sheep `i` of the one on turn walks. */
@@ -233,6 +258,7 @@ function finishTurn(s: SheepState, events: SheepEvent[]): SheepStep {
     s.turn = (s.turn + 1) % s.seats.length
   }
   s.die = 0
+  s.alt = 0
   s.phase = 'roll'
   return { state: s, events }
 }
@@ -268,6 +294,15 @@ export function botMove(s: SheepState, skill: number, rand: () => number = Math.
   }
   return options.reduce((best, i) => (worth(i) > worth(best) ? i : best), options[0]!)
 }
+
+/** Lamby uses a blessing when her number is small (the more often the better she plays). */
+export function botBlessing(s: SheepState, skill: number, rand: () => number = Math.random): boolean {
+  const seat = s.seats[s.turn]!
+  return s.phase === 'move' && s.alt === 0 && seat.blessings > 0 && s.die <= 3 && rand() < 0.3 + skill * 0.6
+}
+
+/** After a blessing she takes the bigger number. */
+export const botSwap = (s: SheepState): boolean => s.alt > s.die && movable(s, s.alt).length > 0
 
 /** What Lamby does on another sheep: she is gentle. Only when she is behind she sometimes sends home (more often the stronger she is). */
 export function botDecide(s: SheepState, skill: number, rand: () => number = Math.random): 'send' | 'spare' {
@@ -385,13 +420,14 @@ export function sheepSpot(s: SheepState, seatIndex: number, i: number, aspect: n
     const alone = n === 1 || (n === 3 && k === 2)
     return { x: c.x + (alone ? 0 : k % 2 ? 5 : -5), y: c.y + row * (aspect < 1 ? 3 : 6) }
   }
-  const base = steps >= RING ? homeSpot(seat.corner, steps - RING, aspect) : ringSpot(fieldOf(seat.corner, steps), aspect)
+  // (the gate, step RING, is the start field again; then the own way)
+  const base = steps > RING ? homeSpot(seat.corner, steps - RING - 1, aspect) : ringSpot(fieldOf(seat.corner, steps), aspect)
   // who else stands here: spread on a small ring
   const here: string[] = []
   s.seats.forEach((other, j) =>
     other.sheep.forEach((x, k) => {
       if (x === PEN || isHome(x)) return
-      const same = onRing(steps) ? onRing(x) && fieldOf(other.corner, x) === fieldOf(seat.corner, steps) : j === seatIndex && x === steps
+      const same = steps <= RING ? x <= RING && fieldOf(other.corner, x) === fieldOf(seat.corner, steps) : j === seatIndex && x === steps
       if (same) here.push(`${j}:${k}`)
     })
   )
@@ -407,5 +443,7 @@ export function readSheepState(v: unknown): SheepState | null {
   if (!['roll', 'move', 'meet'].includes(s.phase) || !Number.isInteger(s.turn) || s.turn < 0 || s.turn >= s.seats.length) return null
   if (s.seats.some((x) => !x || !Array.isArray(x.sheep) || !x.sheep.length || x.sheep.some((n) => !Number.isInteger(n) || n < PEN || n > GOAL))) return null
   if (s.phase === 'meet' && !s.meet) return null
-  return clone(s)
+  // (a round kept with the old counting of the way is not taken up again)
+  if (s.ver !== SHEEP_VERSION) return null
+  return clone({ ...s, alt: Number.isInteger(s.alt) && s.alt > 0 && s.alt <= 6 ? s.alt : 0 })
 }

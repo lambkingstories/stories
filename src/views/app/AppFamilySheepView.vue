@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * "Alle Schafe heim" (id `sheep`, Plus; Anton 10.12.2026): a board game of its own for two to four, on one device. The shepherds bring their
+ * "Schafe im Stall" (id `sheep`, Plus; Anton 10.12.2026, renamed 12.12.2026): a board game of its own for two to four, on one device. The shepherds bring their
  * sheep home into their stone pens in the middle; the rules are in `utils/sheepGame.ts`. Course of every family game: title screen, players page
  * (names, the colour of one's sheep, Lamby, how many sheep), the game, the end. While it runs the game fills the whole display (Anton
  * 11.12.2026): the meadow behind everything, the way with round corners, the four stone pens in its middle, the die in its own place in the
@@ -15,7 +15,8 @@ import MapToken from '@/components/molecules/map/MapToken.vue'
 import FamilyButton from '@/components/molecules/family/FamilyButton.vue'
 import FamilyCard from '@/components/molecules/family/FamilyCard.vue'
 import FamilyChip from '@/components/molecules/family/FamilyChip.vue'
-import FamilyDie from '@/components/molecules/family/FamilyDie.vue'
+import FamilyDieStage from '@/components/molecules/family/FamilyDieStage.vue'
+import FamilyTurnPlate, { type TurnPerk } from '@/components/molecules/family/FamilyTurnPlate.vue'
 import FamilyGameBar from '@/components/molecules/family/FamilyGameBar.vue'
 import FamilyLambiMate from '@/components/molecules/family/FamilyLambiMate.vue'
 import FamilyLobby from '@/components/molecules/family/FamilyLobby.vue'
@@ -27,6 +28,7 @@ import useFamilySave from '@/use/useFamilySave'
 import { takeResume } from '@/use/useContinue'
 import useLambiPlayer from '@/use/useLambiPlayer'
 import useGameWins from '@/use/useGameWins'
+import useBoardSpeed from '@/use/useBoardSpeed'
 import useUserName from '@/use/useUserName'
 import { prependBaseUrl } from '@/utils/function'
 import fillScreen from '@/utils/fillScreen'
@@ -41,6 +43,7 @@ import {
   SHEEP_PLAYERS_MAX,
   SHEEP_PLAYERS_MIN,
   afterRoll,
+  botBlessing,
   botDecide,
   botMove,
   decide,
@@ -60,6 +63,7 @@ import {
   sheepSpot,
   startField,
   waitSpot,
+  swapDie,
   useBlessing,
   type SheepEvent,
   type SheepState,
@@ -72,6 +76,7 @@ const { play } = useSfx()
 const { displayName, hasCustomName } = useUserName()
 const lambiPlay = useLambiPlayer()
 const wins = useGameWins()
+const { fast, toggle: toggleFast, ms } = useBoardSpeed()
 const F = 'app.bigGames.sheepGame.'
 const locked = computed(() => PREMIUM_TEASER && !hasFeature('family'))
 
@@ -254,16 +259,16 @@ function roll(byHer = false) {
       if (herTurn.value) botIfHers()
       else autoMove()
     },
-    reduced() ? 150 : 1050
+    reduced() ? 150 : ms(1050)
   )
 }
 
 /** Only one sheep can walk and there is nothing to think about: it walks by itself. */
 function autoMove() {
   const s = game.value
-  if (!s || s.phase !== 'move' || s.seats[s.turn]!.blessings > 0) return
+  if (!s || s.phase !== 'move' || s.seats[s.turn]!.blessings > 0 || s.alt > 0) return
   const options = movable(s)
-  if (options.length === 1) later(() => go(options[0]!), 700)
+  if (options.length === 1) later(() => go(options[0]!), ms(700))
 }
 
 /** The sheep of the one on turn walks, step by step on the board. */
@@ -285,24 +290,31 @@ function go(i: number, byHer = false) {
   asked.value = null
   game.value = r.state
   persist()
-  const step = reduced() ? 20 : 170
+  const step = reduced() ? 20 : ms(170)
   path.forEach((steps, n) =>
     later(() => {
       shown.value = shown.value.map((list, j) => (j === seat ? list.map((x, m) => (m === k ? steps : x)) : list))
       void play('tap')
     }, (n + 1) * step)
   )
-  later(() => settle(r), (path.length + 1) * step + 120)
+  later(() => settle(r, seat), (path.length + 1) * step + 120)
 }
 
 /** The walk is over (or nothing had to walk): the board shows the state, and the news. */
-function settle(r: SheepStep) {
+function settle(r: SheepStep, by: number = game.value?.turn ?? 0) {
   walking.value = false
   game.value = r.state
   shown.value = copySteps(r.state)
   const news = (['win', 'sent', 'spared', 'home', 'staff', 'dove', 'spring', 'out', 'comfort', 'again'] as SheepEvent[]).find((e) => r.events.includes(e))
   message.value = news ?? ''
   if (r.events.includes('home')) void play('familyRight')
+  // Lamby comments on what happened (her lines are heard only when she is switched on)
+  if (lambiLevel.value) {
+    const hers = isHer(by)
+    if (r.events.includes('home')) lambiPlay.feel(hers ? 'glad' : 'cheer')
+    else if (hers && r.events.includes('dove')) lambiPlay.feel('glad')
+    else if (hers && r.events.includes('sent')) lambiPlay.feel('glad')
+  }
   persist()
   if (r.state.phase === 'over') {
     later(finish, 900)
@@ -315,7 +327,7 @@ function skip() {
   const s = game.value
   if (!s || s.phase !== 'move' || movable(s).length) return
   stopTimers()
-  settle(pass(s))
+  settle(pass(s), s.turn)
 }
 function blessingRoll(byHer = false) {
   const s = game.value
@@ -328,13 +340,26 @@ function blessingRoll(byHer = false) {
   persist()
   roll(byHer)
 }
+/** After a blessing: take the other of the two numbers. */
+function pickDie() {
+  const s = game.value
+  if (!s || s.alt <= 0 || walking.value || rolling.value || herTurn.value) return
+  const next = swapDie(s)
+  if (next === s) return
+  game.value = next
+  die.value = next.die
+  void play('tap')
+  persist()
+}
 function choose(choice: 'send' | 'spare', byHer = false) {
   const s = game.value
   if (!s || s.phase !== 'meet' || (herTurn.value && !byHer)) return
   const r = decide(s, choice)
   void play(choice === 'spare' ? 'familyRight' : 'tap')
   if (lambiLevel.value && !byHer && choice === 'spare') lambiPlay.feel('cheer')
-  settle(r)
+  // (the child sends one of Lamby's sheep back: she is surprised)
+  if (lambiLevel.value && !byHer && choice === 'send' && rivalsOn(s, s.meet!.field, s.turn).some(([j]) => isHer(j))) lambiPlay.feel('oops')
+  settle(r, s.turn)
 }
 
 /** Lamby's turn: she rolls, thinks a moment and moves. */
@@ -346,10 +371,11 @@ function botIfHers() {
     if (!now || !herTurn.value || walking.value || rolling.value) return
     if (now.phase === 'roll') roll(true)
     else if (now.phase === 'meet') choose(botDecide(now, skill()), true)
+    else if (botBlessing(now, skill())) blessingRoll(true)
     else if (movable(now).length) go(botMove(now, skill()), true)
-    else if (now.seats[now.turn]!.blessings > 0) blessingRoll(true)
-    else settle(pass(now))
-  }, BOT_THINK_MS)
+    else if (now.seats[now.turn]!.blessings > 0 && now.alt === 0) blessingRoll(true)
+    else settle(pass(now), now.turn)
+  }, ms(BOT_THINK_MS))
 }
 
 function finish() {
@@ -465,6 +491,11 @@ const barPlayers = computed(() =>
 )
 const turnSeat = computed(() => game.value?.turn ?? 0)
 const blessings = computed(() => game.value?.seats[turnSeat.value]?.blessings ?? 0)
+/** What the one on turn has as an advantage: shown big under the name. */
+const perks = computed<TurnPerk[]>(() => (blessings.value > 0 ? [{ key: 'blessing', image: art.dove, count: blessings.value, label: t(F + 'perkBlessing') }] : []))
+/** After a blessing: the two numbers to choose from. */
+const choice = computed(() => (game.value && game.value.alt > 0 && game.value.phase === 'move' && !herTurn.value && !walking.value && !rolling.value ? { now: game.value.die, other: game.value.alt } : null))
+const faceOf = (n: number) => prependBaseUrl(`images/familie/wuerfel6/${n}.webp`)
 const MESSAGE_KEY: Record<string, string> = { none: 'none', out: 'evOut', staff: 'evStaff', dove: 'evDove', spring: 'evSpring', home: 'evHome', sent: 'evSent', spared: 'evSpared', comfort: 'evComfort', again: 'evAgain' }
 const messageText = computed(() => (MESSAGE_KEY[message.value] ? t(F + MESSAGE_KEY[message.value]) : ''))
 const prompt = computed(() => {
@@ -514,12 +545,12 @@ function explain(i: number) {
 }
 onBeforeUnmount(() => clearTimeout(askedTimer))
 const rules = computed(() => [1, 2, 3, 4, 5].map((n) => t(F + `rule${n}`)))
-defineExpose({ phase, game, roll, go, choose, skip, blessingRoll, start, GOAL })
+defineExpose({ phase, game, roll, go, choose, skip, blessingRoll, pickDie, start, GOAL })
 </script>
 
 <template lang="pug">
   MapTable(:class="{ 'sh-full': phase === 'play' }" title="" game="sheep" @back="goBack")
-    FamilyLambiMate(v-if="!locked && (phase === 'play' || phase === 'result')")
+    FamilyLambiMate(v-if="!locked && phase === 'result'")
     div(class="sh" data-test="sheep-game")
       FamilyStart(v-if="locked" game="sheep" :name="t(F + 'hub')" :tagline="t(F + 'hubSub')" @play="showUpsell('family')")
         template(v-slot:extra)
@@ -569,18 +600,25 @@ defineExpose({ phase, game, roll, go, choose, skip, blessingRoll, start, GOAL })
       div(v-else-if="phase === 'play' && game" class="sh-screen" data-test="sheep-screen")
         img(v-if="!missing.board" class="sh-bg" :src="art.board" alt="" draggable="false" @error="missing.board = true")
         FamilyGameBar(class="sh-bar" game="sheep" compact :title="t(F + 'hub')" :players="barPlayers" :leave-text="t('app.bigGames.familyFlow.leaveKept')" @leave="leave")
+        FamilyLambiMate(v-if="lambiLevel" docked :thinking="herTurn && !walking")
 
-        //- whose turn it is and what happens: in a line of its own, so that it covers nothing of the way
-        div(class="sh-say" role="status")
+        //- whose turn it is, big and clear, with what the player has as an advantage; what happens and what to do stand beneath the name
+        FamilyTurnPlate(
+          :name="nameOf(game.turn)"
+          :index="herTurn ? LAMBI_SEAT : game.turn"
+          :image="skinOf(game.turn).image"
+          :color="skinOf(game.turn).color"
+          :hint="prompt"
+          :news="messageText"
+          :perks="perks"
+          :thinking="herTurn && !walking && !rolling && game.phase !== 'meet'"
+          :yours="!herTurn"
+          :fast="fast"
+          @speed="toggleFast"
+        )
           span(v-if="asked" class="sh-asked" data-test="sheep-sign")
             img(:src="art[asked]" alt="" draggable="false")
             span {{ t(F + 'info_' + asked) }}
-          span(v-else class="sh-turn")
-            MapToken(:index="herTurn ? LAMBI_SEAT : game.turn" :size="30" :image="skinOf(game.turn).image" :tint="skinOf(game.turn).color" disc)
-            strong {{ t(F + 'turn', { name: nameOf(game.turn) }) }}
-          template(v-if="!asked")
-            span(v-if="messageText" class="sh-news" data-test="sheep-news") {{ messageText }}
-            span(v-else-if="prompt" class="sh-fine") {{ prompt }}
 
         div(ref="boardEl" class="sh-board" data-test="sheep-board")
           //- the four stone pens in the middle
@@ -609,12 +647,21 @@ defineExpose({ phase, game, roll, go, choose, skip, blessingRoll, start, GOAL })
             FamilyButton(data-test="sheep-spare" @click="choose('spare')") {{ t(F + 'spare') }}
             FamilyButton(quiet data-test="sheep-send" @click="choose('send')") {{ t(F + 'send') }}
 
-        //- below the board: the die in the lower corner, beside it what else can be done (nothing of this lies on the way)
+        //- below the board: what else can be done (nothing of this lies on the way); the die comes big into the middle and then goes to the corner
         div(class="sh-foot")
-          FamilyDie(:value="die" :spins="spins" :size="62" :ready="game.phase === 'roll' && !herTurn && !walking && !rolling" :label="t(F + 'roll')" @roll="roll()")
+          div(v-if="choice" class="sh-pick" data-test="sheep-pick" role="group" :aria-label="t(F + 'pickHead')")
+            strong {{ t(F + 'pickHead') }}
+            div(class="sh-pickrow")
+              button(type="button" class="sh-pickdie is-chosen" data-test="sheep-pick-now" :aria-pressed="true")
+                img(:src="faceOf(choice.now)" alt="" draggable="false")
+                span {{ t(F + 'pickTaken') }}
+              button(type="button" class="sh-pickdie" data-test="sheep-pick-other" :aria-pressed="false" @click="pickDie")
+                img(:src="faceOf(choice.other)" alt="" draggable="false")
+                span {{ t(F + 'pickOther') }}
           div(v-if="!herTurn && !walking && !rolling && game.phase === 'move'" class="sh-actions")
             FamilyButton(v-if="stuck" data-test="sheep-next" @click="skip") {{ t(F + 'next') }}
-            FamilyButton(v-if="blessings" quiet data-test="sheep-blessing" @click="blessingRoll()") {{ t(F + 'blessing', { n: blessings }) }}
+            FamilyButton(v-if="blessings && !game.alt" quiet data-test="sheep-blessing" @click="blessingRoll()") {{ t(F + 'blessing', { n: blessings }) }}
+        FamilyDieStage(:value="die" :spins="spins" :rolling="rolling" :fast="fast" :hold="ms(800)" :ready="game.phase === 'roll' && !herTurn && !walking && !rolling" :label="t(F + 'roll')" @roll="roll()")
 
       FamilyPodium(v-else-if="phase === 'result'" game="sheep" :headline="headline" :rows="rows" :winner-index="rows[0]?.index" @again="start" @change="phase = 'lobby'" @exit="goBackToOrigin(router, { name: 'app-family' })")
         template(v-slot:extra)
@@ -676,17 +723,17 @@ defineExpose({ phase, game, roll, go, choose, skip, blessingRoll, start, GOAL })
 .sh-asked
   display: flex
   align-items: center
-  gap: 10px
+  gap: 8px
   color: var(--fam-ink)
   font-size: 0.95rem
   font-weight: 700
-  line-height: 1.25
+  line-height: 1.2
   text-align: left
 
   img
     flex: none
-    width: 42px
-    height: 42px
+    width: 36px
+    height: 36px
 
 .sh-chips
   display: flex
@@ -853,70 +900,81 @@ defineExpose({ phase, game, roll, go, choose, skip, blessingRoll, start, GOAL })
   50%
     transform: translateY(-12%)
 
-.sh-say
-  position: relative
-  z-index: 6
-  flex: none
-  display: flex
-  flex-wrap: wrap
-  align-items: center
-  justify-content: center
-  align-content: center
-  gap: 2px 10px
-  box-sizing: border-box
-  width: calc(100% - 16px)
-  max-width: 34rem
-  min-height: 56px
-  margin: 6px auto 0
-  padding: 4px 12px
-  border-radius: 18px
-  background: color-mix(in srgb, var(--fam-card) 94%, transparent)
-  box-shadow: var(--fam-shadow)
-  text-align: center
-
-.sh-turn
-  display: flex
-  align-items: center
-  gap: 7px
-  color: var(--fam-ink)
-  font-size: 1.02rem
-
-.sh-news
-  color: var(--fam-ink)
-  font-size: 0.92rem
-  font-weight: 800
-  line-height: 1.25
-
-.sh-say .sh-fine
-  font-size: 0.9rem
-
+// below the board: room left for Lamby (lower left) and the die (lower right), the buttons and the choice of numbers in between
 .sh-foot
   position: relative
   z-index: 6
   flex: none
   display: flex
-  // the die sits in the bottom right corner, the buttons left of it
-  flex-direction: row-reverse
   align-items: center
-  gap: 22px
+  justify-content: center
   box-sizing: border-box
   width: 100%
-  min-height: 92px
-  padding: 8px max(26px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(26px, env(safe-area-inset-left))
+  min-height: 80px
+  padding: 4px 96px max(8px, env(safe-area-inset-bottom)) 96px
 
 .sh-actions
-  flex: 1
   display: flex
-  justify-content: flex-start
+  justify-content: center
   flex-wrap: wrap
   gap: 8px
 
   :deep(.fam-btn)
     width: auto
     min-height: 46px
-    padding: 6px 16px
-    font-size: 0.92rem
+    padding: 6px 14px
+    font-size: 0.9rem
     line-height: 1.15
+
+// after a blessing: both numbers, the one that is taken is lit
+.sh-pick
+  display: flex
+  flex-direction: column
+  align-items: center
+  gap: 4px
+  padding: 6px 10px
+  border-radius: 18px
+  background: color-mix(in srgb, var(--fam-card) 94%, transparent)
+  box-shadow: var(--fam-shadow)
+  color: var(--fam-ink)
+  text-align: center
+
+  strong
+    font-size: 0.95rem
+    line-height: 1.15
+
+.sh-pickrow
+  display: flex
+  gap: 12px
+
+.sh-pickdie
+  display: flex
+  flex-direction: column
+  align-items: center
+  gap: 2px
+  padding: 4px 6px
+  border: 3px solid transparent
+  border-radius: 14px
+  background: transparent
+  color: var(--fam-ink)
+  font: inherit
+  font-size: 0.8rem
+  font-weight: 800
+  cursor: pointer
+  touch-action: manipulation
+  -webkit-tap-highlight-color: transparent
+
+  img
+    width: 54px
+    height: 54px
+    border-radius: 10px
+    object-fit: cover
+    box-shadow: 0 3px 6px rgba(40, 30, 0, 0.35)
+
+  &.is-chosen
+    border-color: var(--fam-gold)
+    background: color-mix(in srgb, var(--fam-gold) 30%, transparent)
+    cursor: default
 
 .sh-meet
   position: absolute
