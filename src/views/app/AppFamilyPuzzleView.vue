@@ -951,7 +951,7 @@ const hintText = computed(() => {
 })
 
 /** The painted work table behind the puzzle. */
-const tableScene = prependBaseUrl('images/familie/szenen/puzzle.webp')
+const tableScene = prependBaseUrl('images/familie/szenen/puzzle-tisch.webp')
 
 watch(done, (is) => {
   if (!is) stopConfetti()
