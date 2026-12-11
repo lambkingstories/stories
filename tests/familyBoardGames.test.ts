@@ -50,6 +50,9 @@ describe('the two new board games on the screen', () => {
     await w.find('.fam-lobby-go .fam-btn').trigger('click')
     expect(w.find('[data-test="sheep-board"]').exists()).toBe(true)
     expect(w.findAll('.sh-field')).toHaveLength(32)
+    // four stone pens in the middle, each in a colour of its own
+    expect(new Set(w.findAll('.sh-pen img').map((i) => i.attributes('src'))).size).toBe(4)
+    expect(w.find('.sh-fold').exists()).toBe(false)
     expect(w.findAll('.sh-sheep')).toHaveLength(6)
     vi.spyOn(Math, 'random').mockReturnValue(0.4) // a 3
     await w.find('[data-test="die"]').trigger('click')

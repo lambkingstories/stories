@@ -1,9 +1,10 @@
 <script setup lang="ts">
 /**
  * "Alle Schafe heim" (id `sheep`, Plus; Anton 10.12.2026): a board game of its own for two to four, on one device. The shepherds bring their
- * sheep home into the fold in the middle; the rules are in `utils/sheepGame.ts`. Course of every family game: title screen, players page
+ * sheep home into their stone pens in the middle; the rules are in `utils/sheepGame.ts`. Course of every family game: title screen, players page
  * (names, the colour of one's sheep, Lamby, how many sheep), the game, the end. While it runs the game fills the whole display (Anton
- * 11.12.2026): the meadow behind everything, the way as a rectangle over it, the die in its own place in the lower corner (never on the board). The painted pieces lie in `images/familie/schafe/` (while one
+ * 11.12.2026): the meadow behind everything, the way with round corners, the four stone pens in its middle, the die in its own place in the
+ * lower corner (never on the board). The painted pieces lie in `images/familie/schafe/` (while one
  * is missing the board is drawn plain). All of it stays on the device.
  */
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
@@ -39,7 +40,6 @@ import {
   SHEEP_CHOICES,
   SHEEP_PLAYERS_MAX,
   SHEEP_PLAYERS_MIN,
-  acrossFor,
   afterRoll,
   botDecide,
   botMove,
@@ -58,6 +58,8 @@ import {
   rivalsOn,
   rollDie6,
   sheepSpot,
+  startField,
+  waitSpot,
   useBlessing,
   type SheepEvent,
   type SheepState,
@@ -83,8 +85,6 @@ const SKINS = [
 ]
 const art = {
   board: prependBaseUrl('images/familie/szenen/schafe.webp'),
-  pen: prependBaseUrl(IMG + 'pferch.webp'),
-  fold: prependBaseUrl(IMG + 'stall.webp'),
   plain: prependBaseUrl('images/familie/brett/feld.webp'),
   start: prependBaseUrl('images/familie/brett/feld-start.webp'),
   spring: prependBaseUrl(IMG + 'feld-quelle.webp'),
@@ -92,6 +92,8 @@ const art = {
   dove: prependBaseUrl(IMG + 'feld-taube.webp')
 }
 const missing = reactive<Record<string, boolean>>({})
+/** The stone pen of every colour (the same order as the sheep). */
+const PENS = ['rot', 'blau', 'gruen', 'gelb'].map((c) => prependBaseUrl(IMG + `gehege-${c}.webp`))
 
 // ── the setup ──
 type Phase = 'start' | 'lobby' | 'play' | 'result'
@@ -391,10 +393,10 @@ onMounted(() => {
 const ringFields = Array.from({ length: RING }, (_, i) => i)
 const at = (p: { x: number; y: number }) => ({ left: p.x + '%', top: p.y + '%' })
 const boardEl = ref<HTMLElement | null>(null)
-const across = ref<number>(6)
+const aspect = ref(0.62)
 let observer: ResizeObserver | undefined
 const measure = (el: HTMLElement) => {
-  if (el.clientWidth && el.clientHeight) across.value = acrossFor(el.clientWidth / el.clientHeight)
+  if (el.clientWidth && el.clientHeight) aspect.value = el.clientWidth / el.clientHeight
 }
 watch(boardEl, (el) => {
   observer?.disconnect()
@@ -411,7 +413,24 @@ const fieldImg = (i: number) => {
 }
 const startColor = (i: number) => (kindOf(i) === 'start' ? cornerSkin(i / 8)?.color : undefined)
 const corners = computed(() => game.value?.seats.map((x) => x.corner) ?? [])
-const homeFields = computed(() => corners.value.flatMap((c) => Array.from({ length: HOME_PATH }, (_, i) => ({ key: `${c}-${i}`, spot: homeSpot(c, i, across.value), color: cornerSkin(c)?.color }))))
+/** The picture turns so that its entrance (painted at the bottom) faces the path that comes from its corner. */
+function turnOf(corner: number): number {
+  const pen = penSpot(corner, aspect.value)
+  const from = ringSpot(startField(corner), aspect.value)
+  // (percent of the height count `1 / aspect` of percent of the width)
+  return Math.round((Math.atan2((from.y - pen.y) / aspect.value, from.x - pen.x) * 180) / Math.PI - 90)
+}
+const pens = computed(() => {
+  const seats = game.value?.seats ?? []
+  const used = seats.map((_, i) => picks.value[i] ?? i)
+  const spare = [0, 1, 2, 3].filter((c) => !used.includes(c))
+  return [0, 1, 2, 3].map((corner) => {
+    const seat = seats.findIndex((x) => x.corner === corner)
+    const colour = seat >= 0 ? used[seat]! : spare.shift()!
+    return { corner, colour, taken: seat >= 0, turn: turnOf(corner) }
+  })
+})
+const homeFields = computed(() => corners.value.flatMap((c) => Array.from({ length: HOME_PATH }, (_, i) => ({ key: `${c}-${i}`, spot: homeSpot(c, i, aspect.value), color: cornerSkin(c)?.color }))))
 const canTap = computed(() => (game.value?.phase === 'move' && !herTurn.value && !walking.value && !rolling.value ? movable(game.value) : []))
 const pieces = computed(() => {
   const s = game.value
@@ -423,7 +442,7 @@ const pieces = computed(() => {
       seat,
       i,
       steps,
-      spot: sheepSpot(view, seat, i, across.value),
+      spot: sheepSpot(view, seat, i, aspect.value),
       skin: skinOf(seat),
       // (a sheep standing on the same spot as a movable one can be tapped too)
       tap: seat === s.turn && canTap.value.some((k) => s.seats[seat]!.sheep[k] === steps)
@@ -533,18 +552,19 @@ defineExpose({ phase, game, roll, go, choose, skip, blessingRoll, start, GOAL })
           span(v-else-if="prompt" class="sh-fine") {{ prompt }}
 
         div(ref="boardEl" class="sh-board" data-test="sheep-board")
-          span(v-for="c in corners" :key="'pen' + c" class="sh-pen" :style="{ ...at(penSpot(c, across)), '--c': cornerSkin(c)?.color }")
-            img(v-if="!missing.pen" :src="art.pen" alt="" draggable="false" @error="missing.pen = true")
-          span(class="sh-fold")
-            img(v-if="!missing.fold" :src="art.fold" alt="" draggable="false" @error="missing.fold = true")
+          //- the four stone pens in the middle
+          span(v-for="pen in pens" :key="'pen' + pen.corner" :class="['sh-pen', { 'is-empty': !pen.taken }]" :style="{ ...at(penSpot(pen.corner, aspect)), '--c': SKINS[pen.colour].color }" :data-test="`sheep-pen-${pen.corner}`")
+            img(v-if="!missing['pen' + pen.colour]" :src="PENS[pen.colour]" :style="{ transform: `rotate(${pen.turn}deg)` }" alt="" draggable="false" @error="missing['pen' + pen.colour] = true")
+          //- where the sheep of a corner wait before they come out
+          span(v-for="c in corners" :key="'wait' + c" :class="['sh-wait', { 'is-wide': aspect >= 1 }]" :style="{ ...at(waitSpot(c, aspect)), '--c': cornerSkin(c)?.color }")
           span(v-for="h in homeFields" :key="'h' + h.key" class="sh-homefield" :style="{ ...at(h.spot), '--c': h.color, backgroundImage: `url(${art.plain})` }")
-          span(v-for="i in ringFields" :key="'f' + i" :class="['sh-field', 'is-' + kindOf(i), { 'has-color': !!startColor(i) }]" :style="{ ...at(ringSpot(i, across)), '--c': startColor(i) }")
+          span(v-for="i in ringFields" :key="'f' + i" :class="['sh-field', 'is-' + kindOf(i), { 'has-color': !!startColor(i) }]" :style="{ ...at(ringSpot(i, aspect)), '--c': startColor(i) }")
             img(v-if="!missing[kindOf(i)]" :src="fieldImg(i)" alt="" draggable="false" @error="missing[kindOf(i)] = true")
           button(
             v-for="p in pieces"
             :key="p.key"
             type="button"
-            :class="['sh-sheep', { 'can-move': p.tap, 'is-turn': p.seat === game.turn, 'is-home': p.steps >= GOAL }]"
+            :class="['sh-sheep', { 'can-move': p.tap, 'is-turn': p.seat === game.turn, 'is-home': p.steps >= GOAL, 'is-waiting': p.steps < 0 }]"
             :style="{ ...at(p.spot), '--c': p.skin.color, zIndex: p.tap ? 30 : p.seat === game.turn ? 20 : 10 }"
             :disabled="!p.tap"
             :aria-label="nameOf(p.seat)"
@@ -633,28 +653,13 @@ defineExpose({ phase, game, roll, go, choose, skip, blessingRoll, start, GOAL })
   margin: 0 auto
   container-type: size
 
-.sh-pen, .sh-fold, .sh-homefield, .sh-field, .sh-sheep
+.sh-pen, .sh-wait, .sh-homefield, .sh-field, .sh-sheep
   position: absolute
   transform: translate(-50%, -50%)
 
+// a stone pen: its picture, turned to its corner
 .sh-pen
-  width: 20cqmin
-  aspect-ratio: 1
-  border-radius: 50%
-  background: color-mix(in srgb, var(--c) 34%, transparent)
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 80%, transparent)
-
-  img
-    position: absolute
-    inset: -6%
-    width: 112%
-    height: 112%
-    object-fit: contain
-
-.sh-fold
-  left: 50%
-  top: 50%
-  width: 22cqmin
+  width: unquote('min(27cqmin, 18.5cqh)')
   aspect-ratio: 1
 
   img
@@ -662,6 +667,22 @@ defineExpose({ phase, game, roll, go, choose, skip, blessingRoll, start, GOAL })
     height: 100%
     object-fit: contain
     filter: drop-shadow(0 4px 6px rgba(40, 30, 0, 0.35))
+
+  &.is-empty
+    opacity: 0.7
+
+// the little meadow where sheep wait, in the colour of their shepherd
+.sh-wait
+  width: 30cqmin
+  height: 11cqmin
+  border-radius: 999px
+  background: color-mix(in srgb, var(--c) 30%, transparent)
+  box-shadow: 0 0 0 2.5px color-mix(in srgb, var(--c) 75%, transparent)
+
+  // beside the way on a wide screen: standing instead of lying
+  &.is-wide
+    width: 11cqmin
+    height: 36cqmin
 
 .sh-field
   width: 7.6cqmin
@@ -710,8 +731,8 @@ defineExpose({ phase, game, roll, go, choose, skip, blessingRoll, start, GOAL })
     filter: drop-shadow(0 2px 3px rgba(30, 20, 0, 0.45))
     pointer-events: none
 
-  &.is-home
-    width: 8.5cqmin
+  &.is-home, &.is-waiting
+    width: 11cqmin
 
   &.can-move
     cursor: pointer

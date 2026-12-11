@@ -2,8 +2,9 @@
  * "Alle Schafe heim" (Anton 10.12.2026): the shepherds bring their sheep home. The pure rules, so they can be tested; the screen is
  * `views/app/AppFamilySheepView.vue`. An own game with an own board and own rules (the way goes round as a rectangle, not as a cross).
  *
- * A way of 32 fields goes round the meadow. Every shepherd has a pasture, a start field on the way, two fields of their own that lead inward,
- * and the fold in the middle. One sheep stands on the start field from the beginning; the others come out with a 5 or a 6. A 6 gives another
+ * A way of 32 fields goes round the meadow, with round corners. In its middle lie four stone pens, one for every shepherd. Every shepherd has
+ * a corner: there the sheep wait outside the way, there is the start field, and from there two fields of their own lead into their pen (the
+ * "fold" of the rules). One sheep stands on the start field from the beginning; the others come out with a 5 or a 6. A 6 gives another
  * roll (twice at most). On another sheep one may send it home to its pasture, or spare it and get a blessing; a blessing lets one roll again.
  * Special fields: the spring (nobody is sent away there), the shepherd's staff (three fields further), the dove (a blessing). No exact number
  * is needed to get into the fold. Whoever has all sheep in the fold first has won.
@@ -275,72 +276,122 @@ export function botDecide(s: SheepState, skill: number, rand: () => number = Mat
   return mine < best && rand() < skill * 0.7 ? 'send' : 'spare'
 }
 
-// ── where things are on the board (percent of its width and height) ──
+// ── where things are on the board (percent of its width and height; `aspect` = width / height of the board) ──
 export interface Spot {
   x: number
   y: number
 }
-// the way is a rectangle (Anton 11.12.2026: round or with corners, not an oval). `across` = steps along the top edge; the side edges have
-// `16 - across`. On a tall phone few across, on a wide screen many.
-export const WAY = { left: 9, right: 91, top: 7, bottom: 93 }
-export const TALL = 6
-export type Across = 4 | 6 | 10 | 12
-/** The steps across that make the fields about evenly spaced on a board of this shape (width / height). */
-export const acrossFor = (aspect: number): Across => (aspect < 0.5 ? 4 : aspect < 1 ? 6 : aspect < 2.4 ? 10 : 12)
-
-const upOf = (across: number): number => RING / 2 - across
-export function ringSpot(field: number, across: number = TALL): Spot {
-  const up = upOf(across)
-  const { left, right, top, bottom } = WAY
-  // (turned so that the four start fields lie mirrored near the four corners)
-  const p = (((field + (up - 8) / 2) % RING) + RING) % RING
-  if (p <= up) return { x: left, y: bottom - (p * (bottom - top)) / up }
-  if (p <= up + across) return { x: left + ((p - up) * (right - left)) / across, y: top }
-  if (p <= 2 * up + across) return { x: right, y: top + ((p - up - across) * (bottom - top)) / up }
-  return { x: right - ((p - 2 * up - across) * (right - left)) / across, y: bottom }
+/** A tall phone, if nothing else is known. */
+export const TALL = 0.62
+/**
+ * The way: a rectangle with round corners (Anton 11.12.2026). The waiting sheep stand outside it, at the ends of the long direction: above and
+ * below on a tall screen, left and right on a wide one. All in percent.
+ */
+export function wayBox(aspect: number = TALL): { left: number; right: number; top: number; bottom: number } {
+  return aspect < 1 ? { left: 9, right: 91, top: 13, bottom: 87 } : { left: 14, right: 86, top: 9, bottom: 91 }
 }
 /** Corners: 0 lower left, 1 upper left, 2 upper right, 3 lower right. */
 const isLeft = (corner: number): boolean => corner < 2
 const isTop = (corner: number): boolean => corner === 1 || corner === 2
-const isTall = (across: number): boolean => across < RING / 4
 
-/** The own way inward: from one's start field straight towards the middle. */
-export function homeSpot(corner: number, i: number, across: number = TALL): Spot {
-  const start = ringSpot(startField(corner), across)
-  if (isTall(across)) return { x: start.x + (isLeft(corner) ? 1 : -1) * (i + 1) * 12.5, y: start.y }
-  return { x: start.x, y: start.y + (isTop(corner) ? 1 : -1) * (i + 1) * 15 }
-}
-export const FOLD: Spot = { x: 50, y: 50 }
-/** The pasture lies inside the way, between one's own way and the fold. */
-export function penSpot(corner: number, across: number = TALL): Spot {
-  const start = ringSpot(startField(corner), across)
-  if (isTall(across)) {
-    const step = (WAY.bottom - WAY.top) / upOf(across)
-    return { x: isLeft(corner) ? 27 : 73, y: start.y + (isTop(corner) ? 1 : -1) * 2.1 * step }
+/**
+ * A field of the way. Eight fields from corner to corner, so every start field lies exactly in the round of a corner; the way goes from the
+ * lower left corner up, to the right, down and back.
+ */
+export function ringSpot(field: number, aspect: number = TALL): Spot {
+  const box = wayBox(aspect)
+  // measured in "width units" (100 = the width of the board), so that the round of a corner is a real circle
+  const tall = 100 / aspect
+  const x0 = box.left
+  const x1 = box.right
+  const y0 = (box.top / 100) * tall
+  const y1 = (box.bottom / 100) * tall
+  const r = Math.min(x1 - x0, y1 - y0) * 0.2
+  const quarter = (Math.PI / 2) * r
+  const side = Math.floor((((field % RING) + RING) % RING) / 8)
+  const step = (((field % RING) + RING) % RING) % 8
+  const straight = side % 2 === 0 ? y1 - y0 - 2 * r : x1 - x0 - 2 * r
+  // from the middle of one corner's round: half a round, the straight edge, half the next round
+  const d = (step / 8) * (quarter + straight)
+  const corner = [
+    { cx: x0 + r, cy: y1 - r },
+    { cx: x0 + r, cy: y0 + r },
+    { cx: x1 - r, cy: y0 + r },
+    { cx: x1 - r, cy: y1 - r }
+  ]
+  // the angle at the middle of each corner's round (screen angles: y goes down)
+  const mid = [135, 225, 315, 45].map((a) => (a * Math.PI) / 180)
+  let x: number
+  let y: number
+  if (d <= quarter / 2) {
+    const a = mid[side]! + d / r
+    x = corner[side]!.cx + r * Math.cos(a)
+    y = corner[side]!.cy + r * Math.sin(a)
+  } else if (d <= quarter / 2 + straight) {
+    const e = d - quarter / 2
+    if (side === 0) [x, y] = [x0, y1 - r - e]
+    else if (side === 1) [x, y] = [x0 + r + e, y0]
+    else if (side === 2) [x, y] = [x1, y0 + r + e]
+    else [x, y] = [x1 - r - e, y1]
+  } else {
+    const next = (side + 1) % 4
+    const a = mid[next]! - (quarter + straight - d) / r
+    x = corner[next]!.cx + r * Math.cos(a)
+    y = corner[next]!.cy + r * Math.sin(a)
   }
-  const step = (WAY.right - WAY.left) / across
-  return { x: start.x + (isLeft(corner) ? 1 : -1) * 2.1 * step, y: isTop(corner) ? 31 : 69 }
+  return { x, y: (y / tall) * 100 }
+}
+
+/** The four stone pens in the middle, two by two, each towards its corner. */
+export function penSpot(corner: number, aspect: number = TALL): Spot {
+  const dx = aspect < 1 ? 15.5 : 15.5 / aspect
+  const dy = aspect < 1 ? 17 * aspect : 17
+  return { x: 50 + (isLeft(corner) ? -dx : dx), y: 50 + (isTop(corner) ? -dy : dy) }
+}
+/** Where the sheep of a corner wait before they come out: outside the way. */
+export function waitSpot(corner: number, aspect: number = TALL): Spot {
+  if (aspect < 1) return { x: isLeft(corner) ? 21 : 79, y: isTop(corner) ? 5 : 95 }
+  return { x: isLeft(corner) ? 6 : 94, y: isTop(corner) ? 25 : 75 }
+}
+/** The own way inward: two fields evenly between one's corner and the entrance of one's pen. */
+export function homeSpot(corner: number, i: number, aspect: number = TALL): Spot {
+  const from = ringSpot(startField(corner), aspect)
+  const to = penSpot(corner, aspect)
+  // (in "width units": how far from the corner field to the middle of the pen, and to its wall)
+  const length = Math.hypot(to.x - from.x, (to.y - from.y) / aspect)
+  const free = length - (aspect < 1 ? 13.5 : 13.5 / aspect)
+  // (never so close that two fields touch)
+  const k = Math.max(((i + 1) * free) / 3, (i + 1) * (aspect < 1 ? 8.2 : 8.2 / aspect)) / length
+  return { x: from.x + (to.x - from.x) * k, y: from.y + (to.y - from.y) * k }
 }
 
 /** Where sheep `i` of this seat is drawn (several on the same spot stand a little apart). */
-export function sheepSpot(s: SheepState, seatIndex: number, i: number, across: number = TALL): Spot {
+export function sheepSpot(s: SheepState, seatIndex: number, i: number, aspect: number = TALL): Spot {
   const seat = s.seats[seatIndex]!
   const steps = seat.sheep[i]!
+  // waiting outside the way, and at home in the pen: side by side, two in a row
   if (steps === PEN) {
-    const c = penSpot(seat.corner, across)
-    const k = seat.sheep.slice(0, i).filter((x) => x === PEN).length
-    return { x: c.x + (k % 2 ? 4.2 : -4.2), y: c.y + (k > 1 ? 3 : -3) }
+    const c = waitSpot(seat.corner, aspect)
+    const waiting = seat.sheep.slice(0, i).filter((x) => x === PEN).length
+    const off = waiting - (seat.sheep.filter((x) => x === PEN).length - 1) / 2
+    return aspect < 1 ? { x: c.x + off * 9, y: c.y } : { x: c.x, y: c.y + off * 13 }
   }
-  let base: Spot
-  if (isHome(steps)) base = { x: FOLD.x + (isLeft(seat.corner) ? -6 : 6), y: FOLD.y + (isTop(seat.corner) ? -4 : 4) }
-  else if (steps >= RING) base = homeSpot(seat.corner, steps - RING, across)
-  else base = ringSpot(fieldOf(seat.corner, steps), across)
+  if (isHome(steps)) {
+    const c = penSpot(seat.corner, aspect)
+    const k = seat.sheep.slice(0, i).filter(isHome).length
+    const n = seat.sheep.filter(isHome).length
+    // one sheep in the middle, two side by side, more of them two in a row
+    const row = n > 2 ? (k > 1 ? 1 : -1) : 0
+    const alone = n === 1 || (n === 3 && k === 2)
+    return { x: c.x + (alone ? 0 : k % 2 ? 5 : -5), y: c.y + row * (aspect < 1 ? 3 : 6) }
+  }
+  const base = steps >= RING ? homeSpot(seat.corner, steps - RING, aspect) : ringSpot(fieldOf(seat.corner, steps), aspect)
   // who else stands here: spread on a small ring
   const here: string[] = []
   s.seats.forEach((other, j) =>
     other.sheep.forEach((x, k) => {
-      if (x === PEN) return
-      const same = onRing(steps) ? onRing(x) && fieldOf(other.corner, x) === fieldOf(seat.corner, steps) : j === seatIndex && (isHome(steps) ? isHome(x) : x === steps)
+      if (x === PEN || isHome(x)) return
+      const same = onRing(steps) ? onRing(x) && fieldOf(other.corner, x) === fieldOf(seat.corner, steps) : j === seatIndex && x === steps
       if (same) here.push(`${j}:${k}`)
     })
   )

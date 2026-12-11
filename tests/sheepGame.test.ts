@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import {
   BLESSINGS_MAX,
-  WAY,
-  acrossFor,
   homeSpot,
   penSpot,
   ringSpot,
+  waitSpot,
+  wayBox,
   GOAL,
   PEN,
   RING,
@@ -144,27 +144,40 @@ describe('Alle Schafe heim: the rules', () => {
     expect(sheepSpot(two, 0, 0)).not.toEqual(sheepSpot(two, 0, 1))
   })
 
-  it('lays the way as a rectangle, its start fields mirrored, nothing on top of each other', () => {
-    for (const across of [4, 6, 10, 12]) {
-      const way = Array.from({ length: 32 }, (_, i) => ringSpot(i, across))
-      // every field lies on one of the four edges, and no two on the same spot
-      for (const f of way) expect([f.x === WAY.left, f.x === WAY.right, f.y === WAY.top, f.y === WAY.bottom].some(Boolean)).toBe(true)
+  it('lays the way with round corners, the four pens in the middle and a path from every corner into one', () => {
+    for (const aspect of [0.45, 0.62, 0.85, 1.4, 2.2]) {
+      const box = wayBox(aspect)
+      const way = Array.from({ length: 32 }, (_, i) => ringSpot(i, aspect))
       expect(new Set(way.map((f) => `${f.x.toFixed(2)}/${f.y.toFixed(2)}`)).size).toBe(32)
-      const starts = [0, 1, 2, 3].map((c) => ringSpot(c * 8, across))
+      for (const f of way) {
+        expect(f.x).toBeGreaterThanOrEqual(box.left - 0.01)
+        expect(f.x).toBeLessThanOrEqual(box.right + 0.01)
+        expect(f.y).toBeGreaterThanOrEqual(box.top - 0.01)
+        expect(f.y).toBeLessThanOrEqual(box.bottom + 0.01)
+      }
+      const starts = [0, 1, 2, 3].map((c) => ringSpot(c * 8, aspect))
+      // mirrored, and the corners are round: a start field does not sit in the very corner of the box
       expect(starts[0]!.x + starts[3]!.x).toBeCloseTo(100)
       expect(starts[1]!.x + starts[2]!.x).toBeCloseTo(100)
       expect(starts[0]!.y + starts[1]!.y).toBeCloseTo(100)
-      // pastures and own ways lie inside the way
+      expect(starts[0]!.x).toBeGreaterThan(box.left + 2)
+      expect(starts[0]!.y).toBeLessThan(box.bottom - 1)
       for (const c of [0, 1, 2, 3]) {
-        for (const p of [penSpot(c, across), homeSpot(c, 0, across), homeSpot(c, 1, across)]) {
-          expect(p.x).toBeGreaterThan(WAY.left + 4)
-          expect(p.x).toBeLessThan(WAY.right - 4)
-          expect(p.y).toBeGreaterThan(WAY.top + 4)
-          expect(p.y).toBeLessThan(WAY.bottom - 4)
+        const pen = penSpot(c, aspect)
+        const start = starts[c]!
+        // the pen lies towards its corner, and the own path lies between the two
+        expect(Math.sign(pen.x - 50)).toBe(Math.sign(start.x - 50))
+        expect(Math.sign(pen.y - 50)).toBe(Math.sign(start.y - 50))
+        for (const i of [0, 1]) {
+          const h = homeSpot(c, i, aspect)
+          expect(Math.abs(h.x - 50)).toBeLessThan(Math.abs(start.x - 50))
+          expect(Math.abs(h.x - 50)).toBeGreaterThan(Math.abs(pen.x - 50))
         }
+        // the waiting sheep stand outside the way
+        const w = waitSpot(c, aspect)
+        expect(aspect < 1 ? w.y < box.top || w.y > box.bottom : w.x < box.left || w.x > box.right).toBe(true)
       }
     }
-    expect([0.4, 0.65, 1.2, 3].map(acrossFor)).toEqual([4, 6, 10, 12])
   })
 
   it('reads a kept round and refuses a broken one', () => {
