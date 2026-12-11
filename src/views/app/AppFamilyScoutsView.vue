@@ -3,7 +3,8 @@
  * "Die Kundschafter" (id `scouts`, Plus; Anton 10.12.2026): a seek-and-remember board game of its own for two to four, on one device. Scouts walk
  * through the promised land, look under trees and report to Moses at the camp where the asked thing lies; the rules are in
  * `utils/scoutGame.ts`. Course of every family game: title screen, players page (names, figures, Lamby, how many discoveries, secret or open
- * looking), the game, the end. The painted pieces lie in `images/familie/kundschafter/` (while one is missing the map is drawn plain).
+ * looking), the game, the end. While it runs the game fills the whole display (Anton 11.12.2026): the painted land behind everything, a low
+ * bar and the scroll on top, the die lying on the map (big in the middle while it is to be rolled). The painted pieces lie in `images/familie/kundschafter/` (while one is missing the map is drawn plain).
  */
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -27,6 +28,7 @@ import useLambiPlayer from '@/use/useLambiPlayer'
 import useGameWins from '@/use/useGameWins'
 import useUserName from '@/use/useUserName'
 import { prependBaseUrl } from '@/utils/function'
+import fillScreen from '@/utils/fillScreen'
 import { goBackToOrigin } from '@/utils/navBack'
 import { BOT_THINK_MS, LAMBI_NAME, LAMBI_SEAT, isBotLevel, type BotLevel } from '@/utils/lambiBot'
 import { rollDie6 } from '@/utils/sheepGame'
@@ -37,7 +39,8 @@ import {
   PLACES,
   TREES,
   TREE_SIDE,
-  treeKind,
+  LANDMARKS,
+  landmarkFile,
   SCOUT_GOALS,
   SCOUT_PLAYERS_MAX,
   SCOUT_PLAYERS_MIN,
@@ -75,7 +78,8 @@ const art = {
   stone: prependBaseUrl('images/familie/brett/feld.webp')
 }
 const missing = reactive<Record<string, boolean>>({})
-const treeImg = (tree: number) => prependBaseUrl(`${IMG}baum-${treeKind(tree)}.webp`)
+const treeImg = (tree: number) => prependBaseUrl(IMG + landmarkFile(tree))
+const landmarkName = (tree: number) => (tree >= 0 ? t(F + 'p_' + LANDMARKS[tree]) : '')
 const findingImg = (f: Finding) => prependBaseUrl(`${IMG}fund-${String(FINDINGS.indexOf(f) + 1).padStart(2, '0')}.webp`)
 const findingName = (f: Finding) => t(F + 'f_' + f)
 
@@ -180,6 +184,7 @@ function set(next: ScoutState) {
 }
 
 function begin(state: ScoutState) {
+  fillScreen(true)
   stopTimers()
   game.value = state
   die.value = state.die
@@ -328,6 +333,7 @@ function finish() {
   const s = game.value
   if (!s || s.winner === null) return
   keep.clear()
+  fillScreen(false)
   phase.value = 'result'
   void play('familyResult')
   wins.record('scouts', [nameOf(s.winner)])
@@ -339,6 +345,7 @@ function finish() {
 }
 function leave() {
   stopTimers()
+  fillScreen(false)
   rolling.value = false
   phase.value = 'start'
 }
@@ -351,6 +358,7 @@ function goBack() {
 }
 onBeforeUnmount(() => {
   stopTimers()
+  fillScreen(false)
   lambiPlay.calm()
 })
 onMounted(() => {
@@ -367,7 +375,7 @@ const pebbles = EDGES.flatMap(([a, b]) => {
   const n = Math.max(1, Math.round((length - 7.4) / 3.5))
   return Array.from({ length: n }, (_, i) => {
     const k = (3.7 + ((length - 7.4) * (i + 0.5)) / n) / length
-    return { key: `${a}-${b}-${i}`, x: p.x + (q.x - p.x) * k, y: p.y + (q.y - p.y) * k }
+    return { key: `${a}-${b}-${i}`, a, b, x: p.x + (q.x - p.x) * k, y: p.y + (q.y - p.y) * k }
   })
 })
 const open = computed(() => {
@@ -377,6 +385,15 @@ const open = computed(() => {
   const c = choices(s)
   return new Map<number, 'walk' | 'cloud'>([...c.walk.map((p) => [p, 'walk' as const] as const), ...c.cloud.map((p) => [p, 'cloud' as const] as const)])
 })
+/** The stones of the ways one can walk now light up (white; only the fields are green, Anton 11.12.2026). */
+const litWays = computed(() => {
+  const s = game.value
+  if (!s || s.phase !== 'move' || herTurn.value || rolling.value) return new Set<string>()
+  const on = new Set<number>([s.seats[s.turn]!.at, ...choices(s).walk])
+  return new Set(pebbles.filter((p) => on.has(p.a) && on.has(p.b)).map((p) => p.key))
+})
+/** The die lies big in the middle while it is to be rolled, else small in the corner. */
+const dieInMiddle = computed(() => !!game.value && game.value.phase === 'roll' && !news.value)
 const figures = computed(() => {
   const s = game.value
   if (!s) return []
@@ -399,7 +416,12 @@ const peekFinding = computed(() => {
   return b >= 0 ? s.under[b]! : null
 })
 /** The trees beside their fields. */
-const trees = TREES.map((place, tree) => ({ tree, place, x: PLACES[place]!.x + TREE_SIDE[tree]![0], y: PLACES[place]!.y + TREE_SIDE[tree]![1] }))
+const trees = TREES.map((place, tree) => ({
+  tree,
+  place,
+  y: PLACES[place]!.y,
+  style: { left: `calc(${PLACES[place]!.x}% + ${TREE_SIDE[tree]![0]}cqw)`, top: `calc(${PLACES[place]!.y}% + ${TREE_SIDE[tree]![1] * 1.25}cqw)` }
+}))
 /** The tree the scout on turn looks under. */
 const peekTree = computed(() => (game.value ? treeAt(game.value.seats[game.value.turn]!.at) : -1))
 /** The finding can be seen: open looking, or while the button is held; Lamby's secret look stays hers. */
@@ -431,9 +453,7 @@ defineExpose({ phase, game, roll, tapPlace, closePeek, tell, courage, start, min
 </script>
 
 <template lang="pug">
-  MapTable(:class="{ 'sc-modal': phase === 'play' && game?.phase === 'peek' }" title="" game="scouts" @back="goBack")
-    template(v-if="phase === 'play'" v-slot:top)
-      FamilyGameBar(game="scouts" :title="t(F + 'hub')" :players="barPlayers" :leave-text="t('app.bigGames.familyFlow.leaveKept')" @leave="leave")
+  MapTable(:class="{ 'sc-full': phase === 'play' }" title="" game="scouts" @back="goBack")
     FamilyLambiMate(v-if="!locked && (phase === 'play' || phase === 'result')")
     div(class="sc" data-test="scout-game")
       FamilyStart(v-if="locked" game="scouts" :name="t(F + 'hub')" :tagline="t(F + 'hubSub')" @play="showUpsell('family')")
@@ -473,17 +493,23 @@ defineExpose({ phase, game, roll, tapPlace, closePeek, tell, courage, start, min
               FamilyChip(:selected="openLook" data-test="scout-open" @click="openLook = true") {{ t(F + 'peekOpen') }}
             span(class="sc-fine") {{ t(F + (openLook ? 'peekOpenFine' : 'peekSecretFine')) }}
 
-      div(v-else-if="phase === 'play' && game" class="sc-play")
-        //- what Moses wants to know now
-        div(v-if="asked" class="sc-quest" data-test="scout-quest")
-          img(:src="findingImg(asked)" alt="" draggable="false")
-          span
-            small {{ t(F + 'asks') }}
-            strong {{ t(F + 'where', { thing: findingName(asked) }) }}
+      div(v-else-if="phase === 'play' && game" class="sc-screen" data-test="scout-screen")
+        img(v-if="!missing.map" class="sc-bg" :src="art.map" alt="" draggable="false" @error="missing.map = true")
+        div(class="sc-top")
+          FamilyGameBar(game="scouts" compact :title="t(F + 'hub')" :players="barPlayers" :leave-text="t('app.bigGames.familyFlow.leaveKept')" @leave="leave")
+          //- what Moses wants to know now
+          div(v-if="asked" class="sc-quest" data-test="scout-quest")
+            img(:src="findingImg(asked)" alt="" draggable="false")
+            span
+              small {{ t(F + 'asks') }}
+              strong {{ t(F + 'where', { thing: findingName(asked) }) }}
+          //- at the camp: above the map, so that every hiding place can be tapped
+          div(v-if="game.phase === 'report' && !herTurn" class="sc-report" data-test="scout-report")
+            span {{ t(F + 'campAsk') }}
+            button(type="button" class="sc-wait" data-test="scout-wait" @click="tell(null)") {{ t(F + 'wait') }}
 
         div(class="sc-map" data-test="scout-map")
-          img(v-if="!missing.map" class="sc-bg" :src="art.map" alt="" draggable="false" @error="missing.map = true")
-          span(v-for="p in pebbles" :key="p.key" class="sc-pebble" :style="{ ...at(p), backgroundImage: `url(${art.stone})` }")
+          span(v-for="p in pebbles" :key="p.key" :class="['sc-pebble', { 'is-lit': litWays.has(p.key) }]" :style="{ ...at(p), backgroundImage: `url(${art.stone})` }")
           span(class="sc-camp" :style="at(PLACES[CAMP])")
             img(v-if="!missing.camp" :src="art.camp" alt="" draggable="false" @error="missing.camp = true")
           button(
@@ -491,9 +517,9 @@ defineExpose({ phase, game, roll, tapPlace, closePeek, tell, courage, start, min
             :key="'pl' + i"
             type="button"
             :class="['sc-place', { 'is-treefield': treeAt(i) >= 0, 'is-camp': i === CAMP }, open.get(i) ? 'is-' + open.get(i) : '']"
-            :style="{ ...at(p), backgroundImage: `url(${art.stone})` }"
+            :style="treeAt(i) >= 0 || open.get(i) ? at(p) : { ...at(p), backgroundImage: `url(${art.stone})` }"
             :disabled="!open.get(i)"
-            :aria-label="i === CAMP ? t(F + 'camp') : treeAt(i) >= 0 ? t(F + 'tree') + ' ' + (treeAt(i) + 1) : String(i + 1)"
+            :aria-label="i === CAMP ? t(F + 'camp') : treeAt(i) >= 0 ? landmarkName(treeAt(i)) : String(i + 1)"
             :data-test="`scout-place-${i}`"
             @click="tapPlace(i)"
           )
@@ -502,31 +528,29 @@ defineExpose({ phase, game, roll, tapPlace, closePeek, tell, courage, start, min
             :key="'tr' + tr.tree"
             type="button"
             :class="['sc-tree', open.get(tr.place) ? 'is-' + open.get(tr.place) : '']"
-            :style="{ ...at(tr), zIndex: Math.round(tr.y) > 50 ? 2 : 1 }"
+            :style="{ ...tr.style, zIndex: tr.y > 50 ? 2 : 1 }"
             :disabled="!open.get(tr.place)"
             tabindex="-1"
             aria-hidden="true"
             :data-test="`scout-tree-${tr.tree}`"
             @click="tapPlace(tr.place)"
           )
-            img(v-if="!missing.tree" :src="treeImg(tr.tree)" alt="" draggable="false" @error="missing.tree = true")
+            img(v-if="!missing['tree' + tr.tree]" :src="treeImg(tr.tree)" alt="" draggable="false" @error="missing['tree' + tr.tree] = true")
           span(v-for="f in figures" :key="'s' + f.seat" :class="['sc-figure', { 'is-turn': f.seat === game.turn }]" :style="at(f)")
-            MapToken(:index="seatOf(f.seat)" :size="34" disc)
+            MapToken(:index="seatOf(f.seat)" :size="36" disc)
 
-        div(v-if="news" :class="['sc-news', { 'is-right': news.right }]" role="status" data-test="scout-news")
-          img(v-if="news.finding" :src="findingImg(news.finding)" alt="" draggable="false")
-          strong {{ t(F + (news.right ? 'right' : 'wrong')) }}
-
-        div(v-if="game.phase === 'report' && !herTurn" class="sc-report" data-test="scout-report")
-          strong {{ t(F + 'campHead') }}
-          span(class="sc-fine") {{ t(F + 'campAsk') }}
-          FamilyButton(quiet data-test="scout-wait" @click="tell(null)") {{ t(F + 'wait') }}
-        div(v-else class="sc-panel")
-          FamilyDie(:value="die" :spins="spins" :size="70" :ready="game.phase === 'roll' && !herTurn && !rolling" :label="t(F + 'roll')" @roll="roll()")
-          div(class="sc-words" role="status")
+          //- what to do now, or how the report went
+          div(v-if="news" :class="['sc-say', 'sc-news', { 'is-right': news.right }]" role="status" data-test="scout-news")
+            img(v-if="news.finding" :src="findingImg(news.finding)" alt="" draggable="false")
+            strong {{ t(F + (news.right ? 'right' : 'wrong')) }}
+          div(v-else-if="game.phase !== 'report' || herTurn" class="sc-say" role="status" data-test="scout-say")
             strong {{ t(F + 'turn', { name: nameOf(game.turn) }) }}
-            span(class="sc-fine") {{ prompt }}
-            button(v-if="game.phase === 'move' && !herTurn && !rolling && me && me.courage > 0" type="button" class="sc-courage" data-test="scout-courage" @click="courage") {{ t(F + 'courage', { n: me.courage }) }}
+            span(v-if="prompt") {{ prompt }}
+
+          //- the die lies on the land
+          div(v-if="game.phase !== 'report' || herTurn" :class="['sc-die', { 'is-middle': dieInMiddle }]")
+            FamilyDie(:value="die" :spins="spins" :size="68" :ready="game.phase === 'roll' && !herTurn && !rolling" :label="t(F + 'roll')" @roll="roll()")
+          button(v-if="game.phase === 'move' && !herTurn && !rolling && me && me.courage > 0" type="button" class="sc-courage" data-test="scout-courage" @click="courage") {{ t(F + 'courage', { n: me.courage }) }}
 
       FamilyPodium(v-else-if="phase === 'result'" game="scouts" :headline="headline" :rows="rows" :winner-index="rows[0]?.index" @again="start" @change="phase = 'lobby'" @exit="goBackToOrigin(router, { name: 'app-family' })")
         template(v-slot:extra)
@@ -534,7 +558,7 @@ defineExpose({ phase, game, roll, tapPlace, closePeek, tell, courage, start, min
             span(class="sc-verse") „{{ t(F + 'verse') }}“
             span(class="sc-fine") {{ t(F + 'verseRef') }}
 
-    //- under the tree
+    //- in the hiding place
     div(v-if="phase === 'play' && game && game.phase === 'peek' && peekFinding" class="sc-peek" role="dialog" aria-modal="true" data-test="scout-peek")
       h2 {{ herTurn ? t(F + 'lambiPeek') : t(F + 'peekTurn', { name: nameOf(game.turn) }) }}
       p(v-if="!openLook && !herTurn" class="sc-fine") {{ t(F + 'lookAway') }}
@@ -542,7 +566,9 @@ defineExpose({ phase, game, roll, tapPlace, closePeek, tell, courage, start, min
         template(v-if="seen")
           img(class="sc-peek-find" :src="findingImg(peekFinding)" alt="" draggable="false" data-test="scout-finding")
           strong {{ findingName(peekFinding) }}
-        img(v-else class="sc-peek-tree" :src="treeImg(peekTree)" alt="" draggable="false")
+        template(v-else)
+          img(class="sc-peek-tree" :src="treeImg(peekTree)" alt="" draggable="false")
+          strong {{ landmarkName(peekTree) }}
       template(v-if="!herTurn")
         button(
           v-if="!openLook"
@@ -585,21 +611,49 @@ defineExpose({ phase, game, roll, tapPlace, closePeek, tell, courage, start, min
   line-height: 1.3
   text-align: center
 
-.sc-play
+// ── the running game fills the display (the body of the table is lifted over its head for it) ──
+.sc-full :deep(.mt-body)
+  z-index: 5
+
+.sc-screen
+  position: fixed
+  inset: 0
+  z-index: 10
+  display: flex
+  flex-direction: column
+  overflow: hidden
+  background: #4d6b3a
+
+// the painted land behind everything; it steps back a little, so that the ways and the places are seen at once
+.sc-bg
+  position: absolute
+  inset: 0
+  width: 100%
+  height: 100%
+  object-fit: cover
+  filter: saturate(0.72) brightness(0.8) blur(0.6px)
+  pointer-events: none
+
+.sc-top
+  position: relative
+  z-index: 6
+  flex: none
   display: flex
   flex-direction: column
   align-items: center
-  gap: 10px
-  width: 100%
+  gap: 6px
+
+  :deep(.fam-bar)
+    align-self: stretch
 
 .sc-quest
   display: flex
   align-items: center
-  gap: 12px
+  gap: 10px
   box-sizing: border-box
-  width: 100%
+  width: calc(100% - 16px)
   max-width: 30rem
-  padding: 6px 14px 6px 6px
+  padding: 4px 14px 4px 5px
   border: 2px solid var(--fam-gold)
   border-radius: 999px
   background: var(--fam-card)
@@ -608,11 +662,10 @@ defineExpose({ phase, game, roll, tapPlace, closePeek, tell, courage, start, min
 
   img
     flex: none
-    width: 56px
-    height: 56px
+    width: 46px
+    height: 46px
     border-radius: 50%
     object-fit: cover
-    background: color-mix(in srgb, var(--fam-gold) 30%, var(--fam-card))
 
   span
     display: flex
@@ -622,46 +675,43 @@ defineExpose({ phase, game, roll, tapPlace, closePeek, tell, courage, start, min
   small
     color: var(--fam-muted)
     font-weight: 700
+    line-height: 1.1
 
   strong
-    font-size: 1.05rem
-    line-height: 1.25
+    font-size: 1.02rem
+    line-height: 1.2
 
-// the upright map: as big as the screen allows with the scroll above and the die below
+// the land with its ways: all the room that is left
 .sc-map
   position: relative
-  width: min(100%, 36rem, calc((100vh - 340px) * 0.8))
-  width: min(100%, 36rem, calc((100dvh - 340px) * 0.8))
-  min-width: min(100%, 15rem)
-  aspect-ratio: 4 / 5
-  border-radius: 20px
-  background: radial-gradient(circle at 50% 40%, #e8d59a, #b9c47e)
-
-.sc-bg
-  position: absolute
-  inset: 0
+  flex: 1
+  min-height: 0
+  box-sizing: border-box
   width: 100%
-  height: 100%
-  border-radius: 20px
-  object-fit: cover
-  filter: saturate(0.72) brightness(0.8) blur(0.6px)
-  pointer-events: none
+  max-width: 44rem
+  margin: 0 auto max(4px, env(safe-area-inset-bottom))
+  container-type: size
 
 .sc-pebble, .sc-camp, .sc-place, .sc-tree, .sc-figure
   position: absolute
   transform: translate(-50%, -50%)
 
 .sc-pebble
-  width: 3.5%
+  width: 3.6cqw
   aspect-ratio: 1
   border-radius: 50%
   background: #f7e6bd center / cover
   box-shadow: 0 1px 3px rgba(30, 20, 0, 0.7)
 
+  // a way one can walk now: it shines white all along
+  &.is-lit
+    width: 4.2cqw
+    box-shadow: 0 0 0 2px #fff, 0 0 8px 3px rgba(255, 255, 255, 0.95)
+
 .sc-camp
-  width: 46%
+  width: 46cqw
   aspect-ratio: 2
-  margin-top: 4%
+  margin-top: 4cqw
   pointer-events: none
 
   img
@@ -670,7 +720,7 @@ defineExpose({ phase, game, roll, tapPlace, closePeek, tell, courage, start, min
     object-fit: contain
 
 .sc-place
-  width: 7.4%
+  width: 8.4cqw
   aspect-ratio: 1
   z-index: 3
   display: grid
@@ -682,29 +732,34 @@ defineExpose({ phase, game, roll, tapPlace, closePeek, tell, courage, start, min
   box-shadow: 0 1px 4px rgba(30, 20, 0, 0.65)
   -webkit-tap-highlight-color: transparent
 
-  // the field beside a tree: a green rim
+  // the field of a hiding place: green all over
   &.is-treefield
-    box-shadow: 0 0 0 2.5px #2f6b34, 0 1px 4px rgba(30, 20, 0, 0.65)
+    width: 9cqw
+    background: #1f7a35
+    box-shadow: 0 0 0 2.5px #fff, 0 2px 5px rgba(10, 20, 0, 0.7)
 
   &.is-camp
-    width: 12%
+    width: 13cqw
 
-  &.is-walk, &.is-cloud, &.is-tell
+  // within reach: bright green all over, and it pulses
+  &.is-walk, &.is-tell, &.is-cloud
     cursor: pointer
+    background: #52d53a
+    box-shadow: 0 0 0 3px #fff, 0 0 12px 5px rgba(255, 255, 255, 0.95)
 
-    &::after
-      content: ''
-      position: absolute
-      inset: -14%
-      border: 2px solid #fff
-      border-radius: 50%
-      box-shadow: 0 0 0 1.5px var(--fam-gold-deep), 0 0 9px 3px rgba(255, 235, 130, 0.95)
+  // (reached by the pillar of cloud only: the same green with a light blue shine)
+  &.is-cloud
+    box-shadow: 0 0 0 3px #fff, 0 0 12px 5px rgba(160, 215, 255, 0.95)
 
-  &.is-cloud::after
-    box-shadow: 0 0 0 1.5px #7aa7d8, 0 0 11px 4px rgba(190, 220, 255, 0.95)
+  &.is-treefield.is-walk::after, &.is-treefield.is-tell::after, &.is-treefield.is-cloud::after
+    content: ''
+    width: 42%
+    height: 42%
+    border-radius: 50%
+    background: #1f7a35
 
 .sc-tree
-  width: 16.5%
+  width: 18cqw
   aspect-ratio: 4 / 5
   padding: 0
   border: 0
@@ -714,10 +769,10 @@ defineExpose({ phase, game, roll, tapPlace, closePeek, tell, courage, start, min
   &::before
     content: ''
     position: absolute
-    left: -8%
-    right: -8%
-    top: 2%
-    bottom: 8%
+    left: -6%
+    right: -6%
+    top: 6%
+    bottom: 6%
     border-radius: 50%
     background: radial-gradient(closest-side, rgba(255, 248, 205, 0.92), rgba(255, 240, 170, 0.55) 60%, transparent)
 
@@ -729,21 +784,20 @@ defineExpose({ phase, game, roll, tapPlace, closePeek, tell, courage, start, min
     filter: drop-shadow(0 4px 4px rgba(20, 30, 0, 0.55))
     pointer-events: none
 
-  // a tree one can go to shines
   &.is-walk img, &.is-tell img
-    filter: drop-shadow(0 0 6px rgba(255, 238, 120, 1)) drop-shadow(0 3px 4px rgba(20, 30, 0, 0.5))
+    filter: drop-shadow(0 0 7px rgba(255, 255, 255, 1)) drop-shadow(0 3px 4px rgba(20, 30, 0, 0.5))
     cursor: pointer
 
   &.is-cloud img
     filter: drop-shadow(0 0 7px rgba(190, 225, 255, 1)) drop-shadow(0 3px 4px rgba(20, 30, 0, 0.5))
 
 @media (prefers-reduced-motion: no-preference)
-  .sc-place.is-walk::after, .sc-place.is-cloud::after, .sc-place.is-tell::after
+  .sc-place.is-walk, .sc-place.is-cloud, .sc-place.is-tell
     animation: sc-glow 1.1s ease-in-out infinite
 
 @keyframes sc-glow
   50%
-    transform: scale(1.08)
+    transform: translate(-50%, -50%) scale(1.14)
 
 .sc-figure
   z-index: 4
@@ -753,65 +807,115 @@ defineExpose({ phase, game, roll, tapPlace, closePeek, tell, courage, start, min
   &.is-turn
     z-index: 5
 
-.sc-news
+.sc-say
+  position: absolute
+  z-index: 6
+  top: 2px
+  left: 50%
+  transform: translateX(-50%)
   display: flex
   align-items: center
-  gap: 10px
+  justify-content: center
+  gap: 8px
+  box-sizing: border-box
+  width: max-content
+  max-width: calc(100% - 16px)
+  padding: 4px 14px
+  border-radius: 999px
+  background: color-mix(in srgb, var(--fam-card) 92%, transparent)
+  box-shadow: var(--fam-shadow)
+  color: var(--fam-ink)
+  font-size: 0.92rem
+  line-height: 1.2
+  text-align: center
+  pointer-events: none
+
+  strong
+    flex: none
+
+  span
+    color: var(--fam-muted)
+    font-weight: 700
+
+.sc-news
   color: var(--fam-bad)
 
   &.is-right
     color: var(--fam-ok)
 
   img
-    width: 44px
-    height: 44px
+    width: 34px
+    height: 34px
     border-radius: 50%
     object-fit: cover
 
-.sc-panel
-  display: flex
-  align-items: center
-  justify-content: center
-  gap: 20px
-  width: 100%
-  max-width: 34rem
-  min-height: 90px
+// the die: big in the middle while it is to be rolled, then it slides into the corner
+.sc-die
+  position: absolute
+  z-index: 7
+  left: 48px
+  top: calc(100% - 52px)
+  transform: translate(-50%, -50%)
+  transition: left 0.45s ease, top 0.45s ease, transform 0.45s ease
 
-.sc-words
-  display: flex
-  flex-direction: column
-  align-items: flex-start
-  gap: 4px
-  min-width: 0
-  max-width: 17rem
-  color: var(--fam-ink)
-
-  .sc-fine
-    text-align: left
+  &.is-middle
+    left: 50%
+    top: 50%
+    transform: translate(-50%, -50%) scale(1.7)
+    filter: drop-shadow(0 8px 10px rgba(10, 20, 0, 0.55))
 
 .sc-courage
-  min-height: 40px
-  padding: 4px 14px
-  border: 1.5px solid var(--fam-line-strong)
-  border-radius: 999px
+  position: absolute
+  z-index: 7
+  right: 8px
+  bottom: 8px
+  max-width: 9.5rem
+  min-height: 52px
+  padding: 6px 14px
+  border: 2px solid var(--fam-gold)
+  border-radius: 18px
   background: var(--fam-card)
+  box-shadow: var(--fam-shadow)
   color: var(--fam-ink)
   font: inherit
-  font-size: 0.95rem
+  font-size: 0.88rem
   font-weight: 800
+  line-height: 1.15
   cursor: pointer
 
 .sc-report
   display: flex
-  flex-direction: column
   align-items: center
-  gap: 6px
-  width: 100%
-  max-width: 24rem
+  gap: 10px
+  box-sizing: border-box
+  width: calc(100% - 16px)
+  max-width: 30rem
+  padding: 6px 8px 6px 14px
+  border: 2px solid var(--fam-gold)
+  border-radius: 18px
+  background: var(--fam-card)
+  box-shadow: var(--fam-shadow)
   color: var(--fam-ink)
 
-  :deep(.fam-btn)
-    width: 100%
+  span
+    flex: 1
+    min-width: 0
+    font-size: 0.95rem
+    font-weight: 800
+    line-height: 1.2
+
+.sc-wait
+  flex: none
+  min-height: 42px
+  padding: 4px 14px
+  border: 2px solid var(--fam-primary)
+  border-radius: 999px
+  background: var(--fam-card)
+  color: var(--fam-primary-ink)
+  font: inherit
+  font-size: 0.9rem
+  font-weight: 800
+  cursor: pointer
 
 .sc-verse
   display: block
@@ -821,10 +925,7 @@ defineExpose({ phase, game, roll, tapPlace, closePeek, tell, courage, start, min
   line-height: 1.4
   text-align: center
 
-// the look under the tree covers everything (the body of the table is lifted over the bar for it)
-.sc-modal :deep(.mt-body)
-  z-index: 5
-
+// the look into the hiding place covers everything
 .sc-peek
   position: fixed
   inset: 0
@@ -890,17 +991,18 @@ defineExpose({ phase, game, roll, tapPlace, closePeek, tell, courage, start, min
   &:active
     transform: translateY(3px)
 
-@media (orientation: landscape) and (min-width: 700px)
-  .sc-play
-    display: grid
-    grid-template-columns: auto minmax(0, 22rem)
-    justify-content: center
+@media (orientation: landscape)
+  .sc-top
+    flex-direction: row
     align-items: center
-    gap: 8px 24px
+    gap: 10px
+    padding-right: 10px
 
-  .sc-map
-    grid-row: 1 / span 3
-    width: calc((100dvh - 150px) * 0.8)
+    :deep(.fam-bar)
+      flex: 1
+
+  .sc-quest
+    width: auto
 
   .sc-peek-pic
     min-height: 150px

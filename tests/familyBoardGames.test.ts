@@ -104,6 +104,11 @@ describe('the two new board games on the screen', () => {
     await vi.advanceTimersByTimeAsync(1200)
     vi.spyOn(Math, 'random').mockRestore()
     expect(w.findAll('.sc-tree')).toHaveLength(12)
+    // the running game fills the display, and not every place is a tree
+    expect(w.find('[data-test="scout-screen"] .fam-bar.is-compact').exists()).toBe(true)
+    const pictures = w.findAll('.sc-tree img').map((i) => i.attributes('src')!.split('/').pop())
+    expect(new Set(pictures).size).toBe(12)
+    expect(pictures).toContain('ort-hoehle.webp')
     // a tap on the tree itself goes to its field
     await w.find('[data-test="scout-tree-9"]').trigger('click')
     expect(w.find('[data-test="scout-peek"]').exists()).toBe(true)
@@ -114,7 +119,7 @@ describe('the two new board games on the screen', () => {
     await w.find('[data-test="scout-hold"]').trigger('pointerup')
     expect(w.find('[data-test="scout-finding"]').exists()).toBe(false)
     await w.find('[data-test="scout-done"]').trigger('click')
-    expect(w.find('.sc-words').text()).toContain('Spieler 2')
+    expect(w.find('[data-test="scout-say"]').text()).toContain('Spieler 2')
     w.unmount()
   })
 

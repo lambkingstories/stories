@@ -2,7 +2,8 @@
  * "Die Kundschafter" (Anton 10.12.2026): scouts walk through the promised land (Numbers 13) and keep in mind what lies under which tree. The
  * pure rules, so they can be tested; the screen is `views/app/AppFamilyScoutsView.vue`. An own game with an own map and own rules.
  *
- * Winding ways lead through the woods of the land. Beside them stand twelve trees, under each lies one finding (mixed for every game). A scroll shows what Moses wants to know
+ * Winding ways lead through the woods of the land. Beside them are twelve hiding places (trees, rocks, a cave, a village ...; in the code a
+ * "tree"), in each lies one finding (mixed for every game). A scroll shows what Moses wants to know
  * next, the same for everybody. One die; one walks up to that many steps. On the field of a tree one may look under it. Whoever knows where the thing
  * lies walks back to the camp and points at the tree: right, and the scroll is theirs; wrong, and one has to go out into the land again.
  * With a 6 one may follow the pillar of cloud to any tree instead. Twice in a game a scout may take courage and roll again.
@@ -32,8 +33,14 @@ export const TREES: number[] = [3, 5, 7, 10, 12, 15, 19, 21, 23, 27, 30, 33]
 export const TREE_SIDE: [number, number][] = [
   [0, -9.5], [2.5, -7.3], [10.5, -4.8], [-2.8, -8.2], [-2.5, 7.3], [8, 4], [-10.8, 0], [-12, 0], [-8.2, -3.8], [-9.5, 0], [-6.3, -8.5], [-2.5, -7.3]
 ]
-export const TREE_KINDS = ['oel', 'feige', 'palme', 'granat'] as const
-export const treeKind = (tree: number): (typeof TREE_KINDS)[number] => TREE_KINDS[tree % TREE_KINDS.length]!
+/** What stands at each hiding place (not only trees, Anton 11.12.2026): its picture is `baum-<x>.webp` or `ort-<x>.webp`, its name `p_<x>`. */
+export const LANDMARKS = ['oel', 'felsen', 'palme', 'hoehle', 'granat', 'wald', 'feige', 'dorf', 'turm', 'steine', 'huette', 'weinberg'] as const
+export type Landmark = (typeof LANDMARKS)[number]
+export const TREE_PICTURES: Landmark[] = ['oel', 'palme', 'granat', 'feige']
+export const landmarkFile = (tree: number): string => {
+  const kind = LANDMARKS[tree]!
+  return `${TREE_PICTURES.includes(kind) ? 'baum' : 'ort'}-${kind}.webp`
+}
 export const EDGES: [number, number][] = [
   // the great way round
   ...Array.from({ length: 25 }, (_, i): [number, number] => [i, i + 1]),

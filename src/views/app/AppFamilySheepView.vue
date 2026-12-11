@@ -2,7 +2,8 @@
 /**
  * "Alle Schafe heim" (id `sheep`, Plus; Anton 10.12.2026): a board game of its own for two to four, on one device. The shepherds bring their
  * sheep home into the fold in the middle; the rules are in `utils/sheepGame.ts`. Course of every family game: title screen, players page
- * (names, the colour of one's sheep, Lamby, how many sheep), the game, the end. The painted pieces lie in `images/familie/schafe/` (while one
+ * (names, the colour of one's sheep, Lamby, how many sheep), the game, the end. While it runs the game fills the whole display (Anton
+ * 11.12.2026): the meadow behind everything, the round way stretched over it, the die lying in its middle. The painted pieces lie in `images/familie/schafe/` (while one
  * is missing the board is drawn plain). All of it stays on the device.
  */
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
@@ -27,6 +28,7 @@ import useLambiPlayer from '@/use/useLambiPlayer'
 import useGameWins from '@/use/useGameWins'
 import useUserName from '@/use/useUserName'
 import { prependBaseUrl } from '@/utils/function'
+import fillScreen from '@/utils/fillScreen'
 import { goBackToOrigin } from '@/utils/navBack'
 import { BOT_THINK_MS, LAMBI_NAME, LAMBI_SEAT, isBotLevel, type BotLevel } from '@/utils/lambiBot'
 import {
@@ -191,6 +193,7 @@ function copySteps(s: SheepState): number[][] {
   return s.seats.map((x) => [...x.sheep])
 }
 function begin(state: SheepState) {
+  fillScreen(true)
   stopTimers()
   game.value = state
   shown.value = copySteps(state)
@@ -348,6 +351,7 @@ function finish() {
   const s = game.value
   if (!s || s.winner === null) return
   keep.clear()
+  fillScreen(false)
   phase.value = 'result'
   void play('familyResult')
   wins.record('sheep', [nameOf(s.winner)])
@@ -360,6 +364,7 @@ function finish() {
 
 function leave() {
   stopTimers()
+  fillScreen(false)
   walking.value = false
   rolling.value = false
   phase.value = 'start'
@@ -373,6 +378,7 @@ function goBack() {
 }
 onBeforeUnmount(() => {
   stopTimers()
+  fillScreen(false)
   lambiPlay.calm()
 })
 // opened with a tap on "keep playing" somewhere else
@@ -453,14 +459,14 @@ const rows = computed<FamilyPodiumRow[]>(() => {
   }))
 })
 const headline = computed(() => t('app.family.winner', { name: game.value && game.value.winner !== null ? nameOf(game.value.winner) : '' }))
+/** The die lies big in the middle while it is to be rolled, else smaller below the fold. */
+const dieInMiddle = computed(() => !!game.value && game.value.phase === 'roll' && !walking.value)
 const rules = computed(() => [1, 2, 3, 4, 5].map((n) => t(F + `rule${n}`)))
 defineExpose({ phase, game, roll, go, choose, skip, blessingRoll, start, GOAL })
 </script>
 
 <template lang="pug">
-  MapTable(title="" game="sheep" @back="goBack")
-    template(v-if="phase === 'play'" v-slot:top)
-      FamilyGameBar(game="sheep" :title="t(F + 'hub')" :players="barPlayers" :leave-text="t('app.bigGames.familyFlow.leaveKept')" @leave="leave")
+  MapTable(:class="{ 'sh-full': phase === 'play' }" title="" game="sheep" @back="goBack")
     FamilyLambiMate(v-if="!locked && (phase === 'play' || phase === 'result')")
     div(class="sh" data-test="sheep-game")
       FamilyStart(v-if="locked" game="sheep" :name="t(F + 'hub')" :tagline="t(F + 'hubSub')" @play="showUpsell('family')")
@@ -500,9 +506,19 @@ defineExpose({ phase, game, roll, go, choose, skip, blessingRoll, start, GOAL })
               FamilyChip(v-for="n in SHEEP_CHOICES" :key="n" round :selected="perSeat === n" :data-test="`sheep-per-${n}`" @click="perSeat = n") {{ n }}
             span(class="sh-fine") {{ t(F + 'sheepFine') }}
 
-      div(v-else-if="phase === 'play' && game" class="sh-play")
+      div(v-else-if="phase === 'play' && game" class="sh-screen" data-test="sheep-screen")
+        img(v-if="!missing.board" class="sh-bg" :src="art.board" alt="" draggable="false" @error="missing.board = true")
+        FamilyGameBar(class="sh-bar" game="sheep" compact :title="t(F + 'hub')" :players="barPlayers" :leave-text="t('app.bigGames.familyFlow.leaveKept')" @leave="leave")
+
+        //- whose turn it is and what happens: in a line of its own, so that it covers nothing of the way
+        div(class="sh-say" role="status")
+          span(class="sh-turn")
+            MapToken(:index="herTurn ? LAMBI_SEAT : game.turn" :size="30" :image="skinOf(game.turn).image" :tint="skinOf(game.turn).color" disc)
+            strong {{ t(F + 'turn', { name: nameOf(game.turn) }) }}
+          span(v-if="messageText" class="sh-news" data-test="sheep-news") {{ messageText }}
+          span(v-else-if="prompt" class="sh-fine") {{ prompt }}
+
         div(class="sh-board" data-test="sheep-board")
-          img(v-if="!missing.board" class="sh-bg" :src="art.board" alt="" draggable="false" @error="missing.board = true")
           span(v-for="c in corners" :key="'pen' + c" class="sh-pen" :style="{ ...at(penSpot(c)), '--c': cornerSkin(c)?.color }")
             img(v-if="!missing.pen" :src="art.pen" alt="" draggable="false" @error="missing.pen = true")
           span(class="sh-fold")
@@ -523,22 +539,18 @@ defineExpose({ phase, game, roll, go, choose, skip, blessingRoll, start, GOAL })
           )
             img(:src="p.skin.image" alt="" draggable="false")
 
-        div(v-if="game.phase === 'meet' && !herTurn && !walking" class="sh-meet" data-test="sheep-meet")
-          strong {{ t(F + 'meetHead', { name: meetName }) }}
-          FamilyButton(data-test="sheep-spare" @click="choose('spare')") {{ t(F + 'spare') }}
-          FamilyButton(quiet data-test="sheep-send" @click="choose('send')") {{ t(F + 'send') }}
-        div(v-else class="sh-panel")
-          FamilyDie(:value="die" :spins="spins" :size="72" :ready="game.phase === 'roll' && !herTurn && !walking && !rolling" :label="t(F + 'roll')" @roll="roll()")
-          div(class="sh-words" role="status")
-            span(class="sh-turn")
-              MapToken(:index="herTurn ? LAMBI_SEAT : game.turn" :size="34" :image="skinOf(game.turn).image" :tint="skinOf(game.turn).color" disc)
-              strong {{ t(F + 'turn', { name: nameOf(game.turn) }) }}
-            span(v-if="messageText" class="sh-news" data-test="sheep-news") {{ messageText }}
-            span(v-if="prompt" class="sh-fine") {{ prompt }}
-            span(v-if="blessings" class="sh-fine") {{ t(F + 'blessings', { n: blessings }) }}
-        div(v-if="!herTurn && !walking && !rolling && game.phase === 'move'" class="sh-actions")
-          FamilyButton(v-if="stuck" data-test="sheep-next" @click="skip") {{ t(F + 'next') }}
-          FamilyButton(v-if="blessings" quiet data-test="sheep-blessing" @click="blessingRoll()") {{ t(F + 'blessing', { n: blessings }) }}
+          //- the die lies on the meadow
+          div(:class="['sh-die', { 'is-middle': dieInMiddle }]")
+            FamilyDie(:value="die" :spins="spins" :size="68" :ready="game.phase === 'roll' && !herTurn && !walking && !rolling" :label="t(F + 'roll')" @roll="roll()")
+
+          div(v-if="!herTurn && !walking && !rolling && game.phase === 'move'" class="sh-actions")
+            FamilyButton(v-if="stuck" data-test="sheep-next" @click="skip") {{ t(F + 'next') }}
+            FamilyButton(v-if="blessings" quiet data-test="sheep-blessing" @click="blessingRoll()") {{ t(F + 'blessing', { n: blessings }) }}
+
+          div(v-if="game.phase === 'meet' && !herTurn && !walking" class="sh-meet" data-test="sheep-meet")
+            strong {{ t(F + 'meetHead', { name: meetName }) }}
+            FamilyButton(data-test="sheep-spare" @click="choose('spare')") {{ t(F + 'spare') }}
+            FamilyButton(quiet data-test="sheep-send" @click="choose('send')") {{ t(F + 'send') }}
 
       FamilyPodium(v-else-if="phase === 'result'" game="sheep" :headline="headline" :rows="rows" :winner-index="rows[0]?.index" @again="start" @change="phase = 'lobby'" @exit="goBackToOrigin(router, { name: 'app-family' })")
         template(v-slot:extra)
@@ -571,37 +583,48 @@ defineExpose({ phase, game, roll, go, choose, skip, blessingRoll, start, GOAL })
   line-height: 1.3
   text-align: center
 
-.sh-play
+// ── the running game fills the display (the body of the table is lifted over its head for it) ──
+.sh-full :deep(.mt-body)
+  z-index: 5
+
+.sh-screen
+  position: fixed
+  inset: 0
+  z-index: 10
   display: flex
   flex-direction: column
-  align-items: center
-  gap: 12px
-  width: 100%
-
-// the board is square; it takes the width, but leaves room for the die below
-.sh-board
-  position: relative
-  width: min(100%, 56vh, 36rem)
-  width: min(100%, 56dvh, 36rem)
-  aspect-ratio: 1
-  border-radius: 22px
-  background: radial-gradient(circle, #cfe6a8, #a9cd84)
+  overflow: hidden
+  background: #b9d98f
 
 .sh-bg
   position: absolute
   inset: 0
   width: 100%
   height: 100%
-  border-radius: 22px
   object-fit: cover
   pointer-events: none
+
+.sh-bar
+  position: relative
+  z-index: 6
+  flex: none
+
+// the meadow with its way takes all the room that is left: the round way becomes an oval on a tall phone
+.sh-board
+  position: relative
+  flex: 1
+  min-height: 0
+  width: 100%
+  max-width: 60rem
+  margin: 0 auto max(4px, env(safe-area-inset-bottom))
+  container-type: size
 
 .sh-pen, .sh-fold, .sh-homefield, .sh-field, .sh-sheep
   position: absolute
   transform: translate(-50%, -50%)
 
 .sh-pen
-  width: 21%
+  width: 22cqmin
   aspect-ratio: 1
   border-radius: 50%
   background: color-mix(in srgb, var(--c) 34%, transparent)
@@ -617,7 +640,7 @@ defineExpose({ phase, game, roll, go, choose, skip, blessingRoll, start, GOAL })
 .sh-fold
   left: 50%
   top: 50%
-  width: 25%
+  width: 26cqmin
   aspect-ratio: 1
 
   img
@@ -627,7 +650,7 @@ defineExpose({ phase, game, roll, go, choose, skip, blessingRoll, start, GOAL })
     filter: drop-shadow(0 4px 6px rgba(40, 30, 0, 0.35))
 
 .sh-field
-  width: 7%
+  width: 7.6cqmin
   aspect-ratio: 1
   display: block
   border-radius: 50%
@@ -642,7 +665,7 @@ defineExpose({ phase, game, roll, go, choose, skip, blessingRoll, start, GOAL })
     object-fit: cover
 
   &.is-spring, &.is-staff, &.is-dove
-    width: 7.6%
+    width: 8.4cqmin
 
   &.has-color
     box-shadow: 0 0 0 3px var(--c), 0 1px 3px rgba(60, 40, 0, 0.45)
@@ -650,7 +673,7 @@ defineExpose({ phase, game, roll, go, choose, skip, blessingRoll, start, GOAL })
 // the own way inward: the same painted stone, with a thick rim in the colour of the shepherd
 .sh-homefield
   box-sizing: border-box
-  width: 7%
+  width: 7.4cqmin
   aspect-ratio: 1
   border: 3px solid var(--c)
   border-radius: 50%
@@ -658,7 +681,7 @@ defineExpose({ phase, game, roll, go, choose, skip, blessingRoll, start, GOAL })
   box-shadow: 0 1px 3px rgba(60, 40, 0, 0.45)
 
 .sh-sheep
-  width: 11%
+  width: 12.5cqmin
   aspect-ratio: 1
   padding: 0
   border: 0
@@ -674,7 +697,7 @@ defineExpose({ phase, game, roll, go, choose, skip, blessingRoll, start, GOAL })
     pointer-events: none
 
   &.is-home
-    width: 8%
+    width: 8.5cqmin
 
   &.can-move
     cursor: pointer
@@ -686,7 +709,7 @@ defineExpose({ phase, game, roll, go, choose, skip, blessingRoll, start, GOAL })
       inset: -6%
       border: 3px solid #fff
       border-radius: 50%
-      box-shadow: 0 0 0 3px var(--c), 0 0 12px 4px rgba(255, 240, 150, 0.95)
+      box-shadow: 0 0 0 3px var(--c), 0 0 12px 4px rgba(255, 255, 255, 0.95)
 
 @media (prefers-reduced-motion: no-preference)
   .sh-sheep.can-move img
@@ -696,58 +719,93 @@ defineExpose({ phase, game, roll, go, choose, skip, blessingRoll, start, GOAL })
   50%
     transform: translateY(-12%)
 
-.sh-panel
+.sh-say
+  position: relative
+  z-index: 6
+  flex: none
   display: flex
+  flex-wrap: wrap
   align-items: center
   justify-content: center
-  gap: 34px
-  width: 100%
-  max-width: 34rem
-  min-height: 100px
-  padding: 0 14px
+  align-content: center
+  gap: 2px 10px
   box-sizing: border-box
-
-.sh-words
-  display: flex
-  flex-direction: column
-  align-items: flex-start
-  gap: 4px
-  min-width: 0
-
-  .sh-fine
-    text-align: left
+  width: calc(100% - 16px)
+  max-width: 34rem
+  min-height: 56px
+  margin: 6px auto 0
+  padding: 4px 12px
+  border-radius: 18px
+  background: color-mix(in srgb, var(--fam-card) 94%, transparent)
+  box-shadow: var(--fam-shadow)
+  text-align: center
 
 .sh-turn
   display: flex
   align-items: center
-  gap: 10px
+  gap: 7px
   color: var(--fam-ink)
-  font-size: 1.15rem
+  font-size: 1.02rem
 
 .sh-news
   color: var(--fam-ink)
-  font-size: 1.02rem
+  font-size: 0.92rem
   font-weight: 800
-  line-height: 1.3
+  line-height: 1.25
 
+.sh-say .sh-fine
+  font-size: 0.9rem
+
+// the die: big in the middle while it is to be rolled, then it moves below the fold
+.sh-die
+  position: absolute
+  z-index: 45
+  left: 50%
+  top: 67%
+  transform: translate(-50%, -50%)
+  transition: top 0.45s ease, transform 0.45s ease
+
+  &.is-middle
+    top: 54%
+    transform: translate(-50%, -50%) scale(1.6)
+    filter: drop-shadow(0 8px 10px rgba(10, 20, 0, 0.45))
+
+// (below the way, between the two lower pastures)
 .sh-actions
+  position: absolute
+  z-index: 46
+  left: 50%
+  bottom: 2px
+  transform: translateX(-50%)
   display: flex
-  flex-direction: column
-  align-items: center
-  gap: 8px
-  width: 100%
-  max-width: 24rem
+  gap: 6px
+  width: max-content
+  max-width: 54cqw
 
   :deep(.fam-btn)
-    width: 100%
+    width: auto
+    min-height: 40px
+    padding: 4px 14px
+    font-size: 0.86rem
+    line-height: 1.15
 
 .sh-meet
+  position: absolute
+  z-index: 60
+  left: 50%
+  top: 50%
+  transform: translate(-50%, -50%)
   display: flex
   flex-direction: column
   align-items: center
   gap: 10px
-  width: 100%
-  max-width: 24rem
+  box-sizing: border-box
+  width: min(86cqw, 22rem)
+  padding: 16px
+  border: 2px solid var(--fam-gold)
+  border-radius: 24px
+  background: var(--fam-card)
+  box-shadow: 0 14px 30px rgba(20, 30, 0, 0.45)
 
   strong
     color: var(--fam-ink)
@@ -765,17 +823,4 @@ defineExpose({ phase, game, roll, go, choose, skip, blessingRoll, start, GOAL })
   line-height: 1.4
   text-align: center
 
-// held wide: the board left, the die and the words right of it
-@media (orientation: landscape) and (min-width: 700px)
-  .sh-play
-    display: grid
-    grid-template-columns: auto minmax(0, 22rem)
-    grid-template-rows: auto auto
-    justify-content: center
-    align-items: center
-    gap: 10px 24px
-
-  .sh-board
-    grid-row: 1 / span 2
-    width: min(55vw, calc(100dvh - 170px))
 </style>
