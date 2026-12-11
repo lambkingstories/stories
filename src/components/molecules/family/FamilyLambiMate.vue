@@ -84,7 +84,7 @@ const lang = computed(() => toLang(String(locale.value)))
 // docked: small in the lower left corner for the whole game
 .flm-dock
   position: fixed
-  left: 8px
+  left: 6px
   bottom: calc(8px + env(safe-area-inset-bottom, 0px))
   z-index: 8
   display: flex
@@ -100,10 +100,25 @@ const lang = computed(() => toLang(String(locale.value)))
   gap: 4px
 
 .flm-dockpic
-  width: 62px
-  height: 62px
+  width: 58px
+  height: 58px
   object-fit: contain
   filter: drop-shadow(0 4px 6px rgba(10, 30, 30, 0.35))
+
+.flm-dock :deep(.lk-snd)
+  justify-content: center
+  width: 38px
+  height: 38px
+  min-height: 0
+  padding: 0
+  border-radius: 50%
+
+  span
+    display: none
+
+  img
+    width: 24px
+    height: 24px
 
 .flm-dock .flm-say
   text-align: left

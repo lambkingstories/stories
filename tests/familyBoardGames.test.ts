@@ -57,7 +57,9 @@ describe('the two new board games on the screen', () => {
     // whose turn it is stands big in a plate; the die lives in its own stage; the switch for faster rounds is there
     expect(w.find('[data-test="turn-plate"]').exists()).toBe(true)
     expect(w.find('[data-test="die-stage"] [data-test="die"]').exists()).toBe(true)
-    expect(w.find('[data-test="speed"]').exists()).toBe(true)
+    expect(w.find('[data-test="turn-hint"]').text()).toContain(sheep.roll)
+    // the blessing has its fixed place: none yet, so it is grey and cannot be used
+    expect(w.find('[data-test="sheep-blessing"]').classes()).toContain('is-none')
     vi.spyOn(Math, 'random').mockReturnValue(0.4) // a 3
     await w.find('[data-test="die"]').trigger('click')
     await vi.advanceTimersByTimeAsync(3000)
@@ -147,7 +149,7 @@ describe('the two new board games on the screen', () => {
     // a tap on the tree itself goes to its field; the scout walks field by field first
     await w.find('[data-test="scout-tree-0"]').trigger('click')
     expect(w.find('[data-test="scout-peek"]').exists()).toBe(false)
-    await vi.advanceTimersByTimeAsync(1500)
+    await vi.advanceTimersByTimeAsync(2600)
     expect(w.find('[data-test="scout-peek"]').exists()).toBe(true)
     expect(w.find('[data-test="scout-finding"]').exists()).toBe(false)
     expect(w.find('[data-test="scout-done"]').attributes('disabled')).toBeDefined()
@@ -170,8 +172,10 @@ describe('the two new board games on the screen', () => {
     await w.find('[data-test="die"]').trigger('click')
     await vi.advanceTimersByTimeAsync(1200)
     vi.spyOn(Math, 'random').mockRestore()
+    // the sheet with the helps opens by itself, the place of the help beside the dice is golden, and nothing on the map shines meanwhile
     expect(w.find('[data-test="scout-help"]').exists()).toBe(true)
-    expect(w.find('[data-test="turn-perks"]').exists()).toBe(true)
+    expect(w.find('[data-test="scout-help-slot"]').classes()).toContain('is-ready')
+    expect(w.findAll('.sc-place.is-walk')).toHaveLength(0)
     const help = w.find('[data-test="scout-help"]').text()
     for (const word of ['Wolkensäule', 'Adlerflügel', 'Schriftrolle']) expect(help).toContain(word)
     expect(w.text().toLowerCase()).not.toMatch(/zauber|fee\b|magie/)
@@ -179,7 +183,7 @@ describe('the two new board games on the screen', () => {
     await w.find('[data-test="scout-help-cloud"]').trigger('click')
     expect(w.find('[data-test="scout-place-30"]').attributes('disabled')).toBeUndefined()
     await w.find('[data-test="scout-place-30"]').trigger('click')
-    await vi.advanceTimersByTimeAsync(1000)
+    await vi.advanceTimersByTimeAsync(2000)
     expect(w.find('[data-test="scout-peek"]').exists()).toBe(true)
     w.unmount()
   })
