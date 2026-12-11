@@ -1,11 +1,11 @@
 /**
- * "Die Kundschafter" (Anton 10.12.2026): scouts walk through the promised land (Numbers 13) and keep in mind what lies under which basket. The
+ * "Die Kundschafter" (Anton 10.12.2026): scouts walk through the promised land (Numbers 13) and keep in mind what lies under which tree. The
  * pure rules, so they can be tested; the screen is `views/app/AppFamilyScoutsView.vue`. An own game with an own map and own rules.
  *
- * Twelve baskets stand on the paths of the land, under each lies one finding (mixed for every game). A scroll shows what Moses wants to know
- * next, the same for everybody. One die; one walks up to that many steps. On a basket one may look under it. Whoever knows where the thing
- * lies walks back to the camp and points at the basket: right, and the scroll is theirs; wrong, and one has to go out into the land again.
- * With a 6 one may follow the pillar of cloud to any basket instead. Twice in a game a scout may take courage and roll again.
+ * Winding ways lead through the woods of the land. Beside them stand twelve trees, under each lies one finding (mixed for every game). A scroll shows what Moses wants to know
+ * next, the same for everybody. One die; one walks up to that many steps. On the field of a tree one may look under it. Whoever knows where the thing
+ * lies walks back to the camp and points at the tree: right, and the scroll is theirs; wrong, and one has to go out into the land again.
+ * With a 6 one may follow the pillar of cloud to any tree instead. Twice in a game a scout may take courage and roll again.
  */
 export const FINDINGS = ['grapes', 'pomegranate', 'figs', 'honey', 'milk', 'olives', 'wheat', 'bread', 'well', 'brook', 'city', 'sandal'] as const
 export type Finding = (typeof FINDINGS)[number]
@@ -14,42 +14,33 @@ export const SCOUT_PLAYERS_MIN = 2
 export const SCOUT_PLAYERS_MAX = 4
 export const COURAGE = 2
 
-// ── the map: 25 places in five rows and the camp below (percent of width and height of the upright map) ──
-export const CAMP = 25
-const COLS = [13, 31.5, 50, 68.5, 87]
-const ROWS = [70, 56.5, 43, 29.5, 16]
-/** A little unevenness, so that the paths do not look like a chess board. */
-const JITTER: [number, number][] = [
-  [0, 1.5], [1.5, -1], [-1, 1.5], [1, -0.5], [-0.5, 1],
-  [1.5, 0], [-1.5, 1.5], [1, -1], [-1, 1.5], [0.5, -1],
-  [-0.5, -1], [1, 1.5], [-1.5, 0], [1.5, -1.5], [0, 1],
-  [1, 1], [-1, -1], [1.5, 1], [-0.5, -1], [-1.5, 1.5],
-  [0.5, -0.5], [-1, 1], [0, -0.5], [1, 1], [-0.5, 0]
-]
+// ── the map: the camp below, a great round way with short cuts through the middle (percent of width and height of the upright map) ──
+export const CAMP = 0
 export interface Place {
   x: number
   y: number
 }
-export const PLACES: Place[] = [
-  ...ROWS.flatMap((y, r) => COLS.map((x, c) => ({ x: x + JITTER[r * 5 + c]![0], y: y + JITTER[r * 5 + c]![1] }))),
-  { x: 50, y: 85 }
+const AT: [number, number][] = [
+  [50, 89], [35, 83], [21, 78], [12, 69], [21, 62], [34, 58], [23, 51], [11, 45], [13, 35], [25, 29], [13, 22], [22, 13],
+  [35, 11], [47, 17], [59, 11], [72, 14], [83, 10], [89, 19], [78, 25], [88, 35], [86, 45], [74, 50], [87, 58], [85, 68], [76, 76], [64, 83],
+  [50, 78], [46, 69], [58, 63], [47, 55], [50, 45], [37, 41], [63, 40], [66, 31], [52, 29]
 ]
-/** The places that carry a basket (never two next to each other). */
-export const BASKETS: number[] = [0, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24]
-/** A few links of the grid are left out, so that there are real ways to think about. */
-const GAPS = new Set(['1-6', '3-8', '11-12', '12-13', '16-21', '18-23'])
-export const EDGES: [number, number][] = (() => {
-  const out: [number, number][] = []
-  for (let r = 0; r < 5; r++) {
-    for (let c = 0; c < 5; c++) {
-      const i = r * 5 + c
-      if (c < 4 && !GAPS.has(`${i}-${i + 1}`)) out.push([i, i + 1])
-      if (r < 4 && !GAPS.has(`${i}-${i + 5}`)) out.push([i, i + 5])
-    }
-  }
-  out.push([CAMP, 1], [CAMP, 2], [CAMP, 3])
-  return out
-})()
+export const PLACES: Place[] = AT.map(([x, y]) => ({ x, y }))
+/** The fields beside which a tree stands (never two next to each other). */
+export const TREES: number[] = [3, 5, 7, 10, 12, 15, 19, 21, 23, 27, 30, 33]
+/** On which side of its field every tree stands. */
+export const TREE_SIDE: [number, number][] = [
+  [0, -9.5], [2.5, -7.3], [10.5, -4.8], [-2.8, -8.2], [-2.5, 7.3], [8, 4], [-10.8, 0], [-12, 0], [-8.2, -3.8], [-9.5, 0], [-6.3, -8.5], [-2.5, -7.3]
+]
+export const TREE_KINDS = ['oel', 'feige', 'palme', 'granat'] as const
+export const treeKind = (tree: number): (typeof TREE_KINDS)[number] => TREE_KINDS[tree % TREE_KINDS.length]!
+export const EDGES: [number, number][] = [
+  // the great way round
+  ...Array.from({ length: 25 }, (_, i): [number, number] => [i, i + 1]),
+  [25, CAMP],
+  // through the middle
+  [CAMP, 26], [26, 27], [27, 28], [28, 29], [29, 30], [30, 31], [31, 9], [31, 6], [30, 32], [32, 21], [32, 33], [33, 18], [33, 34], [34, 13], [30, 34]
+]
 const NEXT: number[][] = PLACES.map((_, i) => EDGES.flatMap(([a, b]) => (a === i ? [b] : b === i ? [a] : [])))
 
 /** The number of steps from a place to every other one. */
@@ -75,7 +66,7 @@ export interface Scout {
   at: number
   found: Finding[]
   courage: number
-  /** False after a wrong report, until the scout has looked under a basket again. */
+  /** False after a wrong report, until the scout has looked under a tree again. */
   mayReport: boolean
 }
 
@@ -86,7 +77,7 @@ export interface ScoutState {
   turn: number
   die: number
   phase: ScoutPhase
-  /** What lies under the basket at `BASKETS[i]`. */
+  /** What lies under the tree at `TREES[i]`. */
   under: Finding[]
   /** The findings Moses will still ask for; the first one is the scroll of now. */
   quests: Finding[]
@@ -118,8 +109,8 @@ export function newScoutGame(players: number, goal: number, rand: () => number =
 }
 
 export const quest = (s: ScoutState): Finding => s.quests[0]!
-/** The basket (index into BASKETS) at a place, or -1. */
-export const basketAt = (place: number): number => BASKETS.indexOf(place)
+/** The tree (index into TREES) at a field, or -1. */
+export const treeAt = (place: number): number => TREES.indexOf(place)
 
 const clone = (s: ScoutState): ScoutState => ({ ...s, seats: s.seats.map((x) => ({ ...x, found: [...x.found] })), under: [...s.under], quests: [...s.quests] })
 
@@ -137,12 +128,12 @@ export function takeCourage(s: ScoutState): ScoutState {
   return next
 }
 
-/** The places that can be tapped now: within reach, or (with a 6) any basket by the pillar of cloud. */
+/** The fields that can be tapped now: within reach, or (with a 6) any tree by the pillar of cloud. */
 export function choices(s: ScoutState): { walk: number[]; cloud: number[] } {
   if (s.phase !== 'move') return { walk: [], cloud: [] }
   const at = s.seats[s.turn]!.at
   const walk = reachable(at, s.die)
-  const cloud = s.die === 6 ? BASKETS.filter((b) => b !== at && !walk.includes(b)) : []
+  const cloud = s.die === 6 ? TREES.filter((b) => b !== at && !walk.includes(b)) : []
   return { walk, cloud }
 }
 
@@ -154,14 +145,14 @@ export function endTurn(s: ScoutState): ScoutState {
   return next
 }
 
-/** The scout on turn goes to a place. A basket: look under it. The camp: report (when allowed). Else the turn passes. */
+/** The scout on turn goes to a place. A tree: look under it. The camp: report (when allowed). Else the turn passes. */
 export function goTo(s: ScoutState, place: number): ScoutState {
   const c = choices(s)
   if (!c.walk.includes(place) && !c.cloud.includes(place)) return s
   const next = clone(s)
   const me = next.seats[next.turn]!
   me.at = place
-  if (basketAt(place) >= 0) {
+  if (treeAt(place) >= 0) {
     me.mayReport = true
     next.phase = 'peek'
     return next
@@ -173,13 +164,13 @@ export function goTo(s: ScoutState, place: number): ScoutState {
   return endTurn(next)
 }
 
-/** At the camp: "it lies under this basket". `null` = say nothing and wait. */
-export function report(s: ScoutState, basket: number | null): { state: ScoutState; right: boolean | null } {
+/** At the camp: "it lies under this tree". `null` = say nothing and wait. */
+export function report(s: ScoutState, tree: number | null): { state: ScoutState; right: boolean | null } {
   if (s.phase !== 'report') return { state: s, right: null }
-  if (basket === null) return { state: endTurn(s), right: null }
+  if (tree === null) return { state: endTurn(s), right: null }
   const next = clone(s)
   const me = next.seats[next.turn]!
-  const right = next.under[basket] === quest(next)
+  const right = next.under[tree] === quest(next)
   if (right) {
     me.found.push(quest(next))
     next.quests = next.quests.slice(1)
@@ -193,12 +184,12 @@ export function report(s: ScoutState, basket: number | null): { state: ScoutStat
 }
 
 // ── Lamby ──
-/** What Lamby has kept in mind: basket index -> finding. She only knows what was shown to her. */
+/** What Lamby has kept in mind: tree index -> finding. She only knows what was shown to her. */
 export type ScoutMind = Record<number, Finding>
 
-/** She has seen under a basket: she keeps it in mind, or not (by her level). */
-export function botSee(mind: ScoutMind, basket: number, finding: Finding, skill: number, rand: () => number = Math.random): ScoutMind {
-  return rand() < 0.4 + skill * 0.6 ? { ...mind, [basket]: finding } : mind
+/** She has seen under a tree: she keeps it in mind, or not (by her level). */
+export function botSee(mind: ScoutMind, tree: number, finding: Finding, skill: number, rand: () => number = Math.random): ScoutMind {
+  return rand() < 0.4 + skill * 0.6 ? { ...mind, [tree]: finding } : mind
 }
 
 export const botKnows = (s: ScoutState, mind: ScoutMind): number | null => {
@@ -206,7 +197,7 @@ export const botKnows = (s: ScoutState, mind: ScoutMind): number | null => {
   return hit ? Number(hit[0]) : null
 }
 
-/** Where Lamby goes: home to the camp when she knows the answer, else to a basket she does not know yet. */
+/** Where Lamby goes: home to the camp when she knows the answer, else to a tree she does not know yet. */
 export function botGo(s: ScoutState, mind: ScoutMind, skill: number, rand: () => number = Math.random): number {
   const c = choices(s)
   const all = [...c.walk, ...c.cloud]
@@ -220,10 +211,10 @@ export function botGo(s: ScoutState, mind: ScoutMind, skill: number, rand: () =>
     const toCamp = distances(CAMP)
     return all.reduce((best, p) => (toCamp[p]! < toCamp[best]! ? p : best), all[0]!)
   }
-  const unknown = all.filter((p) => basketAt(p) >= 0 && mind[basketAt(p)] === undefined)
+  const unknown = all.filter((p) => treeAt(p) >= 0 && mind[treeAt(p)] === undefined)
   if (unknown.length) return pick(unknown)
-  // nothing new in reach: towards the nearest basket she does not know
-  const open = BASKETS.filter((b, i) => mind[i] === undefined && b !== me.at)
+  // nothing new in reach: towards the nearest tree she does not know
+  const open = TREES.filter((b, i) => mind[i] === undefined && b !== me.at)
   if (open.length) {
     const fromMe = distances(me.at)
     const aim = open.reduce((best, b) => (fromMe[b]! < fromMe[best]! ? b : best), open[0]!)
@@ -238,7 +229,7 @@ export function readScoutState(v: unknown): ScoutState | null {
   const s = v as ScoutState | null
   if (!s || !Array.isArray(s.seats) || s.seats.length < SCOUT_PLAYERS_MIN || s.seats.length > SCOUT_PLAYERS_MAX) return null
   if (!['roll', 'move', 'peek', 'report'].includes(s.phase) || !Number.isInteger(s.turn) || s.turn < 0 || s.turn >= s.seats.length) return null
-  if (!Array.isArray(s.under) || s.under.length !== BASKETS.length || !Array.isArray(s.quests) || !s.quests.length) return null
+  if (!Array.isArray(s.under) || s.under.length !== TREES.length || !Array.isArray(s.quests) || !s.quests.length) return null
   if (s.seats.some((x) => !x || !Number.isInteger(x.at) || x.at < 0 || x.at >= PLACES.length || !Array.isArray(x.found))) return null
   return clone(s)
 }

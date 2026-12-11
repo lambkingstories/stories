@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import {
-  BASKETS,
+  TREES,
   CAMP,
   EDGES,
   FINDINGS,
   PLACES,
-  basketAt,
+  treeAt,
   botGo,
   botKnows,
   botSee,
@@ -27,12 +27,12 @@ import { rollDie6 } from '@/utils/sheepGame'
 const seeded = (seed: number) => () => (seed = (seed * 16807) % 2147483647) / 2147483647
 
 describe('Die Kundschafter: the map', () => {
-  it('has twelve baskets for twelve findings, never two next to each other, and every place can be reached', () => {
-    expect(BASKETS).toHaveLength(FINDINGS.length)
-    for (const [a, b] of EDGES) expect(basketAt(a) >= 0 && basketAt(b) >= 0).toBe(false)
+  it('has twelve trees for twelve findings, never two next to each other, and every place can be reached', () => {
+    expect(TREES).toHaveLength(FINDINGS.length)
+    for (const [a, b] of EDGES) expect(treeAt(a) >= 0 && treeAt(b) >= 0).toBe(false)
     expect(distances(CAMP).every((d) => Number.isFinite(d))).toBe(true)
-    // no basket is further from the camp than a long walk
-    expect(Math.max(...BASKETS.map((b) => distances(CAMP)[b]!))).toBeLessThanOrEqual(8)
+    // no tree is further from the camp than two good walks
+    expect(Math.max(...TREES.map((b) => distances(CAMP)[b]!))).toBeLessThanOrEqual(10)
     for (const p of PLACES) {
       expect(p.x).toBeGreaterThan(5)
       expect(p.x).toBeLessThan(95)
@@ -52,18 +52,18 @@ describe('Die Kundschafter: the rules', () => {
     expect(s.seats.map((x) => x.at)).toEqual([CAMP, CAMP, CAMP])
   })
 
-  it('lets a scout walk up to the number, and with a 6 to any basket', () => {
+  it('lets a scout walk up to the number, and with a 6 to any tree', () => {
     const one = rolled(newScoutGame(2, 3), 1)
-    expect(choices(one).walk.sort()).toEqual([1, 2, 3])
+    expect(choices(one).walk.sort((a, b) => a - b)).toEqual([1, 25, 26])
     expect(choices(one).cloud).toEqual([])
     const six = rolled(newScoutGame(2, 3), 6)
     const all = new Set([...choices(six).walk, ...choices(six).cloud])
-    for (const b of BASKETS) expect(all.has(b)).toBe(true)
+    for (const b of TREES) expect(all.has(b)).toBe(true)
     expect(goTo(one, 20)).toBe(one)
   })
 
-  it('a basket is looked under, then the next one is on turn', () => {
-    const s = goTo(rolled(newScoutGame(2, 3), 6), 6)
+  it('a tree is looked under, then the next one is on turn', () => {
+    const s = goTo(rolled(newScoutGame(2, 3), 6), 27)
     expect(s.phase).toBe('peek')
     expect(endTurn(s).turn).toBe(1)
   })
@@ -79,7 +79,7 @@ describe('Die Kundschafter: the rules', () => {
     expect(bad.right).toBe(false)
     expect(bad.state.seats[0]!.mayReport).toBe(false)
     // back at the camp without having looked again: no report
-    const back = rolled({ ...bad.state, turn: 0, seats: bad.state.seats.map((x) => ({ ...x, at: 2 })) }, 1)
+    const back = rolled({ ...bad.state, turn: 0, seats: bad.state.seats.map((x) => ({ ...x, at: 1 })) }, 1)
     expect(goTo(back, CAMP).phase).toBe('roll')
     expect(report(base, null).state.turn).toBe(1)
   })
@@ -108,7 +108,7 @@ describe('Die Kundschafter: the rules', () => {
       if (s.phase === 'roll') s = rolled(s, rollDie6(rand))
       else if (s.phase === 'move') s = goTo(s, botGo(s, mind, 0.8, rand))
       else if (s.phase === 'peek') {
-        const b = basketAt(s.seats[s.turn]!.at)
+        const b = treeAt(s.seats[s.turn]!.at)
         mind = botSee(mind, b, s.under[b]!, 0.8, rand)
         s = endTurn(s)
       } else s = report(s, botKnows(s, mind)).state

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * "Die Kundschafter" (id `scouts`, Plus; Anton 10.12.2026): a seek-and-remember board game of its own for two to four, on one device. Scouts walk
- * through the promised land, look under baskets and report to Moses at the camp where the asked thing lies; the rules are in
+ * through the promised land, look under trees and report to Moses at the camp where the asked thing lies; the rules are in
  * `utils/scoutGame.ts`. Course of every family game: title screen, players page (names, figures, Lamby, how many discoveries, secret or open
  * looking), the game, the end. The painted pieces lie in `images/familie/kundschafter/` (while one is missing the map is drawn plain).
  */
@@ -31,15 +31,17 @@ import { goBackToOrigin } from '@/utils/navBack'
 import { BOT_THINK_MS, LAMBI_NAME, LAMBI_SEAT, isBotLevel, type BotLevel } from '@/utils/lambiBot'
 import { rollDie6 } from '@/utils/sheepGame'
 import {
-  BASKETS,
   CAMP,
   EDGES,
   FINDINGS,
   PLACES,
+  TREES,
+  TREE_SIDE,
+  treeKind,
   SCOUT_GOALS,
   SCOUT_PLAYERS_MAX,
   SCOUT_PLAYERS_MIN,
-  basketAt,
+  treeAt,
   botGo,
   botKnows,
   botSee,
@@ -68,13 +70,12 @@ const locked = computed(() => PREMIUM_TEASER && !hasFeature('family'))
 
 const IMG = 'images/familie/kundschafter/'
 const art = {
-  map: prependBaseUrl(IMG + 'karte.webp'),
-  basket: prependBaseUrl(IMG + 'korb.webp'),
-  open: prependBaseUrl(IMG + 'korb-offen.webp'),
+  map: prependBaseUrl(IMG + 'karte-wald.webp'),
   camp: prependBaseUrl(IMG + 'lager.webp'),
   stone: prependBaseUrl('images/familie/brett/feld.webp')
 }
 const missing = reactive<Record<string, boolean>>({})
+const treeImg = (tree: number) => prependBaseUrl(`${IMG}baum-${treeKind(tree)}.webp`)
 const findingImg = (f: Finding) => prependBaseUrl(`${IMG}fund-${String(FINDINGS.indexOf(f) + 1).padStart(2, '0')}.webp`)
 const findingName = (f: Finding) => t(F + 'f_' + f)
 
@@ -245,7 +246,7 @@ function tapPlace(place: number, byHer = false) {
   const s = game.value
   if (!s || (herTurn.value && !byHer)) return
   if (s.phase === 'report') {
-    const b = basketAt(place)
+    const b = treeAt(place)
     if (b >= 0) tell(b, byHer)
     return
   }
@@ -262,11 +263,11 @@ function tapPlace(place: number, byHer = false) {
   } else botIfHers()
 }
 
-/** Lamby keeps in mind (or not) what lies under the basket the scout on turn stands on. */
+/** Lamby keeps in mind (or not) what lies under the tree the scout on turn stands on. */
 function see() {
   const s = game.value
   if (!s || !lambiLevel.value) return
-  const b = basketAt(s.seats[s.turn]!.at)
+  const b = treeAt(s.seats[s.turn]!.at)
   if (b >= 0) mind.value = botSee(mind.value, b, s.under[b]!, skill())
 }
 function herPeek() {
@@ -286,17 +287,17 @@ function holdLook(on: boolean) {
   if (on) looked.value = true
 }
 
-function tell(basket: number | null, byHer = false) {
+function tell(tree: number | null, byHer = false) {
   const s = game.value
   if (!s || s.phase !== 'report' || (herTurn.value && !byHer)) return
   const asked = quest(s)
-  const r = report(s, basket)
+  const r = report(s, tree)
   if (r.right !== null) {
     news.value = { right: r.right, finding: r.right ? asked : null }
     void play(r.right ? 'familyRight' : 'familyWrong')
     if (lambiLevel.value) {
       // what was reported right, everybody knows
-      if (r.right && basket !== null) mind.value = { ...mind.value, [basket]: asked }
+      if (r.right && tree !== null) mind.value = { ...mind.value, [tree]: asked }
       if (byHer) lambiPlay.feel(r.right ? 'glad' : 'oops')
       else if (r.right) lambiPlay.feel('cheer')
     }
@@ -358,14 +359,21 @@ onMounted(() => {
 
 // ── the map ──
 const at = (p: { x: number; y: number }) => ({ left: p.x + '%', top: p.y + '%' })
-/** The small stones between two places: they show the paths. */
-const pebbles = EDGES.flatMap(([a, b]) =>
-  [0.36, 0.64].map((k) => ({ key: `${a}-${b}-${k}`, x: PLACES[a]!.x + (PLACES[b]!.x - PLACES[a]!.x) * k, y: PLACES[a]!.y + (PLACES[b]!.y - PLACES[a]!.y) * k }))
-)
+/** The small painted stones between two fields: they show the ways (as many as fit into the gap; the map is 4 : 5, so heights count 1.25). */
+const pebbles = EDGES.flatMap(([a, b]) => {
+  const p = PLACES[a]!
+  const q = PLACES[b]!
+  const length = Math.hypot(q.x - p.x, (q.y - p.y) * 1.25)
+  const n = Math.max(1, Math.round((length - 7.4) / 3.5))
+  return Array.from({ length: n }, (_, i) => {
+    const k = (3.7 + ((length - 7.4) * (i + 0.5)) / n) / length
+    return { key: `${a}-${b}-${i}`, x: p.x + (q.x - p.x) * k, y: p.y + (q.y - p.y) * k }
+  })
+})
 const open = computed(() => {
   const s = game.value
   if (!s || herTurn.value || rolling.value) return new Map<number, 'walk' | 'cloud' | 'tell'>()
-  if (s.phase === 'report') return new Map(BASKETS.map((b) => [b, 'tell' as const]))
+  if (s.phase === 'report') return new Map(TREES.map((b) => [b, 'tell' as const]))
   const c = choices(s)
   return new Map<number, 'walk' | 'cloud'>([...c.walk.map((p) => [p, 'walk' as const] as const), ...c.cloud.map((p) => [p, 'cloud' as const] as const)])
 })
@@ -377,8 +385,7 @@ const figures = computed(() => {
     const k = mates.indexOf(seat)
     const spread = mates.length > 1 ? (k - (mates.length - 1) / 2) * 6.5 : 0
     const p = PLACES[x.at]!
-    // (on a basket the figure stands a little above it, so that the basket stays visible)
-    return { seat, x: p.x + spread, y: p.y - (basketAt(x.at) >= 0 ? 4.2 : 0) }
+    return { seat, x: p.x + spread, y: p.y }
   })
 })
 
@@ -388,9 +395,13 @@ const me = computed(() => (game.value ? game.value.seats[game.value.turn] : unde
 const peekFinding = computed(() => {
   const s = game.value
   if (!s || s.phase !== 'peek') return null
-  const b = basketAt(s.seats[s.turn]!.at)
+  const b = treeAt(s.seats[s.turn]!.at)
   return b >= 0 ? s.under[b]! : null
 })
+/** The trees beside their fields. */
+const trees = TREES.map((place, tree) => ({ tree, place, x: PLACES[place]!.x + TREE_SIDE[tree]![0], y: PLACES[place]!.y + TREE_SIDE[tree]![1] }))
+/** The tree the scout on turn looks under. */
+const peekTree = computed(() => (game.value ? treeAt(game.value.seats[game.value.turn]!.at) : -1))
 /** The finding can be seen: open looking, or while the button is held; Lamby's secret look stays hers. */
 const seen = computed(() => openLook.value || (holding.value && !herTurn.value))
 const prompt = computed(() => {
@@ -472,21 +483,33 @@ defineExpose({ phase, game, roll, tapPlace, closePeek, tell, courage, start, min
 
         div(class="sc-map" data-test="scout-map")
           img(v-if="!missing.map" class="sc-bg" :src="art.map" alt="" draggable="false" @error="missing.map = true")
-          span(v-for="p in pebbles" :key="p.key" class="sc-pebble" :style="at(p)")
+          span(v-for="p in pebbles" :key="p.key" class="sc-pebble" :style="{ ...at(p), backgroundImage: `url(${art.stone})` }")
           span(class="sc-camp" :style="at(PLACES[CAMP])")
             img(v-if="!missing.camp" :src="art.camp" alt="" draggable="false" @error="missing.camp = true")
           button(
             v-for="(p, i) in PLACES"
             :key="'pl' + i"
             type="button"
-            :class="['sc-place', { 'is-basket': basketAt(i) >= 0, 'is-camp': i === CAMP }, open.get(i) ? 'is-' + open.get(i) : '']"
-            :style="basketAt(i) >= 0 || i === CAMP ? at(p) : { ...at(p), backgroundImage: `url(${art.stone})` }"
+            :class="['sc-place', { 'is-treefield': treeAt(i) >= 0, 'is-camp': i === CAMP }, open.get(i) ? 'is-' + open.get(i) : '']"
+            :style="{ ...at(p), backgroundImage: `url(${art.stone})` }"
             :disabled="!open.get(i)"
-            :aria-label="i === CAMP ? t(F + 'camp') : basketAt(i) >= 0 ? t(F + 'basket') + ' ' + (basketAt(i) + 1) : String(i + 1)"
+            :aria-label="i === CAMP ? t(F + 'camp') : treeAt(i) >= 0 ? t(F + 'tree') + ' ' + (treeAt(i) + 1) : String(i + 1)"
             :data-test="`scout-place-${i}`"
             @click="tapPlace(i)"
           )
-            img(v-if="basketAt(i) >= 0 && !missing.basket" :src="art.basket" alt="" draggable="false" @error="missing.basket = true")
+          button(
+            v-for="tr in trees"
+            :key="'tr' + tr.tree"
+            type="button"
+            :class="['sc-tree', open.get(tr.place) ? 'is-' + open.get(tr.place) : '']"
+            :style="{ ...at(tr), zIndex: Math.round(tr.y) > 50 ? 2 : 1 }"
+            :disabled="!open.get(tr.place)"
+            tabindex="-1"
+            aria-hidden="true"
+            :data-test="`scout-tree-${tr.tree}`"
+            @click="tapPlace(tr.place)"
+          )
+            img(v-if="!missing.tree" :src="treeImg(tr.tree)" alt="" draggable="false" @error="missing.tree = true")
           span(v-for="f in figures" :key="'s' + f.seat" :class="['sc-figure', { 'is-turn': f.seat === game.turn }]" :style="at(f)")
             MapToken(:index="seatOf(f.seat)" :size="34" disc)
 
@@ -511,7 +534,7 @@ defineExpose({ phase, game, roll, tapPlace, closePeek, tell, courage, start, min
             span(class="sc-verse") „{{ t(F + 'verse') }}“
             span(class="sc-fine") {{ t(F + 'verseRef') }}
 
-    //- under the basket
+    //- under the tree
     div(v-if="phase === 'play' && game && game.phase === 'peek' && peekFinding" class="sc-peek" role="dialog" aria-modal="true" data-test="scout-peek")
       h2 {{ herTurn ? t(F + 'lambiPeek') : t(F + 'peekTurn', { name: nameOf(game.turn) }) }}
       p(v-if="!openLook && !herTurn" class="sc-fine") {{ t(F + 'lookAway') }}
@@ -519,7 +542,7 @@ defineExpose({ phase, game, roll, tapPlace, closePeek, tell, courage, start, min
         template(v-if="seen")
           img(class="sc-peek-find" :src="findingImg(peekFinding)" alt="" draggable="false" data-test="scout-finding")
           strong {{ findingName(peekFinding) }}
-        img(v-else class="sc-peek-basket" :src="art.basket" alt="" draggable="false")
+        img(v-else class="sc-peek-tree" :src="treeImg(peekTree)" alt="" draggable="false")
       template(v-if="!herTurn")
         button(
           v-if="!openLook"
@@ -621,18 +644,19 @@ defineExpose({ phase, game, roll, tapPlace, closePeek, tell, courage, start, min
   height: 100%
   border-radius: 20px
   object-fit: cover
+  filter: saturate(0.72) brightness(0.8) blur(0.6px)
   pointer-events: none
 
-.sc-pebble, .sc-camp, .sc-place, .sc-figure
+.sc-pebble, .sc-camp, .sc-place, .sc-tree, .sc-figure
   position: absolute
   transform: translate(-50%, -50%)
 
 .sc-pebble
-  width: 2.2%
+  width: 3.5%
   aspect-ratio: 1
   border-radius: 50%
-  background: #f7e6bd
-  box-shadow: 0 1px 2px rgba(70, 40, 0, 0.5)
+  background: #f7e6bd center / cover
+  box-shadow: 0 1px 3px rgba(30, 20, 0, 0.7)
 
 .sc-camp
   width: 46%
@@ -648,30 +672,22 @@ defineExpose({ phase, game, roll, tapPlace, closePeek, tell, courage, start, min
 .sc-place
   width: 7.4%
   aspect-ratio: 1
+  z-index: 3
   display: grid
   place-items: center
   padding: 0
   border: 0
   border-radius: 50%
   background: #f6e2b3 center / cover
-  box-shadow: 0 1px 3px rgba(60, 40, 0, 0.45)
+  box-shadow: 0 1px 4px rgba(30, 20, 0, 0.65)
   -webkit-tap-highlight-color: transparent
 
-  &.is-basket
-    width: 14.5%
-    background: transparent
-    box-shadow: none
+  // the field beside a tree: a green rim
+  &.is-treefield
+    box-shadow: 0 0 0 2.5px #2f6b34, 0 1px 4px rgba(30, 20, 0, 0.65)
 
   &.is-camp
-    width: 13%
-    background: color-mix(in srgb, #f6e2b3 70%, transparent)
-
-  img
-    width: 100%
-    height: 100%
-    object-fit: contain
-    filter: drop-shadow(0 3px 3px rgba(50, 30, 0, 0.45))
-    pointer-events: none
+    width: 12%
 
   &.is-walk, &.is-cloud, &.is-tell
     cursor: pointer
@@ -679,17 +695,47 @@ defineExpose({ phase, game, roll, tapPlace, closePeek, tell, courage, start, min
     &::after
       content: ''
       position: absolute
-      inset: -6%
+      inset: -14%
       border: 2px solid #fff
       border-radius: 50%
-      box-shadow: 0 0 0 1.5px var(--fam-gold-deep), 0 0 8px 2px rgba(255, 235, 130, 0.9)
-
-  // (a basket already is big: its ring stays close around it)
-  &.is-basket::after
-    inset: 6% 4% 8%
+      box-shadow: 0 0 0 1.5px var(--fam-gold-deep), 0 0 9px 3px rgba(255, 235, 130, 0.95)
 
   &.is-cloud::after
-    box-shadow: 0 0 0 2px #7aa7d8, 0 0 12px 4px rgba(190, 220, 255, 0.95)
+    box-shadow: 0 0 0 1.5px #7aa7d8, 0 0 11px 4px rgba(190, 220, 255, 0.95)
+
+.sc-tree
+  width: 16.5%
+  aspect-ratio: 4 / 5
+  padding: 0
+  border: 0
+  background: transparent
+  -webkit-tap-highlight-color: transparent
+
+  &::before
+    content: ''
+    position: absolute
+    left: -8%
+    right: -8%
+    top: 2%
+    bottom: 8%
+    border-radius: 50%
+    background: radial-gradient(closest-side, rgba(255, 248, 205, 0.92), rgba(255, 240, 170, 0.55) 60%, transparent)
+
+  img
+    position: relative
+    width: 100%
+    height: 100%
+    object-fit: contain
+    filter: drop-shadow(0 4px 4px rgba(20, 30, 0, 0.55))
+    pointer-events: none
+
+  // a tree one can go to shines
+  &.is-walk img, &.is-tell img
+    filter: drop-shadow(0 0 6px rgba(255, 238, 120, 1)) drop-shadow(0 3px 4px rgba(20, 30, 0, 0.5))
+    cursor: pointer
+
+  &.is-cloud img
+    filter: drop-shadow(0 0 7px rgba(190, 225, 255, 1)) drop-shadow(0 3px 4px rgba(20, 30, 0, 0.5))
 
 @media (prefers-reduced-motion: no-preference)
   .sc-place.is-walk::after, .sc-place.is-cloud::after, .sc-place.is-tell::after
@@ -700,12 +746,12 @@ defineExpose({ phase, game, roll, tapPlace, closePeek, tell, courage, start, min
     transform: scale(1.08)
 
 .sc-figure
-  z-index: 3
+  z-index: 4
   pointer-events: none
   transition: left 0.5s ease, top 0.5s ease
 
   &.is-turn
-    z-index: 4
+    z-index: 5
 
 .sc-news
   display: flex
@@ -775,7 +821,7 @@ defineExpose({ phase, game, roll, tapPlace, closePeek, tell, courage, start, min
   line-height: 1.4
   text-align: center
 
-// the look under the basket covers everything (the body of the table is lifted over the bar for it)
+// the look under the tree covers everything (the body of the table is lifted over the bar for it)
 .sc-modal :deep(.mt-body)
   z-index: 5
 
@@ -820,8 +866,9 @@ defineExpose({ phase, game, roll, tapPlace, closePeek, tell, courage, start, min
   object-fit: cover
   box-shadow: 0 0 0 6px var(--fam-gold), var(--fam-shadow)
 
-.sc-peek-basket
-  width: min(60vw, 220px)
+.sc-peek-tree
+  width: min(56vw, 210px)
+  filter: drop-shadow(0 10px 12px rgba(20, 30, 0, 0.35))
 
 .sc-hold
   width: min(100%, 22rem)

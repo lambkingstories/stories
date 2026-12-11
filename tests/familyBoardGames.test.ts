@@ -95,7 +95,7 @@ describe('the two new board games on the screen', () => {
     w.unmount()
   })
 
-  it('the scouts: roll, walk to a basket, look in secret by holding, then the next one', async () => {
+  it('the scouts: roll, walk to a tree, look in secret by holding, then the next one', async () => {
     const w = await open('AppFamilyScoutsView')
     await w.find('.fam-lobby-go .fam-btn').trigger('click')
     expect(w.find('[data-test="scout-quest"]').text()).toContain('Mose fragt')
@@ -103,7 +103,9 @@ describe('the two new board games on the screen', () => {
     await w.find('[data-test="die"]').trigger('click')
     await vi.advanceTimersByTimeAsync(1200)
     vi.spyOn(Math, 'random').mockRestore()
-    await w.find('[data-test="scout-place-6"]').trigger('click')
+    expect(w.findAll('.sc-tree')).toHaveLength(12)
+    // a tap on the tree itself goes to its field
+    await w.find('[data-test="scout-tree-9"]').trigger('click')
     expect(w.find('[data-test="scout-peek"]').exists()).toBe(true)
     expect(w.find('[data-test="scout-finding"]').exists()).toBe(false)
     expect(w.find('[data-test="scout-done"]').attributes('disabled')).toBeDefined()
