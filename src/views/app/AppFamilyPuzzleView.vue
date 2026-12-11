@@ -15,7 +15,7 @@ import { noticeLambi } from '@/use/useLambiNotice'
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
-import confetti from 'canvas-confetti'
+import useCelebration from '@/use/useCelebration'
 import LkPageHead from '@/components/molecules/LkPageHead.vue'
 import ZIconography from '@/components/atoms/ZIconography.vue'
 import useLambi from '@/use/useLambi'
@@ -925,6 +925,9 @@ function lambyMoves() {
   }, 60)
   later(() => placeGroup(members, 'lamby'), 820)
 }
+const { confettiRain, stop: stopConfetti } = useCelebration()
+/** The golden cup of the winner pages of the family games (Anton 11.12.2026: all of them have the cups). */
+const cupGold = prependBaseUrl('images/abenteuer/ui/pokal-gold.webp')
 function finish() {
   done.value = true
   noticeLambi('puzzle')
@@ -933,7 +936,7 @@ function finish() {
   allOpen.value = false
   play('fanfare')
   later(() => feel('cheer', PLAY_SAYS.cheer[toLang(String(locale.value))][0] ?? ''), 900)
-  void confetti({ particleCount: 90, spread: 80, startVelocity: 38, origin: { x: 0.5, y: 0.55 }, ticks: 160, scalar: 0.9, disableForReducedMotion: true })
+  confettiRain()
 }
 /** Sound just switched on: what stands in her bubble is said now. */
 function sayAgain() {
@@ -949,6 +952,10 @@ const hintText = computed(() => {
 
 /** The painted work table behind the puzzle. */
 const tableScene = prependBaseUrl('images/familie/szenen/puzzle.webp')
+
+watch(done, (is) => {
+  if (!is) stopConfetti()
+})
 
 // the music belongs to the table: it plays while a puzzle is played, and the button to switch it off is there
 watch(
@@ -1057,6 +1064,7 @@ defineExpose({ bits, tray, place, start, done, intro, lambyMoves, askLamby, drop
       button(type="button" class="pz-round" :aria-label="ui.back" data-test="puzzle-back" @click="goBack") ‹
       //- whole: what to do next stands where the pieces lay, so that nothing covers the picture
       div(v-if="done" class="pz-done" role="status" data-test="puzzle-done")
+        img(class="pz-done-cup" :src="cupGold" alt="" draggable="false")
         div(class="pz-done-words")
           h2(class="pz-done-title") {{ ui.doneTitle }}
           p(class="pz-done-text") {{ withLamby && lambyCount ? ui.doneWithLamby : ui.doneAlone }}
@@ -1897,14 +1905,30 @@ defineExpose({ bits, tray, place, start, done, intro, lambyMoves, askLamby, drop
   flex: 1
   min-width: 0
   min-height: calc(var(--slot, 84px) + 24px)
-  display: flex
-  flex-wrap: wrap
+  // on a light plate (the wood is busy): the cup beside the words, the buttons below
+  box-sizing: border-box
+  display: grid
+  grid-template-columns: auto minmax(0, auto)
+  grid-template-areas: 'cup words' 'btns btns'
   align-content: center
   align-items: center
   justify-content: center
-  gap: 6px 24px
+  gap: 6px 12px
+  padding: 8px 10px
+  border-radius: 20px
+  background: var(--lk-surface)
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.18)
   text-align: center
   animation: pz-done-in 0.35s ease 0.4s both
+
+.pz-done-words
+  grid-area: words
+
+.pz-done-cup
+  grid-area: cup
+  height: 76px
+  width: auto
+  filter: drop-shadow(0 4px 6px rgb(0 0 0 / 0.25))
 
 .pz-done-title
   margin: 0
@@ -1919,10 +1943,16 @@ defineExpose({ bits, tray, place, start, done, intro, lambyMoves, askLamby, drop
   color: var(--lk-muted)
 
 .pz-done-btns
+  grid-area: btns
   display: flex
   flex-wrap: wrap
   justify-content: center
   gap: 8px
+
+  .lk-btn
+    min-height: 44px
+    padding: 6px 14px
+    font-size: 0.95rem
 
 @keyframes pz-done-in
   from
@@ -1931,6 +1961,14 @@ defineExpose({ bits, tray, place, start, done, intro, lambyMoves, askLamby, drop
 
 // a phone held wide: the row is slimmer
 @media (max-height: 450px) and (orientation: landscape)
+  .pz-done
+    grid-template-columns: auto minmax(0, auto) auto
+    grid-template-areas: 'cup words btns'
+    padding: 4px 10px
+
+  .pz-done-cup
+    height: 64px
+
   .pz-wheel
     height: var(--slot, 72px)
 

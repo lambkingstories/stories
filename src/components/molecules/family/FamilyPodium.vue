@@ -50,7 +50,10 @@ const level = (rank: number) => Math.min(3, Math.max(1, rank))
 const CUPS = ['gold', 'silber', 'bronze'].map((m) => prependBaseUrl(`images/abenteuer/ui/pokal-${m}.webp`))
 const cup = (rank: number) => CUPS[level(rank) - 1]!
 const { confettiRain } = useCelebration()
-onMounted(confettiRain)
+// (a round that ended without a winner, e.g. bingo that ran out, stays calm)
+onMounted(() => {
+  if (props.rows.length || props.winnerIndex !== undefined) confettiRain()
+})
 </script>
 
 <template lang="pug">
