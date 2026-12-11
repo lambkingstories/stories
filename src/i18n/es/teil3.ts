@@ -267,7 +267,7 @@ export default {
     again: 'Otra vez',
     change: 'Cambiar jugadores',
     hubTitle: 'Juegos en familia',
-    hubLine: 'Juegos de tablero, de cartas y de adivinar para todos',
+    hubLine: 'Juegos de tablero, de cartas y de adivinar para varios jugadores',
     hubNote: 'El quiz es gratis, y el puzle también. Los demás juegos son parte de Lamby Plus.',
     rotate: 'Jugar en horizontal',
     rotateBack: 'Vertical',
