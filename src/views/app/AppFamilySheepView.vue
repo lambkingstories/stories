@@ -238,6 +238,7 @@ function roll(byHer = false) {
   const s = game.value
   if (!s || s.phase !== 'roll' || rolling.value || walking.value || (herTurn.value && !byHer)) return
   rolling.value = true
+  asked.value = null
   message.value = ''
   die.value = rollDie6()
   spins.value++
@@ -281,6 +282,7 @@ function go(i: number, byHer = false) {
   const to = after[k]!
   const path = from === PEN ? [to] : Array.from({ length: Math.max(0, to - from) }, (_, n) => from + n + 1)
   walking.value = true
+  asked.value = null
   game.value = r.state
   persist()
   const step = reduced() ? 20 : 170
@@ -409,7 +411,8 @@ watch(boardEl, (el) => {
 onBeforeUnmount(() => observer?.disconnect())
 const fieldImg = (i: number) => {
   const kind = kindOf(i)
-  return kind === 'plain' ? art.plain : art[kind]
+  // (the start field of a corner nobody plays looks like any other field)
+  return kind === 'plain' || (kind === 'start' && !startColor(i)) ? art.plain : art[kind]
 }
 const startColor = (i: number) => (kindOf(i) === 'start' ? cornerSkin(i / 8)?.color : undefined)
 const corners = computed(() => game.value?.seats.map((x) => x.corner) ?? [])
@@ -494,6 +497,22 @@ const rows = computed<FamilyPodiumRow[]>(() => {
   }))
 })
 const headline = computed(() => t('app.family.winner', { name: game.value && game.value.winner !== null ? nameOf(game.value.winner) : '' }))
+/** The three signs on the way (Anton 11.12.2026: they must be explained). */
+const SIGNS = ['spring', 'staff', 'dove'] as const
+type Sign = (typeof SIGNS)[number]
+const isSign = (kind: string): kind is Sign => (SIGNS as readonly string[]).includes(kind)
+/** The sign the child has tapped: its meaning stands above the board for a moment. */
+const asked = ref<Sign | null>(null)
+let askedTimer: ReturnType<typeof setTimeout> | undefined
+function explain(i: number) {
+  const kind = kindOf(i)
+  if (!isSign(kind)) return
+  clearTimeout(askedTimer)
+  asked.value = asked.value === kind ? null : kind
+  void play('tap')
+  if (asked.value) askedTimer = setTimeout(() => (asked.value = null), 6000)
+}
+onBeforeUnmount(() => clearTimeout(askedTimer))
 const rules = computed(() => [1, 2, 3, 4, 5].map((n) => t(F + `rule${n}`)))
 defineExpose({ phase, game, roll, go, choose, skip, blessingRoll, start, GOAL })
 </script>
@@ -511,11 +530,19 @@ defineExpose({ phase, game, roll, go, choose, skip, blessingRoll, start, GOAL })
         game="sheep"
         :name="t(F + 'hub')"
         :tagline="t(F + 'hubSub')"
-        :rules="rules"
         :resume-info="resumeInfo"
         @play="phase = 'lobby'"
         @resume="resume"
       )
+        template(v-slot:rules)
+          ol(class="sh-rules")
+            li(v-for="(r, i) in rules" :key="i") {{ r }}
+          h3(class="sh-signs-head") {{ t(F + 'signs') }}
+          ul(class="sh-signs")
+            li(v-for="kind in SIGNS" :key="kind")
+              img(:src="art[kind]" alt="" draggable="false")
+              span {{ t(F + 'info_' + kind) }}
+          span(class="sh-fine") {{ t(F + 'signTap') }}
 
       FamilyLobby(
         v-else-if="phase === 'lobby'"
@@ -545,11 +572,15 @@ defineExpose({ phase, game, roll, go, choose, skip, blessingRoll, start, GOAL })
 
         //- whose turn it is and what happens: in a line of its own, so that it covers nothing of the way
         div(class="sh-say" role="status")
-          span(class="sh-turn")
+          span(v-if="asked" class="sh-asked" data-test="sheep-sign")
+            img(:src="art[asked]" alt="" draggable="false")
+            span {{ t(F + 'info_' + asked) }}
+          span(v-else class="sh-turn")
             MapToken(:index="herTurn ? LAMBI_SEAT : game.turn" :size="30" :image="skinOf(game.turn).image" :tint="skinOf(game.turn).color" disc)
             strong {{ t(F + 'turn', { name: nameOf(game.turn) }) }}
-          span(v-if="messageText" class="sh-news" data-test="sheep-news") {{ messageText }}
-          span(v-else-if="prompt" class="sh-fine") {{ prompt }}
+          template(v-if="!asked")
+            span(v-if="messageText" class="sh-news" data-test="sheep-news") {{ messageText }}
+            span(v-else-if="prompt" class="sh-fine") {{ prompt }}
 
         div(ref="boardEl" class="sh-board" data-test="sheep-board")
           //- the four stone pens in the middle
@@ -558,7 +589,7 @@ defineExpose({ phase, game, roll, go, choose, skip, blessingRoll, start, GOAL })
           //- where the sheep of a corner wait before they come out
           span(v-for="c in corners" :key="'wait' + c" :class="['sh-wait', { 'is-wide': aspect >= 1 }]" :style="{ ...at(waitSpot(c, aspect)), '--c': cornerSkin(c)?.color }")
           span(v-for="h in homeFields" :key="'h' + h.key" class="sh-homefield" :style="{ ...at(h.spot), '--c': h.color, backgroundImage: `url(${art.plain})` }")
-          span(v-for="i in ringFields" :key="'f' + i" :class="['sh-field', 'is-' + kindOf(i), { 'has-color': !!startColor(i) }]" :style="{ ...at(ringSpot(i, aspect)), '--c': startColor(i) }")
+          component(:is="isSign(kindOf(i)) ? 'button' : 'span'" v-for="i in ringFields" :key="'f' + i" :type="isSign(kindOf(i)) ? 'button' : undefined" :aria-label="isSign(kindOf(i)) ? t(F + 'info_' + kindOf(i)) : undefined" :class="['sh-field', 'is-' + kindOf(i), { 'has-color': !!startColor(i) }]" :style="{ ...at(ringSpot(i, aspect)), '--c': startColor(i) }" :data-test="`sheep-field-${i}`" @click="explain(i)")
             img(v-if="!missing[kindOf(i)]" :src="fieldImg(i)" alt="" draggable="false" @error="missing[kindOf(i)] = true")
           button(
             v-for="p in pieces"
@@ -601,6 +632,61 @@ defineExpose({ phase, game, roll, go, choose, skip, blessingRoll, start, GOAL })
   max-width: 60rem
   margin: 0 auto
   padding: 6px 0 24px
+
+.sh-rules
+  display: grid
+  gap: 8px
+  width: 100%
+  margin: 0
+  padding: 0 0 0 1.4em
+  list-style: decimal
+  text-align: left
+  font-size: 1.02rem
+  font-weight: 600
+  line-height: 1.35
+
+.sh-signs-head
+  margin: 8px 0 0
+  font-size: 1.1rem
+  font-weight: 800
+  text-align: center
+
+.sh-signs
+  display: grid
+  gap: 10px
+  width: 100%
+  margin: 0
+  padding: 0
+  list-style: none
+
+  li
+    display: flex
+    align-items: center
+    gap: 12px
+    text-align: left
+    font-size: 1rem
+    font-weight: 600
+    line-height: 1.3
+
+  img
+    flex: none
+    width: 48px
+    height: 48px
+
+.sh-asked
+  display: flex
+  align-items: center
+  gap: 10px
+  color: var(--fam-ink)
+  font-size: 0.95rem
+  font-weight: 700
+  line-height: 1.25
+  text-align: left
+
+  img
+    flex: none
+    width: 42px
+    height: 42px
 
 .sh-chips
   display: flex
@@ -688,6 +774,8 @@ defineExpose({ phase, game, roll, go, choose, skip, blessingRoll, start, GOAL })
   width: 7.6cqmin
   aspect-ratio: 1
   display: block
+  padding: 0
+  border: 0
   border-radius: 50%
   background: #f6e2b3
   box-shadow: 0 1px 3px rgba(60, 40, 0, 0.45)
@@ -699,8 +787,16 @@ defineExpose({ phase, game, roll, go, choose, skip, blessingRoll, start, GOAL })
     border-radius: 50%
     object-fit: cover
 
+  // a sign can be tapped (a little around it counts too)
   &.is-spring, &.is-staff, &.is-dove
     width: 8.4cqmin
+    cursor: pointer
+
+    &::after
+      content: ''
+      position: absolute
+      inset: -22%
+      border-radius: 50%
 
   &.has-color
     box-shadow: 0 0 0 3px var(--c), 0 1px 3px rgba(60, 40, 0, 0.45)
@@ -729,6 +825,9 @@ defineExpose({ phase, game, roll, go, choose, skip, blessingRoll, start, GOAL })
     height: 100%
     object-fit: contain
     filter: drop-shadow(0 2px 3px rgba(30, 20, 0, 0.45))
+    pointer-events: none
+
+  &:disabled
     pointer-events: none
 
   &.is-home, &.is-waiting

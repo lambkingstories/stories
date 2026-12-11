@@ -82,6 +82,27 @@ describe('the two new board games on the screen', () => {
     w.unmount()
   })
 
+  it('explains the three signs: with their pictures under "So geht\'s", and on a tap during the game', async () => {
+    const View = (await import('@/views/app/AppFamilySheepView.vue')).default
+    const w = mount(View, opts)
+    await flushPromises()
+    expect(w.findAll('.sh-signs li img')).toHaveLength(3)
+    for (const k of ['info_spring', 'info_staff', 'info_dove']) expect(w.find('.sh-signs').text()).toContain(sheep[k])
+    await w.find('.fam-start-play').trigger('click')
+    await w.find('.fam-lobby-go .fam-btn').trigger('click')
+    // field 4 is a spring
+    await w.find('[data-test="sheep-field-4"]').trigger('click')
+    expect(w.find('[data-test="sheep-sign"]').text()).toContain(sheep.info_spring)
+    await w.find('[data-test="sheep-field-4"]').trigger('click')
+    expect(w.find('[data-test="sheep-sign"]').exists()).toBe(false)
+    await w.find('[data-test="sheep-field-6"]').trigger('click')
+    expect(w.find('[data-test="sheep-sign"]').text()).toContain(sheep.info_staff)
+    // by itself it goes away again
+    await vi.advanceTimersByTimeAsync(6500)
+    expect(w.find('[data-test="sheep-sign"]').exists()).toBe(false)
+    w.unmount()
+  })
+
   it('the winner page shows the verse', async () => {
     const w = await open('AppFamilySheepView')
     await w.find('[data-test="sheep-per-2"]').trigger('click')
