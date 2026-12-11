@@ -607,9 +607,9 @@ defineExpose({ phase, game, roll, tapPlace, closePeek, tell, courage, start, min
 // the upright map: as big as the screen allows with the scroll above and the die below
 .sc-map
   position: relative
-  width: min(100%, 36rem, calc((100vh - 330px) * 0.8))
-  width: min(100%, 36rem, calc((100dvh - 330px) * 0.8))
-  min-width: min(100%, 18rem)
+  width: min(100%, 36rem, calc((100vh - 340px) * 0.8))
+  width: min(100%, 36rem, calc((100dvh - 340px) * 0.8))
+  min-width: min(100%, 15rem)
   aspect-ratio: 4 / 5
   border-radius: 20px
   background: radial-gradient(circle at 50% 40%, #e8d59a, #b9c47e)
@@ -679,10 +679,14 @@ defineExpose({ phase, game, roll, tapPlace, closePeek, tell, courage, start, min
     &::after
       content: ''
       position: absolute
-      inset: -12%
-      border: 3px solid #fff
+      inset: -6%
+      border: 2px solid #fff
       border-radius: 50%
-      box-shadow: 0 0 0 2px var(--fam-gold-deep), 0 0 10px 3px rgba(255, 235, 130, 0.95)
+      box-shadow: 0 0 0 1.5px var(--fam-gold-deep), 0 0 8px 2px rgba(255, 235, 130, 0.9)
+
+  // (a basket already is big: its ring stays close around it)
+  &.is-basket::after
+    inset: 6% 4% 8%
 
   &.is-cloud::after
     box-shadow: 0 0 0 2px #7aa7d8, 0 0 12px 4px rgba(190, 220, 255, 0.95)
@@ -693,7 +697,7 @@ defineExpose({ phase, game, roll, tapPlace, closePeek, tell, courage, start, min
 
 @keyframes sc-glow
   50%
-    transform: scale(1.14)
+    transform: scale(1.08)
 
 .sc-figure
   z-index: 3
