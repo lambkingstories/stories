@@ -392,8 +392,6 @@ const litWays = computed(() => {
   const on = new Set<number>([s.seats[s.turn]!.at, ...choices(s).walk])
   return new Set(pebbles.filter((p) => on.has(p.a) && on.has(p.b)).map((p) => p.key))
 })
-/** The die lies big in the middle while it is to be rolled, else small in the corner. */
-const dieInMiddle = computed(() => !!game.value && game.value.phase === 'roll' && !news.value)
 const figures = computed(() => {
   const s = game.value
   if (!s) return []
@@ -547,9 +545,10 @@ defineExpose({ phase, game, roll, tapPlace, closePeek, tell, courage, start, min
             strong {{ t(F + 'turn', { name: nameOf(game.turn) }) }}
             span(v-if="prompt") {{ prompt }}
 
-          //- the die lies on the land
-          div(v-if="game.phase !== 'report' || herTurn" :class="['sc-die', { 'is-middle': dieInMiddle }]")
-            FamilyDie(:value="die" :spins="spins" :size="68" :ready="game.phase === 'roll' && !herTurn && !rolling" :label="t(F + 'roll')" @roll="roll()")
+        //- below the map: the die in the lower corner, beside it courage (nothing of this lies on the ways)
+        div(class="sc-foot")
+          div(v-if="game.phase !== 'report' || herTurn" class="sc-die")
+            FamilyDie(:value="die" :spins="spins" :size="62" :ready="game.phase === 'roll' && !herTurn && !rolling" :label="t(F + 'roll')" @roll="roll()")
           button(v-if="game.phase === 'move' && !herTurn && !rolling && me && me.courage > 0" type="button" class="sc-courage" data-test="scout-courage" @click="courage") {{ t(F + 'courage', { n: me.courage }) }}
 
       FamilyPodium(v-else-if="phase === 'result'" game="scouts" :headline="headline" :rows="rows" :winner-index="rows[0]?.index" @again="start" @change="phase = 'lobby'" @exit="goBackToOrigin(router, { name: 'app-family' })")
@@ -690,7 +689,7 @@ defineExpose({ phase, game, roll, tapPlace, closePeek, tell, courage, start, min
   box-sizing: border-box
   width: 100%
   max-width: 44rem
-  margin: 0 auto max(4px, env(safe-area-inset-bottom))
+  margin: 0 auto
   container-type: size
 
 .sc-pebble, .sc-camp, .sc-place, .sc-tree, .sc-figure
@@ -842,27 +841,22 @@ defineExpose({ phase, game, roll, tapPlace, closePeek, tell, courage, start, min
     border-radius: 50%
     object-fit: cover
 
-// the die: big in the middle while it is to be rolled, then it slides into the corner
-.sc-die
-  position: absolute
+.sc-foot
+  position: relative
   z-index: 7
-  left: 48px
-  top: calc(100% - 52px)
-  transform: translate(-50%, -50%)
-  transition: left 0.45s ease, top 0.45s ease, transform 0.45s ease
-
-  &.is-middle
-    left: 50%
-    top: 50%
-    transform: translate(-50%, -50%) scale(1.7)
-    filter: drop-shadow(0 8px 10px rgba(10, 20, 0, 0.55))
+  flex: none
+  display: flex
+  align-items: center
+  justify-content: space-between
+  gap: 18px
+  box-sizing: border-box
+  width: 100%
+  min-height: 90px
+  padding: 8px max(26px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(26px, env(safe-area-inset-left))
 
 .sc-courage
-  position: absolute
-  z-index: 7
-  right: 8px
-  bottom: 8px
-  max-width: 9.5rem
+  margin-left: auto
+  max-width: 12rem
   min-height: 52px
   padding: 6px 14px
   border: 2px solid var(--fam-gold)

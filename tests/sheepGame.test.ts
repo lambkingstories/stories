@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import {
   BLESSINGS_MAX,
+  WAY,
+  acrossFor,
+  homeSpot,
+  penSpot,
+  ringSpot,
   GOAL,
   PEN,
   RING,
@@ -137,6 +142,29 @@ describe('Alle Schafe heim: the rules', () => {
     )
     const two = place(newSheepGame(2, 2), [[3, 3]])
     expect(sheepSpot(two, 0, 0)).not.toEqual(sheepSpot(two, 0, 1))
+  })
+
+  it('lays the way as a rectangle, its start fields mirrored, nothing on top of each other', () => {
+    for (const across of [4, 6, 10, 12]) {
+      const way = Array.from({ length: 32 }, (_, i) => ringSpot(i, across))
+      // every field lies on one of the four edges, and no two on the same spot
+      for (const f of way) expect([f.x === WAY.left, f.x === WAY.right, f.y === WAY.top, f.y === WAY.bottom].some(Boolean)).toBe(true)
+      expect(new Set(way.map((f) => `${f.x.toFixed(2)}/${f.y.toFixed(2)}`)).size).toBe(32)
+      const starts = [0, 1, 2, 3].map((c) => ringSpot(c * 8, across))
+      expect(starts[0]!.x + starts[3]!.x).toBeCloseTo(100)
+      expect(starts[1]!.x + starts[2]!.x).toBeCloseTo(100)
+      expect(starts[0]!.y + starts[1]!.y).toBeCloseTo(100)
+      // pastures and own ways lie inside the way
+      for (const c of [0, 1, 2, 3]) {
+        for (const p of [penSpot(c, across), homeSpot(c, 0, across), homeSpot(c, 1, across)]) {
+          expect(p.x).toBeGreaterThan(WAY.left + 4)
+          expect(p.x).toBeLessThan(WAY.right - 4)
+          expect(p.y).toBeGreaterThan(WAY.top + 4)
+          expect(p.y).toBeLessThan(WAY.bottom - 4)
+        }
+      }
+    }
+    expect([0.4, 0.65, 1.2, 3].map(acrossFor)).toEqual([4, 6, 10, 12])
   })
 
   it('reads a kept round and refuses a broken one', () => {

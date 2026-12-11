@@ -73,7 +73,7 @@ function onKey(e: KeyboardEvent) {
     div(class="fam-bar-sound")
       slot(name="actions")
       FamilySoundButtons
-    ul(v-if="players.length" :class="['fam-bar-players', { 'is-many': players.length > 4 }]" :aria-label="title")
+    ul(v-if="players.length" :class="['fam-bar-players', { 'is-many': players.length > 4 }]" :style="{ '--n': Math.min(5, players.length) + (slots.tools ? 1 : 0) }" :aria-label="title")
       li(v-for="(p, i) in players" :key="i" :class="['fam-bar-chip', { 'is-turn': p.turn }]")
         MapToken(:index="p.index" :size="players.length > 4 ? 28 : 32" :lit="p.turn" disc :image="p.image" :tint="p.color")
         span(class="fam-bar-name") {{ p.name }}
@@ -194,27 +194,32 @@ function onKey(e: KeyboardEvent) {
     font-size: 0.88rem
     line-height: 1.1
 
-// little room (three or more, or two and a tool): one line of figures with their points; whose turn it is stands in words below the bar
+// little room (three or more, or two and a tool): one even line, the figure over its points; whose turn it is stands in words below the bar
 .fam-bar.is-compact.is-crowd
   .fam-bar-players
-    display: flex
-    flex-wrap: wrap
-    justify-content: center
+    grid-template-columns: repeat(var(--n), minmax(0, 1fr))
     align-items: center
+    justify-items: center
 
   .fam-bar-chip
-    flex: 1 1 56px
-    max-width: 88px
+    flex-direction: column
     justify-content: center
-    gap: 3px
-    min-height: 38px
-    padding: 2px 5px 2px 3px
+    gap: 0
+    width: 100%
+    max-width: 58px
+    padding: 2px 0 1px
+    border-radius: 14px
+
+  :deep(.mtk)
+    width: 24px !important
+    height: 24px !important
 
   .fam-bar-name
     display: none
 
   .fam-bar-score
-    font-size: 0.88rem
+    font-size: 0.82rem
+    line-height: 1.1
 
 .fam-bar-back
   grid-area: back

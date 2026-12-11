@@ -3,10 +3,10 @@
  * "Alle Schafe heim" (id `sheep`, Plus; Anton 10.12.2026): a board game of its own for two to four, on one device. The shepherds bring their
  * sheep home into the fold in the middle; the rules are in `utils/sheepGame.ts`. Course of every family game: title screen, players page
  * (names, the colour of one's sheep, Lamby, how many sheep), the game, the end. While it runs the game fills the whole display (Anton
- * 11.12.2026): the meadow behind everything, the round way stretched over it, the die lying in its middle. The painted pieces lie in `images/familie/schafe/` (while one
+ * 11.12.2026): the meadow behind everything, the way as a rectangle over it, the die in its own place in the lower corner (never on the board). The painted pieces lie in `images/familie/schafe/` (while one
  * is missing the board is drawn plain). All of it stays on the device.
  */
-import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import MapTable from '@/components/molecules/map/MapTable.vue'
@@ -39,6 +39,7 @@ import {
   SHEEP_CHOICES,
   SHEEP_PLAYERS_MAX,
   SHEEP_PLAYERS_MIN,
+  acrossFor,
   afterRoll,
   botDecide,
   botMove,
@@ -389,13 +390,28 @@ onMounted(() => {
 // ── the board ──
 const ringFields = Array.from({ length: RING }, (_, i) => i)
 const at = (p: { x: number; y: number }) => ({ left: p.x + '%', top: p.y + '%' })
+const boardEl = ref<HTMLElement | null>(null)
+const across = ref<number>(6)
+let observer: ResizeObserver | undefined
+const measure = (el: HTMLElement) => {
+  if (el.clientWidth && el.clientHeight) across.value = acrossFor(el.clientWidth / el.clientHeight)
+}
+watch(boardEl, (el) => {
+  observer?.disconnect()
+  if (!el) return
+  measure(el)
+  if (typeof ResizeObserver === 'undefined') return
+  observer = new ResizeObserver(() => measure(el))
+  observer.observe(el)
+})
+onBeforeUnmount(() => observer?.disconnect())
 const fieldImg = (i: number) => {
   const kind = kindOf(i)
   return kind === 'plain' ? art.plain : art[kind]
 }
 const startColor = (i: number) => (kindOf(i) === 'start' ? cornerSkin(i / 8)?.color : undefined)
 const corners = computed(() => game.value?.seats.map((x) => x.corner) ?? [])
-const homeFields = computed(() => corners.value.flatMap((c) => Array.from({ length: HOME_PATH }, (_, i) => ({ key: `${c}-${i}`, spot: homeSpot(c, i), color: cornerSkin(c)?.color }))))
+const homeFields = computed(() => corners.value.flatMap((c) => Array.from({ length: HOME_PATH }, (_, i) => ({ key: `${c}-${i}`, spot: homeSpot(c, i, across.value), color: cornerSkin(c)?.color }))))
 const canTap = computed(() => (game.value?.phase === 'move' && !herTurn.value && !walking.value && !rolling.value ? movable(game.value) : []))
 const pieces = computed(() => {
   const s = game.value
@@ -407,7 +423,7 @@ const pieces = computed(() => {
       seat,
       i,
       steps,
-      spot: sheepSpot(view, seat, i),
+      spot: sheepSpot(view, seat, i, across.value),
       skin: skinOf(seat),
       // (a sheep standing on the same spot as a movable one can be tapped too)
       tap: seat === s.turn && canTap.value.some((k) => s.seats[seat]!.sheep[k] === steps)
@@ -459,8 +475,6 @@ const rows = computed<FamilyPodiumRow[]>(() => {
   }))
 })
 const headline = computed(() => t('app.family.winner', { name: game.value && game.value.winner !== null ? nameOf(game.value.winner) : '' }))
-/** The die lies big in the middle while it is to be rolled, else smaller below the fold. */
-const dieInMiddle = computed(() => !!game.value && game.value.phase === 'roll' && !walking.value)
 const rules = computed(() => [1, 2, 3, 4, 5].map((n) => t(F + `rule${n}`)))
 defineExpose({ phase, game, roll, go, choose, skip, blessingRoll, start, GOAL })
 </script>
@@ -518,13 +532,13 @@ defineExpose({ phase, game, roll, go, choose, skip, blessingRoll, start, GOAL })
           span(v-if="messageText" class="sh-news" data-test="sheep-news") {{ messageText }}
           span(v-else-if="prompt" class="sh-fine") {{ prompt }}
 
-        div(class="sh-board" data-test="sheep-board")
-          span(v-for="c in corners" :key="'pen' + c" class="sh-pen" :style="{ ...at(penSpot(c)), '--c': cornerSkin(c)?.color }")
+        div(ref="boardEl" class="sh-board" data-test="sheep-board")
+          span(v-for="c in corners" :key="'pen' + c" class="sh-pen" :style="{ ...at(penSpot(c, across)), '--c': cornerSkin(c)?.color }")
             img(v-if="!missing.pen" :src="art.pen" alt="" draggable="false" @error="missing.pen = true")
           span(class="sh-fold")
             img(v-if="!missing.fold" :src="art.fold" alt="" draggable="false" @error="missing.fold = true")
           span(v-for="h in homeFields" :key="'h' + h.key" class="sh-homefield" :style="{ ...at(h.spot), '--c': h.color, backgroundImage: `url(${art.plain})` }")
-          span(v-for="i in ringFields" :key="'f' + i" :class="['sh-field', 'is-' + kindOf(i), { 'has-color': !!startColor(i) }]" :style="{ ...at(ringSpot(i)), '--c': startColor(i) }")
+          span(v-for="i in ringFields" :key="'f' + i" :class="['sh-field', 'is-' + kindOf(i), { 'has-color': !!startColor(i) }]" :style="{ ...at(ringSpot(i, across)), '--c': startColor(i) }")
             img(v-if="!missing[kindOf(i)]" :src="fieldImg(i)" alt="" draggable="false" @error="missing[kindOf(i)] = true")
           button(
             v-for="p in pieces"
@@ -539,18 +553,17 @@ defineExpose({ phase, game, roll, go, choose, skip, blessingRoll, start, GOAL })
           )
             img(:src="p.skin.image" alt="" draggable="false")
 
-          //- the die lies on the meadow
-          div(:class="['sh-die', { 'is-middle': dieInMiddle }]")
-            FamilyDie(:value="die" :spins="spins" :size="68" :ready="game.phase === 'roll' && !herTurn && !walking && !rolling" :label="t(F + 'roll')" @roll="roll()")
-
-          div(v-if="!herTurn && !walking && !rolling && game.phase === 'move'" class="sh-actions")
-            FamilyButton(v-if="stuck" data-test="sheep-next" @click="skip") {{ t(F + 'next') }}
-            FamilyButton(v-if="blessings" quiet data-test="sheep-blessing" @click="blessingRoll()") {{ t(F + 'blessing', { n: blessings }) }}
-
           div(v-if="game.phase === 'meet' && !herTurn && !walking" class="sh-meet" data-test="sheep-meet")
             strong {{ t(F + 'meetHead', { name: meetName }) }}
             FamilyButton(data-test="sheep-spare" @click="choose('spare')") {{ t(F + 'spare') }}
             FamilyButton(quiet data-test="sheep-send" @click="choose('send')") {{ t(F + 'send') }}
+
+        //- below the board: the die in the lower corner, beside it what else can be done (nothing of this lies on the way)
+        div(class="sh-foot")
+          FamilyDie(:value="die" :spins="spins" :size="62" :ready="game.phase === 'roll' && !herTurn && !walking && !rolling" :label="t(F + 'roll')" @roll="roll()")
+          div(v-if="!herTurn && !walking && !rolling && game.phase === 'move'" class="sh-actions")
+            FamilyButton(v-if="stuck" data-test="sheep-next" @click="skip") {{ t(F + 'next') }}
+            FamilyButton(v-if="blessings" quiet data-test="sheep-blessing" @click="blessingRoll()") {{ t(F + 'blessing', { n: blessings }) }}
 
       FamilyPodium(v-else-if="phase === 'result'" game="sheep" :headline="headline" :rows="rows" :winner-index="rows[0]?.index" @again="start" @change="phase = 'lobby'" @exit="goBackToOrigin(router, { name: 'app-family' })")
         template(v-slot:extra)
@@ -610,14 +623,14 @@ defineExpose({ phase, game, roll, go, choose, skip, blessingRoll, start, GOAL })
   z-index: 100
   flex: none
 
-// the meadow with its way takes all the room that is left: the round way becomes an oval on a tall phone
+// the meadow with its way takes all the room between the words above and the die below
 .sh-board
   position: relative
   flex: 1
   min-height: 0
   width: 100%
   max-width: 60rem
-  margin: 0 auto max(4px, env(safe-area-inset-bottom))
+  margin: 0 auto
   container-type: size
 
 .sh-pen, .sh-fold, .sh-homefield, .sh-field, .sh-sheep
@@ -625,7 +638,7 @@ defineExpose({ phase, game, roll, go, choose, skip, blessingRoll, start, GOAL })
   transform: translate(-50%, -50%)
 
 .sh-pen
-  width: 22cqmin
+  width: 20cqmin
   aspect-ratio: 1
   border-radius: 50%
   background: color-mix(in srgb, var(--c) 34%, transparent)
@@ -641,7 +654,7 @@ defineExpose({ phase, game, roll, go, choose, skip, blessingRoll, start, GOAL })
 .sh-fold
   left: 50%
   top: 50%
-  width: 26cqmin
+  width: 22cqmin
   aspect-ratio: 1
 
   img
@@ -757,37 +770,30 @@ defineExpose({ phase, game, roll, go, choose, skip, blessingRoll, start, GOAL })
 .sh-say .sh-fine
   font-size: 0.9rem
 
-// the die: big in the middle while it is to be rolled, then it moves below the fold
-.sh-die
-  position: absolute
-  z-index: 45
-  left: 50%
-  top: 67%
-  transform: translate(-50%, -50%)
-  transition: top 0.45s ease, transform 0.45s ease
-
-  &.is-middle
-    top: 54%
-    transform: translate(-50%, -50%) scale(1.6)
-    filter: drop-shadow(0 8px 10px rgba(10, 20, 0, 0.45))
-
-// (below the way, between the two lower pastures)
-.sh-actions
-  position: absolute
-  z-index: 46
-  left: 50%
-  bottom: 2px
-  transform: translateX(-50%)
+.sh-foot
+  position: relative
+  z-index: 6
+  flex: none
   display: flex
-  gap: 6px
-  width: max-content
-  max-width: 54cqw
+  align-items: center
+  gap: 22px
+  box-sizing: border-box
+  width: 100%
+  min-height: 92px
+  padding: 8px max(26px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(26px, env(safe-area-inset-left))
+
+.sh-actions
+  flex: 1
+  display: flex
+  justify-content: flex-end
+  flex-wrap: wrap
+  gap: 8px
 
   :deep(.fam-btn)
     width: auto
-    min-height: 40px
-    padding: 4px 14px
-    font-size: 0.86rem
+    min-height: 46px
+    padding: 6px 16px
+    font-size: 0.92rem
     line-height: 1.15
 
 .sh-meet
