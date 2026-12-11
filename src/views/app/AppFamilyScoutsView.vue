@@ -846,8 +846,9 @@ defineExpose({ phase, game, roll, tapPlace, closePeek, tell, courage, start, min
   z-index: 7
   flex: none
   display: flex
+  // the die sits in the bottom right corner, the courage button left of it
+  flex-direction: row-reverse
   align-items: center
-  justify-content: space-between
   gap: 18px
   box-sizing: border-box
   width: 100%
@@ -855,7 +856,7 @@ defineExpose({ phase, game, roll, tapPlace, closePeek, tell, courage, start, min
   padding: 8px max(26px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(26px, env(safe-area-inset-left))
 
 .sc-courage
-  margin-left: auto
+  margin-right: auto
   max-width: 12rem
   min-height: 52px
   padding: 6px 14px

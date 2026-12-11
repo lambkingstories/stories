@@ -3,11 +3,13 @@
  * Familien-Spiele v2: the end of a game (replaces `FamilyResult` for the new course Start -> Lobby -> Game -> End). The headline, then the podium: the
  * first three on blocks of three heights (winner in the middle and the tallest, in gold), each with the big painted figure, the name and the score;
  * more players stand as rows below; a tie shares the place. With less than two rows (one person, or a game without a ranking) the winner stands alone on a
- * golden disc. The slot `extra` sits between podium and buttons (e.g. a code, teams); the buttons "Again", "New round with other players" and "Back to
+ * golden disc. The first three get a painted cup (gold, silver, bronze) and confetti flies around (Anton 11.12.2026). The slot `extra` sits between podium and buttons (e.g. a code, teams); the buttons "Again", "New round with other players" and "Back to
  * the games" are shown by the piece itself (events `again`, `change`, `exit`), or replaced by the slot `actions`. The NAME of the game never stands in
  * here.
  */
-import { computed, inject, ref } from 'vue'
+import { computed, inject, onMounted, ref } from 'vue'
+import useCelebration from '@/use/useCelebration'
+import { prependBaseUrl } from '@/utils/function'
 import { FAMILY_FULL } from './familyFull'
 import { useI18n } from 'vue-i18n'
 import FamilyButton from './FamilyButton.vue'
@@ -44,12 +46,18 @@ const stage = computed(() => {
 })
 const rest = computed(() => props.rows.slice(3))
 const level = (rank: number) => Math.min(3, Math.max(1, rank))
+/** The painted cups of the app: gold for the first place, silver for the second, bronze for the third. */
+const CUPS = ['gold', 'silber', 'bronze'].map((m) => prependBaseUrl(`images/abenteuer/ui/pokal-${m}.webp`))
+const cup = (rank: number) => CUPS[level(rank) - 1]!
+const { confettiRain } = useCelebration()
+onMounted(confettiRain)
 </script>
 
 <template lang="pug">
   section(:class="['fam-pod', game ? 'fam-game--' + game : '']")
     div(v-if="!hasPodium && winnerIndex !== undefined" class="fam-pod-solo")
       MapToken(:index="winnerIndex" :size="96" lit disc)
+    img(v-if="!hasPodium && winnerIndex !== undefined" class="fam-pod-cup is-solo" :src="cup(1)" alt="" draggable="false")
     h1(:class="['fam-pod-head', { 'is-plate': full }]") {{ headline }}
 
     ol(v-if="hasPodium" class="fam-pod-stage")
@@ -59,6 +67,7 @@ const level = (rank: number) => Math.min(3, Math.max(1, rank))
         span(class="fam-pod-name") {{ r.name }}
         span(:class="['fam-pod-score', { 'is-main': r.sub }]") {{ r.score }}
         span(v-if="r.sub" class="fam-pod-sub") {{ r.sub }}
+        img(class="fam-pod-cup" :src="cup(r.rank)" alt="" draggable="false")
         span(class="fam-pod-block")
           span(class="fam-pod-place" :aria-label="t('app.bigGames.familyFlow.place', { n: r.rank })") {{ r.rank }}
 
@@ -169,6 +178,7 @@ const level = (rank: number) => Math.min(3, Math.max(1, rank))
   white-space: nowrap
 
 .fam-pod-score
+  line-height: 1.2
   margin-bottom: 8px
   color: var(--fam-muted)
   font-size: 1rem
@@ -193,16 +203,44 @@ const level = (rank: number) => Math.min(3, Math.max(1, rank))
   box-shadow: var(--fam-shadow)
 
 .is-place-1 .fam-pod-block
-  height: 132px
+  height: 92px
   background: linear-gradient(180deg, var(--fam-gold), var(--fam-gold-deep))
   color: var(--fam-on-gold)
 
 .is-place-2 .fam-pod-block
-  height: 96px
+  height: 66px
+  background: linear-gradient(180deg, rgb(222 228 234), rgb(156 168 181))
+  color: rgb(34 44 56)
 
 .is-place-3 .fam-pod-block
+  height: 48px
+  background: linear-gradient(180deg, rgb(214 142 84), rgb(158 91 42))
+  color: rgb(255 255 255)
+
+// the cups stand on their blocks
+.fam-pod-cup
+  display: block
+  width: auto
+  max-width: 100%
+  object-fit: contain
+  object-position: bottom
+  margin-bottom: -4px
+  position: relative
+  z-index: 1
+  filter: drop-shadow(0 4px 6px rgb(0 0 0 / 0.25))
+
+  &.is-solo
+    height: 120px
+    margin: 0
+
+.is-place-1 .fam-pod-cup
+  height: 108px
+
+.is-place-2 .fam-pod-cup
+  height: 84px
+
+.is-place-3 .fam-pod-cup
   height: 70px
-  background: linear-gradient(180deg, color-mix(in srgb, var(--fam-accent) 75%, black), color-mix(in srgb, var(--fam-accent) 60%, black))
 
 .fam-pod-place
   font-size: 2rem
@@ -289,6 +327,16 @@ const level = (rank: number) => Math.min(3, Math.max(1, rank))
   .is-place-1 .fam-pod-figure
     animation: fam-pod-jump 0.7s 0.65s cubic-bezier(0.3, 1.5, 0.5, 1) both
 
+  // the cups pop up one after the other: bronze, silver, gold
+  .fam-pod-cup
+    animation: fam-pod-jump 0.7s 0.6s cubic-bezier(0.3, 1.6, 0.5, 1) both
+
+  .is-place-2 .fam-pod-cup
+    animation-delay: 0.9s
+
+  .is-place-1 .fam-pod-cup
+    animation-delay: 1.2s
+
 @keyframes fam-pod-grow
   from
     transform: scaleY(0)
@@ -337,13 +385,22 @@ const level = (rank: number) => Math.min(3, Math.max(1, rank))
     align-self: center
 
   .is-place-1 .fam-pod-block
-    height: 84px
+    height: 50px
 
   .is-place-2 .fam-pod-block
-    height: 60px
+    height: 40px
 
   .is-place-3 .fam-pod-block
-    height: 44px
+    height: 34px
+
+  .is-place-1 .fam-pod-cup, .fam-pod-cup.is-solo
+    height: 62px
+
+  .is-place-2 .fam-pod-cup
+    height: 50px
+
+  .is-place-3 .fam-pod-cup
+    height: 42px
 
   .fam-pod-place
     font-size: 1.5rem

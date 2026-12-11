@@ -895,6 +895,8 @@ defineExpose({ phase, game, roll, go, choose, skip, blessingRoll, start, GOAL })
   z-index: 6
   flex: none
   display: flex
+  // the die sits in the bottom right corner, the buttons left of it
+  flex-direction: row-reverse
   align-items: center
   gap: 22px
   box-sizing: border-box
@@ -905,7 +907,7 @@ defineExpose({ phase, game, roll, go, choose, skip, blessingRoll, start, GOAL })
 .sh-actions
   flex: 1
   display: flex
-  justify-content: flex-end
+  justify-content: flex-start
   flex-wrap: wrap
   gap: 8px
 

@@ -37,9 +37,29 @@ export default function useCelebration() {
     later(() => shower(80, 0.5, 0.75, 100, 45), 3300)
   }
 
+  /**
+   * Confetti flying around for a few seconds, without sounds (the games have their own): the winner page of the family games. It lies above
+   * everything, also above a game on the full display.
+   */
+  function confettiRain() {
+    // (no drawing surface, e.g. in tests without a canvas: nothing to throw)
+    if (typeof CanvasRenderingContext2D === 'undefined') return
+    const base = { ticks: 220, zIndex: 400, disableForReducedMotion: true }
+    later(() => confetti({ ...base, particleCount: 130, spread: 100, startVelocity: 45, origin: { x: 0.5, y: 0.6 } }), 150)
+    // two cannons from the sides, again and again
+    for (let i = 0; i < 5; i++) {
+      later(() => {
+        confetti({ ...base, particleCount: 45, angle: 60, spread: 65, startVelocity: 52, origin: { x: 0, y: 0.7 } })
+        confetti({ ...base, particleCount: 45, angle: 120, spread: 65, startVelocity: 52, origin: { x: 1, y: 0.7 } })
+      }, 600 + i * 650)
+    }
+    // and a last shower from above
+    later(() => confetti({ ...base, particleCount: 160, spread: 160, startVelocity: 28, gravity: 0.8, origin: { x: 0.5, y: 0 } }), 3900)
+  }
+
   function stop() {
     while (timers.length) window.clearTimeout(timers.pop())
   }
   onBeforeUnmount(stop)
-  return { celebrate, stop }
+  return { celebrate, confettiRain, stop }
 }
