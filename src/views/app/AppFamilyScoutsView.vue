@@ -73,7 +73,7 @@ const locked = computed(() => PREMIUM_TEASER && !hasFeature('family'))
 
 const IMG = 'images/familie/kundschafter/'
 const art = {
-  map: prependBaseUrl(IMG + 'karte-wald-tag.webp'),
+  map: prependBaseUrl('images/familie/szenen/wald.webp'),
   camp: prependBaseUrl(IMG + 'lager.webp'),
   stone: prependBaseUrl('images/familie/brett/feld.webp')
 }
@@ -631,7 +631,7 @@ defineExpose({ phase, game, roll, tapPlace, closePeek, tell, courage, start, min
   width: 100%
   height: 100%
   object-fit: cover
-  filter: saturate(0.72) brightness(0.8) blur(0.6px)
+  filter: saturate(0.82) brightness(0.88) blur(0.5px)
   pointer-events: none
 
 // (above everything of the game: the question "End the game?" opens inside this bar and must never lie under the die)

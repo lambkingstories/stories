@@ -7,7 +7,8 @@
  * the games" are shown by the piece itself (events `again`, `change`, `exit`), or replaced by the slot `actions`. The NAME of the game never stands in
  * here.
  */
-import { computed } from 'vue'
+import { computed, inject, ref } from 'vue'
+import { FAMILY_FULL } from './familyFull'
 import { useI18n } from 'vue-i18n'
 import FamilyButton from './FamilyButton.vue'
 import MapToken from '@/components/molecules/map/MapToken.vue'
@@ -29,6 +30,8 @@ export interface FamilyPodiumRow {
 
 const props = withDefaults(defineProps<{ game?: FamilyGameKey; headline: string; rows?: FamilyPodiumRow[]; winnerIndex?: number }>(), { game: undefined, rows: () => [], winnerIndex: undefined })
 const emit = defineEmits<{ again: []; change: []; exit: [] }>()
+/** On the painted scene of the full display the headline stands on a light plate. */
+const full = inject(FAMILY_FULL, ref(false))
 const { t } = useI18n({ useScope: 'global' })
 
 const hasPodium = computed(() => props.rows.length >= 2)
@@ -47,7 +50,7 @@ const level = (rank: number) => Math.min(3, Math.max(1, rank))
   section(:class="['fam-pod', game ? 'fam-game--' + game : '']")
     div(v-if="!hasPodium && winnerIndex !== undefined" class="fam-pod-solo")
       MapToken(:index="winnerIndex" :size="96" lit disc)
-    h1(class="fam-pod-head") {{ headline }}
+    h1(:class="['fam-pod-head', { 'is-plate': full }]") {{ headline }}
 
     ol(v-if="hasPodium" class="fam-pod-stage")
       li(v-for="r in stage" :key="r.name + r.rank + r.index" :class="['fam-pod-col', 'is-place-' + level(r.rank)]")
@@ -86,6 +89,12 @@ const level = (rank: number) => Math.min(3, Math.max(1, rank))
   max-width: 34rem
   margin: 0 auto
   padding: 10px 0 8px
+
+.fam-pod-head.is-plate
+  padding: 8px 20px
+  border-radius: 22px
+  background: color-mix(in srgb, var(--fam-card) 94%, transparent)
+  box-shadow: var(--fam-shadow)
 
 .fam-pod-solo
   display: grid

@@ -7,7 +7,8 @@
  * Put it in the slot `top` of `MapTable` (that takes the place of the standard header). Slot `actions`: own round buttons (48 px) left of the sound buttons
  * (e.g. "play sideways" of the pairs game).
  */
-import { nextTick, ref, watch } from 'vue'
+import { computed, inject, nextTick, ref, useSlots, watch } from 'vue'
+import { FAMILY_FULL } from './familyFull'
 import { useI18n } from 'vue-i18n'
 import FamilyButton from './FamilyButton.vue'
 import FamilySoundButtons from './FamilySoundButtons.vue'
@@ -33,6 +34,12 @@ const props = withDefaults(defineProps<{ game: FamilyGameKey; title: string; sub
   compact: false
 })
 const emit = defineEmits<{ leave: [] }>()
+/** Low: asked for, or the game fills the display (see `MapTable`). */
+const full = inject(FAMILY_FULL, ref(false))
+const low = computed(() => props.compact || full.value)
+/** Little room for the people (three or more, or two and a tool): figures with their points only; whose turn it is stands in words below. */
+const slots = useSlots()
+const crowd = computed(() => low.value && (props.players.length > 2 || !!slots.tools))
 const { t } = useI18n({ useScope: 'global' })
 const asking = ref(false)
 
@@ -56,11 +63,11 @@ function onKey(e: KeyboardEvent) {
 </script>
 
 <template lang="pug">
-  header(:class="['fam-bar', 'fam-game--' + game, { 'is-compact': compact, 'is-crowd': compact && players.length > 2 }]")
+  header(:class="['fam-bar', 'fam-game--' + game, { 'is-compact': low, 'is-crowd': crowd, 'has-sub': !!subtitle }]")
     div(class="fam-bar-back")
       button(type="button" class="fam-bar-btn" :aria-label="t('app.bigGames.familyFlow.leaveTitle')" @click="ask")
         span(aria-hidden="true") ‹
-    div(v-if="!compact" class="fam-bar-titles")
+    div(class="fam-bar-titles")
       h1(:class="['fam-bar-title', { 'is-long': title.length > 14 }]") {{ title }}
       p(v-if="subtitle" class="fam-bar-sub") {{ subtitle }}
     div(class="fam-bar-sound")
@@ -107,6 +114,25 @@ function onKey(e: KeyboardEvent) {
   padding-bottom: 8px
   border-radius: 0 0 20px 20px
 
+  &.has-sub
+    grid-template-areas: 'back players sound' 'titles titles titles'
+    padding-bottom: 5px
+
+  // (the name of the game is only for the screen reader)
+  .fam-bar-title
+    position: absolute
+    width: 1px
+    height: 1px
+    overflow: hidden
+    clip-path: inset(50%)
+
+  &:not(.has-sub) .fam-bar-titles
+    position: absolute
+
+  .fam-bar-sub
+    margin: 0
+    font-size: 0.86rem
+
   .fam-bar-btn
     width: 40px
     height: 40px
@@ -127,25 +153,20 @@ function onKey(e: KeyboardEvent) {
     margin: 0
     gap: 5px
 
-  .fam-bar-chip
-    min-height: 38px
-    gap: 5px
-    padding: 2px 9px 2px 3px
-    font-size: 0.86rem
-
-  .fam-bar-name
-    flex: 1
-    min-width: 0
-    max-width: none
-    font-size: 0.86rem
-    text-align: left
-
-  .fam-bar-score
-    font-size: 0.96rem
-
   :deep(.mtk)
     width: 28px !important
     height: 28px !important
+
+  // a tool of the round (Lamby's tip)
+  .fam-bar-tool
+    flex: none
+    width: 40px
+
+    :deep(button)
+      width: 40px
+      height: 40px
+      min-width: 0
+      min-height: 0
 
 // two in the low bar: the name over the points beside the figure, so that a whole name fits
 .fam-bar.is-compact:not(.is-crowd)
@@ -155,29 +176,39 @@ function onKey(e: KeyboardEvent) {
     grid-template-rows: auto auto
     align-content: center
     column-gap: 5px
+    min-height: 38px
     padding: 3px 6px 3px 3px
 
     :deep(.mtk)
       grid-row: 1 / 3
 
   .fam-bar-name
+    min-width: 0
+    max-width: none
     font-size: 0.74rem
     line-height: 1.15
+    text-align: left
 
   .fam-bar-score
     justify-self: start
     font-size: 0.88rem
     line-height: 1.1
 
-// three or four in the low bar: one line of figures with their points (whose turn it is stands in words below the bar)
+// little room (three or more, or two and a tool): one line of figures with their points; whose turn it is stands in words below the bar
 .fam-bar.is-compact.is-crowd
   .fam-bar-players
-    grid-template-columns: repeat(4, minmax(0, 1fr))
+    display: flex
+    flex-wrap: wrap
+    justify-content: center
+    align-items: center
 
   .fam-bar-chip
+    flex: 1 1 56px
+    max-width: 88px
     justify-content: center
     gap: 3px
-    padding: 2px 4px 2px 3px
+    min-height: 38px
+    padding: 2px 5px 2px 3px
 
   .fam-bar-name
     display: none

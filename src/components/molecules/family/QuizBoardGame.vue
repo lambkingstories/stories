@@ -591,7 +591,7 @@ defineExpose({ phase, hits, roll, resolve, setAnswer, toEnter, nextRound, positi
 </script>
 
 <template lang="pug">
-  MapTable(:class="{ 'qb-zoomed': big }" title="" game="quiz" @back="goBack")
+  MapTable(:class="{ 'qb-zoomed': big }" title="" game="quiz" :full="playing || phase === 'result'" scene="brett" @back="goBack")
     template(v-if="playing" v-slot:top)
       FamilyGameBar(
         game="quiz"
@@ -795,7 +795,8 @@ defineExpose({ phase, hits, roll, resolve, setAnswer, toEnter, nextRound, positi
   align-items: center
   gap: 16px
   width: 100%
-  --board: min(100%, 44vh, 30rem)
+  --board: min(100%, calc((100vh - 300px) * 0.8), 36rem)
+  --board: min(100%, calc((100dvh - 300px) * 0.8), 36rem)
 
 // while the question is read and the answers are typed in the board is small, so that the question has room
 .qb-play.is-ask, .qb-play.is-enter

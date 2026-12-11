@@ -423,7 +423,7 @@ onMounted(() => {
 </script>
 
 <template lang="pug">
-  MapTable(title="" game="order" @back="goBack")
+  MapTable(title="" game="order" :full="playing || phase === 'result'" @back="goBack")
     //- ===== the bar of the game (while a round runs): the colour of the game, the people with their points, leaving asks first =====
     template(v-if="playing" v-slot:top)
       FamilyGameBar(

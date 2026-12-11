@@ -530,7 +530,7 @@ onMounted(() => {
 </script>
 
 <template lang="pug">
-  MapTable(title="" game="wortreise" @back="goBack")
+  MapTable(title="" game="wortreise" :full="!locked && (playing || phase === 'result')" @back="goBack")
     //- ===== the bar of the game (while a journey runs): the colour of the game, the people with their points, leaving asks first =====
     template(v-if="playing && !locked && g" v-slot:top)
       FamilyGameBar(

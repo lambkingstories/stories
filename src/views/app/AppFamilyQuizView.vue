@@ -486,7 +486,7 @@ onMounted(() => {
 
 <template lang="pug">
   QuizBoardGame(v-if="variant === 'board'" :resume="boardResume" @exit="variant = 'classic'")
-  MapTable(v-else title="" game="quiz" @back="goBack")
+  MapTable(v-else title="" game="quiz" :full="playing || phase === 'result'" @back="goBack")
     //- ===== the bar of the game (while a round runs): the colour of the game, the people with their points, leaving asks first =====
     template(v-if="playing" v-slot:top)
       FamilyGameBar(
@@ -877,12 +877,17 @@ onMounted(() => {
   align-items: center
   gap: 2px
 
+// (on the painted scene of the full display the line stands on a light pill, so that it reads everywhere)
 .fq-turn
   display: flex
   align-items: center
   justify-content: center
   gap: 10px
   margin: 2px 0 0
+  padding: 3px 18px 3px 10px
+  border-radius: 999px
+  background: color-mix(in srgb, var(--fam-card) 94%, transparent)
+  box-shadow: var(--fam-shadow)
   color: var(--fam-ink)
   font-size: 1.3rem
   font-weight: 800

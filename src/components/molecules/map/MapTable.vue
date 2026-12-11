@@ -5,15 +5,20 @@
  * medallion, answer coins, travel tokens, brass button: the painted game material stays). The board is the soft background of the app, the text
  * on it is dark (`--mp-cream`, the old name, now holds the ink of the board). It fills the whole screen (also above the tab bar), has a quiet
  * round back button and an optional small title. A game that runs puts its own bar in the slot `top` (`FamilyGameBar`), which then takes the place of this header.
+ * `full` (Anton 11.12.2026: every game on the whole display): the painted scene `images/familie/szenen/<scene>.webp` lies behind everything, the
+ * bar of the game is the low one, and in a phone browser the browser's own bars are asked to step aside.
  */
-import { onBeforeUnmount, onMounted } from 'vue'
+import { computed, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue'
+import { prependBaseUrl } from '@/utils/function'
+import fillScreen from '@/utils/fillScreen'
+import { FAMILY_FULL } from '@/components/molecules/family/familyFull'
 import { useI18n } from 'vue-i18n'
 import useMusic from '@/use/useMusic'
 import useSoundSettings, { DEFAULT_MUSIC, DEFAULT_SFX } from '@/use/useSoundSettings'
 import type { FamilyGameKey } from '@/components/molecules/family/familyGames'
 
 // `game` is the colour of the game (class `fam-game--<key>`, see family-v2.css): the cards, chips and tiles of "Familien-Spiele v2" inside take their accent from it
-withDefaults(defineProps<{ title?: string; back?: boolean; game?: FamilyGameKey }>(), { title: '', back: true, game: undefined })
+const props = withDefaults(defineProps<{ title?: string; back?: boolean; game?: FamilyGameKey; full?: boolean; scene?: string }>(), { title: '', back: true, game: undefined, full: false, scene: '' })
 const emit = defineEmits<{ back: [] }>()
 const { t } = useI18n({ useScope: 'global' })
 
@@ -24,10 +29,21 @@ onMounted(() => music.playFamily())
 onBeforeUnmount(() => music.stop('game'))
 const toggleMusic = () => sound.setMusicVolume(sound.musicVolume.value > 0 ? 0 : DEFAULT_MUSIC)
 const toggleSfx = () => sound.setSfxVolume(sound.sfxVolume.value > 0 ? 0 : DEFAULT_SFX)
+
+const isFull = computed(() => props.full)
+provide(FAMILY_FULL, isFull)
+const sceneUrl = computed(() => prependBaseUrl(`images/familie/szenen/${props.scene || props.game}.webp`))
+/** The scene is not there: the plain table stays. */
+const noScene = ref(false)
+watch(isFull, (on) => fillScreen(on))
+onBeforeUnmount(() => {
+  if (props.full) fillScreen(false)
+})
 </script>
 
 <template lang="pug">
-  div(:class="['mt', game ? 'fam-game--' + game : '']")
+  div(:class="['mt', game ? 'fam-game--' + game : '', { 'is-full': full }]")
+    img(v-if="full && !noScene" class="mt-scene" :src="sceneUrl" alt="" draggable="false" @error="noScene = true")
     //- a game that runs brings its own bar in the slot `top` (FamilyGameBar), it takes the place of this header
     div(v-if="$slots.top" class="mt-bar")
       slot(name="top")
@@ -69,6 +85,18 @@ const toggleSfx = () => sound.setSfxVolume(sound.sfxVolume.value > 0 ? 0 : DEFAU
   overflow: hidden
   background: var(--lk-bg, #edf3f1)
   color: var(--mp-board)
+
+// the painted scene of a game that fills the display; by night it is dimmed, so that the light writing stays readable
+.mt-scene
+  position: absolute
+  inset: 0
+  width: 100%
+  height: 100%
+  object-fit: cover
+  pointer-events: none
+
+:global(:root[data-theme='night'] .mt-scene)
+  filter: brightness(0.32) saturate(0.8)
 
 .mt-top
   position: relative
@@ -151,4 +179,9 @@ const toggleSfx = () => sound.setSfxVolume(sound.sfxVolume.value > 0 ? 0 : DEFAU
   scrollbar-gutter: stable both-edges
   -webkit-overflow-scrolling: touch
   padding: 4px max(14px, env(safe-area-inset-right)) max(18px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left))
+
+// a game on the whole display uses the width to the edges
+.mt.is-full .mt-body
+  scrollbar-gutter: auto
+  padding: 6px max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left))
 </style>

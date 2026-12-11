@@ -81,7 +81,7 @@ const SKINS = [
   { image: prependBaseUrl(IMG + 'schaf-gelb.webp'), color: '#e0ae00' }
 ]
 const art = {
-  board: prependBaseUrl(IMG + 'brett.webp'),
+  board: prependBaseUrl('images/familie/szenen/schafe.webp'),
   pen: prependBaseUrl(IMG + 'pferch.webp'),
   fold: prependBaseUrl(IMG + 'stall.webp'),
   plain: prependBaseUrl('images/familie/brett/feld.webp'),

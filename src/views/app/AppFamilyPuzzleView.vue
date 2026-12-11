@@ -10,6 +10,7 @@
  * While playing the game fills the whole screen (Anton 8.12.2026): the row at the top, below it one big table with the picture on it. Loose pieces may
  * lie anywhere on the table. Lamby sits in a lower corner, and in the other one are small round buttons (all pieces, the picture, bigger pieces).
  */
+import fillScreen from '@/utils/fillScreen'
 import { noticeLambi } from '@/use/useLambiNotice'
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -25,6 +26,7 @@ import { clipsFor, speakLambi } from '@/use/useLambiVoice'
 import { PLAY_SAYS } from '@/data/lambiPlay'
 import LambiSound from '@/components/atoms/LambiSound.vue'
 import { ensureAdventurePack, ensureBookPack } from '@/utils/mediaSplit'
+import { prependBaseUrl } from '@/utils/function'
 import useSfx from '@/use/useSfx'
 import useMusic from '@/use/useMusic'
 import useSoundSettings, { DEFAULT_MUSIC } from '@/use/useSoundSettings'
@@ -945,10 +947,15 @@ const hintText = computed(() => {
   return lambi.enabled.value ? ui.value.hintLamby : ''
 })
 
+/** The painted work table behind the puzzle. */
+const tableScene = prependBaseUrl('images/familie/szenen/puzzle.webp')
+
 // the music belongs to the table: it plays while a puzzle is played, and the button to switch it off is there
 watch(
   () => screen.value === 'play',
   (playing) => {
+    // (the table fills the display, also past the bars of a phone browser; Anton 11.12.2026)
+    fillScreen(playing)
     if (playing) applyMusic()
     else music.stop('game')
   },
@@ -958,6 +965,7 @@ onBeforeUnmount(() => {
   persist()
   window.clearTimeout(keepTimer)
   music.stop('game')
+  fillScreen(false)
   stopTimers()
   window.clearTimeout(mateTimer)
   window.removeEventListener('resize', onResize)
@@ -1044,7 +1052,7 @@ defineExpose({ bits, tray, place, start, done, intro, lambyMoves, askLamby, drop
                     span(v-if="p.caption" class="pz-book-title") {{ p.caption }}
 
   //- ── playing: the row at the top, the table with the picture below it, Lamby and the small buttons in the lower corners ──
-  div(v-else class="pz-play" data-test="puzzle-play")
+  div(v-else class="pz-play" data-test="puzzle-play" :style="{ backgroundImage: `url(${tableScene})` }")
     div(class="pz-top" data-no-swipe :style="{ '--slot': slot + 'px' }")
       button(type="button" class="pz-round" :aria-label="ui.back" data-test="puzzle-back" @click="goBack") ‹
       //- whole: what to do next stands where the pieces lay, so that nothing covers the picture
@@ -1386,11 +1394,16 @@ defineExpose({ bits, tray, place, start, done, intro, lambyMoves, askLamby, drop
   display: flex
   flex-direction: column
   padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px)
-  background: var(--lk-bg)
+  background: var(--lk-bg) center / cover
   color: var(--lk-text)
   user-select: none
   -webkit-user-select: none
   overflow: hidden
+
+// by night the table is dimmed, so that the light writing stays readable
+:global(:root[data-theme='night'] .pz-play)
+  background-blend-mode: multiply
+  background-color: #2b2f33
 
 .pz-top
   flex: none
@@ -1563,6 +1576,12 @@ defineExpose({ bits, tray, place, start, done, intro, lambyMoves, askLamby, drop
 
 .pz-sound
   grid-area: sound
+
+// a narrow phone: the sound button stands above Lamby, so that the round buttons at the right never lie on it
+@media (orientation: portrait) and (max-width: 440px)
+  .pz-side
+    grid-template-columns: auto
+    grid-template-areas: 'talk' 'sound' 'mate'
 
 .pz-say
   margin: 0
