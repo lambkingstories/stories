@@ -70,7 +70,7 @@ const locked = computed(() => PREMIUM_TEASER && !hasFeature('family'))
 
 const IMG = 'images/familie/kundschafter/'
 const art = {
-  map: prependBaseUrl(IMG + 'karte-wald.webp'),
+  map: prependBaseUrl(IMG + 'karte-wald-tag.webp'),
   camp: prependBaseUrl(IMG + 'lager.webp'),
   stone: prependBaseUrl('images/familie/brett/feld.webp')
 }
