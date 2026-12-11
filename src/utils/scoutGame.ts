@@ -5,7 +5,8 @@
  *
  * Winding ways lead through the woods of the land. Beside them are twelve hiding places (trees, rocks, a cave, a village ...; in the code a "tree"),
  * in each lies one finding (mixed for every game). A scroll shows what Moses wants to know next, the same for everybody.
- * TWO dice are rolled. One walks with each die by itself (exactly that many steps; the way may turn round between the two) or with both together.
+ * TWO dice are rolled. One walks with one die (exactly that many steps), then with the other; the way may turn round between the two. Only the
+ * fields ONE die reaches light up, each with its number (Anton 12.12.2026: with every combination nearly the whole map shone and nobody knew why).
  * Whoever ends a walk on the field of a hiding place may look under it (alone); then the second die is still there to walk. Whoever knows where the
  * thing lies walks back to the camp and points at the hiding place: right, and the scroll is theirs; wrong, and one has to go out into the land again.
  * Ending on a field where another scout stands, one may send him back to the camp (else he is passed by).
@@ -195,24 +196,17 @@ export interface Move {
 }
 
 /**
- * Everything the scout on turn can do with the numbers that are left: each die by itself, both together, or one after the other (the way may turn
- * round between them). Where an end can be reached in several ways, the walk that keeps the bigger number for later is taken.
+ * Everything the scout on turn can do now: walk one of the numbers that are left. Where both numbers reach a field, the smaller one is taken (the
+ * bigger one stays for the second walk).
  */
 export function moves(s: ScoutState): Move[] {
   if (s.phase !== 'move') return []
   const from = s.seats[s.turn]!.at
   const d = s.dice
   const out = new Map<number, Move>()
-  const add = (m: Move) => {
-    if (m.to !== from && !out.has(m.to)) out.set(m.to, m)
-  }
   const order = d.map((_, i) => i).sort((a, b) => d[a]! - d[b]!)
-  for (const i of order) for (const [to, path] of ends(from, d[i]!)) add({ to, used: [i], path })
-  if (d.length === 2) {
-    for (const [to, path] of ends(from, d[0]! + d[1]!)) add({ to, used: [0, 1], path })
-    for (const [i, j] of [[0, 1], [1, 0]] as const) {
-      for (const [mid, first] of ends(from, d[i]!)) for (const [to, second] of ends(mid, d[j]!)) add({ to, used: [0, 1], path: [...first, ...second] })
-    }
+  for (const i of order) {
+    for (const [to, path] of ends(from, d[i]!)) if (to !== from && !out.has(to)) out.set(to, { to, used: [i], path })
   }
   return [...out.values()]
 }
@@ -328,7 +322,8 @@ export function meetDecide(s: ScoutState, send: boolean): ScoutState {
 /** At the camp: "it lies under this hiding place". `null` = say nothing and wait. */
 export function report(s: ScoutState, tree: number | null): { state: ScoutState; right: boolean | null } {
   if (s.phase !== 'report') return { state: s, right: null }
-  if (tree === null) return { state: endTurn(s), right: null }
+  // ("not yet": the number that is left may still be walked)
+  if (tree === null) return { state: carryOn(s), right: null }
   const next = clone(s)
   const me = next.seats[next.turn]!
   const right = next.under[tree] === quest(next)

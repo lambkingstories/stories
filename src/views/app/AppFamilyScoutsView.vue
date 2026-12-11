@@ -6,7 +6,7 @@
  * looking), the game, the end. While it runs the game fills the whole display (Anton 11.12.2026): the painted land behind everything, a low
  * bar and the scroll on top, the die lying on the map (big in the middle while it is to be rolled). The painted pieces lie in `images/familie/kundschafter/` (while one is missing the map is drawn plain).
  */
-import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import MapTable from '@/components/molecules/map/MapTable.vue'
@@ -14,8 +14,10 @@ import MapToken from '@/components/molecules/map/MapToken.vue'
 import FamilyButton from '@/components/molecules/family/FamilyButton.vue'
 import FamilyCard from '@/components/molecules/family/FamilyCard.vue'
 import FamilyChip from '@/components/molecules/family/FamilyChip.vue'
-import FamilyDieStage from '@/components/molecules/family/FamilyDieStage.vue'
-import FamilyTurnPlate, { type TurnPerk } from '@/components/molecules/family/FamilyTurnPlate.vue'
+import FamilyBoardToast from '@/components/molecules/family/FamilyBoardToast.vue'
+import FamilyBonusSlot from '@/components/molecules/family/FamilyBonusSlot.vue'
+import FamilyDiceBox from '@/components/molecules/family/FamilyDiceBox.vue'
+import FamilyTurnPlate from '@/components/molecules/family/FamilyTurnPlate.vue'
 import FamilyGameBar from '@/components/molecules/family/FamilyGameBar.vue'
 import FamilyLambiMate from '@/components/molecules/family/FamilyLambiMate.vue'
 import FamilyLobby from '@/components/molecules/family/FamilyLobby.vue'
@@ -77,7 +79,9 @@ const { play } = useSfx()
 const { displayName, hasCustomName } = useUserName()
 const lambiPlay = useLambiPlayer()
 const wins = useGameWins()
-const { fast, toggle: toggleFast, ms } = useBoardSpeed()
+const { fast, set: setFast, ms } = useBoardSpeed()
+/** How long a scout takes for one field (Anton 12.12.2026: they ran too fast). */
+const STEP_MS = 460
 const F = 'app.bigGames.scoutGame.'
 const locked = computed(() => PREMIUM_TEASER && !hasFeature('family'))
 
@@ -153,6 +157,8 @@ const walking = ref(false)
 const shownAt = reactive<Record<number, number>>({})
 /** With the pillar of cloud: the next tap on a hiding place is the goal. */
 const helpMode = ref<'cloud' | null>(null)
+/** Two equal numbers: the sheet with the three helps is open (it opens by itself; "walk as usual" closes it, the place beside the dice opens it again). */
+const helpOpen = ref(false)
 /** The finger holds the look button; and the child has looked at least once. */
 const holding = ref(false)
 const looked = ref(false)
@@ -209,6 +215,7 @@ function begin(state: ScoutState) {
   rolling.value = false
   walking.value = false
   helpMode.value = null
+  helpOpen.value = state.help && state.phase === 'move' && !(!!lambiLevel.value && state.turn === humans.value)
   Object.keys(shownAt).forEach((k) => delete shownAt[Number(k)])
   holding.value = false
   looked.value = false
@@ -261,6 +268,7 @@ function roll(byHer = false) {
       let next = rolled(game.value!, a, b)
       if (!next.help && !moves(next).length) next = endTurn(next)
       set(next)
+      helpOpen.value = next.help && next.phase === 'move' && !herTurn.value
       botIfHers()
     },
     reduced() ? 150 : ms(1050)
@@ -272,7 +280,7 @@ function walkAlong(seat: number, from: number, nodes: number[], done: () => void
   walking.value = true
   // (the figure stays where it stood until its first step)
   shownAt[seat] = from
-  const step = reduced() ? 30 : ms(190)
+  const step = reduced() ? 30 : ms(STEP_MS)
   nodes.forEach((node, n) =>
     later(() => {
       shownAt[seat] = node
@@ -332,6 +340,7 @@ function useHelp(kind: 'cloud' | 'eagle' | 'scroll', byHer = false) {
   const s = game.value
   if (!s || !s.help || s.phase !== 'move' || walking.value || rolling.value || (herTurn.value && !byHer)) return
   void play('tap')
+  helpOpen.value = false
   if (kind === 'cloud') {
     helpMode.value = 'cloud'
     return
@@ -348,6 +357,19 @@ function useHelp(kind: 'cloud' | 'eagle' | 'scroll', byHer = false) {
   set(next)
   void play('familyRight')
   botIfHers()
+}
+
+/** The place of the help beside the dice: a tap opens the sheet again (and takes the pillar of cloud back). */
+function openHelp() {
+  const s = game.value
+  if (!s || !s.help || s.phase !== 'move' || herTurn.value || walking.value) return
+  helpMode.value = null
+  helpOpen.value = true
+  void play('tap')
+}
+function helpInfo() {
+  tip.value = t(F + 'helpInfo')
+  toastN.value++
 }
 
 function finishNow() {
@@ -495,7 +517,7 @@ const open = computed(() => {
   const none = new Map<number, 'walk' | 'cloud' | 'tell'>()
   if (!s || herTurn.value || rolling.value || walking.value) return none
   if (s.phase === 'report') return new Map(TREES.map((b) => [b, 'tell' as const]))
-  if (s.phase !== 'move') return none
+  if (s.phase !== 'move' || helpOpen.value) return none
   if (helpMode.value === 'cloud') return new Map(TREES.filter((b) => b !== s.seats[s.turn]!.at).map((b) => [b, 'cloud' as const]))
   return new Map(moves(s).map((m) => [m.to, 'walk' as const]))
 })
@@ -503,7 +525,7 @@ const open = computed(() => {
 const litWays = computed(() => {
   const s = game.value
   const lit = new Set<string>()
-  if (!s || s.phase !== 'move' || herTurn.value || rolling.value || walking.value || helpMode.value) return lit
+  if (!s || s.phase !== 'move' || herTurn.value || rolling.value || walking.value || helpMode.value || helpOpen.value) return lit
   for (const m of moves(s)) {
     let from = s.seats[s.turn]!.at
     for (const node of m.path) {
@@ -512,6 +534,14 @@ const litWays = computed(() => {
     }
   }
   return lit
+})
+/** The number of the die that reaches a lit field (so that it is clear why it shines). */
+const numOf = computed(() => {
+  const s = game.value
+  const out = new Map<number, number>()
+  if (!s || s.phase !== 'move' || herTurn.value || rolling.value || walking.value || helpMode.value || helpOpen.value) return out
+  for (const m of moves(s)) out.set(m.to, s.dice[m.used[0]!]!)
+  return out
 })
 const figures = computed(() => {
   const s = game.value
@@ -546,28 +576,39 @@ const trees = TREES.map((place, tree) => ({
 const peekTree = computed(() => (game.value ? treeAt(game.value.seats[game.value.turn]!.at) : -1))
 /** The finding can be seen: open looking, or while the button is held; Lamby's secret look stays hers. */
 const seen = computed(() => openLook.value || (holding.value && !herTurn.value))
+/** The ONE instruction of the one on turn: always what to do now. */
 const prompt = computed(() => {
   const s = game.value
-  if (!s || rolling.value) return ''
-  if (herTurn.value) return ''
+  if (!s || herTurn.value) return ''
+  if (rolling.value) return t(F + 'rolling')
+  if (walking.value) return ''
   if (s.phase === 'roll') return t(F + 'roll')
-  if (s.phase === 'move') {
-    if (helpMode.value === 'cloud') return t(F + 'cloudPick')
-    const left = s.dice.length === 1 && s.rolled.length === 2 ? ' ' + t(F + 'oneLeft', { n: s.dice[0] }) : ''
-    return t(F + 'pick') + left
-  }
-  return ''
+  if (s.phase === 'meet') return t(F + 'meetHint')
+  if (s.phase !== 'move') return ''
+  if (helpOpen.value) return t(F + 'helpHint')
+  if (helpMode.value === 'cloud') return t(F + 'cloudPick')
+  if (s.dice.length === 1 && s.rolled.length === 2) return t(F + 'pickSecond', { n: s.dice[0] })
+  return t(F + 'pick')
 })
-/** What the one on turn has: the help of two equal numbers, and the warning after a wrong report. */
-const perks = computed<TurnPerk[]>(() => {
-  const s = game.value
-  if (!s || herTurn.value) return []
-  const list: TurnPerk[] = []
-  if (s.help && s.phase === 'move') list.push({ key: 'help', image: '', glyph: '★', count: 3, label: t(F + 'perkHelp') })
-  if (!s.seats[s.turn]!.mayReport) list.push({ key: 'warn', image: '', glyph: '!', count: 0, label: t(F + 'perkLook') })
-  return list
+/** After a wrong report: one has to look into a hiding place again first. */
+const note = computed(() => (game.value && !herTurn.value && game.value.phase !== 'roll' && !game.value.seats[game.value.turn]!.mayReport ? t(F + 'perkLook') : ''))
+/** What has just happened is a short note on the map; `tip` is the explanation of the help (a tap on its place). */
+const toastN = ref(0)
+const tip = ref('')
+watch(news, (v) => {
+  tip.value = ''
+  if (v) toastN.value++
 })
-const newsText = computed(() => (news.value ? t(F + (news.value.right ? 'right' : 'wrong')) : ''))
+const toastText = computed(() => tip.value || (news.value ? t(F + (news.value.right ? 'right' : 'wrong')) : ''))
+const toastImg = computed(() => (!tip.value && news.value?.finding ? findingImg(news.value.finding) : ''))
+const toastTone = computed(() => (tip.value || !news.value ? '' : news.value.right ? 'ok' : 'bad'))
+/** The help has a fixed place beside the dice: grey (no two equal numbers), golden (tap it now). */
+const helpReady = computed(() => !!game.value && game.value.help && game.value.phase === 'move' && !herTurn.value && !walking.value && !rolling.value)
+const faceOf = (n: number) => prependBaseUrl(`images/familie/wuerfel6/${n}.webp`)
+const helpFaces = computed(() => {
+  const n = helpReady.value ? game.value!.rolled[0]! : 6
+  return [faceOf(n), faceOf(n)]
+})
 const meetName = computed(() => (game.value?.meet?.length ? game.value.meet.map(nameOf).join(' & ') : ''))
 const diceUsed = computed(() => {
   const s = game.value
@@ -641,6 +682,10 @@ defineExpose({ phase, game, roll, tapPlace, closePeek, tell, useHelp, finishNow,
               FamilyChip(:selected="!openLook" data-test="scout-secret" @click="openLook = false") {{ t(F + 'peekSecret') }}
               FamilyChip(:selected="openLook" data-test="scout-open" @click="openLook = true") {{ t(F + 'peekOpen') }}
             span(class="sc-fine") {{ t(F + (openLook ? 'peekOpenFine' : 'peekSecretFine')) }}
+          FamilyCard(:title="t('app.bigGames.familyFlow.speedHead')")
+            div(class="sc-chips" role="radiogroup" :aria-label="t('app.bigGames.familyFlow.speedHead')")
+              FamilyChip(:selected="!fast" data-test="speed-normal" @click="setFast(false)") {{ t('app.bigGames.familyFlow.speedNormal') }}
+              FamilyChip(:selected="fast" data-test="speed-fast" @click="setFast(true)") {{ t('app.bigGames.familyFlow.speedFast') }}
 
       div(v-else-if="phase === 'play' && game" class="sc-screen" data-test="scout-screen")
         img(v-if="!missing.map" class="sc-bg" :src="art.map" alt="" draggable="false" @error="missing.map = true")
@@ -652,40 +697,25 @@ defineExpose({ phase, game, roll, tapPlace, closePeek, tell, useHelp, finishNow,
             span
               small {{ t(F + 'asks') }}
               strong {{ t(F + 'where', { thing: findingName(asked) }) }}
-          //- whose turn it is, big and clear, with what the scout has as an advantage; the help of two equal numbers and "done" stand below
+          //- whose turn it is and the ONE thing to do now (what has just happened is a note on the map, the help has its place below)
           FamilyTurnPlate(
             v-if="game.phase !== 'report' || herTurn"
-            :name="nameOf(game.turn)"
+            :name="t(F + 'turn', { name: nameOf(game.turn) })"
             :index="seatOf(game.turn)"
             :color="TURN_COLORS[seatOf(game.turn) % TURN_COLORS.length]"
             :hint="prompt"
-            :news="newsText"
-            :perks="perks"
+            :note="note"
             :thinking="herTurn && !walking && !rolling && game.phase !== 'meet'"
             :yours="!herTurn"
-            :fast="fast"
-            @speed="toggleFast"
           )
-            template(v-slot:actions)
-              div(v-if="game.help && game.phase === 'move' && !herTurn && !walking" class="sc-helps" data-test="scout-help" role="group" :aria-label="t(F + 'helpHead')")
-                strong {{ t(F + 'helpHead') }}
-                div(class="sc-helprow")
-                  button(type="button" :class="['sc-helpbtn', { 'is-on': helpMode === 'cloud' }]" data-test="scout-help-cloud" @click="useHelp('cloud')")
-                    b {{ t(F + 'help_cloud') }}
-                    small {{ t(F + 'help_cloud_fine') }}
-                  button(type="button" class="sc-helpbtn" data-test="scout-help-eagle" @click="useHelp('eagle')")
-                    b {{ t(F + 'help_eagle') }}
-                    small {{ t(F + 'help_eagle_fine') }}
-                  button(type="button" class="sc-helpbtn" data-test="scout-help-scroll" @click="useHelp('scroll')")
-                    b {{ t(F + 'help_scroll') }}
-                    small {{ t(F + 'help_scroll_fine') }}
-              FamilyButton(v-if="canFinish" class="sc-finish" quiet data-test="scout-finish" @click="finishNow") {{ t(F + 'finishWalk', { n: game.dice[0] }) }}
           //- at the camp: above the map, so that every hiding place can be tapped
           div(v-if="game.phase === 'report' && !herTurn" class="sc-report" data-test="scout-report")
             span {{ t(F + 'campAsk') }}
             button(type="button" class="sc-wait" data-test="scout-wait" @click="tell(null)") {{ t(F + 'wait') }}
 
-        div(class="sc-map" data-test="scout-map")
+        div(class="sc-mapwrap")
+         div(class="sc-map" data-test="scout-map" :style="{ '--walk': Math.round(ms(STEP_MS) * 0.9) + 'ms' }")
+          FamilyBoardToast(:text="toastText" :n="toastN" :image="toastImg" :tone="toastTone")
           //- the ways between the fields: drawn as paths; the ones one can walk now shine white
           svg(class="sc-ways" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true")
             line(v-for="w in ways" :key="'b' + w.key" class="sc-way-edge" :x1="w.x1" :y1="w.y1" :x2="w.x2" :y2="w.y2")
@@ -703,6 +733,7 @@ defineExpose({ phase, game, roll, tapPlace, closePeek, tell, useHelp, finishNow,
             :data-test="`scout-place-${i}`"
             @click="tapPlace(i)"
           )
+            span(v-if="numOf.get(i)" class="sc-num" aria-hidden="true") {{ numOf.get(i) }}
           button(
             v-for="tr in trees"
             :key="'tr' + tr.tree"
@@ -725,9 +756,28 @@ defineExpose({ phase, game, roll, tapPlace, closePeek, tell, useHelp, finishNow,
             FamilyButton(data-test="scout-send" @click="decideMeet(true)") {{ t(F + 'sendBack') }}
             FamilyButton(quiet data-test="scout-letgo" @click="decideMeet(false)") {{ t(F + 'letGo') }}
 
-        //- Lamby is at the table (small, lower left) and the two dice come big into the middle and then into the corner
+          //- two equal numbers: the three helps, plain to choose (or walk as usual)
+          div(v-if="helpOpen && helpReady" class="sc-helpsheet" data-test="scout-help" role="dialog" :aria-label="t(F + 'helpHead')")
+            strong {{ t(F + 'helpHead') }}
+            button(type="button" class="sc-helpbtn" data-test="scout-help-cloud" @click="useHelp('cloud')")
+              b {{ t(F + 'help_cloud') }}
+              small {{ t(F + 'help_cloud_fine') }}
+            button(type="button" class="sc-helpbtn" data-test="scout-help-eagle" @click="useHelp('eagle')")
+              b {{ t(F + 'help_eagle') }}
+              small {{ t(F + 'help_eagle_fine') }}
+            button(type="button" class="sc-helpbtn" data-test="scout-help-scroll" @click="useHelp('scroll')")
+              b {{ t(F + 'help_scroll') }}
+              small {{ t(F + 'help_scroll_fine') }}
+            button(type="button" class="sc-helpbtn is-quiet" data-test="scout-help-walk" @click="helpOpen = false")
+              b {{ t(F + 'help_walk') }}
+
+        //- below the map, always the same: Lamby (left), the help in its fixed place, the two dice in their corner (right)
         FamilyLambiMate(v-if="lambiLevel" docked :thinking="herTurn && !walking")
-        FamilyDieStage(:value="dice[0] ?? 0" :values="dice" :used="diceUsed" :spins="spins" :rolling="rolling" :fast="fast" :hold="ms(800)" :ready="rollReady" :label="t(F + 'roll')" @roll="roll()")
+        div(:class="['sc-foot', { 'has-lamby': !!lambiLevel }]")
+          div(class="sc-mid")
+            FamilyButton(v-if="canFinish" class="sc-finish" data-test="scout-finish" @click="finishNow") {{ t(F + 'finishWalk', { n: game.dice[0] }) }}
+            FamilyBonusSlot(v-else :images="helpFaces" :title="t(F + 'slotTitle')" :sub="t(F + (helpReady ? 'slotReady' : 'slotNone'))" :state="helpReady ? 'ready' : 'none'" data-test="scout-help-slot" @use="openHelp" @info="helpInfo")
+          FamilyDiceBox(:values="dice" :used="diceUsed" :spins="spins" :fast="fast" :ready="rollReady" :label="t(F + 'rollCap')" :caption="t(F + 'rollCap')" @roll="roll()")
 
       FamilyPodium(v-else-if="phase === 'result'" game="scouts" :headline="headline" :rows="rows" :winner-index="rows[0]?.index" @again="start" @change="phase = 'lobby'" @exit="goBackToOrigin(router, { name: 'app-family' })")
         template(v-slot:extra)
@@ -859,15 +909,33 @@ defineExpose({ phase, game, roll, tapPlace, closePeek, tell, useHelp, finishNow,
     font-size: 1.02rem
     line-height: 1.2
 
-// the land with its ways: all the room that is left
-.sc-map
-  position: relative
+@media (max-height: 700px)
+  .sc-quest
+    padding: 2px 12px 2px 4px
+
+    img
+      width: 36px
+      height: 36px
+
+    strong
+      font-size: 0.95rem
+
+// the land with its ways: all the room that is left; on a short screen the map gets narrower instead of being squeezed flat
+.sc-mapwrap
   flex: 1
   min-height: 0
-  box-sizing: border-box
+  display: grid
+  place-items: center
   width: 100%
   max-width: 44rem
   margin: 0 auto
+  container-type: size
+
+.sc-map
+  position: relative
+  box-sizing: border-box
+  width: unquote('min(100cqw, 88cqh)')
+  height: 100cqh
   container-type: size
 
 .sc-camp, .sc-place, .sc-tree, .sc-figure
@@ -992,65 +1060,122 @@ defineExpose({ phase, game, roll, tapPlace, closePeek, tell, useHelp, finishNow,
 .sc-figure
   z-index: 4
   pointer-events: none
-  transition: left 0.18s linear, top 0.18s linear
+  transition: left var(--walk, 0.4s) linear, top var(--walk, 0.4s) linear
 
   &.is-turn
     z-index: 5
 
-// the help of two equal numbers and "done": in the plate of the one on turn
-.sc-helps
+// below the map: Lamby has her place on the left (when she plays), the dice their corner on the right, the help between them
+.sc-foot
+  position: relative
+  z-index: 7
+  flex: none
   display: flex
-  flex-direction: column
-  gap: 4px
-  margin-top: 4px
-  padding-top: 4px
-  border-top: 2px dashed color-mix(in srgb, var(--fam-gold) 60%, transparent)
+  align-items: center
+  gap: 8px
+  box-sizing: border-box
+  width: 100%
+  max-width: 44rem
+  margin: 0 auto
+  // (always the same height: the map must not jump)
+  height: 112px
+  padding: 4px max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left))
 
-  strong
-    font-size: 0.98rem
-    line-height: 1.15
+  &.has-lamby
+    padding-left: 112px
 
-.sc-helprow
+.sc-mid
+  flex: 1
+  min-width: 0
+  display: flex
+  align-items: center
+  justify-content: center
+  container-type: inline-size
+
+.sc-finish
+  width: auto
+  min-height: 52px
+  padding: 6px 14px
+  font-size: 0.95rem
+  line-height: 1.15
+
+// the number of the die on a field that shines
+.sc-num
+  position: absolute
+  right: -22%
+  top: -22%
+  display: grid
+  place-items: center
+  min-width: 20px
+  height: 20px
+  padding: 0 3px
+  box-sizing: border-box
+  border-radius: 10px
+  background: var(--fam-gold)
+  color: var(--fam-on-gold)
+  box-shadow: 0 0 0 2px #fff
+  font-size: 0.82rem
+  font-weight: 800
+  line-height: 1
+  pointer-events: none
+
+// two equal numbers: the sheet with the three helps, at the lower edge of the map
+.sc-helpsheet
+  position: absolute
+  z-index: 60
+  left: 50%
+  bottom: 6px
+  transform: translateX(-50%)
   display: grid
   grid-template-columns: repeat(3, minmax(0, 1fr))
-  gap: 6px
+  gap: 8px
+  box-sizing: border-box
+  width: min(calc(100% - 16px), 26rem)
+  padding: 12px
+  border: 3px solid var(--fam-gold)
+  border-radius: 22px
+  background: var(--fam-card)
+  box-shadow: 0 14px 30px rgba(20, 30, 0, 0.45)
+  color: var(--fam-ink)
+  text-align: center
+
+  strong
+    grid-column: 1 / -1
+    font-size: 1.12rem
+    line-height: 1.2
 
 .sc-helpbtn
   display: flex
   flex-direction: column
   align-items: center
-  gap: 1px
-  min-height: 54px
-  padding: 4px 4px
+  justify-content: center
+  gap: 3px
+  min-height: 68px
+  padding: 6px 4px
   border: 2px solid var(--fam-gold)
-  border-radius: 14px
-  background: var(--fam-card)
+  border-radius: 16px
+  background: color-mix(in srgb, var(--fam-gold) 22%, var(--fam-card))
   color: var(--fam-ink)
   font: inherit
-  line-height: 1.1
+  line-height: 1.12
   cursor: pointer
   touch-action: manipulation
   -webkit-tap-highlight-color: transparent
 
   b
-    font-size: 0.92rem
+    font-size: unquote('clamp(0.78rem, 3.7cqw, 0.95rem)')
     font-weight: 800
 
   small
-    font-size: 0.72rem
-    font-weight: 600
+    font-size: 0.76rem
+    font-weight: 700
     color: var(--fam-muted)
 
-  &.is-on
-    background: color-mix(in srgb, var(--fam-gold) 35%, var(--fam-card))
-
-.sc-finish
-  align-self: flex-start
-  margin-top: 4px
-  width: auto
-  min-height: 42px
-  padding: 4px 16px
-  font-size: 0.92rem
+  &.is-quiet
+    grid-column: 1 / -1
+    min-height: 46px
+    border-color: color-mix(in srgb, var(--fam-ink) 25%, transparent)
+    background: var(--fam-card)
 
 // on the field of another scout
 .sc-meet
@@ -1082,7 +1207,7 @@ defineExpose({ phase, game, roll, tapPlace, closePeek, tell, useHelp, finishNow,
 
 @media (prefers-reduced-motion: no-preference)
   .sc-figure.is-walking
-    animation: sc-hop 0.19s ease-in-out infinite
+    animation: sc-hop var(--walk, 0.4s) ease-in-out infinite
 
 @keyframes sc-hop
   50%

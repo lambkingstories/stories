@@ -17,6 +17,9 @@ const read = (): boolean => {
 const fast = ref(read())
 
 export default function useBoardSpeed() {
+  function set(on: boolean) {
+    if (fast.value !== on) toggle()
+  }
   function toggle() {
     fast.value = !fast.value
     try {
@@ -27,5 +30,5 @@ export default function useBoardSpeed() {
   }
   /** A time of the normal speed, shortened in fast mode. */
   const ms = (normal: number): number => (fast.value ? Math.round(normal * 0.4) : normal)
-  return { fast, toggle, ms }
+  return { fast, toggle, set, ms }
 }

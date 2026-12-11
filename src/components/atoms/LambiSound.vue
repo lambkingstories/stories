@@ -25,7 +25,7 @@ function toggle() {
 </script>
 
 <template lang="pug">
-  button(type="button" class="lk-snd" :aria-pressed="on" data-test="lambi-sound" data-lambi-ask @click.stop="toggle")
+  button(type="button" class="lk-snd" :aria-pressed="on" :aria-label="on ? words[1] : words[0]" data-test="lambi-sound" data-lambi-ask @click.stop="toggle")
     img(:src="picture" alt="" draggable="false")
     span {{ on ? words[1] : words[0] }}
 </template>

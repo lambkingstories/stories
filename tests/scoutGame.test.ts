@@ -86,20 +86,21 @@ describe('Die Kundschafter: the rules (two dice)', () => {
     expect(s.ver).toBe(SCOUT_VERSION)
   })
 
-  it('lets one walk with each die by itself, both together, or one after the other', () => {
+  it('lets one walk with one die, then with the other: only what ONE die reaches can be tapped', () => {
     const s = rolled(newScoutGame(2, 3), 1, 2)
     expect(s.dice).toEqual([1, 2])
     expect(s.help).toBe(false)
     const m = moves(s)
     const reach = new Set(m.map((x) => x.to))
-    for (const to of [...ends(CAMP, 1).keys(), ...ends(CAMP, 2).keys(), ...ends(CAMP, 3).keys()]) if (to !== CAMP) expect(reach.has(to)).toBe(true)
-    // nothing further than the sum, and never where one stands
-    for (const x of m) expect(distances(CAMP)[x.to]!).toBeLessThanOrEqual(3)
-    expect(reach.has(CAMP)).toBe(false)
-    // what a single die reaches uses only that die
+    expect([...reach].sort((a, b) => a - b)).toEqual([...new Set([...ends(CAMP, 1).keys(), ...ends(CAMP, 2).keys()])].filter((x) => x !== CAMP).sort((a, b) => a - b))
+    // every walk uses exactly one die and comes with its way, field by field
+    for (const x of m) {
+      expect(x.used).toHaveLength(1)
+      expect(x.path).toHaveLength(s.dice[x.used[0]!]!)
+    }
     expect(m.find((x) => x.to === 1)!.used).toEqual([0])
-    // every move comes with its way, field by field
-    for (const x of m) expect(x.path.length).toBe(x.used.length === 2 ? 3 : x.used[0] === 0 ? 1 : 2)
+    // big numbers do not light up the whole map
+    expect(moves(rolled(newScoutGame(2, 3), 5, 6)).length).toBeLessThan(PLACES.length / 2)
   })
 
   it('keeps the other number after a walk with one die, and a look under a hiding place comes first', () => {
@@ -122,15 +123,26 @@ describe('Die Kundschafter: the rules (two dice)', () => {
     expect(finishWalk(s)).toBe(s)
   })
 
-  it('walks both numbers at once to a far place, or one after the other with a turn between', () => {
+  it('walks the second number after the first (the sum, or back again), and "not yet" at the camp keeps the other number', () => {
     const s = rolled(newScoutGame(2, 3), 2, 4)
-    const far = moves(s).find((x) => x.used.length === 2)!
-    const next = goTo(s, far.to)
-    expect(next.seats[0]!.at).toBe(far.to)
-    expect(next.dice).toEqual([])
-    // not allowed: a place no number reaches
+    const first = moves(s).find((x) => s.dice[x.used[0]!] === 2 && treeAt(x.to) < 0)!
+    const mid = goTo(s, first.to)
+    expect(mid.phase).toBe('move')
+    expect(mid.turn).toBe(0)
+    expect(mid.dice).toEqual([4])
+    const second = moves(mid)[0]!
+    const end = goTo(mid, second.to)
+    expect(end.seats[0]!.at).toBe(second.to)
+    expect(end.dice).toEqual([])
+    // not allowed: a place no single number reaches
     const nowhere = PLACES.map((_, i) => i).find((i) => !moves(s).some((x) => x.to === i) && i !== CAMP)!
     expect(goTo(s, nowhere)).toBe(s)
+    // at the camp with a number left: "not yet" lets one walk on
+    const atCamp: ScoutState = { ...rolled(newScoutGame(2, 3), 3, 5), dice: [5], phase: 'report' }
+    const on = report(atCamp, null).state
+    expect(on.phase).toBe('move')
+    expect(on.turn).toBe(0)
+    expect(on.dice).toEqual([5])
   })
 
   it("gives help only with two equal numbers: pillar of cloud, eagle's wings, a new scroll", () => {
@@ -192,6 +204,7 @@ describe('Die Kundschafter: the rules (two dice)', () => {
     expect(bad.right).toBe(false)
     expect(bad.state.seats[0]!.mayReport).toBe(false)
     expect(report(s, null).state.turn).toBe(1)
+    expect(report(s, null).state.phase).toBe('roll')
     const won = report({ ...s, seats: s.seats.map((x, i) => (i === 0 ? { ...x, found: ['figs', 'honey'] } : x)), quests: [...s.quests] }, s.under.indexOf(quest(s)))
     expect(won.state.phase).toBe('over')
     expect(won.state.winner).toBe(0)
