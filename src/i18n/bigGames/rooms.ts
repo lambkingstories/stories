@@ -3,7 +3,7 @@ export default {
   de: {
     adventureSub: 'Mit Sternen freispielen',
     stageSub: 'Aus jeder Etappe ein Spiel',
-    familySub: 'Quiz, Paare finden, Bingo und mehr',
+    familySub: 'Brett-, Karten- und Ratespiele für alle',
     openOf: '{n} von {total} frei',
     homeMeta: 'Zusammen spielen',
     kindFamily: 'Familie',
@@ -12,7 +12,7 @@ export default {
   en: {
     adventureSub: 'Unlock them with stars',
     stageSub: 'One game from every stage',
-    familySub: 'Quiz, Find the Pairs, bingo and more',
+    familySub: 'Board, card and guessing games for everyone',
     openOf: '{n} of {total} unlocked',
     homeMeta: 'Play together',
     kindFamily: 'Family',
@@ -21,7 +21,7 @@ export default {
   es: {
     adventureSub: 'Se abren con estrellas',
     stageSub: 'Un juego de cada etapa',
-    familySub: 'Quiz, encuentra las parejas, bingo y más',
+    familySub: 'Juegos de tablero, de cartas y de adivinar para todos',
     openOf: '{n} de {total} abiertos',
     homeMeta: 'Jugar juntos',
     kindFamily: 'Familia',

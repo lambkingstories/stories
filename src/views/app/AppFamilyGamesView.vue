@@ -79,7 +79,7 @@ function open(g: Game) {
 
 <template lang="pug">
   div(class="app-page min-h-screen w-full")
-    LkPageHead(:title="t('app.family.hubTitle')" :subtitle="PREMIUM_TEASER ? t('app.family.hubNote') : ''" @back="goBack")
+    LkPageHead(:title="t('app.family.hubTitle')" :subtitle="t('app.family.hubLine')" @back="goBack")
     div(class="fh")
       ContinueGameCard(family)
       //- every game a box like the others; the two free ones (quiz, puzzle) first
@@ -99,6 +99,7 @@ function open(g: Game) {
             span(class="fh-sub") {{ label(g, true) }}
           PlusBadge(v-if="g.plus && PREMIUM_TEASER" class="fh-badge")
           span(v-else-if="PREMIUM_TEASER" class="fh-free fh-free--corner") {{ t('app.bigGames.rooms.free') }}
+      p(v-if="PREMIUM_TEASER" class="fh-note") {{ t('app.family.hubNote') }}
 </template>
 
 <style scoped lang="sass">
@@ -110,6 +111,13 @@ function open(g: Game) {
   max-width: 760px
   margin: 0 auto
   padding: 6px 16px 120px
+
+.fh-note
+  margin: 2px 0 0
+  color: var(--lk-muted)
+  font-size: 0.9rem
+  line-height: 1.35
+  text-align: center
 
 .fh-grid
   display: grid
