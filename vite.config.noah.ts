@@ -347,3 +347,11 @@ export const JOSIA_ONLY_DIRS = ['images/abenteuer/josia', 'images/abenteuer/spie
 export function stripJosiaFiles(outDir: string) {
   strip(outDir, JOSIA_ONLY_DIRS)
 }
+
+/** The folders that belong to the journey "Die Heimkehr: Ein neues Haus für den HERRN" (id `heimkehr`) alone, in the same three places as Adam and Eve. */
+export const HEIMKEHR_ONLY_DIRS = ['images/abenteuer/heimkehr', 'images/abenteuer/spiele/heimkehr', 'audio/abenteuer/heimkehr']
+
+/** Takes the folders of "Die Heimkehr: Ein neues Haus für den HERRN" out of a finished build. */
+export function stripHeimkehrFiles(outDir: string) {
+  strip(outDir, HEIMKEHR_ONLY_DIRS)
+}

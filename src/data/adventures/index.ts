@@ -115,6 +115,8 @@ export const HISKIA_PREVIEW_KEY = 'lk-preview-hiskia'
 export const HISKIA_UNLOCK_CODE = 'hiskia-vorschau-n5q8'
 export const JOSIA_PREVIEW_KEY = 'lk-preview-josia'
 export const JOSIA_UNLOCK_CODE = 'josia-vorschau-d6m3'
+export const HEIMKEHR_PREVIEW_KEY = 'lk-preview-heimkehr'
+export const HEIMKEHR_UNLOCK_CODE = 'heimkehr-vorschau-s8c4'
 
 /** A journey that is shown only on unlocked devices: the name of its link (`?<param>=<code>`), where the unlock is kept, and how it is loaded. */
 interface PreviewJourney {
@@ -521,6 +523,16 @@ function previewJourneys(): PreviewJourney[] {
       key: JOSIA_PREVIEW_KEY,
       always: import.meta.env.VITE_SHOW_JOSIA === 'true',
       load: async () => (await import('@/data/adventures/josia')).josia
+    })
+  }
+  if (import.meta.env.VITE_INCLUDE_HEIMKEHR === 'true' || import.meta.env.VITE_SHOW_HEIMKEHR === 'true') {
+    list.push({
+      id: 'heimkehr',
+      param: 'heimkehr',
+      code: HEIMKEHR_UNLOCK_CODE,
+      key: HEIMKEHR_PREVIEW_KEY,
+      always: import.meta.env.VITE_SHOW_HEIMKEHR === 'true',
+      load: async () => (await import('@/data/adventures/heimkehr')).heimkehr
     })
   }
   if (import.meta.env.VITE_INCLUDE_NOAH === 'true' || import.meta.env.VITE_SHOW_NOAH === 'true') {

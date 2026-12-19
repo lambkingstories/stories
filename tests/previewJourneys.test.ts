@@ -2139,3 +2139,53 @@ describe('the hidden journey Josia: Das Buch im Haus des HERRN (id josia)', () =
     expect(m.journeys.filter((j) => j.id === 'josia')).toHaveLength(1)
   })
 })
+
+describe('the hidden journey Die Heimkehr: Ein neues Haus für den HERRN (id heimkehr)', () => {
+  it('a normal build (without Die Heimkehr: Ein neues Haus für den HERRN) never adds it, even with the unlock link', async () => {
+    vi.stubEnv('VITE_INCLUDE_HEIMKEHR', 'false')
+    open('?heimkehr=heimkehr-vorschau-s8c4')
+    const m = await load()
+    await m.loadPreviewJourneys()
+    expect(m.journeys.map((j) => j.id)).toEqual(['josef'])
+    expect(m.journeyById('heimkehr')).toBeUndefined()
+  })
+
+  it('the test build without the link does not show it; a wrong code does not unlock it', async () => {
+    vi.stubEnv('VITE_INCLUDE_HEIMKEHR', 'true')
+    const m = await load()
+    await m.loadPreviewJourneys()
+    expect(m.journeys.map((j) => j.id)).toEqual(['josef'])
+    open('?heimkehr=raten')
+    const wrong = await load()
+    await wrong.loadPreviewJourneys()
+    expect(wrong.journeys.map((j) => j.id)).toEqual(['josef'])
+    expect(localStorage.getItem(wrong.HEIMKEHR_PREVIEW_KEY)).toBeNull()
+  })
+
+  it('the unlock link shows it (the code leaves the address bar), the device remembers it, ?heimkehr=off locks it again', async () => {
+    vi.stubEnv('VITE_INCLUDE_HEIMKEHR', 'true')
+    const first = await load()
+    open(`?heimkehr=${first.HEIMKEHR_UNLOCK_CODE}#/app/adventure`)
+    await first.loadPreviewJourneys()
+    expect(first.HEIMKEHR_UNLOCK_CODE).toBe('heimkehr-vorschau-s8c4')
+    expect(first.journeys.map((j) => j.id)).toEqual(['josef', 'heimkehr'])
+    expect(localStorage.getItem('lk-preview-heimkehr')).toBe('1')
+    expect(window.location.search).toBe('')
+    const again = await load()
+    await again.loadPreviewJourneys()
+    expect(again.journeyById('heimkehr')?.stages.length).toBe(9)
+    open('?heimkehr=off')
+    const off = await load()
+    await off.loadPreviewJourneys()
+    expect(off.journeys.map((j) => j.id)).toEqual(['josef'])
+    expect(localStorage.getItem('lk-preview-heimkehr')).toBeNull()
+  })
+
+  it('local mode (VITE_SHOW_HEIMKEHR) shows it on every device and loading twice adds it once', async () => {
+    vi.stubEnv('VITE_SHOW_HEIMKEHR', 'true')
+    const m = await load()
+    await m.loadPreviewJourneys()
+    await m.loadPreviewJourneys()
+    expect(m.journeys.filter((j) => j.id === 'heimkehr')).toHaveLength(1)
+  })
+})

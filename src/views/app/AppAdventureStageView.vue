@@ -126,6 +126,11 @@ const GameWanderweg = defineAsyncComponent(() => import('@/components/molecules/
 const GameTischdecken = defineAsyncComponent(() => import('@/components/molecules/games/GameTischdecken.vue'))
 const GameFensterlaeden = defineAsyncComponent(() => import('@/components/molecules/games/GameFensterlaeden.vue'))
 const GameLichtweg = defineAsyncComponent(() => import('@/components/molecules/games/GameLichtweg.vue'))
+const GameUmfuellen = defineAsyncComponent(() => import('@/components/molecules/games/GameUmfuellen.vue'))
+const GameBrotturm = defineAsyncComponent(() => import('@/components/molecules/games/GameBrotturm.vue'))
+const GameUmladen = defineAsyncComponent(() => import('@/components/molecules/games/GameUmladen.vue'))
+const GameHebebaum = defineAsyncComponent(() => import('@/components/molecules/games/GameHebebaum.vue'))
+const GameRollenregal = defineAsyncComponent(() => import('@/components/molecules/games/GameRollenregal.vue'))
 const GameMauerwerk = defineAsyncComponent(() => import('@/components/molecules/games/GameMauerwerk.vue'))
 const GameHerausnehmen = defineAsyncComponent(() => import('@/components/molecules/games/GameHerausnehmen.vue'))
 const GameFesttafel = defineAsyncComponent(() => import('@/components/molecules/games/GameFesttafel.vue'))
@@ -631,7 +636,7 @@ const hasPart = computed(() => partStars.value > 0 && !progress.finished.value)
 
 /** The games have a restart sign: a new key mounts the game afresh (round, mistakes and what was done begin again). */
 const gameKey = ref(0)
-const GAME_FIELDS = ['puzzle', 'way', 'harvest', 'memory', 'sort', 'find', 'share', 'build', 'dots', 'fly', 'order', 'water', 'lights', 'verse', 'echo', 'channels', 'mirror', 'sow', 'herd', 'missing', 'wipe', 'chain', 'stack', 'trace', 'balance', 'constellation', 'slide', 'crank', 'hold', 'guess', 'cycle', 'cairn', 'ring', 'catch', 'relay', 'silver', 'birds', 'clues', 'rings', 'step', 'lower', 'pack', 'bake', 'hide', 'hush', 'word', 'dew', 'winnow', 'swit', 'cue', 'cave', 'sneak', 'words', 'diff', 'manna', 'cloud', 'weave', 'glow', 'beat', 'focus', 'cross', 'stew', 'overboard', 'shore', 'sacks', 'shade', 'days', 'statue', 'lamp', 'hours', 'ravens', 'caves', 'rain', 'whisper', 'glean', 'measure', 'elders', 'cradle', 'coat', 'cows', 'stone', 'search', 'baggage', 'gather', 'harp', 'shepherd', 'pebbles', 'sling', 'arrow', 'hem', 'quiet', 'throne', 'jars', 'dive', 'decor', 'honor', 'ride', 'post', 'peace', 'forge', 'crib', 'sign', 'road', 'net', 'boats', 'roof', 'bail', 'crowd', 'bundle', 'bread', 'row', 'turnBack', 'shout', 'dig', 'coin', 'meet', 'climb', 'halve', 'unwrap', 'prepare', 'lamps', 'help','arms', 'judges', 'signal', 'grapes', 'jugs', 'enough', 'quails', 'staffs', 'serpent', 'donkey', 'commission', 'fischzug', 'graze', 'errand', 'wander', 'table', 'shutters', 'synagogue', 'ten', 'children', 'plumb', 'seats', 'twelve', 'census', 'fire', 'tell', 'star', 'stepStones', 'commandment', 'gateWatch', 'sceptre', 'riders', 'scroll', 'shadowWalk', 'sunrise', 'hemTouch', 'bankPath', 'frogFlick', 'cupCarry', 'pledges', 'booths', 'wishCards', 'rafts', 'carving', 'pomegranates', 'stairs', 'treasury', 'lanterns', 'shootGrow', 'zionPaths', 'handMill', 'sealTurn', 'earthLoad', 'sheavesBow', 'winePress', 'nileCows', 'embrace2', 'meeting', 'witness', 'tongues', 'fill', 'hop', 'chariot', 'peek', 'donkeyLoad', 'gateTime', 'festMarch', 'straightStreet', 'refind', 'sailTrim', 'dye', 'tentShop', 'wallShadows', 'quietSpot', 'planks', 'brushwood', 'visitors', 'write', 'letters', 'praise', 'palms', 'gates', 'lookout', 'dance', 'ground', 'invite', 'breeze', 'herdCall', 'blessed', 'lightStand', 'nearView', 'avoid', 'riddle', 'gateLift', 'gestures', 'giveAway', 'pointing', 'runRoutes', 'cityMorning', 'sundial', 'tunnel', 'wallwork', 'moneyOut', 'feastTable', 'flame', 'yieldGame', 'halt', 'inn', 'carryHome', 'homeward'] as const
+const GAME_FIELDS = ['puzzle', 'way', 'harvest', 'memory', 'sort', 'find', 'share', 'build', 'dots', 'fly', 'order', 'water', 'lights', 'verse', 'echo', 'channels', 'mirror', 'sow', 'herd', 'missing', 'wipe', 'chain', 'stack', 'trace', 'balance', 'constellation', 'slide', 'crank', 'hold', 'guess', 'cycle', 'cairn', 'ring', 'catch', 'relay', 'silver', 'birds', 'clues', 'rings', 'step', 'lower', 'pack', 'bake', 'hide', 'hush', 'word', 'dew', 'winnow', 'swit', 'cue', 'cave', 'sneak', 'words', 'diff', 'manna', 'cloud', 'weave', 'glow', 'beat', 'focus', 'cross', 'stew', 'overboard', 'shore', 'sacks', 'shade', 'days', 'statue', 'lamp', 'hours', 'ravens', 'caves', 'rain', 'whisper', 'glean', 'measure', 'elders', 'cradle', 'coat', 'cows', 'stone', 'search', 'baggage', 'gather', 'harp', 'shepherd', 'pebbles', 'sling', 'arrow', 'hem', 'quiet', 'throne', 'jars', 'dive', 'decor', 'honor', 'ride', 'post', 'peace', 'forge', 'crib', 'sign', 'road', 'net', 'boats', 'roof', 'bail', 'crowd', 'bundle', 'bread', 'row', 'turnBack', 'shout', 'dig', 'coin', 'meet', 'climb', 'halve', 'unwrap', 'prepare', 'lamps', 'help','arms', 'judges', 'signal', 'grapes', 'jugs', 'enough', 'quails', 'staffs', 'serpent', 'donkey', 'commission', 'fischzug', 'graze', 'errand', 'wander', 'table', 'shutters', 'synagogue', 'ten', 'children', 'plumb', 'seats', 'twelve', 'census', 'fire', 'tell', 'star', 'stepStones', 'commandment', 'gateWatch', 'sceptre', 'riders', 'scroll', 'shadowWalk', 'sunrise', 'hemTouch', 'bankPath', 'frogFlick', 'cupCarry', 'pledges', 'booths', 'wishCards', 'rafts', 'carving', 'pomegranates', 'stairs', 'treasury', 'lanterns', 'shootGrow', 'zionPaths', 'handMill', 'sealTurn', 'earthLoad', 'sheavesBow', 'winePress', 'nileCows', 'embrace2', 'meeting', 'witness', 'tongues', 'fill', 'hop', 'chariot', 'peek', 'donkeyLoad', 'gateTime', 'festMarch', 'straightStreet', 'refind', 'sailTrim', 'dye', 'tentShop', 'wallShadows', 'quietSpot', 'planks', 'brushwood', 'visitors', 'write', 'letters', 'praise', 'palms', 'gates', 'lookout', 'dance', 'ground', 'invite', 'breeze', 'herdCall', 'blessed', 'lightStand', 'nearView', 'avoid', 'riddle', 'gateLift', 'gestures', 'giveAway', 'pointing', 'runRoutes', 'cityMorning', 'sundial', 'tunnel', 'wallwork', 'moneyOut', 'feastTable', 'vesselMove', 'leverLift', 'rollShelf', 'decant', 'breadTower', 'flame', 'yieldGame', 'halt', 'inn', 'carryHome', 'homeward'] as const
 const hasGame = computed(() => hasCountGame.value || GAME_FIELDS.some((f) => !!gameTask.value?.[f]))
 /** The page of a game (before and while it is played): the head is short (back, one line, the title once), so that the game begins high up. */
 const gameMode = computed(() => phase.value === 'task' && hasGame.value)
@@ -1030,6 +1035,11 @@ const gameKind = computed(() => {
   if (g?.wallwork) return 'wallwork'
   if (g?.moneyOut) return 'moneyOut'
   if (g?.feastTable) return 'feastTable'
+  if (g?.vesselMove) return 'vesselMove'
+  if (g?.leverLift) return 'leverLift'
+  if (g?.rollShelf) return 'rollShelf'
+  if (g?.decant) return 'decant'
+  if (g?.breadTower) return 'breadTower'
   if (g?.flame) return 'flame'
   if (g?.yieldGame) return 'yieldGame'
   if (g?.halt) return 'halt'
@@ -1366,6 +1376,11 @@ function toFinale() {
         GameMauerwerk(:key="gameKey" v-else-if="gameTask?.wallwork" :game="gameTask.wallwork" @done="taskDone")
         GameHerausnehmen(:key="gameKey" v-else-if="gameTask?.moneyOut" :game="gameTask.moneyOut" @done="taskDone")
         GameFesttafel(:key="gameKey" v-else-if="gameTask?.feastTable" :game="gameTask.feastTable" @done="taskDone")
+        GameUmladen(:key="gameKey" v-else-if="gameTask?.vesselMove" :game="gameTask.vesselMove" @done="taskDone")
+        GameHebebaum(:key="gameKey" v-else-if="gameTask?.leverLift" :game="gameTask.leverLift" @done="taskDone")
+        GameRollenregal(:key="gameKey" v-else-if="gameTask?.rollShelf" :game="gameTask.rollShelf" @done="taskDone")
+        GameUmfuellen(:key="gameKey" v-else-if="gameTask?.decant" :game="gameTask.decant" @done="taskDone")
+        GameBrotturm(:key="gameKey" v-else-if="gameTask?.breadTower" :game="gameTask.breadTower" @done="taskDone")
         GameLichtweg(:key="gameKey" v-else-if="gameTask?.flame" :game="gameTask.flame" @done="taskDone")
         GameHundertfach(:key="gameKey" v-else-if="gameTask?.yieldGame" :game="gameTask.yieldGame" @done="taskDone")
         GameAnhalten(:key="gameKey" v-else-if="gameTask?.halt" :game="gameTask.halt" @done="taskDone")

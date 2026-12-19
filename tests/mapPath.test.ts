@@ -40,6 +40,7 @@ import { simson } from '../src/data/adventures/simson'
 import { johannes } from '../src/data/adventures/johannes'
 import { hiskia } from '../src/data/adventures/hiskia'
 import { josia } from '../src/data/adventures/josia'
+import { heimkehr } from '../src/data/adventures/heimkehr'
 import type { Journey } from '../src/types/adventure'
 
 /** Rules for the dotted way on the maps (Anton, 19.10.2026): into every medal from the left, out of it on the right, always curved, 10 beads between two medals. */
@@ -86,7 +87,8 @@ describe.each([
   ['Simson', simson],
   ['Johannes der Täufer', johannes],
   ['Hiskia: Ein Brief vor Gott', hiskia],
-  ['Josia: Das Buch im Haus des HERRN', josia]
+  ['Josia: Das Buch im Haus des HERRN', josia],
+  ['Die Heimkehr: Ein neues Haus für den HERRN', heimkehr]
 ] as [string, Journey][])('the dotted way of %s', (_name, j) => {
   const m = j.map
   const spots = [...m.stages, m.exam]

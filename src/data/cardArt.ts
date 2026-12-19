@@ -28,6 +28,7 @@ export const CARD_ART: Record<string, CardArt> = {
   'elisa': { front: 'images/abenteuer/elisa/karte-vorn.webp', back: 'images/abenteuer/elisa/karte-hinten.webp' },
   'jona': { front: 'images/abenteuer/jona/karte-vorn.webp', back: 'images/abenteuer/jona/karte-hinten.webp' },
   'daniel': { front: 'images/abenteuer/daniel/karte-vorn.webp', back: 'images/abenteuer/daniel/karte-hinten.webp' },
+  'heimkehr': { front: 'images/abenteuer/heimkehr/karte-vorn.webp', back: 'images/abenteuer/heimkehr/karte-hinten.webp' },
   'ester': { front: 'images/abenteuer/ester/karte-vorn.webp', back: 'images/abenteuer/ester/karte-hinten.webp' },
   'nehemia': { front: 'images/abenteuer/nehemia/karte-vorn.webp', back: 'images/abenteuer/nehemia/karte-hinten.webp' },
   'propheten': { front: 'images/abenteuer/propheten/karte-vorn.webp', back: 'images/abenteuer/propheten/karte-hinten.webp' },

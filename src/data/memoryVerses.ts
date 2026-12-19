@@ -117,6 +117,11 @@ export const MEMORY_VERSES: Record<string, MemoryVerse> = {
     en: { ref: 'Daniel 6:23', text: `So Daniel was taken up out of the den, and no manner of hurt was found upon him, because he believed in his God.` },
     line: { de: `Daniel kam in die Löwengrube. Am Morgen war ihm nichts geschehen.`, en: `Daniel was put into the lions’ den. In the morning nothing had happened to him.` }
   },
+  heimkehr: {
+    de: { ref: 'Esra 3,11', text: `Und sangen umeinander und lobten und dankten dem HERRN, dass er gütig ist und seine Barmherzigkeit ewiglich währet über Israel.` },
+    en: { ref: 'Ezra 3:11', text: `And they sang together by course in praising and giving thanks unto the LORD; because he is good, for his mercy endureth for ever toward Israel.` },
+    line: { de: `Als der Grund des Hauses gelegt wird, stehen die Priester mit Trompeten da und die Leviten mit Zimbeln.`, en: `When the foundation of the house is laid, the priests stand there with trumpets and the Levites with cymbals.` }
+  },
   ester: {
     de: { ref: 'Ester 4,14', text: `Und wer weiß, ob du nicht um dieser Zeit willen zur königlichen Würde gekommen bist?` },
     en: { ref: 'Esther 4:14', text: `And who knoweth whether thou art come to the kingdom for such a time as this?` },
