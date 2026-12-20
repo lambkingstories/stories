@@ -355,3 +355,11 @@ export const HEIMKEHR_ONLY_DIRS = ['images/abenteuer/heimkehr', 'images/abenteue
 export function stripHeimkehrFiles(outDir: string) {
   strip(outDir, HEIMKEHR_ONLY_DIRS)
 }
+
+/** The folders that belong to the journey "Hiob: Mein Auge hat dich gesehen" (id `hiob`) alone, in the same three places as Adam and Eve. */
+export const HIOB_ONLY_DIRS = ['images/abenteuer/hiob', 'images/abenteuer/spiele/hiob', 'audio/abenteuer/hiob']
+
+/** Takes the folders of "Hiob: Mein Auge hat dich gesehen" out of a finished build. */
+export function stripHiobFiles(outDir: string) {
+  strip(outDir, HIOB_ONLY_DIRS)
+}

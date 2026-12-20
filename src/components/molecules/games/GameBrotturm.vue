@@ -21,6 +21,7 @@ import useTaskProgress from '@/use/useTaskProgress'
 import { breadStars, extraMoves } from '@/utils/hiobGames'
 import {
   BREAD_BOARD_RATIO,
+  BREAD_BOARD_TOP_PAD,
   BREAD_PADDLE_RATIO,
   BREAD_RATIO,
   breadCanFlip,
@@ -191,17 +192,22 @@ function arrow(row: number, d: number) {
 
 // ---- looks (percent of the field)
 const L = computed(() => props.game.layout)
-/** The middle of the band of row `row` (from the top) as a percent of the height: the stack stands on the board and grows upwards. */
-const bandMid = (row: number) => L.value.boardTop - (n.value - row - 0.5) * L.value.pitch
+/** The top of the band of row `row` (from the top) as a percent of the height: the stack stands on the board and grows upwards. */
 const bandTop = (row: number) => L.value.boardTop - (n.value - row) * L.value.pitch
 const rowOf = (size: number) => stack.value.indexOf(size)
+/** A loaf rests with its foot at the bottom of its band (as in a real stack: the loaf above lies over its upper rim); the loaves above are in front. */
 const loafStyle = (size: number) => {
   const row = rowOf(size)
   const w = breadLoafW(L.value, size)
   const h = breadLoafH(L.value, size, ratio.value)
-  return { left: `${L.value.loafX - w / 2}%`, width: `${w}%`, top: `${bandMid(row) - h / 2}%`, zIndex: 10 + (n.value - row) }
+  return { left: `${L.value.loafX - w / 2}%`, width: `${w}%`, top: `${bandTop(row) + L.value.pitch - h}%`, zIndex: 10 + (n.value - row) }
 }
-const boardStyle = computed(() => ({ left: `${L.value.boardX - L.value.boardW / 2}%`, width: `${L.value.boardW}%`, top: `${L.value.boardTop - 1.5}%` }))
+/** The loaves stand on the visible top edge of the board (the picture has a little room above it). */
+const boardStyle = computed(() => ({
+  left: `${L.value.boardX - L.value.boardW / 2}%`,
+  width: `${L.value.boardW}%`,
+  top: `${L.value.boardTop - L.value.boardW * BREAD_BOARD_RATIO * ratio.value * BREAD_BOARD_TOP_PAD}%`
+}))
 const paddleH = computed(() => L.value.paddleW * BREAD_PADDLE_RATIO * ratio.value)
 const paddleStyle = computed(() => {
   if (paddleRow.value === null) return { left: `${L.value.paddleRest.x}%`, width: `${L.value.paddleW}%`, top: `${L.value.paddleRest.y}%` }

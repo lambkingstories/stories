@@ -37,6 +37,7 @@ export const TIMELINE: TimelineEntry[] = [
   { id: 'abraham', de: 'Abraham', en: 'Abraham', epoch: 'erzvaeter' },
   { id: 'jakob', de: 'Isaak und Jakob', en: 'Isaac and Jacob', epoch: 'erzvaeter' },
   { id: 'josef', de: 'Josef', en: 'Joseph', epoch: 'erzvaeter' },
+  { id: 'hiob', de: 'Hiob', en: 'Job', epoch: 'erzvaeter' },
   { id: 'mose', de: 'Mose', en: 'Moses', epoch: 'auszug' },
   { id: 'wueste', de: 'Das Volk in der Wüste', en: 'The people in the desert', epoch: 'auszug' },
   { id: 'josua', de: 'Josua und Jericho', en: 'Joshua and Jericho', epoch: 'auszug' },

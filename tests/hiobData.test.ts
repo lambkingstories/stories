@@ -187,7 +187,7 @@ describe('Hiob: the games', () => {
     expect(stage(8).questions.map((q) => `${q.q} ${q.options.join(' ')}`).join(' ')).not.toMatch(/Brot|Brett|Schaufel|Fladen/)
   })
 
-  it('6 missing word (Job 38,41): the verse is word for word Luther 1912; its words stand in the story; the questions do not ask for the words; the picture behind the board is the (soft) picture of the stage', () => {
+  it('6 missing word (Job 38,41): the verse is word for word Luther 1912; its words stand in the story; the questions do not ask for the words; the picture behind the board is the painted backdrop of its own', () => {
     const v = task(6).verse!
     const text = stage(6).text.join(' ')
     expect(text).toContain(LUTHER_HIOB_38_41)
@@ -198,7 +198,7 @@ describe('Hiob: the games', () => {
       expect(s).toBe(LUTHER_HIOB_38_41)
       for (const a of r.answers) expect(text.toLowerCase()).toContain(r.words[a]!.slice(0, 5).toLowerCase())
     }
-    expect(v.background).toBe(stage(6).image) // backdropOr: no painted backdrop of its own, the stage picture lies soft behind the board
+    expect(v.background).toBe('images/abenteuer/spiele/hiob/hintergrund/vers-hintergrund.webp') // a painted backdrop of its own (folder hintergrund/): shown sharp, not the soft stage picture
     expect(v.board).toMatch(/spiele\/hiob\/lueckenvers\/tafel\.webp$/)
     expect(stage(6).questions.map((q) => `${q.q} ${q.options.join(' ')}`).join(' ')).not.toMatch(/Rabe|Wölfe|Fische|bereit|Jungen|zählt|Alten/)
   })

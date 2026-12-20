@@ -11,6 +11,7 @@ export const REWARD_GAMES: Record<string, number[]> = {
   jakob: [11, 12],
   josef: [7, 12],
   mose: [7, 12],
+  hiob: [1, 8],
   josua: [5, 2],
   gideon: [12, 8],
   rut: [3, 9],

@@ -23,12 +23,8 @@ import { hiobEn } from './en/hiob.en'
 import { backdropOr } from '@/utils/gameBackground'
 
 // Etappenbilder (Variante a, bei b mit Endung nach Antons Wahl): `images/abenteuer/hiob/etappe-bild-NN.webp`, 960 × 640
-// PLATZHALTER-Schreibweise (bauen_hiob.py), solange in public/images/abenteuer/hiob/ noch 9 Bilder fehlen: der Ordner ist dieselbe Zeichenkette, tests/missingImages.test.ts prüft die
-// noch nicht gemalten Pfade so aber nicht. Sobald alle Bilder eingebaut sind, schreibt der Generator hier die normale Zeile `const PICS = 'images/abenteuer/hiob/'`.
-const PICS = ['images', 'abenteuer', 'hiob', ''].join('/')
-// PLATZHALTER-Schreibweise (bauen_hiob.py), solange in public/images/abenteuer/spiele/hiob/ noch 18 Bilder fehlen: der Ordner ist dieselbe Zeichenkette, tests/missingImages.test.ts prüft die
-// noch nicht gemalten Pfade so aber nicht. Sobald alle Bilder eingebaut sind, schreibt der Generator hier die normale Zeile `const G = 'images/abenteuer/spiele/hiob/'`.
-const G = ['images', 'abenteuer', 'spiele', 'hiob', ''].join('/')
+const PICS = 'images/abenteuer/hiob/'
+const G = 'images/abenteuer/spiele/hiob/'
 
 /**
  * Etappe 1, "Krüge für das Mahl" (neu, `umfuellen`, Hiob 1,4 "zu essen und zu trinken"): im Hof stehen zwei Tonkrüge ohne Marken (ein kleiner für 3 Becher, ein großer für 5), daneben der Brunnen und ein Trog; erlaubt sind nur
@@ -39,7 +35,7 @@ const G = ['images', 'abenteuer', 'spiele', 'hiob', ''].join('/')
  */
 const KRUEGE: DecantGame = {
   background: `${G}umfuellen/hof.webp`,
-  ratio: 1.5,
+  ratio: 1.1,
   jugs: [`${G}umfuellen/krug-klein.webp`, `${G}umfuellen/krug-gross.webp`],
   cup: { empty: `${G}umfuellen/becher-leer.webp`, full: `${G}umfuellen/becher-voll.webp` },
   ring: `${G}umfuellen/marke.webp`,
@@ -47,12 +43,12 @@ const KRUEGE: DecantGame = {
   trough: `${G}umfuellen/trog.webp`,
   layout: {
     cols: [22, 24, 36.5, 17.5],
-    ground: 86,
+    ground: 91,
     jugW: [21, 28],
     cupW: 7.3,
-    cupTop: 12,
-    well: { w: 20, bottom: 86 },
-    trough: { w: 17, bottom: 86 }
+    cupTop: [53, 42],
+    well: { w: 20, bottom: 91 },
+    trough: { w: 17, bottom: 91 }
   },
   rounds: [
     { hint: 'Zwei Krüge, ein goldener Ring.', caps: [3, 5], target: 2, best: 2 },
@@ -81,13 +77,13 @@ const BROTSTAPEL: BreadTowerGame = {
   ],
   layout: {
     boardX: 50,
-    boardW: 66,
-    boardTop: 84,
+    boardW: 60,
+    boardTop: 85,
     loafX: 50,
-    loafW: 62,
-    pitch: 15.5,
+    loafW: 56,
+    pitch: 13.4,
     paddleW: 34,
-    paddleRest: { x: 62, y: 87 }
+    paddleRest: { x: 62, y: 86 }
   },
   rounds: [
     { hint: 'Vier Brote.', stack: [4, 2, 1, 3], best: 3 },
@@ -97,11 +93,11 @@ const BROTSTAPEL: BreadTowerGame = {
 
 /**
  * Etappe 6, "Lückenvers" (bekannt 1, Hiob 38,41): der Vers steht im Wortlaut von Luther 1912 ("Wer bereitet den Raben die Speise, wenn seine Jungen zu Gott rufen und fliegen irre, weil sie nicht zu essen haben?"); er steht
- * im Etappentext. Tafel und Blatt wie in allen Abenteuern (aus `spiele/simson/lueckenvers/` kopiert); hinter der Tafel liegt weich gezeichnet das Etappenbild 6 (der Sturm, nie eine Gestalt in den Wolken), ein eigener
- * Hintergrund nur auf Zuruf der Leitung. Der Vers wird nicht gedeutet; es kommen weder Wetter- noch Gottessymbole ins Spielbild. Der Merkvers des Abenteuers ist ein anderer (Hiob 42,5).
+ * im Etappentext. Tafel und Blatt wie in allen Abenteuern (aus `spiele/simson/lueckenvers/` kopiert); hinter der Tafel liegt der eigene gemalte Hintergrund `hintergrund/vers-hintergrund` (Leitung 20.12.2026; ohne ihn das weiche
+ * Etappenbild 6, nie eine Gestalt in den Wolken). Der Vers wird nicht gedeutet; es kommen weder Wetter- noch Gottessymbole ins Spielbild. Der Merkvers des Abenteuers ist ein anderer (Hiob 42,5).
  */
 const VERS: VerseGame = {
-  background: `${PICS}etappe-bild-06.webp`,
+  background: `${G}hintergrund/vers-hintergrund.webp`,
   board: `${G}lueckenvers/tafel.webp`,
   leaf: `${G}lueckenvers/blatt.webp`,
   rounds: [
@@ -131,35 +127,38 @@ export const hiob: Journey = {
   id: 'hiob',
   title: 'Hiob',
   subtitle: 'Mein Auge hat dich gesehen',
+  // Elternhinweis (STAND.md), klein auf der Abenteuer-Seite (AppAdventureHomeView): das Abenteuer erklärt das Leid nicht
+  parentNote: 'Hiob erzählt vom Verlust und von Krankheit, auch vom Tod seiner Kinder; zum gemeinsamen Hören ab 8 Jahren.',
   age: '8-10',
-  downloadMb: 8, // GESCHAETZT, nach dem Einbau von Bildern, Panorama und Ton mit journeyFiles(hiob) neu messen
-  medal: 'images/abenteuer/ui/medaille-josef.webp', // PLATZHALTER: die Josef-Medaille (vorhandenes Projektbild), bis images/abenteuer/hiob/medaille-v1.webp eingebaut ist (der Medaillen-Test verlangt eine echte Datei)
+  downloadMb: 11, // gemessen 20.12.2026: alle Dateien von journeyFiles(hiob) = 10,34 MB (eigene 9,32 + gemeinsame 1,02), aufgerundet
+  medal: `${PICS}medaille-v1.webp`, // Medaille 1 bis zu Antons Wahl
   // Geschenk-Ausmalbild (Standard bis zu Antons Wahl: Variante b): Die Tiere des HERRN (Hiob 38 bis 39), Konturzeichnung für Zehnjährige
-  gift: { title: 'Die Tiere des HERRN', image: `${PICS}geschenk-b.webp` },
+  gift: { title: 'Die Tiere des HERRN', image: `${PICS}geschenk-a.webp` },
   // die gemalte Karte (Panorama in drei Stücken, 9920 × 1648 px, OpenAI-Bildmodell): vom Hof des Festes über Verlust, Staubplatz, die schweigenden Freunde und den Hang bis zum Sturm, zum Regen danach und zum Haus voller Gäste (acht Stationen);
-  // Stationen aus ergebnis/panorama-<Fassung>/map-hiob*.json, Perlenweg aus hiobPath.ts (PLATZHALTER bis zum Panorama)
+  // Stationen aus ergebnis/panorama-<Fassung>/map-hiob*.json, Perlenweg aus hiobPath.ts
   map: {
     images: [1, 2, 3].map((n) => `images/abenteuer/hiob/karte-pano-v1-${n}.webp`),
     ring: josef.map.ring,
     aspect: 9920 / 1648,
     widthPx: 9920,
     stages: [
-      { x: 0.0454, y: 0.6200, d: 0.0339 },
-      { x: 0.1462, y: 0.4200, d: 0.0339 },
-      { x: 0.2470, y: 0.6200, d: 0.0339 },
-      { x: 0.3478, y: 0.4200, d: 0.0339 },
-      { x: 0.4486, y: 0.6200, d: 0.0339 },
-      { x: 0.5494, y: 0.4200, d: 0.0339 },
-      { x: 0.6502, y: 0.6200, d: 0.0339 },
-      { x: 0.7510, y: 0.4200, d: 0.0339 }
+      { x: 0.1411, y: 0.6250, d: 0.0339 },
+      { x: 0.1815, y: 0.1590, d: 0.0339 },
+      { x: 0.2188, y: 0.6189, d: 0.0339 },
+      { x: 0.3468, y: 0.6129, d: 0.0339 },
+      { x: 0.4657, y: 0.3277, d: 0.0339 },
+      { x: 0.5605, y: 0.6311, d: 0.0339 },
+      { x: 0.6815, y: 0.3883, d: 0.0339 },
+      { x: 0.9173, y: 0.6432, d: 0.0339 }
     ],
-    exam: { x: 0.9375, y: 0.6000, d: 0.0339 },
+    exam: { x: 0.9819, y: 0.6493, d: 0.0339 },
     path: HIOB_PATH
   },
   stages: [
     {
       id: 1,
       image: `${PICS}etappe-bild-01.webp`,
+      music: 'audio/abenteuer/hiob/musik-uzland-v1.mp3',
       title: 'Ein Mann im Land Uz',
       ref: 'Hiob 1,1–5',
       text: [
@@ -178,6 +177,7 @@ export const hiob: Journey = {
     {
       id: 2,
       image: `${PICS}etappe-bild-02.webp`,
+      music: 'audio/abenteuer/hiob/musik-siebentage-v1.mp3',
       title: 'Alles auf einmal',
       ref: 'Hiob 1,6.8–9.11–21',
       text: [
@@ -197,6 +197,7 @@ export const hiob: Journey = {
     {
       id: 3,
       image: `${PICS}etappe-bild-03.webp`,
+      music: 'audio/abenteuer/hiob/musik-siebentage-v1.mp3',
       title: 'Hiob in der Asche',
       ref: 'Hiob 2,7–10',
       text: [
@@ -215,6 +216,7 @@ export const hiob: Journey = {
     {
       id: 4,
       image: `${PICS}etappe-bild-04.webp`,
+      music: 'audio/abenteuer/hiob/musik-siebentage-v1.mp3',
       title: 'Die drei Freunde',
       ref: 'Hiob 2,11–13',
       text: [
@@ -233,6 +235,7 @@ export const hiob: Journey = {
     {
       id: 5,
       image: `${PICS}etappe-bild-05.webp`,
+      music: 'audio/abenteuer/hiob/musik-siebentage-v1.mp3',
       title: 'Ich weiß, dass mein Erlöser lebt',
       ref: 'Hiob 19,2.21.25–27; 23,3.8–10',
       text: [
@@ -251,6 +254,7 @@ export const hiob: Journey = {
     {
       id: 6,
       image: `${PICS}etappe-bild-06.webp`,
+      music: 'audio/abenteuer/hiob/musik-weitehimmel-v1.mp3',
       title: 'Der HERR antwortet aus dem Sturm',
       ref: 'Hiob 38,1.4–5.8–9.11.26–27.41; 39,5–6',
       text: [
@@ -269,6 +273,7 @@ export const hiob: Journey = {
     {
       id: 7,
       image: `${PICS}etappe-bild-07.webp`,
+      music: 'audio/abenteuer/hiob/musik-weitehimmel-v1.mp3',
       title: 'Mein Auge hat dich gesehen',
       ref: 'Hiob 40,3–5; 42,1–3.5',
       text: [
@@ -287,6 +292,7 @@ export const hiob: Journey = {
     {
       id: 8,
       image: `${PICS}etappe-bild-08.webp`,
+      music: 'audio/abenteuer/hiob/musik-weitehimmel-v1.mp3',
       title: 'Der HERR wendet Hiobs Not',
       ref: 'Hiob 42,7–14.16–17',
       text: [
@@ -320,14 +326,19 @@ for (const st of hiob.stages) {
 
 // the German recordings of the stories (voice Achernar, files "geschichte-NN-vK.mp3"; K is the version, a re-recorded story gets a new number); until a recording is made the app reads with the voice of the device.
 // stage -> version of the file in public/audio/abenteuer/hiob/ (written by bauen_hiob.py from the files that exist and ergebnis/geltend.json)
-const RECORDING_VERSION: Record<number, number> = {  } // TODO Leitung: Aufnahmen fehlen noch in public/audio/abenteuer/hiob/ (geltend.json des Ton-Agenten; python bauen_hiob.py --ton-einbauen)
+const RECORDING_VERSION: Record<number, number> = { 1: 3, 2: 1, 3: 1, 4: 2, 5: 1, 6: 6, 7: 3, 8: 1 }
 for (const s of hiob.stages) {
   const version = RECORDING_VERSION[s.id]
   const file = version ? `audio/abenteuer/hiob/geschichte-${String(s.id).padStart(2, '0')}-v${version}.mp3` : undefined
   Object.defineProperty(s, 'audio', { get: () => (adventureLanguage.value === 'en' ? undefined : file), enumerable: true, configurable: true })
 }
 
-// TODO Leitung: the music of its own is not in public/ yet: until then the general pieces play (journeyFiles puts them into the pack)
+// the background music of this adventure: pieces made with Google's Lyria; they follow one another at random (a stage with its own `music` plays exactly that piece)
+hiob.music = [
+  'audio/abenteuer/hiob/musik-uzland-v1.mp3',
+  'audio/abenteuer/hiob/musik-siebentage-v1.mp3',
+  'audio/abenteuer/hiob/musik-weitehimmel-v1.mp3'
+]
 
 // the English texts (title, stories, questions, hints) lie over the German ones; the screens show them when the app is English
 localize(hiob, hiobEn)

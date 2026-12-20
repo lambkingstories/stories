@@ -9,6 +9,7 @@ import type { TextOverlay } from '../localize'
 export const hiobEn: TextOverlay<Journey> = {
   title: 'Job',
   subtitle: 'My eye has seen you',
+  parentNote: 'Job tells of loss and illness, and also of the death of his children; best heard together, from age 8.',
   gift: { title: 'The Animals of the LORD' },
   stages: [
     {
@@ -161,4 +162,9 @@ export const hiobEn: TextOverlay<Journey> = {
   ]
 }
 
-// TODO Leitung: the English recordings are not in public/audio/abenteuer/hiob/ yet (bauen_hiob.py enters them as soon as they are)
+// the English recordings of the stories (voice Achernar, Gemini): geschichte-NN-en-vK.mp3 (K = version); a stage without a number in this list is read with the voice of the device
+const ENGLISH_RECORDING_VERSION: Record<number, number> = { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 2, 7: 1, 8: 4 }
+hiobEn.stages!.forEach((s, i) => {
+  const version = ENGLISH_RECORDING_VERSION[i + 1]
+  if (version) s.audio = `audio/abenteuer/hiob/geschichte-${String(i + 1).padStart(2, '0')}-en-v${version}.mp3`
+})

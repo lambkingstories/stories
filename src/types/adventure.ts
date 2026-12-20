@@ -3203,6 +3203,8 @@ export interface Journey {
   id: string
   title: string
   subtitle: string
+  /** A calm note for parents, shown small on the page of the journey (for a journey that tells of loss: it does not explain the suffering). */
+  parentNote?: string
   /** The age group the texts are written for. */
   age: '8-10'
   stages: AdventureStage[]

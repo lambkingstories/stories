@@ -1,4 +1,4 @@
-import { stripAbrahamFiles, stripAdamFiles, stripBabelFiles, stripDanielFiles, stripEliaFiles, stripGideonFiles, stripJakobFiles, stripJonaFiles, stripJosuaFiles, stripMoseFiles, stripNoahFiles, stripRutFiles, stripSamuelFiles, stripDavidFiles, stripSalomoFiles, stripElisaFiles, stripEsterFiles, stripNehemiaFiles, stripProphetenFiles, stripWeihnachtenFiles, stripTaufeFiles, stripFreundeFiles, stripWuesteFiles, stripWunderFiles, stripHeilungFiles, stripGleichnisseFiles, stripZachaeusFiles, stripLetztewocheFiles, stripOsternFiles, stripPfingstenFiles, stripPaulusFiles, stripPaulusromFiles, stripOffenbarungFiles, stripSohnFiles, stripIchbinFiles, stripBergpredigtFiles, stripSimsonFiles, stripJohannesFiles, stripHiskiaFiles, stripJosiaFiles, stripHeimkehrFiles } from './vite.config.noah'
+import { stripAbrahamFiles, stripAdamFiles, stripBabelFiles, stripDanielFiles, stripEliaFiles, stripGideonFiles, stripJakobFiles, stripJonaFiles, stripJosuaFiles, stripMoseFiles, stripNoahFiles, stripRutFiles, stripSamuelFiles, stripDavidFiles, stripSalomoFiles, stripElisaFiles, stripEsterFiles, stripNehemiaFiles, stripProphetenFiles, stripWeihnachtenFiles, stripTaufeFiles, stripFreundeFiles, stripWuesteFiles, stripWunderFiles, stripHeilungFiles, stripGleichnisseFiles, stripZachaeusFiles, stripLetztewocheFiles, stripOsternFiles, stripPfingstenFiles, stripPaulusFiles, stripPaulusromFiles, stripOffenbarungFiles, stripSohnFiles, stripIchbinFiles, stripBergpredigtFiles, stripSimsonFiles, stripJohannesFiles, stripHiskiaFiles, stripJosiaFiles, stripHeimkehrFiles, stripHiobFiles } from './vite.config.noah'
 import { splitMediaFiles } from './vite.config.media'
 import bookMedia from './src/data/bookMedia.json'
 import { fileURLToPath, URL } from 'node:url'
@@ -245,6 +245,10 @@ export default defineConfig(({ mode }) => {
       // The same for "Die Heimkehr: Ein neues Haus für den HERRN" (`VITE_INCLUDE_HEIMKEHR=true` / `vite --mode heimkehr`).
       if (env.VITE_SHOW_HEIMKEHR !== 'true' && env.VITE_INCLUDE_HEIMKEHR !== 'true') {
         stripHeimkehrFiles(outDir)
+      }
+      // The same for "Hiob: Mein Auge hat dich gesehen" (`VITE_INCLUDE_HIOB=true` / `vite --mode hiob`).
+      if (env.VITE_SHOW_HIOB !== 'true' && env.VITE_INCLUDE_HIOB !== 'true') {
+        stripHiobFiles(outDir)
       }
       // Media outside the program file (the test for 1.3, see src/utils/mediaSplit.ts): after the strips above, so only media that belong to the build are moved.
       if (env.VITE_MEDIA_SPLIT) {

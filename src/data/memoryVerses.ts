@@ -42,6 +42,11 @@ export const MEMORY_VERSES: Record<string, MemoryVerse> = {
     en: { ref: 'Genesis 50:20', text: `But as for you, ye thought evil against me; but God meant it unto good, to bring to pass, as it is this day, to save much people alive.` },
     line: { de: `Josefs Brüder hatten ihn verkauft. Jahre später sagte Josef zu ihnen, was Gott daraus gemacht hatte.`, en: `Joseph’s brothers had sold him. Years later Joseph told them what God had made of it.` }
   },
+  hiob: {
+    de: { ref: 'Hiob 42,5', text: `Ich hatte von dir mit den Ohren gehört; aber nun hat dich mein Auge gesehen.` },
+    en: { ref: 'Job 42:5', text: `I have heard of thee by the hearing of the ear: but now mine eye seeth thee.` },
+    line: { de: `Hiob antwortet dem HERRN, nachdem der HERR zu ihm geredet hat.`, en: `Job answers the LORD after the LORD has spoken to him.` }
+  },
   mose: {
     de: { ref: '2. Mose 14,14', text: `Der HERR wird für euch streiten, und ihr werdet still sein.` },
     en: { ref: 'Exodus 14:14', text: `The LORD shall fight for you, and ye shall hold your peace.` },

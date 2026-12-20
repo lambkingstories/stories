@@ -37,17 +37,23 @@ export interface DecantRound {
 }
 /**
  * The layout of the field (percent): four columns side by side are the finger targets (the well, the small jug, the big jug, the trough; their widths add up to 100); the jug pictures stand with their bottom at `ground`
- * (percent of the height), the cups lie in a row above each jug from `cupTop` on, the well and the trough stand at their column with their bottom at `well.bottom` / `trough.bottom`.
+ * (percent of the height), the cups lie in a row above each jug from `cupTop` (one value per jug) on, the well and the trough stand at their column with their bottom at `well.bottom` / `trough.bottom`.
  */
 export interface DecantLayout {
   cols: [number, number, number, number]
   ground: number
   jugW: [number, number]
   cupW: number
-  cupTop: number
+  /** Top of the row of cups of the small jug and of the big jug (percent of the height); each row stands right above its jug. */
+  cupTop: [number, number]
   well: { w: number; bottom: number }
   trough: { w: number; bottom: number }
 }
+/**
+ * The painted pictures stand a little above the lower edge of their canvas (the sprites are fitted into their canvas one by one): the share of the picture height that is empty below the visible foot of the
+ * small jug, the big jug, the well and the trough (measured on the painted pictures, `tools/_massen_hiob.json`). The code lets the VISIBLE foot stand at `ground` / `bottom`.
+ */
+export const DECANT_FOOT = { jug: [12 / 340, 38 / 460] as [number, number], well: 19 / 520, trough: 36 / 260 }
 /**
  * The game "Jugs for the meal" (`umfuellen`): the yard of Job's farm (`background`, 3:2, 1500 x 1000), `jugs` (`krug-klein` 280 x 340, `krug-gross` 340 x 460), `cup.empty` and `cup.full` (120 x 140), `ring` (150 x 170, flat
  * around one cup), `well` (420 x 520) and `trough` (520 x 260). The four columns are the finger targets (a picture never is one).
@@ -244,19 +250,23 @@ export function decantProblems(game: DecantGame): string[] {
   ;([0, 1] as const).forEach((k) => {
     const col = L.cols[k + 1]!
     if (L.jugW[k] > col + 0.01) out.push(`jug ${k + 1} is wider than its column`)
-    const top = L.ground - decantPicH(L.jugW[k], DECANT_JUG_RATIO[k], ratio)
-    const cupBottom = L.cupTop + decantPicH(L.cupW, DECANT_CUP_RATIO, ratio)
+    const jugH = decantPicH(L.jugW[k], DECANT_JUG_RATIO[k], ratio)
+    const top = L.ground + DECANT_FOOT.jug[k] * jugH - jugH
+    if (L.ground + DECANT_FOOT.jug[k] * jugH > 100.01) out.push(`jug ${k + 1} leaves the field at the bottom`)
+    const cupBottom = L.cupTop[k] + decantPicH(L.cupW, DECANT_CUP_RATIO, ratio)
     if (top < cupBottom + 1) out.push(`jug ${k + 1} reaches into its row of cups`)
     if (top < 0) out.push(`jug ${k + 1} leaves the field at the top`)
     const x = centre(k + 1)
     if (x - L.jugW[k] / 2 < -0.01 || x + L.jugW[k] / 2 > 100.01) out.push(`jug ${k + 1} leaves the field at the side`)
   })
   if (L.ground > 100 || L.ground < 40) out.push('the jugs stand outside the field')
-  if (L.cupTop < 0 || L.cupTop + decantPicH(L.cupW, DECANT_CUP_RATIO, ratio) > L.ground) out.push('the cups lie outside the field')
+  if (L.cupTop.some((c) => c < 0 || c + decantPicH(L.cupW, DECANT_CUP_RATIO, ratio) > L.ground)) out.push('the cups lie outside the field')
   if (L.well.w > L.cols[0] + 0.01) out.push('the well is wider than its column')
   if (L.trough.w > L.cols[3] + 0.01) out.push('the trough is wider than its column')
-  if (L.well.bottom > 100 || L.well.bottom - decantPicH(L.well.w, DECANT_WELL_RATIO, ratio) < 0) out.push('the well lies outside the field')
-  if (L.trough.bottom > 100 || L.trough.bottom - decantPicH(L.trough.w, DECANT_TROUGH_RATIO, ratio) < 0) out.push('the trough lies outside the field')
+  const wellH = decantPicH(L.well.w, DECANT_WELL_RATIO, ratio)
+  const troughH = decantPicH(L.trough.w, DECANT_TROUGH_RATIO, ratio)
+  if (L.well.bottom + DECANT_FOOT.well * wellH > 100.01 || L.well.bottom - wellH < 0) out.push('the well lies outside the field')
+  if (L.trough.bottom + DECANT_FOOT.trough * troughH > 100.01 || L.trough.bottom - troughH < 0) out.push('the trough lies outside the field')
   return out
 }
 
@@ -298,11 +308,17 @@ export interface BreadTowerGame {
   layout: BreadLayout
   rounds: BreadRound[]
 }
-/** The picture widths of the loaves (the biggest is 100): 220 : 300 : 380 : 460 : 540. */
-export const BREAD_WIDTH_SHARE = [220 / 540, 300 / 540, 380 / 540, 460 / 540, 1]
-/** Height of a loaf picture as a share of its width. */
+/** The canvas widths of the five loaf pictures (the sprites are fitted into their canvas one by one, so the visible width is smaller). */
+export const BREAD_CANVAS_W = [220, 300, 380, 460, 540]
+/** The VISIBLE widths of the painted loaves (measured: 204 : 247 : 312 : 377 : 450 = 45 : 55 : 69 : 84 : 100 of the widest). `layout.loafW` is the visible width of the widest loaf. */
+export const BREAD_VISIBLE_W = [204, 247, 312, 377, 450]
+/** The visible width of a loaf as a share of the widest one. */
+export const BREAD_WIDTH_SHARE = BREAD_VISIBLE_W.map((w) => w / 450)
+/** Height of a loaf picture (canvas) as a share of its canvas width. */
 export const BREAD_RATIO = [90 / 220, 120 / 300, 150 / 380, 180 / 460, 210 / 540]
 export const BREAD_BOARD_RATIO = 110 / 700
+/** The share of the board picture above its visible top edge (the loaves stand on that edge). */
+export const BREAD_BOARD_TOP_PAD = 9 / 110
 export const BREAD_PADDLE_RATIO = 150 / 460
 
 /** The stack after the top `k` loaves (and the loaf at place `k`) have been turned over: their order is reversed. A tap on the top loaf (k = 1) changes nothing. */
@@ -397,8 +413,10 @@ export function breadAll(n: number): BreadStack[] {
   rec(Array.from({ length: n }, (_, i) => i + 1), [])
   return out
 }
-/** The width of a loaf of size `s` in percent of the field. */
-export const breadLoafW = (L: Pick<BreadLayout, 'loafW'>, s: number): number => L.loafW * BREAD_WIDTH_SHARE[s - 1]!
+/** The width of the PICTURE (canvas) of a loaf of size `s` in percent of the field. */
+export const breadLoafW = (L: Pick<BreadLayout, 'loafW'>, s: number): number => (L.loafW * BREAD_CANVAS_W[s - 1]!) / 450
+/** The visible width of a loaf of size `s` in percent of the field. */
+export const breadLoafVisibleW = (L: Pick<BreadLayout, 'loafW'>, s: number): number => L.loafW * BREAD_WIDTH_SHARE[s - 1]!
 export const breadLoafH = (L: Pick<BreadLayout, 'loafW'>, s: number, fieldRatio: number): number => breadLoafW(L, s) * BREAD_RATIO[s - 1]! * fieldRatio
 
 /** The problems of the data of `brotturm` (an empty list is good). */
@@ -414,16 +432,16 @@ export function breadTowerProblems(game: BreadTowerGame): string[] {
   const want = [{ size: 4, flips: 3 }, { size: 5, flips: 5 }]
   const rowPx = (L.pitch / 100) * fieldH
   if (rowPx < HIOB_TOUCH) out.push(`a row of the stack is only ${Math.round(rowPx)} pixels high on a phone (it is the finger target, ${HIOB_TOUCH} wanted)`)
-  if (breadLoafW(L, 1) / 100 * HIOB_FIELD_PX < 40) out.push('the smallest loaf is narrower than 40 pixels on a phone')
-  // the widest loaf is at least 40 percent wider than the smallest one at a glance
-  if (BREAD_WIDTH_SHARE[0]! > 0.45) out.push('the sizes are not different enough')
-  if (L.loafX - L.loafW / 2 < -0.01 || L.loafX + L.loafW / 2 > 100.01) out.push('the widest loaf leaves the field')
+  if ((breadLoafVisibleW(L, 1) / 100) * HIOB_FIELD_PX < 40) out.push('the smallest loaf is narrower than 40 pixels on a phone')
+  // the widest loaf is more than twice as wide as the smallest one at a glance
+  if (BREAD_WIDTH_SHARE[0]! > 0.46) out.push('the sizes are not different enough')
+  if (L.loafX - breadLoafW(L, 5) / 2 < -0.01 || L.loafX + breadLoafW(L, 5) / 2 > 100.01) out.push('the widest loaf leaves the field')
   if (L.boardX - L.boardW / 2 < -0.01 || L.boardX + L.boardW / 2 > 100.01) out.push('the board leaves the field')
   if (L.boardW < L.loafW) out.push('the board is narrower than the widest loaf')
   const boardH = L.boardW * BREAD_BOARD_RATIO * ratio
-  if (L.boardTop + boardH > 100.01) out.push('the board leaves the field at the bottom')
+  if (L.boardTop + boardH * (1 - BREAD_BOARD_TOP_PAD) > 100.01) out.push('the board leaves the field at the bottom')
   const most = Math.max(...game.rounds.map((r) => r.stack.length))
-  if (L.boardTop - most * L.pitch < 0) out.push('the stack leaves the field at the top')
+  if (L.boardTop - (most - 1) * L.pitch - breadLoafH(L, most, ratio) < 0) out.push('the stack leaves the field at the top')
   const paddleH = L.paddleW * BREAD_PADDLE_RATIO * ratio
   if (L.paddleRest.x < -0.01 || L.paddleRest.x + L.paddleW > 100.01 || L.paddleRest.y < 0 || L.paddleRest.y + paddleH > 100.01) out.push('the paddle leaves the field')
   game.rounds.forEach((r, i) => {

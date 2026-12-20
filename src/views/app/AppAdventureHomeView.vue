@@ -294,6 +294,7 @@ async function doDelete() {
           PlusBadge
           span {{ t('app.adventure.plusBadgeLabel') }}
         p(class="journey-sub") {{ detail.journey.subtitle }}
+        p(v-if="detail.journey.parentNote" class="journey-note" data-test="journey-parent-note") {{ detail.journey.parentNote }}
         div(class="journey-bar" role="progressbar" :aria-valuenow="detail.doneCount" aria-valuemin="0" :aria-valuemax="detail.total")
           span(class="journey-fill" :style="{ width: Math.round((detail.doneCount / detail.total) * 100) + '%' }")
         p(class="journey-chap") {{ t('app.adventure.chapterOf', { n: Math.min(detail.doneCount + 1, detail.total), total: detail.total }) }}
@@ -848,6 +849,15 @@ $ink: var(--lk-text)
 .journey-sub
   margin: 0
   color: var(--lk-muted)
+
+// the note for parents: small and calm, under the subtitle
+.journey-note
+  margin: 2px 0 0
+  max-width: 30em
+  color: var(--lk-muted)
+  font-size: 0.9rem
+  line-height: 1.35
+  text-align: center
 
 .journey-bar
   width: 100%

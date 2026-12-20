@@ -16,6 +16,7 @@ export const CARD_ART: Record<string, CardArt> = {
   'abraham': { front: 'images/abenteuer/abraham/karte-vorn.webp', back: 'images/abenteuer/abraham/karte-hinten.webp' },
   'jakob': { front: 'images/abenteuer/jakob/karte-vorn.webp', back: 'images/abenteuer/jakob/karte-hinten.webp' },
   'josef': { front: 'images/abenteuer/josef/karte-vorn.webp', back: 'images/abenteuer/josef/karte-hinten.webp' },
+  'hiob': { front: 'images/abenteuer/hiob/karte-vorn.webp', back: 'images/abenteuer/hiob/karte-hinten.webp' },
   'mose': { front: 'images/abenteuer/mose/karte-vorn.webp', back: 'images/abenteuer/mose/karte-hinten.webp' },
   'wueste': { front: 'images/abenteuer/wueste/karte-vorn.webp', back: 'images/abenteuer/wueste/karte-hinten.webp' },
   'josua': { front: 'images/abenteuer/josua/karte-vorn.webp', back: 'images/abenteuer/josua/karte-hinten.webp' },

@@ -20,6 +20,7 @@ import useTaskProgress from '@/use/useTaskProgress'
 import { decantStars, extraMoves } from '@/utils/hiobGames'
 import {
   DECANT_CUP_RATIO,
+  DECANT_FOOT,
   DECANT_JUG_RATIO,
   DECANT_RING_RATIO,
   DECANT_RING_SHARE,
@@ -224,29 +225,32 @@ const jugStyle = (k: 0 | 1) => {
   const w = L.value.jugW[k]
   const h = decantPicH(w, DECANT_JUG_RATIO[k], ratio.value)
   const up = selected.value === k ? LIFT : 0
-  return { left: `${colMid(k + 1) - w / 2}%`, width: `${w}%`, top: `${L.value.ground - h - up}%` }
+  // the visible foot of the painted jug stands at `ground` (the picture has a little empty room below it)
+  return { left: `${colMid(k + 1) - w / 2}%`, width: `${w}%`, top: `${L.value.ground + DECANT_FOOT.jug[k] * h - h - up}%` }
 }
 const cupH = computed(() => decantPicH(L.value.cupW, DECANT_CUP_RATIO, ratio.value))
 const cupStyle = (k: 0 | 1, i: number) => {
   const rowW = caps.value[k] * L.value.cupW
-  return { left: `${colMid(k + 1) - rowW / 2 + i * L.value.cupW}%`, width: `${L.value.cupW}%`, top: `${L.value.cupTop}%` }
+  return { left: `${colMid(k + 1) - rowW / 2 + i * L.value.cupW}%`, width: `${L.value.cupW}%`, top: `${L.value.cupTop[k]}%` }
 }
 const ringStyle = computed(() => {
   const w = L.value.cupW * DECANT_RING_SHARE
   const h = decantPicH(w, DECANT_RING_RATIO, ratio.value)
   const rowW = caps.value[1] * L.value.cupW
   const cx = colMid(2) - rowW / 2 + (target.value - 0.5) * L.value.cupW
-  return { left: `${cx - w / 2}%`, width: `${w}%`, top: `${L.value.cupTop + cupH.value / 2 - h / 2}%` }
+  return { left: `${cx - w / 2}%`, width: `${w}%`, top: `${L.value.cupTop[1] + cupH.value / 2 - h / 2}%` }
 })
 const wellStyle = computed(() => {
   const w = L.value.well.w
-  return { left: `${colMid(0) - w / 2}%`, width: `${w}%`, top: `${L.value.well.bottom - decantPicH(w, DECANT_WELL_RATIO, ratio.value)}%` }
+  const h = decantPicH(w, DECANT_WELL_RATIO, ratio.value)
+  return { left: `${colMid(0) - w / 2}%`, width: `${w}%`, top: `${L.value.well.bottom + DECANT_FOOT.well * h - h}%` }
 })
 const troughStyle = computed(() => {
   const w = L.value.trough.w
-  return { left: `${colMid(3) - w / 2}%`, width: `${w}%`, top: `${L.value.trough.bottom - decantPicH(w, DECANT_TROUGH_RATIO, ratio.value)}%` }
+  const h = decantPicH(w, DECANT_TROUGH_RATIO, ratio.value)
+  return { left: `${colMid(3) - w / 2}%`, width: `${w}%`, top: `${L.value.trough.bottom + DECANT_FOOT.trough * h - h}%` }
 })
-const glowStyle = computed(() => ({ left: `${colMid(2) - L.value.cols[2]! / 2}%`, width: `${L.value.cols[2]}%`, top: `${L.value.cupTop - 4}%`, height: '22%' }))
+const glowStyle = computed(() => ({ left: `${colMid(2) - L.value.cols[2]! / 2}%`, width: `${L.value.cols[2]}%`, top: `${L.value.cupTop[1] - 4}%`, height: '22%' }))
 const JUG_COLOUR = ['#b9774a', '#a96a40']
 const colName = (c: Col) => t({ well: 'app.adventure.decantNameWell', small: 'app.adventure.decantNameSmall', big: 'app.adventure.decantNameBig', trough: 'app.adventure.decantNameTrough' }[c])
 const colLabel = (c: Col) => {
