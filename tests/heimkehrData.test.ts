@@ -199,7 +199,7 @@ describe('Heimkehr: the games', () => {
 
   it('the stage pictures: variant a (newer versions carry an ending, a new name for the cache of the phones); the medal, the gift and the map pieces lie in the folder of the adventure', () => {
     expect(heimkehr.stages.every((s) => /^images\/abenteuer\/heimkehr\/etappe-bild-\d\d(-v\d+|-n|-m|-b)?\.webp$/.test(s.image!))).toBe(true)
-    expect(heimkehr.gift.title).toBe('Der Grundstein')
+    expect(heimkehr.gift.title).toBe('Das neue Haus')
     expect(heimkehr.gift.image).toMatch(/^images\/abenteuer\/heimkehr\/geschenk(-[a-z0-9]+)*\.webp$/)
     expect(heimkehr.map.images.map((f) => f.replace(/-v\d-/, '-vN-'))).toEqual([1, 2, 3].map((n) => `images/abenteuer/heimkehr/karte-pano-vN-${n}.webp`))
     expect(heimkehr.medal).toMatch(/^images\/abenteuer\/(heimkehr\/medaille-v\d+|ui\/medaille-josef)\.webp$/)
@@ -280,7 +280,7 @@ describe('Heimkehr: map, files, English', () => {
     expect(en.exam).toHaveLength(6)
     setAdventureLanguage('en')
     expect(stage(1).title).toBe('A Letter to Babylon')
-    expect(heimkehr.gift.title).toBe('The Foundation Stone')
+    expect(heimkehr.gift.title).toBe('The New House')
     expect(task(3).vesselMove!.rounds[1]!.hint).toBe('Four bowls, spread over three places.')
     expect(task(5).leverLift!.rounds[0]!.hint).toBe('One block, one beam, one prop stone.')
     expect(task(8).rollShelf!.rounds[0]!.hint).toBe('Six rolls, two clues. Tap a clue: whatever does not fit goes dark.')

@@ -133,7 +133,7 @@ export const hiob: Journey = {
   downloadMb: 11, // gemessen 20.12.2026: alle Dateien von journeyFiles(hiob) = 10,34 MB (eigene 9,32 + gemeinsame 1,02), aufgerundet
   medal: `${PICS}medaille-v1.webp`, // Medaille 1 bis zu Antons Wahl
   // Geschenk-Ausmalbild (Standard bis zu Antons Wahl: Variante b): Die Tiere des HERRN (Hiob 38 bis 39), Konturzeichnung für Zehnjährige
-  gift: { title: 'Die Tiere des HERRN', image: `${PICS}geschenk-a.webp` },
+  gift: { title: 'Das Haus voller Gäste', image: `${PICS}geschenk-b.webp` },
   // die gemalte Karte (Panorama in drei Stücken, 9920 × 1648 px, OpenAI-Bildmodell): vom Hof des Festes über Verlust, Staubplatz, die schweigenden Freunde und den Hang bis zum Sturm, zum Regen danach und zum Haus voller Gäste (acht Stationen);
   // Stationen aus ergebnis/panorama-<Fassung>/map-hiob*.json, Perlenweg aus hiobPath.ts
   map: {
@@ -196,7 +196,7 @@ export const hiob: Journey = {
     },
     {
       id: 3,
-      image: `${PICS}etappe-bild-03.webp`,
+      image: `${PICS}etappe-bild-03-b.webp`,
       music: 'audio/abenteuer/hiob/musik-siebentage-v1.mp3',
       title: 'Hiob in der Asche',
       ref: 'Hiob 2,7–10',
@@ -234,7 +234,7 @@ export const hiob: Journey = {
     },
     {
       id: 5,
-      image: `${PICS}etappe-bild-05.webp`,
+      image: `${PICS}etappe-bild-05-b.webp`,
       music: 'audio/abenteuer/hiob/musik-siebentage-v1.mp3',
       title: 'Ich weiß, dass mein Erlöser lebt',
       ref: 'Hiob 19,2.21.25–27; 23,3.8–10',
@@ -291,7 +291,7 @@ export const hiob: Journey = {
     },
     {
       id: 8,
-      image: `${PICS}etappe-bild-08.webp`,
+      image: `${PICS}etappe-bild-08-b.webp`,
       music: 'audio/abenteuer/hiob/musik-weitehimmel-v1.mp3',
       title: 'Der HERR wendet Hiobs Not',
       ref: 'Hiob 42,7–14.16–17',

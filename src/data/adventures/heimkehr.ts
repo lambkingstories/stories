@@ -195,9 +195,9 @@ export const heimkehr: Journey = {
   subtitle: 'Von Babel zurück nach Jerusalem, bis das Haus fertig ist',
   age: '8-10',
   downloadMb: 12, // gemessen 20.12.2026: alle 101 Dateien von journeyFiles(heimkehr) = 11,70 MB, aufgerundet
-  medal: `${PICS}medaille-v1.webp`, // Medaille 1 bis zu Antons Wahl
+  medal: `${PICS}medaille-v3.webp`, // Medaille 3 (Antons Wahl 23.12.2026)
   // Geschenk-Ausmalbild (Standard bis zu Antons Wahl: Variante b): Der Grundstein, Konturzeichnung für Zehnjährige
-  gift: { title: 'Der Grundstein', image: `${PICS}geschenk-b.webp` },
+  gift: { title: 'Das neue Haus', image: `${PICS}geschenk-b.webp` },
   // die gemalte Karte (Panorama in drei Stücken, 9920 × 1648 px, OpenAI-Bildmodell): von Babel über den Zug und den Altar, den Grundstein, die Arbeit, die Propheten und den Brief an den König bis zum fertigen Haus (neun Stationen);
   // Stationen aus ergebnis/panorama-<Fassung>/map-heimkehr*.json, Perlenweg aus heimkehrPath.ts
   map: {
@@ -222,7 +222,7 @@ export const heimkehr: Journey = {
   stages: [
     {
       id: 1,
-      image: `${PICS}etappe-bild-01.webp`,
+      image: `${PICS}etappe-bild-01-b.webp`,
       music: 'audio/abenteuer/heimkehr/musik-ferne-v1.mp3',
       title: 'Ein Brief nach Babel',
       ref: 'Jeremia 29,1.4–5.7.10–11.13–14',
@@ -242,7 +242,7 @@ export const heimkehr: Journey = {
     },
     {
       id: 2,
-      image: `${PICS}etappe-bild-02.webp`,
+      image: `${PICS}etappe-bild-02-b.webp`,
       music: 'audio/abenteuer/heimkehr/musik-ferne-v1.mp3',
       title: 'Kores ruft aus',
       ref: 'Esra 1,1–4',
@@ -280,7 +280,7 @@ export const heimkehr: Journey = {
     },
     {
       id: 4,
-      image: `${PICS}etappe-bild-04.webp`,
+      image: `${PICS}etappe-bild-04-b.webp`,
       music: 'audio/abenteuer/heimkehr/musik-grundstein-v1.mp3',
       title: 'Der Altar',
       ref: 'Esra 3,1–2.4.6',

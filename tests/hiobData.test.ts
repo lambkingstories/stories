@@ -216,7 +216,7 @@ describe('Hiob: the games', () => {
 
   it('the stage pictures: variant a (newer versions carry an ending, a new name for the cache of the phones); the medal, the gift and the map pieces lie in the folder of the adventure', () => {
     expect(hiob.stages.every((s) => /^images\/abenteuer\/hiob\/etappe-bild-\d\d(-v\d+|-n|-m|-b)?\.webp$/.test(s.image!))).toBe(true)
-    expect(hiob.gift.title).toBe('Die Tiere des HERRN')
+    expect(hiob.gift.title).toBe('Das Haus voller Gäste')
     expect(hiob.gift.image).toMatch(/^images\/abenteuer\/hiob\/geschenk(-[a-z0-9]+)*\.webp$/)
     expect(hiob.map.images.map((f) => f.replace(/-v\d-/, '-vN-'))).toEqual([1, 2, 3].map((n) => `images/abenteuer/hiob/karte-pano-vN-${n}.webp`))
     expect(hiob.medal).toMatch(/^images\/abenteuer\/(hiob\/medaille-v\d+|ui\/medaille-josef)\.webp$/)
@@ -298,7 +298,7 @@ describe('Hiob: map, files, English', () => {
     expect(en.exam).toHaveLength(6)
     setAdventureLanguage('en')
     expect(stage(1).title).toBe('A Man in the Land of Uz')
-    expect(hiob.gift.title).toBe('The Animals of the LORD')
+    expect(hiob.gift.title).toBe('The House Full of Guests')
     expect(task(1).decant!.rounds[1]!.hint).toBe('The same jugs, the ring sits higher.')
     expect(task(8).breadTower!.rounds[0]!.hint).toBe('Four loaves.')
     expect(task(6).verse!.rounds[0]!.words[0]).toBe('raven')

@@ -10,7 +10,7 @@ export const hiobEn: TextOverlay<Journey> = {
   title: 'Job',
   subtitle: 'My eye has seen you',
   parentNote: 'Job tells of loss and illness, and also of the death of his children; best heard together, from age 8.',
-  gift: { title: 'The Animals of the LORD' },
+  gift: { title: 'The House Full of Guests' },
   stages: [
     {
       title: 'A Man in the Land of Uz',

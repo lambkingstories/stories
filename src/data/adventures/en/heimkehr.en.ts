@@ -9,7 +9,7 @@ import type { TextOverlay } from '../localize'
 export const heimkehrEn: TextOverlay<Journey> = {
   title: 'The Homecoming: A New House for the LORD',
   subtitle: 'From Babylon back to Jerusalem, until the house is finished',
-  gift: { title: 'The Foundation Stone' },
+  gift: { title: 'The New House' },
   stages: [
     {
       title: 'A Letter to Babylon',
