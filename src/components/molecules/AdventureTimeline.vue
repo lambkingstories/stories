@@ -18,6 +18,8 @@ export interface TimelineItem {
   medal: string | null
   stars: number
   plus: boolean
+  /** the adventure that has to be finished first, `null` when open */
+  waits?: { title: string } | null
   begun: boolean
   /** every stage is gone through */
   finished?: boolean
@@ -124,7 +126,7 @@ defineExpose({ scrollToEpoch, scrollToCurrent })
               div(v-for="(e, i) in g.entries" :key="e.id" :data-id="e.id" :class="['tl-node', i % 2 ? 'is-down' : 'is-up', { 'is-current': e.id === currentId, 'is-closed': !e.item, 'is-done': !!e.item?.medal }]")
                 span(class="tl-dot") {{ e.nr }}
                 span(class="tl-stem" aria-hidden="true")
-                button(v-if="e.item" type="button" class="tl-card" :class="{ 'is-finished': e.item.finished }" @click="emit('pick', e.item.journey.id)")
+                button(v-if="e.item" type="button" class="tl-card" :class="{ 'is-finished': e.item.finished, 'is-waiting': !!e.item.waits }" @click="emit('pick', e.item.journey.id)")
                   span(v-if="e.item.finished" class="tl-check" aria-hidden="true") ✓
                   span(v-if="e.id === currentId" class="tl-flag") {{ t('app.adventure.timelineHere') }}
                   span(v-if="e.item.plus" class="tl-plus")
@@ -132,10 +134,13 @@ defineExpose({ scrollToEpoch, scrollToCurrent })
                   span(class="tl-art")
                     img(:src="prependBaseUrl(medalThumb(e.item.journey.medal))" alt="" draggable="false" @error="(ev) => onThumbError(ev, prependBaseUrl(e.item?.journey.medal ?? ''))")
                     img(v-if="e.item.medal" :src="cupOf(e.item.medal)" alt="" class="tl-cup" draggable="false")
+                    img(v-if="e.item.waits" :src="ui('lock')" alt="" class="tl-lock" draggable="false")
                   span(class="tl-name") {{ e.title }}
-                  span(v-if="e.item.begun && !e.item.medal" class="tl-bar" aria-hidden="true")
-                    span(class="tl-fill" :style="{ width: Math.round((e.item.doneCount / e.item.total) * 100) + '%' }")
-                  AdventureStars(:stars="e.item.stars" :size="14")
+                  span(v-if="e.item.waits" class="tl-after") {{ t('app.adventure.chainAfter', { title: e.item.waits.title }) }}
+                  template(v-else)
+                    span(v-if="e.item.begun && !e.item.medal" class="tl-bar" aria-hidden="true")
+                      span(class="tl-fill" :style="{ width: Math.round((e.item.doneCount / e.item.total) * 100) + '%' }")
+                    AdventureStars(:stars="e.item.stars" :size="14")
                 div(v-else class="tl-card is-closed")
                   span(class="tl-art")
                     //- the medal of a closed adventure already carries its padlock: no second lock on top
@@ -425,6 +430,30 @@ $gap: 30px
   bottom: -4px
   width: 38px !important
   height: 38px !important
+
+// waiting: the adventure before it has to be finished first, as on the tiles of the list (Anton 22.12.2026)
+.tl-card.is-waiting
+  .tl-art > img:first-child
+    filter: grayscale(1) opacity(0.55)
+
+  .tl-name
+    color: var(--lk-muted)
+
+.tl-art img.tl-lock
+  position: absolute
+  left: 50%
+  top: 50%
+  width: 34%
+  height: auto
+  transform: translate(-50%, -50%)
+  filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.35))
+
+.tl-after
+  padding: 0 4px
+  font-size: 0.76rem
+  font-weight: 700
+  line-height: 1.2
+  color: var(--lk-muted)
 
 .tl-name
   padding: 0 6px

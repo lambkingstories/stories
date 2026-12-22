@@ -20,7 +20,9 @@ export function mediaDirsOf(outDir: string, ids: string[]): string[] {
   if (ids.includes('*')) {
     return [
       ...subDirs(resolve(outDir, 'images/abenteuer')).filter((n) => n !== 'ui').map((n) => `images/abenteuer/${n}`),
-      ...subDirs(resolve(outDir, 'audio/abenteuer')).map((n) => `audio/abenteuer/${n}`)
+      ...subDirs(resolve(outDir, 'audio/abenteuer')).map((n) => `audio/abenteuer/${n}`),
+      // the recordings of the books (read aloud)
+      ...(existsSync(resolve(outDir, 'audio/buecher')) ? ['audio/buecher'] : [])
     ]
   }
   return ids.flatMap((id) => [`images/abenteuer/${id}`, `images/abenteuer/spiele/${id}`, `audio/abenteuer/${id}`])

@@ -30,13 +30,13 @@ export const MEDIA_SPLIT_ON = IDS.length > 0
 export const MEDIA_TEST_LINK: boolean = MEDIA_SPLIT_ON && import.meta.env.VITE_MEDIA_TEST === 'true'
 
 /**
- * `*`: everything below `images/abenteuer/` except the signs of the adventure screens (`ui/`), and the sound folders below `audio/abenteuer/` (the little sound
- * effects and pieces of music that lie directly in it stay in the program, every screen needs them).
+ * `*`: everything below `images/abenteuer/` except the signs of the adventure screens (`ui/`), the sound folders below `audio/abenteuer/` (the little sound
+ * effects and pieces of music that lie directly in it stay in the program, every screen needs them) and the recordings of the books (`audio/buecher/`).
  */
 const PATTERN = !MEDIA_SPLIT_ON
   ? null
   : IDS.includes('*')
-    ? /^(images\/abenteuer\/(?!ui\/)|audio\/abenteuer\/[^/]+\/)/
+    ? /^(images\/abenteuer\/(?!ui\/)|audio\/abenteuer\/[^/]+\/|audio\/buecher\/)/
     : new RegExp(`^(images/abenteuer/(spiele/)?(${IDS.join('|')})/|audio/abenteuer/(${IDS.join('|')})/)`)
 
 /** The name of the little picture that is put at the root of the media folder: if it loads, the folder is found. */

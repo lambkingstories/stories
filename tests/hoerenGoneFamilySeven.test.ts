@@ -15,7 +15,8 @@ import { routeToNav } from '@/use/useAppNav'
 vi.mock('@/use/useSfx', () => ({ default: () => ({ play: vi.fn(), tap: vi.fn() }) }))
 vi.mock('@/use/useMusic', () => ({ default: () => ({ playFamily: vi.fn(), playGame: vi.fn(), stop: vi.fn() }) }))
 const showUpsell = vi.fn()
-vi.mock('@/use/usePremium', () => ({ PREMIUM_TEASER: true, hasFeature: () => false, showUpsell: (...a: unknown[]) => showUpsell(...a) }))
+// Plus is switched off in the app for now (see usePremium): the hub with its Plus boxes is what is shown when it is on
+vi.mock('@/use/usePremium', () => ({ PREMIUM_TEASER: true, PLUS_ON: true, PLUS_UI: true, hasFeature: () => false, showUpsell: (...a: unknown[]) => showUpsell(...a) }))
 const push = vi.fn()
 vi.mock('vue-router', async (orig) => ({
   ...(await orig<typeof import('vue-router')>()),

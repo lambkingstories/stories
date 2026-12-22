@@ -79,7 +79,8 @@ try {
  * no screen change is played (Anton 22.11.2026: the back button then ends arranging).
  */
 // (`read=1` is such a sign too: a coloring book opened in its reading mode takes it from the address again without the screen being made new)
-const SIGNS = ['arrange', 'read']
+// (`locked=<id>` on the adventure list: the page shows the window once and takes the sign from the address)
+const SIGNS = ['arrange', 'read', 'locked']
 // (`book=<id>` on the lists of the area "Lesen" is one as well: the list shows the book once and takes the sign from the address; on the painting screen `book` is a real part of the address)
 const withoutArrange = (query: Record<string, unknown>, name: unknown) =>
   // (`e=1` on the painting screen is the history step of a sheet opened in the menu, see `markEditing`: a screen made new there lost its sheet before it was drawn)

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * The parents' window, opened by the "Eltern" button: a floating, softly rounded window with the companion lamb on its rim.
- * It collects everything that is meant for grown-ups: Lamby Plus, the shop, the settings (and, as one small line at the end,
+ * It collects everything that is meant for grown-ups: the shop, bringing bought books back (and Lamby Plus, when it is on), the settings (and, as one small line at the end,
  * voluntary support: PayPal, Ko-fi, on iOS the in-app tip)
  * and the legal texts. Everything that leaves the app goes through `openExternal`, which asks the parental gate first.
  * The symbols (PayPal, Ko-fi, shop, settings, shield) are pictures in `public/images/icons/ui/`.
@@ -14,7 +14,9 @@ import LkCompanion from '@/components/atoms/LkCompanion.vue'
 import TipButton from '@/components/molecules/TipButton.vue'
 import ContactLinks from '@/components/molecules/ContactLinks.vue'
 import { isIOS } from '@/utils/platform'
-import { PREMIUM_TEASER } from '@/use/usePremium'
+import usePremium, { PLUS_UI, PREMIUM_TEASER } from '@/use/usePremium'
+import usePurchases from '@/use/usePurchases'
+import { MANAGE_URL } from '@/data/plusProducts'
 import { openExternal } from '@/utils/openExternal'
 import { prependBaseUrl } from '@/utils/function'
 import { bank } from '@/data/donation'
@@ -51,6 +53,19 @@ const brand = (name: string) => prependBaseUrl(`images/icons/ui/${name}.webp`)
 function go(name: string) {
   emit('close')
   void router.push({ name })
+}
+
+// without Plus the books are bought one by one: here they are brought back (Apple asks for this button). Whoever still has a subscription
+// from before can end it here.
+const { plusOn, plusInfo } = usePremium()
+const purchases = usePurchases()
+const restoring = computed(() => purchases.status.value === 'purchasing')
+const restoreNote = computed(() => (purchases.status.value === 'idle' || purchases.status.value === 'done' ? t('app.buy.restoreHint') : t(`app.buy.status_${purchases.status.value}`)))
+async function restore() {
+  if (await requireParent()) await purchases.restoreAll()
+}
+async function manageSubscription() {
+  if (await requireParent()) void openExternal(isIOS ? MANAGE_URL.ios : MANAGE_URL.android)
 }
 
 /** The numbers about the child are for grown-ups only: the gate comes first. */
@@ -95,7 +110,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
 
             div(class="sheet-rule")
 
-            button(v-if="PREMIUM_TEASER" type="button" class="sheet-row" @click="go('app-plus')")
+            button(v-if="PLUS_UI" type="button" class="sheet-row" @click="go('app-plus')")
               ZIconography(name="star" :size="30" class="row-icon")
               span(class="row-text")
                 span(class="row-title") {{ t('app.plus.title') }}
@@ -107,6 +122,19 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
               span(class="row-text")
                 span(class="row-title") {{ t('app.features.title') }}
                 span(class="row-sub") {{ t('app.parent.featuresText') }}
+              ZIconography(name="chevron-right" :size="22")
+
+            button(v-if="PREMIUM_TEASER && !PLUS_UI" type="button" class="sheet-row" data-test="parent-restore" :disabled="restoring" @click="restore")
+              ZIconography(name="restart" :size="30" class="row-icon")
+              span(class="row-text")
+                span(class="row-title") {{ t('app.buy.restore') }}
+                span(class="row-sub" role="status") {{ restoreNote }}
+              ZIconography(name="chevron-right" :size="22")
+
+            button(v-if="!PLUS_UI && plusOn && plusInfo" type="button" class="sheet-row" data-test="parent-manage" @click="manageSubscription")
+              ZIconography(name="settings" :size="30" class="row-icon")
+              span(class="row-text")
+                span(class="row-title") {{ t('app.plus.manage') }}
               ZIconography(name="chevron-right" :size="22")
 
             button(type="button" class="sheet-row" @click="openExternal(STORE_URL)")

@@ -21,7 +21,7 @@ import useAdventure from '@/use/useAdventure'
 import useGameWishes from '@/use/useGameWishes'
 import { rewardGames } from '@/utils/rewards'
 import { prependBaseUrl } from '@/utils/function'
-import { PREMIUM_TEASER } from '@/use/usePremium'
+import { PLUS_UI } from '@/use/usePremium'
 import { PUZZLE_UI } from '@/data/puzzleWords'
 import { toLang } from '@/utils/lambiBrain'
 
@@ -94,7 +94,7 @@ const rooms = computed<Room[]>(() => [
         router-link(v-for="g in free" :key="g.key" :to="{ name: g.to }" :class="['gr-box', 'gr-box--' + g.key]" :data-free="g.key")
           img(:src="prependBaseUrl(`images/familie/symbole/${g.key === 'puzzle' ? 'puzzle-3' : g.key}.webp`)" alt="" draggable="false")
           span(class="gr-box-name") {{ g.title }}
-          span(v-if="PREMIUM_TEASER" class="gr-box-free") {{ t('app.bigGames.rooms.free') }}
+          span(v-if="PLUS_UI" class="gr-box-free") {{ t('app.bigGames.rooms.free') }}
       router-link(
         v-for="r in rooms"
         :key="r.key"

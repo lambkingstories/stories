@@ -35,6 +35,20 @@ def stage_text(n: int) -> list[str]:
     return [p for p in paras if p]
 
 
+def wav_samples(raw: bytes) -> bytes:
+    """The service sends a WAV file with a "C2PA" block (proof of origin) behind the samples. Only the data chunk is sound:
+    read as a whole, that block is heard as a burst of noise at the end (found 22.12.2026)."""
+    if raw[:4] != b'RIFF':
+        return raw
+    i = 12
+    while i + 8 <= len(raw):
+        size = int.from_bytes(raw[i + 4:i + 8], 'little')
+        if raw[i:i + 4] == b'data':
+            return raw[i + 8:i + 8 + size]
+        i += 8 + size + (size & 1)
+    raise RuntimeError('WAV without a data chunk')
+
+
 def synth(text: str, voice: str) -> np.ndarray:
     key = os.environ['GEMINI_API_KEY']
     body = {
@@ -53,8 +67,9 @@ def synth(text: str, voice: str) -> np.ndarray:
         try:
             data = json.load(urllib.request.urlopen(req, timeout=180))
             part = data['candidates'][0]['content']['parts'][0]['inlineData']
-            pcm = base64.b64decode(part['data'])
-            return np.frombuffer(pcm, dtype=np.int16)
+            pcm = wav_samples(base64.b64decode(part['data']))
+            # a little silence behind the last word: then the tidying in clean() never mistakes a short last word for a noise
+            return np.concatenate([np.frombuffer(pcm, dtype=np.int16), np.zeros(4800, dtype=np.int16)])
         except urllib.error.HTTPError as e:
             msg = e.read()[:300]
             print('HTTP', e.code, msg, file=sys.stderr)

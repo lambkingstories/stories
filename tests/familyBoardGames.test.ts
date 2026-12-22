@@ -63,7 +63,11 @@ describe('the two new board games on the screen', () => {
     vi.spyOn(Math, 'random').mockReturnValue(0.4) // a 3
     await w.find('[data-test="die"]').trigger('click')
     await vi.advanceTimersByTimeAsync(3000)
-    // one sheep only, nothing to choose: it walked by itself and the other one is on turn
+    // the child taps the sheep that walks, also when only one can (Anton 22.12.2026)
+    expect(w.find('[data-test="turn-name"]').text()).toContain('Spieler 1')
+    expect(w.find('[data-test="turn-hint"]').text()).toContain(sheep.pick)
+    await w.find('[data-test="sheep-0-0"]').trigger('click')
+    await vi.advanceTimersByTimeAsync(5000)
     expect(w.find('[data-test="turn-name"]').text()).toContain('Spieler 2')
     vi.spyOn(Math, 'random').mockRestore()
     await w.find('.fam-bar-btn').trigger('click')
@@ -82,6 +86,8 @@ describe('the two new board games on the screen', () => {
     expect(w.find('.fam-bar').text()).toContain('Lamby')
     vi.spyOn(Math, 'random').mockReturnValue(0.4)
     await w.find('[data-test="die"]').trigger('click')
+    await vi.advanceTimersByTimeAsync(3000)
+    await w.find('[data-test="sheep-0-0"]').trigger('click')
     await vi.advanceTimersByTimeAsync(9000)
     expect(w.find('[data-test="turn-name"]').text()).toContain('Spieler 1')
     vi.spyOn(Math, 'random').mockRestore()

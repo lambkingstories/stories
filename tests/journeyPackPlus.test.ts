@@ -9,7 +9,8 @@ import { mose } from '@/data/adventures/mose'
 async function load(env: Record<string, string>) {
   vi.resetModules()
   localStorage.clear()
-  for (const [k, v] of Object.entries(env)) vi.stubEnv(k, v)
+  // Lamby Plus is switched off in the app for now (`VITE_PLUS`, see usePremium): these tests are about Plus as it works when it is on again.
+  for (const [k, v] of Object.entries({ VITE_PLUS: 'true', ...env })) vi.stubEnv(k, v)
   const pack = (await import('@/use/useJourneyPack')).default()
   const premium = await import('@/use/usePremium')
   return { pack, premium }

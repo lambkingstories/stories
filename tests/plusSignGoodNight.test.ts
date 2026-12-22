@@ -17,10 +17,11 @@ vi.mock('@/use/useVoices', () => ({ listVoices: vi.fn(async () => []), getVoiceB
 
 const i18n = createI18n({ legacy: false, locale: 'de', fallbackLocale: 'de', messages: messages as never, missingWarn: false, fallbackWarn: false })
 
+// Lamby Plus is switched off in the app for now (`VITE_PLUS`, see usePremium): these tests are about Plus as it works when it is on again.
 async function load(env: Record<string, string>) {
   vi.resetModules()
   localStorage.clear()
-  for (const [k, v] of Object.entries(env)) vi.stubEnv(k, v)
+  for (const [k, v] of Object.entries({ VITE_PLUS: 'true', ...env })) vi.stubEnv(k, v)
 }
 
 afterEach(() => {

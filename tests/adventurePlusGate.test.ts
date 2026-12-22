@@ -26,6 +26,8 @@ const opts = { global: { plugins: [i18n], stubs: { RouterLink: true } }, attachT
 
 beforeEach(() => {
   localStorage.clear()
+  // not the first visit: Lamby's welcome is not on the screen
+  localStorage.setItem('lk-adventure-intro-v1', '1')
   push.mockClear()
   showUpsell.mockClear()
   download.mockClear()

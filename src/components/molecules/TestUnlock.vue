@@ -9,7 +9,7 @@ import { journeys } from '@/data/adventures'
 import useAdventure from '@/use/useAdventure'
 import useBigGames from '@/use/useBigGames'
 import { BIG_GAMES } from '@/data/bigGames'
-import usePremium from '@/use/usePremium'
+import usePremium, { PLUS_ON } from '@/use/usePremium'
 
 const BACKUP = 'lk-adventure-backup-v1'
 
@@ -75,9 +75,11 @@ function restore() {
     p(class="tu-text") {{ t('app.testUnlock.text') }}
     button(type="button" class="lk-btn lk-btn--full" @click="unlockAll") {{ t('app.testUnlock.unlock') }}
     button(v-if="canRestore" type="button" class="lk-btn lk-btn--full lk-btn--outline tu-restore" @click="restore") {{ t('app.testUnlock.restore') }}
-    p(class="tu-text tu-plus-state" data-test="tu-plus-state") {{ plusOn ? t('app.testUnlock.plusIsOn') : t('app.testUnlock.plusIsOff') }}
-    button(type="button" :class="['lk-btn', 'lk-btn--full', { 'lk-btn--outline': plusOn }]" data-test="tu-plus" @click="setTestPlus(!plusOn)") {{ plusOn ? t('app.plus.testOff') : t('app.plus.testOn') }}
-    button(type="button" :class="['lk-btn', 'lk-btn--full', { 'lk-btn--outline': freeOn }]" data-test="tu-free" @click="setTestFree(!freeOn)") {{ freeOn ? t('app.plus.testFreeOff') : t('app.plus.testFreeOn') }}
+    //- the switches of Plus and of the free time: only while Plus exists (off for now, see `usePremium`)
+    template(v-if="PLUS_ON")
+      p(class="tu-text tu-plus-state" data-test="tu-plus-state") {{ plusOn ? t('app.testUnlock.plusIsOn') : t('app.testUnlock.plusIsOff') }}
+      button(type="button" :class="['lk-btn', 'lk-btn--full', { 'lk-btn--outline': plusOn }]" data-test="tu-plus" @click="setTestPlus(!plusOn)") {{ plusOn ? t('app.plus.testOff') : t('app.plus.testOn') }}
+      button(type="button" :class="['lk-btn', 'lk-btn--full', { 'lk-btn--outline': freeOn }]" data-test="tu-free" @click="setTestFree(!freeOn)") {{ freeOn ? t('app.plus.testFreeOff') : t('app.plus.testFreeOn') }}
     p(v-if="note" class="tu-note" role="status") {{ note }}
 </template>
 

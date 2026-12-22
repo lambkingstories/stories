@@ -27,9 +27,8 @@ import {
   rollDie6,
   sheepSpot,
   useBlessing,
-  swapDie,
+  canBless,
   botBlessing,
-  botSwap,
   type SheepState
 } from '@/utils/sheepGame'
 
@@ -106,18 +105,13 @@ describe('Schafe im Stall: the rules', () => {
     expect(r.events).toContain('win')
   })
 
-  it('comforts with a blessing after two turns without a move, and a blessing rolls again', () => {
+  it('comforts with a blessing after two turns without a move', () => {
     let s = place(newSheepGame(2, 2), [[PEN, PEN], [0, PEN]])
     s = pass(roll(s, 1)).state
     s = move(roll(s, 1), 0).state
     const second = pass(roll(s, 2))
     expect(second.events).toContain('comfort')
     expect(second.state.seats[0]!.blessings).toBe(1)
-    const own: SheepState = { ...newSheepGame(2, 2), seats: newSheepGame(2, 2).seats.map((x) => ({ ...x, blessings: BLESSINGS_MAX })) }
-    const again = useBlessing(roll(own, 1))
-    expect(again.phase).toBe('roll')
-    expect(again.seats[0]!.blessings).toBe(BLESSINGS_MAX - 1)
-    expect(useBlessing(roll(newSheepGame(2, 2), 1))).toEqual(roll(newSheepGame(2, 2), 1))
   })
 
   it('after one round the sheep comes back to its start field and only then goes into its stall', () => {
@@ -139,26 +133,43 @@ describe('Schafe im Stall: the rules', () => {
     }
   })
 
-  it('a blessing gives a second roll and one takes the better number', () => {
+  it('a blessing brings a waiting sheep out, also without a 5 or 6 (Anton 22.12.2026)', () => {
     const base: SheepState = { ...newSheepGame(2, 2), seats: newSheepGame(2, 2).seats.map((x) => ({ ...x, blessings: 2 })) }
     const first = roll(place(base, [[3, PEN]]), 2)
-    const blessed = useBlessing(first)
-    expect(blessed.phase).toBe('roll')
-    expect(blessed.alt).toBe(2)
-    expect(useBlessing(blessed)).toBe(blessed)
-    // the second number is 5: both numbers can be taken, the better one by Lamby
-    const second = afterRoll(blessed, 5)
-    expect(second.state.die).toBe(5)
-    expect(second.state.alt).toBe(2)
-    expect(swapDie(second.state).die).toBe(2)
-    expect(swapDie(swapDie(second.state)).die).toBe(5)
-    expect(botSwap(second.state)).toBe(false)
-    expect(botSwap(swapDie(second.state))).toBe(true)
-    // after the move the next one is on turn and the memory of the first number is gone
-    const moved = move(second.state, 0).state
-    expect(moved.alt).toBe(0)
-    // a small number is a reason for Lamby to use a blessing, a big one is not
-    expect(botBlessing(first, 1, () => 0)).toBe(true)
+    expect(canBless(first)).toBe(true)
+    const r = useBlessing(first)
+    expect(r.events).toContain('blessOut')
+    expect(r.state.seats[0]!.sheep).toEqual([3, 0])
+    expect(r.state.seats[0]!.blessings).toBe(1)
+    // that was the move of this roll: the next one is on turn
+    expect(r.state.turn).toBe(1)
+    expect(r.state.phase).toBe('roll')
+  })
+
+  it('a blessing also helps when no sheep can walk, but not when the number brings one out anyway or none waits', () => {
+    const base: SheepState = { ...newSheepGame(2, 2), seats: newSheepGame(2, 2).seats.map((x) => ({ ...x, blessings: BLESSINGS_MAX })) }
+    const stuck = roll(place(base, [[PEN, PEN]]), 1)
+    expect(movable(stuck)).toEqual([])
+    expect(useBlessing(stuck).state.seats[0]!.sheep).toEqual([0, PEN])
+    // a 5 or 6 lets the sheep out without it: the blessing is kept
+    expect(canBless(roll(place(base, [[3, PEN]]), 5))).toBe(false)
+    expect(canBless(roll(place(base, [[3, PEN]]), 6))).toBe(false)
+    // no sheep waits
+    const none = roll(place(base, [[3, 5]]), 2)
+    expect(canBless(none)).toBe(false)
+    expect(useBlessing(none).state).toBe(none)
+    // no blessing
+    expect(canBless(roll(place(newSheepGame(2, 2), [[3, PEN]]), 2))).toBe(false)
+    // only after the roll
+    expect(canBless(place(base, [[3, PEN]]))).toBe(false)
+  })
+
+  it('Lamby brings a sheep out when it helps, but never instead of getting one home', () => {
+    const base: SheepState = { ...newSheepGame(2, 2), seats: newSheepGame(2, 2).seats.map((x) => ({ ...x, blessings: 2 })) }
+    expect(botBlessing(roll(place(base, [[3, PEN]]), 2), 1, () => 0)).toBe(true)
+    expect(botBlessing(roll(place(base, [[3, PEN]]), 2), 0, () => 0.99)).toBe(false)
+    expect(botBlessing(roll(place(base, [[GOAL - 1, PEN]]), 2), 1, () => 0)).toBe(false)
+    expect(botBlessing(roll(place(base, [[PEN, PEN]]), 2), 0, () => 0.99)).toBe(true)
     expect(botBlessing(roll(place(base, [[3, PEN]]), 6), 1, () => 0)).toBe(false)
   })
 
@@ -169,6 +180,7 @@ describe('Schafe im Stall: the rules', () => {
       for (let i = 0; i < 6000 && s.phase !== 'over'; i++) {
         if (s.phase === 'roll') s = roll(s, rollDie6(rand))
         else if (s.phase === 'meet') s = decide(s, botDecide(s, 0.7, rand)).state
+        else if (botBlessing(s, 0.7, rand)) s = useBlessing(s).state
         else if (movable(s).length) s = move(s, botMove(s, 0.7, rand)).state
         else s = pass(s).state
       }

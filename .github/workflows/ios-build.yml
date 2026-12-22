@@ -70,7 +70,7 @@ jobs:
       VITE_DEBUG_CONSOLE: "false"
       VITE_APP_TITLE: Lamby
       # Release 1.1 (2026-11-04): only these adventures are public (see android-build.yml).
-      # Release 1.2 (2026-11-04): purchases on (LambKing Plus). Free: Josef, Adam und Eva, Noah, Babel, Abraham, Jakob (FREE_JOURNEYS); Mose is Plus.
+      # Since 22.12.2026 Lamby Plus is off (no VITE_PLUS): every adventure and function is free; only the books are sold, one by one (1,99 EUR).
       VITE_PREMIUM_TEASER: "true"
       # Free time (Anton, 9.12.2026): everything of Plus is open for everybody until the end of this day (see src/utils/freePeriod.ts)
       VITE_FREE_UNTIL: "2027-02-28"
@@ -109,6 +109,8 @@ jobs:
       VITE_SHOW_JOHANNES: "true"
       VITE_SHOW_HISKIA: "true"
       VITE_SHOW_JOSIA: "true"
+      VITE_SHOW_HEIMKEHR: "true"
+      VITE_SHOW_HIOB: "true"
       VITE_SHOW_RUT: "true"
       VITE_SHOW_NEHEMIA: "true"
       VITE_SHOW_JOSUA: "true"

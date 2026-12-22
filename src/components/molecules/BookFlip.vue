@@ -9,6 +9,8 @@
  * moves it and the pages do not turn. Where the person wants less movement the page changes at once. The pages are pictures of one shape (`pages`,
  * in reading order): square as default, or the shape given with `ratio` (width divided by height; a coloring book has upright pages, for example 0.75).
  * With `backCover` the last picture is the back of the book: a white page comes before it, and it stands alone like the cover (Anton 8.12.2026).
+ * With `voices` (one per page, where there is a recording) a bar at the bottom reads the page or the whole book aloud, turning the pages by itself
+ * (`useBookReading`, Anton 22.12.2026).
  */
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -16,8 +18,10 @@ import ZIconography from '@/components/atoms/ZIconography.vue'
 import PageTurner from '@/components/molecules/PageTurner.vue'
 import BookFlipPage, { type BookFlipPage as Page } from '@/components/atoms/BookFlipPage.vue'
 import { ZOOM_TAP, clampZoom, zoomAround, type Zoom, type ZoomRoom } from '@/utils/bookZoom'
+import { useBookReading } from '@/use/useBookReading'
+import type { BookVoice } from '@/utils/bookVoice'
 
-const props = withDefaults(defineProps<{ pages: Page[]; ratio?: number; backCover?: boolean }>(), { ratio: 1, backCover: false })
+const props = withDefaults(defineProps<{ pages: Page[]; ratio?: number; backCover?: boolean; voices?: (BookVoice | null)[] }>(), { ratio: 1, backCover: false, voices: undefined })
 const emit = defineEmits<{ close: [] }>()
 const { t } = useI18n({ useScope: 'global' })
 
@@ -25,10 +29,14 @@ const w = ref(typeof window === 'undefined' ? 800 : window.innerWidth)
 const h = ref(typeof window === 'undefined' ? 600 : window.innerHeight)
 /** Lying on its side: two pages at a time. */
 const double = computed(() => w.value > h.value * 1.15)
+/** The bar with the read-aloud buttons needs this much room below the book (nothing where there is no recording). */
+const VOICE_BAR = 64
+const hasVoices = computed(() => !!props.voices?.some(Boolean))
+const reserve = computed(() => (hasVoices.value ? VOICE_BAR : 0))
 /** The shape of a page: width divided by height. */
 const shape = computed(() => (props.ratio > 0.2 && props.ratio < 5 ? props.ratio : 1))
 /** The height of one page in pixels: as large as the screen allows (two pages side by side lying on the side, else one page). */
-const ph = computed(() => Math.max(1, Math.floor(double.value ? Math.min(h.value, w.value / (2 * shape.value)) : Math.min(h.value, w.value / shape.value))))
+const ph = computed(() => Math.max(1, Math.floor(double.value ? Math.min(h.value - reserve.value, w.value / (2 * shape.value)) : Math.min(h.value - reserve.value, w.value / shape.value))))
 /** The width of one page. */
 const pw = computed(() => Math.max(1, Math.floor(ph.value * shape.value)))
 
@@ -71,6 +79,38 @@ function slots(v: number): Slots {
   if (!double.value) return { l: null, r: null, s: p[v] ?? null }
   return v === 0 ? { l: null, r: p[0] ?? null, s: null } : { l: p[2 * v - 1] ?? null, r: p[2 * v] ?? null, s: null }
 }
+
+// ── read aloud ──────────────────────────────────────────────────────
+/** The recordings in the order of the pages as they are bound (the white pages have none). */
+const sheetVoices = computed<(BookVoice | null)[]>(() => {
+  const v = props.voices
+  if (!v) return []
+  const n = props.pages.length
+  return sheets.value.map((_, i) => (!hasBack.value || i < n - 1 ? v[i] ?? null : i === sheets.value.length - 1 ? v[n - 1] ?? null : null))
+})
+/** The recordings of what a view shows, left page before right page. */
+function voicesOf(v: number): BookVoice[] {
+  const shown = !double.value ? [v] : v === 0 ? [0] : [2 * v - 1, 2 * v]
+  return shown.map((i) => sheetVoices.value[i]).filter((x): x is BookVoice => !!x)
+}
+const reading = useBookReading({
+  voicesOf,
+  view: () => view.value,
+  views: () => views.value,
+  double: () => double.value,
+  turnOn: () => {
+    // not under two fingers that are looking closer at the page
+    if (!turner.value || turner.value.turn || gesturing.value) return false
+    go(1)
+    return true
+  },
+  rewind: () => {
+    page.value = 0
+  }
+})
+const { mode: readingMode, paused: readingPaused, here: voiceHere } = reading
+// turned while the book is read: it goes on with what is on show now
+watch(double, () => reading.reshaped())
 
 const turner = ref<InstanceType<typeof PageTurner> | null>(null)
 /** The view the book turns to (the one that is shown, without a turn). */
@@ -178,6 +218,7 @@ const zoomStyle = computed(() => (zoomed.value ? { transform: `translate(${zoom.
 function turned(to: number) {
   page.value = pageOf(to)
   preload()
+  reading.turned()
 }
 
 function go(dir: 1 | -1) {
@@ -280,6 +321,13 @@ function onTouchMove(e: TouchEvent) {
   swiped = now
   turner.value?.dragMove(Math.sign(dx) * Math.max(0, Math.abs(dx) - SLOP))
 }
+/** The last finger was lifted from the read-aloud bar (its touches stay there): a two-finger gesture on the page is over too. */
+function liftedOnBar(e: TouchEvent) {
+  if (pinch && (e.touches?.length ?? 0) === 0) {
+    pinch = null
+    gesturing.value = false
+  }
+}
 function onTouchEnd(e: TouchEvent) {
   const p = e.changedTouches[0]
   if (!p) return
@@ -368,7 +416,7 @@ onBeforeUnmount(() => {
   }
 })
 
-defineExpose({ go, page, double, zoom, toggleZoom, turner })
+defineExpose({ go, page, double, zoom, toggleZoom, turner, reading })
 </script>
 
 <template lang="pug">
@@ -378,7 +426,21 @@ defineExpose({ go, page, double, zoom, toggleZoom, turner })
     button(type="button" class="bf-back" :aria-label="t('app.read.back')" @click.stop="emit('close')")
       ZIconography(name="chevron-left" :size="26")
 
-    div(class="bf-zoom" :class="{ 'is-gesturing': gesturing }" :style="zoomStyle")
+    //- read aloud: only where there is a recording; a finger on the bar does not turn the page
+    div(v-if="hasVoices" class="bf-voice" data-test="voice-bar" @click.stop @touchstart.stop @touchmove.stop @touchend.stop="liftedOnBar" @touchcancel.stop="liftedOnBar")
+      template(v-if="readingMode === 'off'")
+        button(type="button" class="bf-voice-btn" data-test="voice-page" :disabled="!voiceHere" @click="reading.readPage()")
+          ZIconography(name="speaker" :size="20")
+          span {{ t('app.read.voicePage') }}
+        button(type="button" class="bf-voice-btn is-main" data-test="voice-book" @click="reading.readBook()")
+          ZIconography(name="headphones" :size="20")
+          span {{ t('app.read.voiceBook') }}
+      template(v-else)
+        span(class="bf-voice-status" role="status" data-test="voice-status") {{ readingPaused ? t('app.read.voicePaused') : t('app.read.voiceReading') }}
+        button(type="button" class="bf-voice-btn is-main" data-test="voice-pause" @click="readingPaused ? reading.goOn() : reading.pause()") {{ readingPaused ? t('app.read.voiceGo') : t('app.read.voicePause') }}
+        button(type="button" class="bf-voice-btn" data-test="voice-stop" @click="reading.stop()") {{ t('app.read.voiceStop') }}
+
+    div(class="bf-zoom" :class="{ 'is-gesturing': gesturing }" :style="[zoomStyle, hasVoices ? { marginBottom: reserve + 'px' } : null]")
       PageTurner(ref="turner" class="bf-book" :class="{ 'is-double': double }" :view="view" :views="views" :page-width="pw" :page-height="ph" :double="double" :offset-of="offsetOf" @turned="turned")
         template(#spread="{ view: v }")
           template(v-if="double")
@@ -458,6 +520,53 @@ defineExpose({ go, page, double, zoom, toggleZoom, turner })
 
 .bf-back
   left: calc(env(safe-area-inset-left, 0px) + 10px)
+
+.bf-voice
+  position: absolute
+  z-index: 5
+  left: 50%
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 9px)
+  transform: translateX(-50%)
+  display: flex
+  align-items: center
+  justify-content: center
+  gap: 8px
+  width: max-content
+  max-width: calc(100% - 12px)
+
+.bf-voice-btn
+  min-height: 46px
+  display: flex
+  align-items: center
+  gap: 6px
+  padding: 0 14px
+  border: 1px solid rgba(255, 255, 255, 0.35)
+  border-radius: 999px
+  background: rgba(15, 16, 24, 0.66)
+  color: #fff
+  font-family: inherit
+  font-size: 0.9rem
+  font-weight: 800
+  white-space: nowrap
+  cursor: pointer
+  backdrop-filter: blur(6px)
+
+  &.is-main
+    background: #1d666a
+    border-color: rgba(255, 255, 255, 0.55)
+
+  &:disabled
+    opacity: 0.45
+
+  :deep(.z-icon-outline)
+    color: currentColor
+
+.bf-voice-status
+  color: #fff
+  font-size: 0.85rem
+  font-weight: 700
+  white-space: nowrap
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8)
 
 .bf-book
   z-index: 1

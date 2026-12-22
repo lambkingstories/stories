@@ -10,6 +10,7 @@ import { adventureLanguage } from '@/use/adventureLanguage'
 import { clipsFor } from '@/use/useLambiVoice'
 import * as A from '@/data/lambiAlong'
 import * as H from '@/data/lambiHelp'
+import { WELCOME_SAYS } from '@/data/adventureWelcome'
 
 // Anton, 3.12.2026: what stands in Lamby's speech bubble is heard too. A changed or new line needs a new recording
 // (D:\Claude\Lektorat\Lamby-Stimme\vertonen_lambi.py), else this test names it. A line marked `fresh` waits for its recording: it is not shown and
@@ -41,6 +42,8 @@ function lines(l: 'de' | 'en'): string[] {
   Object.values(MEMORY_VERSES).forEach((v) => out.push(v[l].text))
   out.push(...Object.values(A.MAP_SAYS).map((x) => x[l]), ...Object.values(A.ALONG_SAYS).map((x) => x[l]))
   // what he answers about the app, and what he says before something is done together
+  // the first visit of the adventures (22.12.2026)
+  out.push(...WELCOME_SAYS[l])
   out.push(...H.HELP.flatMap((area) => area.questions.filter((q) => !q.fresh).map((q) => q.a[l])), ...H.TOGETHER.map((t) => t.say[l]), H.PAINT_GO.free[l], H.PAINT_GO.book[l])
   return out
 }

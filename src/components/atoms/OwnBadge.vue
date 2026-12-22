@@ -1,11 +1,12 @@
 <script setup lang="ts">
 /**
- * The sign on a book that says what the person has of it: Gratis (free), Gekauft (bought), or the golden Plus sign. One look at a shelf shows which books are theirs.
+ * The sign on a book that says what the person has of it: Gratis (free), Gekauft (bought), Zu kaufen (to buy), or (only with Plus) the golden Plus sign. One look at a shelf shows which books are theirs.
  * The Plus sign (crown and "Plus", the same everywhere in the app; Anton, 18.11.2026) is on a book that comes with Plus: for a person with Plus it is hidden (they have it),
  * and a book that is still to get carries it again when Plus is off (Anton 22.11.2026), so a locked book is never without a sign.
  */
 import { useI18n } from 'vue-i18n'
 import PlusBadge from '@/components/atoms/PlusBadge.vue'
+import { PLUS_UI } from '@/use/usePremium'
 import type { Ownership } from '@/utils/bookOwnership'
 
 defineProps<{ state: Ownership }>()
@@ -14,10 +15,10 @@ const { t } = useI18n({ useScope: 'global' })
 
 <template lang="pug">
   //- "With Plus" (the person has Plus: the sign hides itself) and a book that is still to get (Plus opens it): the golden Plus sign, the same everywhere
-  PlusBadge(v-if="state === 'plus'" :title="t('app.read.own_plus')")
-  PlusBadge(v-else-if="state === 'locked'" always :title="t('app.read.own_plus')")
+  PlusBadge(v-if="PLUS_UI && state === 'plus'" :title="t('app.read.own_plus')")
+  PlusBadge(v-else-if="PLUS_UI && state === 'locked'" always :title="t('app.read.own_plus')")
   span(v-else :class="['own-badge', 'is-' + state]")
-    span(class="own-check" aria-hidden="true") ✓
+    span(v-if="state !== 'locked'" class="own-check" aria-hidden="true") ✓
     span {{ t('app.read.own_' + state) }}
 </template>
 

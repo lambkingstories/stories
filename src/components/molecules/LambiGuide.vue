@@ -25,6 +25,7 @@ import { HELP_UI, PAINT_GO, TOGETHER, areaForPage, type AreaId, type Question, t
 import LambiQuestions from '@/components/molecules/LambiQuestions.vue'
 import LambiSound from '@/components/atoms/LambiSound.vue'
 import { storyPlaying } from '@/use/useStoryVoice'
+import { introSeen } from '@/utils/adventureIntro'
 import useTapAway from '@/use/useTapAway'
 import { COME_DELAY_MAX_MS, newTrip, pageIndex, seenAt, tripDone, tripPosition, type Trip } from '@/utils/lambiTrip'
 import useLambiNeeds, { CARROT_MS, MEAL_MS, STAY_MS, type Need } from '@/use/useLambiNeeds'
@@ -37,7 +38,7 @@ import useAdventure from '@/use/useAdventure'
 import { dayKey } from '@/use/useActivity'
 import { nextStageIndex } from '@/utils/adventureScore'
 import { inBibleOrder } from '@/utils/continueJourney'
-import { isJourneyPlusLocked } from '@/utils/adventureAccess'
+import useAdventureLock from '@/use/useAdventureLock'
 import { prependBaseUrl } from '@/utils/function'
 import { NEW_POSES, hasNewPose, newPoseUrl, oldPoseOf, oldPoseUrl, probeNewPose, speakingPose, type NewPose } from '@/utils/lambyPoses'
 
@@ -646,17 +647,19 @@ function startAlong() {
   // the adventure the child was in last, as long as there is something left to do there
   const last = lambi.last.value
   const journey = last?.kind === 'adventure' ? journeys.find((j) => j.id === last.id) : undefined
-  if (journey && !isJourneyPlusLocked(journey.id)) {
+  if (journey && !adventureLock.isClosed(journey.id)) {
     void router.push({ name: 'app-adventure-map', params: { journeyId: journey.id } })
     return
   }
   const line = ALONG_SAYS.pick[lang.value]
   if (String(route.name ?? '') !== 'app-adventure') void router.push({ name: 'app-adventure' })
-  setTimeout(() => say(line, 7000), 700)
+  // on the very first visit the welcome of the page speaks (AdventureWelcome)
+  if (introSeen()) setTimeout(() => say(line, 7000), 700)
 }
 
 // ── "Do you remember?" (Anton 3.12.2026): where the child was last. Kept while the child is there, asked once on the next opening of the app
 const adventure = useAdventure()
+const adventureLock = useAdventureLock()
 function rememberPlace() {
   const name = String(route.name ?? '')
   const journeyId = String(route.params?.journeyId ?? '')
@@ -680,7 +683,7 @@ function recall(): boolean {
   if (last.kind === 'adventure') {
     const journey = journeys.find((j) => j.id === last.id)
     // finished or closed for this child: there is nothing to go on with
-    if (!journey || nextStageIndex(journey, adventure.progressOf(journey.id)) === null || isJourneyPlusLocked(journey.id)) return false
+    if (!journey || nextStageIndex(journey, adventure.progressOf(journey.id)) === null || adventureLock.isClosed(journey.id)) return false
     line = REACT.recallAdventure![lang.value][0]!.replace('{title}', journey.title)
     spoken = line
     go = () => void router.push({ name: 'app-adventure-map', params: { journeyId: journey.id } })
@@ -2168,6 +2171,14 @@ function giveUpHiding() {
 }
 
 /** The child has changed the screen during a game: it goes on. Tag follows him to the new screen; hide and seek goes on where he hides. */
+/** The game waits while the welcome (or a window that follows it) is open; another change of the page ends the waiting. */
+async function resumeAfterWelcome() {
+  cancelPlan()
+  do {
+    if (!(await wait(600))) return
+  } while (document.querySelector('[role="dialog"][aria-modal="true"]'))
+  if (game.value) await resumeGame()
+}
 async function resumeGame() {
   const here = String(route.name ?? '')
   cancelPlan()
@@ -2483,7 +2494,9 @@ watch(
       returnPending = false
       // hidden on this very screen: she is there only when her hiding place is found, not before
       settling.value = game.value === 'hide' && hiding.value && here === hideRoute.value
-      void resumeGame()
+      // the first welcome of the adventures speaks: the game goes on when it is closed
+      if (here === 'app-adventure' && !introSeen()) void resumeAfterWelcome()
+      else void resumeGame()
       return
     }
     // not asked to come along: she stays on the start page (also after she has shown something on another page)

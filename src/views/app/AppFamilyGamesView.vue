@@ -12,7 +12,7 @@ import LkPageHead from '@/components/molecules/LkPageHead.vue'
 import PlusBadge from '@/components/atoms/PlusBadge.vue'
 import ContinueGameCard from '@/components/molecules/ContinueGameCard.vue'
 import useSfx from '@/use/useSfx'
-import { PREMIUM_TEASER, hasFeature, showUpsell } from '@/use/usePremium'
+import { PLUS_UI, PREMIUM_TEASER, hasFeature, showUpsell } from '@/use/usePremium'
 import { prependBaseUrl } from '@/utils/function'
 import { goBackToOrigin } from '@/utils/navBack'
 import { PUZZLE_UI } from '@/data/puzzleWords'
@@ -97,9 +97,9 @@ function open(g: Game) {
           span(class="fh-text")
             span(class="fh-title") {{ label(g, false) }}
             span(class="fh-sub") {{ label(g, true) }}
-          PlusBadge(v-if="g.plus && PREMIUM_TEASER" class="fh-badge")
-          span(v-else-if="PREMIUM_TEASER" class="fh-free fh-free--corner") {{ t('app.bigGames.rooms.free') }}
-      p(v-if="PREMIUM_TEASER" class="fh-note") {{ t('app.family.hubNote') }}
+          PlusBadge(v-if="g.plus && PLUS_UI" class="fh-badge")
+          span(v-else-if="PLUS_UI" class="fh-free fh-free--corner") {{ t('app.bigGames.rooms.free') }}
+      p(v-if="PLUS_UI" class="fh-note") {{ t('app.family.hubNote') }}
 </template>
 
 <style scoped lang="sass">

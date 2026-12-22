@@ -21,6 +21,7 @@ import useAwards from '@/use/useAwards'
 import useRewardCounts from '@/use/useRewardCounts'
 import useCardsSeen, { cardKey } from '@/use/useCardsSeen'
 import { prependBaseUrl } from '@/utils/function'
+import useAdventureLock from '@/use/useAdventureLock'
 import { memoryVerseOf } from '@/data/memoryVerses'
 import { adventureLanguage } from '@/use/adventureLanguage'
 
@@ -93,8 +94,11 @@ function closeCard() {
   opened.value = null
 }
 
+const { waitsFor } = useAdventureLock()
 function openJourney(id: string) {
-  void router.push({ name: 'app-adventure-map', params: { journeyId: id } })
+  // not yet its turn: the list says which adventure comes first (and nothing is loaded for it)
+  if (waitsFor(id)) void router.push({ name: 'app-adventure', query: { locked: id } })
+  else void router.push({ name: 'app-adventure-map', params: { journeyId: id } })
 }
 </script>
 

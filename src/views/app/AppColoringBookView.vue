@@ -22,7 +22,7 @@ import useColoringShelf from '@/use/useColoringShelf'
 import { cacheUrlToBlobUrl } from '@/use/useBookCache'
 import { allowedPages, freePageCount } from '@/use/useBookAccess'
 import { rememberFreePages } from '@/use/artworkAccess'
-import usePremium from '@/use/usePremium'
+import usePremium, { PLUS_UI } from '@/use/usePremium'
 import usePurchases, { shownPrice } from '@/use/usePurchases'
 import { plusOffer } from '@/data/plus'
 import { bookProductId } from '@/data/plusProducts'
@@ -36,6 +36,7 @@ import ZIconography from '@/components/atoms/ZIconography.vue'
 import { composeColoringPage, loadPicture } from '@/utils/composeColoringPage'
 import { contentLocale } from '@/utils/contentLocale'
 import { printedBookUrl } from '@/data/bookPages'
+import { coloringVoice, hasBookVoice, type BookVoice } from '@/utils/bookVoice'
 
 const { t, locale } = useI18n({ useScope: 'global' })
 const { lang: contentLang } = useContentLanguage()
@@ -85,7 +86,7 @@ const bookPrice = computed(() => shownPrice(bookProductId(bookId.value), plusOff
 // the prices of the country of the store (the page's own words only until the store has answered)
 watch(bookId, (id) => {
   purchases.resetPurchaseStatus()
-  if (id) void purchases.loadPlusProducts()
+  if (id && PLUS_UI) void purchases.loadPlusProducts()
   if (id) void purchases.loadBookPrice(id)
 }, { immediate: true })
 
@@ -148,7 +149,7 @@ function dropLayers() {
 // ── Turning pages -----------------------------------------------------------------------
 
 const spread = ref<InstanceType<typeof ColoringSpread> | null>(null)
-const crown = prependBaseUrl('images/icons/navi/plus.webp')
+const crown = prependBaseUrl(PLUS_UI ? 'images/icons/navi/plus.webp' : 'images/abenteuer/ui/lock.webp')
 const brush = prependBaseUrl('images/icons/navi/malen.webp')
 const share = computed(() => (pages.value.length ? Math.round((paintedCount.value / pages.value.length) * 100) : 0))
 
@@ -238,11 +239,14 @@ const reading = ref(false)
 const readPages = ref<BookFlipPage[]>([])
 const readRatio = ref(0.75)
 const readBusy = ref(false)
+/** The recordings of the pages that are read (only a book that is open: bought, or the free one). */
+const readVoices = ref<(BookVoice | null)[]>([])
 let readUrls: string[] = []
 
 function closeReader() {
   reading.value = false
   readPages.value = []
+  readVoices.value = []
   for (const u of readUrls) URL.revokeObjectURL(u)
   readUrls = []
 }
@@ -252,6 +256,9 @@ async function openReader() {
   readBusy.value = true
   try {
     const list: BookFlipPage[] = []
+    // one recording (or none) for every page of the list, the cover has none
+    const voices: (BookVoice | null)[] = coverUrl.value ? [null] : []
+    const speaks = !bookLocked.value
     if (coverUrl.value) list.push(coverUrl.value)
     // the pages that are open (a locked book shows the free pictures). Every picture comes after its words: standing upright the words and then the picture, lying on the
     // side the words on the left and the picture on the right (Anton 22.11.2026). A painted page is put together with its painting, the others are the line art
@@ -260,6 +267,8 @@ async function openReader() {
       const p = pages.value[i]!
       if (i >= allowed.value && !isPainted(p)) continue
       list.push({ text: { no: i + 1, total: pages.value.length, title: p.title, reference: p.reference, text: p.text } })
+      const src = speaks ? coloringVoice(bookId.value, contentLang.value, p.title, p.text) : null
+      voices.push(src ? { src } : null)
       await loadLine(i)
       const line = lineOf(p)
       let shown = line
@@ -275,6 +284,7 @@ async function openReader() {
         }
       }
       list.push(shown)
+      voices.push(src ? { src, extra: true } : null)
     }
     // the shape of a page: the first picture of the book decides
     try {
@@ -284,6 +294,7 @@ async function openReader() {
       readRatio.value = 0.75
     }
     readPages.value = list
+    readVoices.value = voices
     reading.value = true
   } finally {
     readBusy.value = false
@@ -435,20 +446,21 @@ watch(bookId, () => {
               img(v-if="works[idOf(p)]?.done" class="bk-thumb-star" :src="starImage" alt="" draggable="false")
           button(type="button" class="bk-nav" :disabled="index >= pages.length - 1" :aria-label="t('app.coloring.nextPage')" @click="go(index + 1)") ›
 
-        //- the two ways to open the whole book: Plus (all books) or this one book
+        //- open the whole book: buy this one book (and, only while Plus exists, Plus for all books)
         div(v-if="bookLocked" class="bk-offer")
           p(class="bk-offer-title") {{ t('app.coloring.offerTitle') }}
           div(class="bk-offer-cols")
-            button(type="button" class="bk-offer-opt is-plus is-best" @click="openPlus")
+            button(v-if="PLUS_UI" type="button" class="bk-offer-opt is-plus is-best" @click="openPlus")
               span(class="bk-offer-name")
                 img(:src="crown" alt="" draggable="false")
                 | {{ t('app.premium.optPlus') }}
               span(class="bk-offer-text") {{ t('app.premium.optPlusAll') }}
             button(type="button" class="bk-offer-opt is-book" @click="buyBook")
-              span(class="bk-offer-name") {{ t('app.premium.optBook') }}
+              span(class="bk-offer-name") {{ t(PLUS_UI ? 'app.premium.optBook' : 'app.buy.thisBook') }}
+              span(v-if="hasBookVoice(bookId)" class="bk-offer-text" data-test="book-voice-note") {{ t('app.read.voiceIncluded') }}
               span(class="bk-offer-price") {{ bookPrice }}
           //- the store does not answer, or does not know the single book yet: a friendly note, never an error
-          p(v-if="purchases.status.value !== 'idle' && purchases.status.value !== 'done'" class="bk-offer-status" role="status" data-test="book-status") {{ t(`app.plus.status_${purchases.status.value}`) }}
+          p(v-if="purchases.status.value !== 'idle' && purchases.status.value !== 'done'" class="bk-offer-status" role="status" data-test="book-status") {{ t(`${PLUS_UI ? 'app.plus' : 'app.buy'}.status_${purchases.status.value}`) }}
 
         div(v-if="current || printedLink" class="bk-links")
           button(v-if="current && !pageLocked" type="button" class="bk-link" @click="confirming = true") {{ t('app.coloring.resetPage') }}
@@ -469,7 +481,7 @@ watch(bookId, () => {
           button(type="button" class="bk-danger" @click="resetPage") {{ t('app.coloring.resetYes') }}
 
     //- the whole screen: the book to read
-    BookFlip(v-if="reading" :pages="readPages" :ratio="readRatio" @close="closeReader")
+    BookFlip(v-if="reading" :pages="readPages" :ratio="readRatio" :voices="readVoices" @close="closeReader")
 </template>
 
 <style scoped lang="sass">

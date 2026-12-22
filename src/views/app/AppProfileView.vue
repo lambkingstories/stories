@@ -12,7 +12,7 @@ import ZLanguageSwitcher from '@/components/atoms/ZLanguageSwitcher.vue'
 import AvatarPickerModal from '@/components/molecules/AvatarPickerModal.vue'
 import TestUnlock from '@/components/molecules/TestUnlock.vue'
 import BuildStamp from '@/components/atoms/BuildStamp.vue'
-import usePremium, { PLUS_TEST, PREMIUM_TEASER } from '@/use/usePremium'
+import usePremium, { PLUS_TEST, PLUS_UI } from '@/use/usePremium'
 import { MEDIA_TEST_LINK } from '@/utils/mediaSplit'
 import { MANAGE_URL } from '@/data/plusProducts'
 import { isIOS } from '@/utils/platform'
@@ -62,7 +62,7 @@ const lang = computed<Locale>(() => (contentLocale(locale.value)))
 // Lamby Plus: the card says whether the subscription runs (and until when), or that this is the free version. The end of a subscription needs nothing
 // from the child: the store says "not any more" and the app is the free one again (`usePurchases` asks again when the app comes back to the front).
 const { plusOn, plusInfo, freeOn, freeEnd } = usePremium()
-const showPlusCard = PREMIUM_TEASER
+const showPlusCard = PLUS_UI
 /** The last day of the free time, written out ("28. Februar"). */
 const freeDate = computed(() => (freeEnd.value ? freeEnd.value.toLocaleDateString(locale.value, { day: 'numeric', month: 'long' }) : ''))
 const plusDate = computed(() => {

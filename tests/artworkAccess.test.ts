@@ -39,7 +39,8 @@ describe('paintings on locked pages', () => {
   })
 
   it('shows the paintings again with Plus, and hides them again when Plus is off (nothing is deleted)', async () => {
-    const m = await load({ VITE_PREMIUM_TEASER: 'true', VITE_PLUS_TEST: 'true' })
+    // Plus is switched off for now (22.12.2026); it stays in the code and works again when it is switched on
+    const m = await load({ VITE_PREMIUM_TEASER: 'true', VITE_PLUS_TEST: 'true', VITE_PLUS: 'true' })
     const list = [ostern(1), ostern(4)]
     expect(m.paintableArtworks(list)).toHaveLength(1)
     m.setTestPlus(true)

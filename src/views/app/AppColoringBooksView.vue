@@ -22,7 +22,7 @@ import { pickLocalizedImage, type ApiBook, type Locale } from '@/types/apiBook'
 import { goBackToOrigin } from '@/utils/navBack'
 import useColoringShelf from '@/use/useColoringShelf'
 import ColoringTransfer from '@/components/molecules/ColoringTransfer.vue'
-import { PREMIUM_TEASER, hasFeature, ownsBook } from '@/use/usePremium'
+import { PLUS_UI, PREMIUM_TEASER, hasBook, hasFeature, ownsBook } from '@/use/usePremium'
 import { FREE_COLORING_BOOKS } from '@/use/useBookAccess'
 import OwnBadge from '@/components/atoms/OwnBadge.vue'
 import OwnFilter from '@/components/molecules/OwnFilter.vue'
@@ -97,7 +97,8 @@ const cards = computed<Card[]>(() => {
       released: Date.parse(book.releaseDate) || 0,
       total: pages.length,
       done: pages.filter((p) => painted.has(pageArtworkId(p.url, 1))).length,
-      own: ownershipOf({ free: !PREMIUM_TEASER || FREE_COLORING_BOOKS.includes(book.bookId), owned: ownsBook(book.bookId), plus: hasFeature('allBooks') })
+      // without Plus a book is the person's own when it was bought (or comes with a subscription from before)
+      own: ownershipOf({ free: !PREMIUM_TEASER || FREE_COLORING_BOOKS.includes(book.bookId), owned: ownsBook(book.bookId) || (!PLUS_UI && hasBook(book.bookId)), plus: PLUS_UI && hasFeature('allBooks') })
     })
   }
   return list.sort((a, b) => a.released - b.released || a.bookId.localeCompare(b.bookId))

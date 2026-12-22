@@ -106,6 +106,24 @@ onBeforeUnmount(() => {
     opacity: 0
     transform: translateY(10px)
 
+// lying on its side the screen is low: a smaller lamb and a wider window, so that it stays inside the screen (22.12.2026)
+@media (orientation: landscape) and (max-height: 520px)
+  .dlg-veil
+    padding: 8px
+
+  .dlg-wrap
+    width: min(100%, 560px)
+    margin-top: 40px
+
+  .dlg-lamb
+    top: -48px
+    transform: translateX(-50%) scale(0.7)
+
+  .dlg
+    max-height: calc(100vh - 58px)
+    max-height: calc(100dvh - 58px)
+    padding: 22px 18px 14px
+
 @media (prefers-reduced-motion: reduce)
   .dlg-veil, .dlg
     animation: none

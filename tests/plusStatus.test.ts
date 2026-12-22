@@ -107,7 +107,7 @@ describe('the card in "Ich"', () => {
     expect(s).toMatch(/async function manageSubscription\(\) \{\s*if \(await requireParent\(\)\)/)
   })
 
-  it('is only there when something is for sale (the same switch as the locks)', () => {
-    expect(view()).toContain('const showPlusCard = PREMIUM_TEASER')
+  it('is only there while Plus exists and something is for sale', () => {
+    expect(view()).toContain('const showPlusCard = PLUS_UI')
   })
 })

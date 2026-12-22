@@ -4,13 +4,15 @@
  */
 import { readonly, ref } from 'vue'
 import { addTile, defaultLayout, moveTile, normalizeLayout, removeTile, toggleSize, type HomeTile, type HomeTileId } from '@/utils/homeTiles'
+import { PLUS_UI } from '@/use/usePremium'
 
 export const HOME_LAYOUT_KEY = 'lk-home-layout-v1'
 
 function load(): HomeTile[] {
   try {
     const raw = JSON.parse(localStorage.getItem(HOME_LAYOUT_KEY) ?? 'null') as unknown
-    return normalizeLayout(raw) ?? defaultLayout()
+    // while Plus is switched off its tile is not drawn, so it must not take one of the places either
+    return (normalizeLayout(raw) ?? defaultLayout()).filter((t) => PLUS_UI || t.id !== 'plus')
   } catch {
     return defaultLayout()
   }

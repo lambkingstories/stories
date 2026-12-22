@@ -35,8 +35,9 @@ import { sponsors } from '@/data/sponsors'
 import { nextStageIndex } from '@/utils/adventureScore'
 import { inBibleOrder, journeyToBegin, journeyToContinue } from '@/utils/continueJourney'
 import { isColoringBook } from '@/utils/coloringBook'
-import usePremium, { PREMIUM_TEASER } from '@/use/usePremium'
+import usePremium, { PLUS_UI } from '@/use/usePremium'
 import { isJourneyPlusLocked } from '@/utils/adventureAccess'
+import useAdventureLock from '@/use/useAdventureLock'
 import { paintableArtworks } from '@/use/artworkAccess'
 import PlusBadge from '@/components/atoms/PlusBadge.vue'
 import { requireParent } from '@/use/useParentalGate'
@@ -108,7 +109,7 @@ const slides = computed(() => {
   ]
   // Lamby Plus is the second slide (Anton 11.11.2026), the rest is on the Plus page. The app does not ask for gifts here any more
   // (Anton 10.11.2026): voluntary support is one small line at the end of the window for parents.
-  if (PREMIUM_TEASER) {
+  if (PLUS_UI) {
     list.push({ id: 'plus', image: prependBaseUrl('images/bg/willkommen-plus-4.webp'), title: t('app.main.plusTitle'), text: t('app.main.plusText') })
   }
   if (sponsors.length) {
@@ -133,12 +134,15 @@ async function openPlus() {
 
 // ── the journey through the Bible (a row of medals to open an adventure) ─────
 
+const { waitsFor, isClosed } = useAdventureLock()
 const journeyTiles = computed(() =>
-  inBibleOrder(journeys).map((j) => ({ id: j.id, title: j.title, image: prependBaseUrl(medalThumb(j.medal)), full: prependBaseUrl(j.medal), plus: isJourneyPlusLocked(j.id) }))
+  inBibleOrder(journeys).map((j) => ({ id: j.id, title: j.title, image: prependBaseUrl(medalThumb(j.medal)), full: prependBaseUrl(j.medal), plus: isJourneyPlusLocked(j.id), waits: !!waitsFor(j.id) }))
 )
 
 function openJourney(id: string) {
-  void router.push({ name: 'app-adventure-map', params: { journeyId: id } })
+  // not yet its turn: the list says what comes first
+  if (waitsFor(id)) void router.push({ name: 'app-adventure', query: { locked: id } })
+  else void router.push({ name: 'app-adventure-map', params: { journeyId: id } })
 }
 
 // ── 3. continue ──────────────────────────────────────────────────────────────
@@ -160,6 +164,7 @@ interface ResumeCard {
 
 /** The two pictures of the areas (small versions for the tiles; Anton chose them on 18.11.2026). */
 const READ_AREA_IMAGE = prependBaseUrl('images/bg/lesen-geschichten-leben-klein.webp')
+const lockImage = prependBaseUrl('images/abenteuer/ui/lock.webp')
 const PAINT_AREA_IMAGE = prependBaseUrl('images/bg/malen-malbuch-klein.webp')
 
 function bookTitle(book: ApiBook): string {
@@ -205,9 +210,9 @@ const pictureCard = computed<ResumeCard>(() => {
 
 /** The big card on top: the adventure the child is in; if none was begun, the first one. */
 const hero = computed(() => {
-  const begun = journeyToContinue(journeys, adventure.progressOf, isJourneyPlusLocked)
+  const begun = journeyToContinue(journeys, adventure.progressOf, isClosed)
   // none under way: the first adventure of the Bible that is open and not finished (a new child begins with Adam and Eve)
-  const journey = begun ?? journeyToBegin(journeys, adventure.progressOf, isJourneyPlusLocked)
+  const journey = begun ?? journeyToBegin(journeys, adventure.progressOf, isClosed)
   if (!journey) return null
   const total = journey.stages.length
   const next = begun ? (nextStageIndex(journey, adventure.progressOf(journey.id)) ?? 0) : 0
@@ -276,6 +281,8 @@ const tileCards = computed<Partial<Record<HomeTileId, HomeCard>>>(() => {
   const out: Partial<Record<HomeTileId, HomeCard>> = {}
   for (const c of main) out[c.id] = { ...c, icon: cardIcon(c.id) }
   for (const [id, sc] of Object.entries(HOME_SHORTCUTS)) {
+    // the tile of Plus only while Plus exists (a saved layout with it just leaves the place free)
+    if (id === 'plus' && !PLUS_UI) continue
     out[id as HomeTileId] = {
       id: id as HomeTileId,
       kind: t(sc.kind),
@@ -365,11 +372,12 @@ function openBook(bookId: string) {
             span {{ t('app.home.seeAll') }}
             ZIconography(name="chevron-right" :size="18")
         div(class="journey-row")
-          button(v-for="j in journeyTiles" :key="j.id" type="button" class="journey-tile" @click="openJourney(j.id)")
+          button(v-for="j in journeyTiles" :key="j.id" type="button" :class="['journey-tile', { 'is-waiting': j.waits }]" @click="openJourney(j.id)")
             span(class="journey-art")
               img(:src="j.image" alt="" draggable="false" loading="lazy" @error="(e) => onThumbError(e, j.full)")
               span(v-if="j.plus" class="journey-plus")
                 PlusBadge
+              img(v-if="j.waits" :src="lockImage" alt="" class="journey-lock" draggable="false")
             span(class="journey-name") {{ j.title }}
 
       //- 4. new
@@ -580,6 +588,23 @@ button
   background: transparent
   color: var(--lk-text)
   cursor: pointer
+
+// an adventure that is not yet its turn: grey, with a lock
+.journey-tile.is-waiting
+  .journey-art img:first-child
+    filter: grayscale(1) opacity(0.55)
+
+  .journey-name
+    color: var(--lk-muted)
+
+.journey-art .journey-lock
+  position: absolute
+  left: 50%
+  top: 50%
+  width: 40%
+  height: auto
+  transform: translate(-50%, -50%)
+  filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.35))
 
 .journey-art
   position: relative

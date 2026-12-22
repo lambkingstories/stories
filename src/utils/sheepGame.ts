@@ -5,8 +5,8 @@
  * A way of 32 fields goes round the meadow, with round corners. In its middle lie four stone pens, one for every shepherd. Every shepherd has
  * a corner: there the sheep wait outside the way, there is the start field, and from there two fields of their own lead into their pen (the
  * "fold" of the rules). One sheep stands on the start field from the beginning; the others come out with a 5 or a 6. A 6 gives another
- * roll (twice at most). On another sheep one may send it back to wait, or spare it and get a blessing; a blessing lets one roll a second time and
- * take the better of the two numbers (Anton 12.12.2026: a plain re-roll could give less).
+ * roll (twice at most). On another sheep one may send it back to wait, or spare it and get a blessing; with a blessing one brings a waiting
+ * sheep of one's own out, also without a 5 or 6 (Anton 22.12.2026). Every roll ends with a tap on the sheep that walks, also when only one can.
  * Special fields: the spring (nobody is sent away there), the shepherd's staff (three fields further), the dove (a blessing). No exact number
  * is needed to get into the fold. Whoever has all sheep in the fold first has won.
  *
@@ -62,8 +62,6 @@ export interface SheepState {
   phase: SheepPhase
   /** How many sixes in a row this turn already gave another roll. */
   extra: number
-  /** After a blessing: the number of the first roll (the second one lies in `die`); one may take either. 0 = no blessing used. */
-  alt: number
   /** For kept rounds: which counting of the way it was made with. */
   ver?: number
   /** The sheep that has just landed on others (phase `meet`). */
@@ -71,7 +69,7 @@ export interface SheepState {
   winner: number | null
 }
 
-export type SheepEvent = 'out' | 'staff' | 'dove' | 'spring' | 'home' | 'sent' | 'spared' | 'comfort' | 'again' | 'win' | 'stuck'
+export type SheepEvent = 'out' | 'blessOut' | 'staff' | 'dove' | 'spring' | 'home' | 'sent' | 'spared' | 'comfort' | 'again' | 'win' | 'stuck'
 export interface SheepStep {
   state: SheepState
   events: SheepEvent[]
@@ -90,7 +88,6 @@ export function newSheepGame(players: number, perSeat: number): SheepState {
     die: 0,
     phase: 'roll',
     extra: 0,
-    alt: 0,
     ver: SHEEP_VERSION,
     meet: null,
     winner: null
@@ -141,12 +138,6 @@ export function afterRoll(s: SheepState, die: number): SheepStep {
   const next = clone(s)
   next.die = die
   next.phase = 'move'
-  // (with a blessing there are two numbers: the one that moves a sheep, or the bigger one, is taken first; stuck only when neither moves)
-  if (next.alt > 0) {
-    const mine = movable(next).length > 0
-    const other = movable(next, next.alt).length > 0
-    if ((!mine && other) || (mine && other && next.alt > next.die)) [next.die, next.alt] = [next.alt, next.die]
-  }
   return { state: next, events: movable(next).length ? [] : ['stuck'] }
 }
 
@@ -166,22 +157,21 @@ export function pass(s: SheepState): SheepStep {
   return finishTurn(next, events)
 }
 
-/** A blessing: the die is rolled a second time; the first number is kept in `alt` and one takes the better one (or the other, if one likes). */
-export function useBlessing(s: SheepState): SheepState {
+/** A blessing helps now: after the roll, when a sheep of one's own waits and the number would not bring it out by itself. */
+export function canBless(s: SheepState): boolean {
   const seat = s.seats[s.turn]!
-  if (s.phase !== 'move' || seat.blessings <= 0 || s.alt > 0) return s
-  const next = clone(s)
-  next.seats[next.turn]!.blessings--
-  next.alt = s.die
-  next.phase = 'roll'
-  next.die = 0
-  return next
+  return s.phase === 'move' && seat.blessings > 0 && seat.sheep.includes(PEN) && target(PEN, s.die) === null
 }
 
-/** After a blessing: take the other of the two numbers. */
-export function swapDie(s: SheepState): SheepState {
-  if (s.phase !== 'move' || s.alt <= 0) return s
-  return { ...clone(s), die: s.alt, alt: s.die }
+/** A blessing brings a waiting sheep out onto the start field; that is the move of this roll. Unchanged state when it does not help. */
+export function useBlessing(s: SheepState): SheepStep {
+  if (!canBless(s)) return { state: s, events: [] }
+  const next = clone(s)
+  const seat = next.seats[next.turn]!
+  seat.blessings--
+  seat.sheep[seat.sheep.indexOf(PEN)] = 0
+  seat.stuck = 0
+  return finishTurn(next, ['blessOut'])
 }
 
 /** The sheep `i` of the one on turn walks. */
@@ -258,7 +248,6 @@ function finishTurn(s: SheepState, events: SheepEvent[]): SheepStep {
     s.turn = (s.turn + 1) % s.seats.length
   }
   s.die = 0
-  s.alt = 0
   s.phase = 'roll'
   return { state: s, events }
 }
@@ -295,14 +284,15 @@ export function botMove(s: SheepState, skill: number, rand: () => number = Math.
   return options.reduce((best, i) => (worth(i) > worth(best) ? i : best), options[0]!)
 }
 
-/** Lamby uses a blessing when her number is small (the more often the better she plays). */
+/** Lamby brings a sheep out with a blessing when it helps (the more often the better she plays), but never instead of getting one home. */
 export function botBlessing(s: SheepState, skill: number, rand: () => number = Math.random): boolean {
+  if (!canBless(s)) return false
+  const options = movable(s)
+  if (!options.length) return true
   const seat = s.seats[s.turn]!
-  return s.phase === 'move' && s.alt === 0 && seat.blessings > 0 && s.die <= 3 && rand() < 0.3 + skill * 0.6
+  if (options.some((i) => isHome(target(seat.sheep[i]!, s.die)!))) return false
+  return rand() < 0.25 + skill * 0.6
 }
-
-/** After a blessing she takes the bigger number. */
-export const botSwap = (s: SheepState): boolean => s.alt > s.die && movable(s, s.alt).length > 0
 
 /** What Lamby does on another sheep: she is gentle. Only when she is behind she sometimes sends home (more often the stronger she is). */
 export function botDecide(s: SheepState, skill: number, rand: () => number = Math.random): 'send' | 'spare' {
@@ -445,5 +435,5 @@ export function readSheepState(v: unknown): SheepState | null {
   if (s.phase === 'meet' && !s.meet) return null
   // (a round kept with the old counting of the way is not taken up again)
   if (s.ver !== SHEEP_VERSION) return null
-  return clone({ ...s, alt: Number.isInteger(s.alt) && s.alt > 0 && s.alt <= 6 ? s.alt : 0 })
+  return clone(s)
 }

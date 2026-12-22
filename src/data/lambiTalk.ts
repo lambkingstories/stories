@@ -349,9 +349,9 @@ export const TIPS: Record<string, L3<string[]>> = {
     es: ['Aquí hay historias para leer y escuchar.']
   },
   'app-gameroom': {
-    de: ['Quiz und Puzzle stehen ganz oben. Beide sind gratis.', 'Tipp mich an, dann puzzeln wir zusammen.', 'Meine Möhre liegt unten in meinem Stall.'],
-    en: ['The quiz and the puzzle are at the very top. Both are free.', 'Tap me and we puzzle together.', 'My carrot is at the bottom, in my stall.'],
-    es: ['El quiz y el puzle están arriba del todo. Los dos son gratis.', 'Tócame y hacemos el puzle juntos.', 'Mi zanahoria está abajo, en mi establo.']
+    de: ['Quiz und Puzzle stehen ganz oben.', 'Tipp mich an, dann puzzeln wir zusammen.', 'Meine Möhre liegt unten in meinem Stall.'],
+    en: ['The quiz and the puzzle are at the very top.', 'Tap me and we puzzle together.', 'My carrot is at the bottom, in my stall.'],
+    es: ['El quiz y el puzle están arriba del todo.', 'Tócame y hacemos el puzle juntos.', 'Mi zanahoria está abajo, en mi establo.']
   },
   'app-profile': {
     de: ['Hier kannst du die Sprache ändern.', 'Hier findest du auch deine Sachen.'],

@@ -40,6 +40,8 @@ vi.mock('@/utils/readingAreas', () => ({ booksOfArea: (books: unknown[]) => book
 vi.mock('@/use/usePremium', async (orig) => ({
   ...(await orig<typeof import('@/use/usePremium')>()),
   PREMIUM_TEASER: true,
+  // Plus is switched off in the app for now (see usePremium): these tests are about it being on
+  PLUS_UI: true,
   hasFeature: () => h.plus,
   ownsBook: (id: string) => h.bought.includes(id)
 }))

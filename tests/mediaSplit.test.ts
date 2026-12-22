@@ -222,6 +222,17 @@ describe('taking the media out of a build (vite.config.media.ts)', () => {
     rmSync(root, { recursive: true, force: true })
   })
 
+  it('takes the recordings of the books along with all media (read aloud), so that the program file does not grow', () => {
+    const { root, out } = fakeBuild()
+    mkdirSync(join(out, 'audio/buecher/ba-01/de'), { recursive: true })
+    writeFileSync(join(out, 'audio/buecher/ba-01/de/1.mp3'), 'x')
+    expect(mediaDirsOf(out, ['*'])).toContain('audio/buecher')
+    splitMediaFiles(out, root, ['*'], false)
+    expect(existsSync(join(root, 'dist-media/audio/buecher/ba-01/de/1.mp3'))).toBe(true)
+    expect(existsSync(join(out, 'audio/buecher'))).toBe(false)
+    rmSync(root, { recursive: true, force: true })
+  })
+
   it('moves them next to the build and leaves the signs, the loose sounds and everything else', () => {
     const { root, out } = fakeBuild()
     const r = splitMediaFiles(out, root, ['*'], false)

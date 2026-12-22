@@ -11,7 +11,8 @@ import { withGameTexts } from '../src/i18n/bigGames'
 vi.mock('@/use/useSfx', () => ({ default: () => ({ play: vi.fn() }) }))
 vi.mock('@/use/useMusic', () => ({ default: () => ({ playFamily: vi.fn(), playGame: vi.fn(), stop: vi.fn() }) }))
 const showUpsell = vi.fn()
-vi.mock('@/use/usePremium', () => ({ PREMIUM_TEASER: true, hasFeature: () => false, showUpsell: (...a: unknown[]) => showUpsell(...a) }))
+// Plus is switched off in the app for now (see usePremium): here it is on again
+vi.mock('@/use/usePremium', () => ({ PREMIUM_TEASER: true, PLUS_ON: true, PLUS_UI: true, hasFeature: () => false, showUpsell: (...a: unknown[]) => showUpsell(...a) }))
 const push = vi.fn()
 vi.mock('vue-router', () => ({
   useRoute: () => ({ params: {}, query: {}, name: 'app-family-wortreise' }),

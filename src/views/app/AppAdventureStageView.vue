@@ -269,6 +269,7 @@ import useFamilySave from '@/use/useFamilySave'
 import useAwards from '@/use/useAwards'
 import { adventureLanguage } from '@/use/adventureLanguage'
 import { isJourneyPlusLocked } from '@/utils/adventureAccess'
+import useAdventureLock from '@/use/useAdventureLock'
 import useLambi from '@/use/useLambi'
 import useAdventure from '@/use/useAdventure'
 import usePremium from '@/use/usePremium'
@@ -563,16 +564,23 @@ const nextJourney = computed(() => {
   return (at >= 0 ? order[at + 1] : undefined) ?? null
 })
 const nextLocked = computed(() => !!nextJourney.value && isJourneyPlusLocked(nextJourney.value.id))
+const { waitsFor } = useAdventureLock()
 function openNext() {
   const n = nextJourney.value
   if (!n) return
-  if (nextLocked.value) showUpsell('adventure')
+  if (waitsFor(n.id)) void router.push({ name: 'app-adventure', query: { locked: n.id } })
+  else if (nextLocked.value) showUpsell('adventure')
   else void router.push({ name: 'app-adventure-map', params: { journeyId: n.id } })
 }
 
 onMounted(() => {
-  // a stage behind Lamby Plus cannot be reached by a link either: back to the map, with the Plus sheet
   const j = journey.value
+  // an adventure that is not yet its turn cannot be reached by a link either (the games of "Meine Spiele" are free to play)
+  if (j && !freePlay.value && waitsFor(j.id)) {
+    void router.replace({ name: 'app-adventure', query: { locked: j.id } })
+    return
+  }
+  // a stage behind Lamby Plus cannot be reached by a link either: back to the map, with the Plus sheet
   const at = j && stage.value ? j.stages.indexOf(stage.value) : -1
   if (j && at >= 0 && !freePlay.value && isStagePlusLocked(j.id, at)) {
     showUpsell('adventure')

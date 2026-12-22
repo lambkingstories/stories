@@ -4,6 +4,7 @@ import { ensureAdventurePack } from '@/utils/mediaSplit'
 import AppHomeView from '@/views/app/AppHomeView.vue'
 import AppWelcomeView from '@/views/app/AppWelcomeView.vue'
 import useUser, { isWeb } from '@/use/useUser'
+import { PLUS_UI } from '@/use/usePremium'
 import { prependBaseUrl } from '@/utils/function'
 
 // Lazy-load the secondary app routes as well — AppHomeView stays eager
@@ -139,7 +140,8 @@ const routes: RouteRecordRaw[] = [
   { path: '/app/einstellungen', name: 'app-settings', component: AppProfileView },
   { path: '/app/legal', name: 'app-legal', component: AppLegalView },
   { path: '/app/medientest', name: 'app-media-test', component: AppMediaTestView },
-  { path: '/app/plus', name: 'app-plus', component: AppPlusView },
+  // the page about Plus only while Plus exists (off for now, see `usePremium`); an old link leads to "Ich"
+  { path: '/app/plus', name: 'app-plus', component: AppPlusView, beforeEnter: () => PLUS_UI || { name: 'app-profile' } },
   { path: '/app/was-kann-lambking', name: 'app-features', component: AppFeaturesView },
   // the numbers for grown-ups (reached through the parents' window, behind the parental gate)
   { path: '/app/eltern', name: 'app-parents', component: AppParentOverviewView }

@@ -10,6 +10,8 @@ import type { ColoringBookPage } from '@/utils/coloringBook'
 import ColoringSpreadText from '@/components/molecules/ColoringSpreadText.vue'
 import ColoringSpreadArt from '@/components/molecules/ColoringSpreadArt.vue'
 import PlusBadge from '@/components/atoms/PlusBadge.vue'
+import { PLUS_UI } from '@/use/usePremium'
+import { prependBaseUrl } from '@/utils/function'
 import PageTurner from '@/components/molecules/PageTurner.vue'
 
 const props = defineProps<{
@@ -27,6 +29,7 @@ const props = defineProps<{
 }>()
 
 const emit = defineEmits<{ go: [i: number]; paint: [] }>()
+const lockImage = prependBaseUrl('images/abenteuer/ui/lock.webp')
 
 const { t } = useI18n({ useScope: 'global' })
 
@@ -166,7 +169,8 @@ const pageAt = (i: number) => props.pages[i]!
                   :faded="isLocked(i) && !layerOf(i)"
                 )
                 span(v-if="isLocked(i)" class="sp-lock")
-                  PlusBadge
+                  PlusBadge(v-if="PLUS_UI")
+                  img(v-else :src="lockImage" alt="" class="sp-lock-img" draggable="false")
           template(#between)
             span(class="sp-spine" aria-hidden="true")
 
@@ -295,6 +299,12 @@ $cover: #8a5a2c
   position: absolute
   right: 10px
   top: 10px
+
+.sp-lock-img
+  display: block
+  width: 40px
+  height: auto
+  filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.35))
 
 @media (max-width: 640px)
   .sp-arrow

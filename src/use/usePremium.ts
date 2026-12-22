@@ -3,6 +3,11 @@
  * subscription asks this file, so turning the subscription on later is
  * one change here and not a hunt through the views.
  *
+ * Lamby Plus is SWITCHED OFF for now (Anton 22.12.2026): every function is free, no text or button about Plus is shown; only the
+ * coloring books and the digital picture books are for sale (one purchase each, 1,99 €). Plus stays in the code, a build with
+ * `VITE_PLUS=true` turns it on again. In a build without it, `VITE_PREMIUM_TEASER=true` only means: the books are sold (and
+ * whoever still has a Plus subscription from before keeps every book).
+ *
  * What is behind Plus (add a key here, then guard the feature with `hasFeature`):
  *   - `readAloud`: the books in the reading area read aloud ("Anhören" of a book). The read-aloud button inside an adventure is
  *     not asked about: the adventures sit behind Plus as a whole (see `adventure`).
@@ -46,12 +51,16 @@ export interface UpsellContext {
 }
 
 export const PREMIUM_TEASER: boolean = import.meta.env.VITE_PREMIUM_TEASER === 'true'
+/** Lamby Plus exists in this build (off for now, see above). */
+export const PLUS_ON: boolean = import.meta.env.VITE_PLUS === 'true'
+/** True when Plus is shown and locks things: only in a build that sells and has Plus. Every button, badge and text about Plus asks this. */
+export const PLUS_UI: boolean = PREMIUM_TEASER && PLUS_ON
 export const PLUS_TEST: boolean = import.meta.env.VITE_PLUS_TEST === 'true'
 const PREVIEW: boolean = import.meta.env.VITE_PREMIUM_PREVIEW === 'true'
 const TEST_KEY = 'lk-plus-test-v1'
 
 function readTest(): boolean {
-  if (!PLUS_TEST) return false
+  if (!PLUS_TEST || !PLUS_ON) return false
   try {
     return localStorage.getItem(TEST_KEY) === '1'
   } catch {
@@ -84,7 +93,7 @@ const upsellFeature = ref<PremiumFeature | null>(null)
 const FREE_TEST_KEY = 'lk-free-test-v1'
 
 function readTestFree(): boolean {
-  if (!PLUS_TEST) return false
+  if (!PLUS_TEST || !PLUS_ON) return false
   try {
     return localStorage.getItem(FREE_TEST_KEY) === '1'
   } catch {
@@ -96,7 +105,8 @@ function readTestFree(): boolean {
 const freeRunning = ref(freePeriodRunning())
 /** The test build has its own switch for the free time (off at first, so that the locks can be seen); every other build follows the date. */
 const testFree = ref(readTestFree())
-const freeOn = computed(() => (PLUS_TEST ? testFree.value && freeUntil() !== null : freeRunning.value))
+// (the free time only makes sense with Plus: without Plus everything is free anyway, and no text about it is shown)
+const freeOn = computed(() => PLUS_ON && (PLUS_TEST ? testFree.value && freeUntil() !== null : freeRunning.value))
 
 if (typeof document !== 'undefined') {
   document.addEventListener('visibilitychange', () => {
@@ -127,7 +137,7 @@ export function isPlus(): boolean {
 
 /** True when the user may use the feature right now. Free while nothing is for sale. */
 export function hasFeature(feature: PremiumFeature): boolean {
-  if (!PREMIUM_TEASER) return true
+  if (!PLUS_UI) return true
   return isPlus() || owned.value.includes(feature)
 }
 
@@ -162,9 +172,14 @@ export function setTestPlus(on: boolean) {
   }
 }
 
-/** True when the whole of this book may be used: free while nothing is for sale, a subscriber, or bought. */
+/**
+ * True when the whole of this book may be used: free while nothing is for sale, a subscriber (also one from before Plus was switched
+ * off), or bought. The free time does not open books while Plus is off.
+ */
 export function hasBook(bookId: string): boolean {
-  return hasFeature('allBooks') || ownedBooks.value.includes(bookProductId(bookId)) || testBooks.value.includes(bookId)
+  if (!PREMIUM_TEASER) return true
+  if (PLUS_UI ? isPlus() : PREVIEW || subscribed.value) return true
+  return owned.value.includes('allBooks') || ownedBooks.value.includes(bookProductId(bookId)) || testBooks.value.includes(bookId)
 }
 
 const TEST_BOOKS_KEY = 'lk-books-test-v1'
@@ -201,9 +216,10 @@ export function setTestBook(bookId: string, on: boolean) {
   }
 }
 
-/** Open the "Lamby Plus" sheet for a locked feature (only when the teaser is on). */
+/** Open the sheet for something locked: with Plus off only for a book (one purchase), with Plus on for any locked feature. */
 export function showUpsell(feature: PremiumFeature, context?: UpsellContext) {
   if (!PREMIUM_TEASER) return
+  if (!PLUS_UI && !context?.bookId) return
   upsellContext.value = context ?? null
   upsellFeature.value = feature
 }

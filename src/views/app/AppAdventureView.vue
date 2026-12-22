@@ -18,6 +18,7 @@ import { journeyById, journeys } from '@/data/adventures'
 import useAdventure from '@/use/useAdventure'
 import usePremium from '@/use/usePremium'
 import { isStagePlusLocked } from '@/utils/adventureAccess'
+import useAdventureLock from '@/use/useAdventureLock'
 import { isExamOpen, isStageOpen, maxPoints, medalFor, nextStageIndex, pointsOf, stageStarsOf } from '@/utils/adventureScore'
 import useButtonSounds from '@/use/useButtonSounds'
 import { clearViaStats } from '@/utils/adventureStats'
@@ -216,7 +217,14 @@ function starsSounded() {
   onStarsSounded()
 }
 
+const { waitsFor } = useAdventureLock()
+
 onMounted(async () => {
+  // an adventure that is not yet its turn cannot be reached by a link either: back to the list, which says what comes first
+  if (waitsFor(journey.value.id)) {
+    void router.replace({ name: 'app-adventure', query: { locked: journey.value.id } })
+    return
+  }
   clearViaStats()
   await nextTick()
   const el = scroller.value

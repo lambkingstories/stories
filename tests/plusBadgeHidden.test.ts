@@ -4,10 +4,16 @@
  */
 import { mount } from '@vue/test-utils'
 import { createI18n } from 'vue-i18n'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import PlusBadge from '@/components/atoms/PlusBadge.vue'
 import OwnBadge from '@/components/atoms/OwnBadge.vue'
 import { setSubscribed } from '@/use/usePremium'
+
+// Lamby Plus is switched off in the app for now (`VITE_PLUS`, see usePremium): these tests are about Plus as it works when it is on again.
+vi.hoisted(() => {
+  vi.stubEnv('VITE_PREMIUM_TEASER', 'true')
+  vi.stubEnv('VITE_PLUS', 'true')
+})
 
 const i18n = createI18n({ legacy: false, locale: 'de', messages: { de: { app: { adventure: { plusBadge: 'Plus', plusBadgeLabel: 'Gehört zu Plus' }, read: { own_plus: 'Mit Plus' } } } }, missingWarn: false })
 const mountIt = (comp: object, props: Record<string, unknown> = {}) => mount(comp as never, { props, global: { plugins: [i18n] } })

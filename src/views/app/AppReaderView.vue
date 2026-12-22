@@ -25,7 +25,7 @@ import useBookCache from '@/use/useBookCache'
 import useReadingProgress from '@/use/useReadingProgress'
 import useAwards from '@/use/useAwards'
 import { allowedPages, freePageCount } from '@/use/useBookAccess'
-import usePremium from '@/use/usePremium'
+import usePremium, { PLUS_UI } from '@/use/usePremium'
 import type { ApiBook, ApiLocalizedPage, Locale } from '@/types/apiBook'
 import { pickLocalizedImage } from '@/types/apiBook'
 import { coloringPagesOfBook, isColoringBook, pageCaptionOf, pageImageOf } from '@/utils/coloringBook'
@@ -908,7 +908,7 @@ function goToBookDetail() {
             )
               div(class="locked-inner")
                 h3(class="locked-title") {{ t(`app.premium.bookTitle_${bookKind}`) }}
-                p(class="locked-text") {{ t(`app.premium.bookText_${bookKind}`, { title: localization?.title ?? '', free: freePageCount(bookKind, pageAccess.units, book?.freePages), total: pageAccess.units }) }}
+                p(class="locked-text") {{ t(PLUS_UI ? `app.premium.bookText_${bookKind}` : 'app.buy.bookTextFree', { title: localization?.title ?? '', free: freePageCount(bookKind, pageAccess.units, book?.freePages), total: pageAccess.units }) }}
                 ZButton(type="primary" @click="openUpsell") {{ t('app.reader.unlockBook') }}
 
             //- Celebration

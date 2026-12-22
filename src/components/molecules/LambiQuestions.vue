@@ -7,6 +7,7 @@
  */
 import { computed, ref, watch } from 'vue'
 import { HELP, HELP_UI, areaOf, helpQuestions, type AreaId, type Question } from '@/data/lambiHelp'
+import { PLUS_UI } from '@/use/usePremium'
 import type { LambiLang } from '@/data/lambiTalk'
 import { prependBaseUrl } from '@/utils/function'
 
@@ -19,7 +20,8 @@ const emit = defineEmits<{ 'update:area': [area: AreaId]; ask: [question: Questi
 
 const ui = computed(() => HELP_UI[props.lang])
 /** The parts of the app that have something to ask. */
-const areas = computed(() => HELP.filter((a) => helpQuestions(a, props.lang).length))
+// the questions about Plus only while Plus exists (off for now, see `usePremium`)
+const areas = computed(() => HELP.filter((a) => (PLUS_UI || a.id !== 'plus') && helpQuestions(a, props.lang).length))
 const all = computed(() => (props.area ? helpQuestions(areaOf(props.area), props.lang) : []))
 /** The list of the parts is shown: the page has no part of its own, or "other topics" was tapped. */
 const listing = ref(!props.area)

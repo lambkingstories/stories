@@ -1,13 +1,13 @@
 <script setup lang="ts">
 /**
- * Small sheet shown when a child taps something locked behind Lamby Plus.
- * It is only reachable when `VITE_PREMIUM_TEASER=true` (see `usePremium`).
- * For a coloring book it offers the two ways to open it (Plus, or this one book); for everything else one way to the page about Plus.
+ * Small sheet shown when a child taps something locked. It is only reachable when `VITE_PREMIUM_TEASER=true` (see `usePremium`).
+ * While Plus is off (now), only a coloring book can be locked: the sheet offers to buy this one book (and to bring earlier purchases back).
+ * With Plus on: for a coloring book the two ways to open it (Plus, or this one book); for everything else one way to the page about Plus.
  * Every way to spend money goes through the parental gate (inside `usePurchases` and `requireParent`).
  */
 import { computed, onMounted, onUnmounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import usePremium, { PLUS_TEST, setTestBook } from '@/use/usePremium'
+import usePremium, { PLUS_TEST, PLUS_UI, setTestBook } from '@/use/usePremium'
 import usePurchases, { shownPrice } from '@/use/usePurchases'
 import { plusOffer } from '@/data/plus'
 import { bookProductId } from '@/data/plusProducts'
@@ -17,10 +17,10 @@ import { useRouter } from 'vue-router'
 import { requireParent } from '@/use/useParentalGate'
 
 const { t } = useI18n({ useScope: 'global' })
-const { upsellFeature, upsellContext, isOpen, closeUpsell } = usePremium()
+const { upsellFeature, upsellContext, isOpen, closeUpsell, hasBook } = usePremium()
 const router = useRouter()
 const purchases = usePurchases()
-const crown = prependBaseUrl('images/icons/navi/plus.webp')
+const crown = prependBaseUrl(PLUS_UI ? 'images/icons/navi/plus.webp' : 'images/icons/navi/malen.webp')
 
 /** The single book of the open sheet can be bought for good (in the app from the store; the test build pretends). */
 const bookId = computed(() => upsellContext.value?.bookId ?? '')
@@ -28,7 +28,7 @@ const bookPrice = computed(() => shownPrice(bookProductId(bookId.value), plusOff
 const canBuyBook = computed(() => !!bookId.value && (purchases.available || PLUS_TEST))
 watch(bookId, (id) => {
   purchases.resetPurchaseStatus()
-  if (id) void purchases.loadPlusProducts()
+  if (id && PLUS_UI) void purchases.loadPlusProducts()
   if (id) void purchases.loadBookPrice(id)
 })
 
@@ -43,6 +43,13 @@ async function buyThisBook() {
   }
   await purchases.buyBook(bookId.value)
   if (purchases.status.value === 'done') closeUpsell()
+}
+
+/** Bought before (a new phone, the app installed again): the store says so, the book opens and the sheet closes. */
+async function restore() {
+  if (!(await requireParent())) return
+  await purchases.restoreAll()
+  if (bookId.value && hasBook(bookId.value)) closeUpsell()
 }
 
 /** The page about Plus is for grown-ups, so the way there leads through the parental gate. */
@@ -85,16 +92,19 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
           //- a coloring book: the two ways to open it
           div(v-if="upsellContext" class="premium-opts")
             //- Plus: one button, no price (the page of Plus shows it after a tap, as the store gives it for this country)
-            button(type="button" class="premium-opt is-plus is-best" @click="openPlusPage")
+            button(v-if="PLUS_UI" type="button" class="premium-opt is-plus is-best" @click="openPlusPage")
               span(class="premium-opt-name") {{ t('app.premium.optPlus') }}
               span(class="premium-opt-sub") {{ t('app.premium.optPlusAll') }}
             button(v-if="canBuyBook" type="button" class="premium-opt is-book" :disabled="purchases.status.value === 'purchasing'" @click="buyThisBook")
-              span(class="premium-opt-name") {{ t('app.premium.optBook') }}
+              span(class="premium-opt-name") {{ t(PLUS_UI ? 'app.premium.optBook' : 'app.buy.thisBook') }}
               span(class="premium-opt-price") {{ bookPrice }}
               span(class="premium-opt-sub") {{ t('app.premium.optBookSub') }}
-          button(v-else type="button" class="premium-cta" @click="openPlusPage") {{ t('app.premium.more') }}
+          button(v-else-if="PLUS_UI" type="button" class="premium-cta" @click="openPlusPage") {{ t('app.premium.more') }}
+          //- in the browser there is no store: say where the book is bought
+          p(v-if="!PLUS_UI && upsellContext && !canBuyBook" class="premium-text") {{ t('app.buy.bookInApp') }}
 
-          p(v-if="purchases.status.value !== 'idle' && purchases.status.value !== 'done'" class="premium-status" role="status") {{ t(`app.plus.status_${purchases.status.value}`) }}
+          p(v-if="purchases.status.value !== 'idle' && purchases.status.value !== 'done'" class="premium-status" role="status") {{ t(`${PLUS_UI ? 'app.plus' : 'app.buy'}.status_${purchases.status.value}`) }}
+          button(v-if="!PLUS_UI && purchases.available" type="button" class="premium-link" data-test="sheet-restore" @click="restore") {{ t('app.buy.restore') }}
           button(v-if="upsellContext?.shopLink" type="button" class="premium-link" @click="openShop") {{ t('app.premium.shop') }} ›
 </template>
 

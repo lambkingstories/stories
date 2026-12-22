@@ -6,12 +6,15 @@
  * it where a child may go there. Meant for parents: it is reached from the parents' window, not from the child's area.
  * Only two labels: free (grey) and Plus (gold). A function that is free only in part counts as Plus: its text names the free part.
  * The allocation is the same as on the Plus page (`app.plus.area*`) and in `utils/adventureAccess.ts`: change them together.
+ * While Plus is switched off (see `usePremium`) there is no Plus label and no Plus line: everything is "Gratis", only the coloring
+ * books are "Zu kaufen", and a few texts have a variant without Plus (`…Free`).
  */
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import LkPageHead from '@/components/molecules/LkPageHead.vue'
 import PlusBadge from '@/components/atoms/PlusBadge.vue'
+import { PLUS_UI } from '@/use/usePremium'
 import { prependBaseUrl } from '@/utils/function'
 
 const { t } = useI18n({ useScope: 'global' })
@@ -22,7 +25,7 @@ function goBack() {
   else void router.push({ name: 'app-main' })
 }
 
-type Tag = 'free' | 'plus'
+type Tag = 'free' | 'plus' | 'buy'
 interface Feature {
   /** `f1` … `f5`: the texts are `app.features.s<area><key>Title`, `…Text`, `…Where` and, when `plan`, `…Plan`. */
   key: string
@@ -95,7 +98,18 @@ const AREAS: Area[] = [
 ]
 
 const symbol = (name: string) => prependBaseUrl(`images/icons/navi/${name}.webp`)
-const tagKey = (tag: Tag) => (tag === 'free' ? 'tagFree' : 'tagPlus')
+const tagKey = (tag: Tag) => (tag === 'free' ? 'tagFree' : tag === 'buy' ? 'tagBuy' : 'tagPlus')
+
+// without Plus: the coloring books are bought one by one, everything else is free
+const isBooksFeature = (a: Area, f: Feature) => a.n === 3 && f.key === 'f3'
+const tagOf = (a: Area, f: Feature): Tag => (PLUS_UI ? f.tag : isBooksFeature(a, f) ? 'buy' : 'free')
+/** The features whose text says something about Plus have a second text without it. */
+const WITHOUT_PLUS = ['s1f2', 's2f1', 's2f8', 's3f1']
+const textKey = (a: Area, f: Feature) => `app.features.s${a.n}${f.key}Text${!PLUS_UI && WITHOUT_PLUS.includes(`s${a.n}${f.key}`) ? 'Free' : ''}`
+const planKey = (a: Area, f: Feature) => {
+  if (PLUS_UI) return f.plan ? `app.features.s${a.n}${f.key}Plan` : ''
+  return isBooksFeature(a, f) ? 'app.features.s3f3PlanFree' : ''
+}
 
 function jump(n: number) {
   document.getElementById(`feat-area-${n}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
@@ -105,7 +119,8 @@ function jump(n: number) {
 const openKey = ref('')
 const idOf = (a: Area, f: Feature) => `${a.n}-${f.key}`
 const toggle = (id: string) => (openKey.value = openKey.value === id ? '' : id)
-const openOf = (a: Area) => a.features.find((f) => idOf(a, f) === openKey.value)
+/** The open function of this area as a list of one (or none), for `v-for`: a pug template cannot use the TypeScript `!` in a dev server. */
+const openOf = (a: Area) => a.features.filter((f) => idOf(a, f) === openKey.value)
 </script>
 
 <template lang="pug">
@@ -115,12 +130,13 @@ const openOf = (a: Area) => a.features.find((f) => idOf(a, f) === openKey.value)
     section(class="feat-wrap")
       div(class="feat-intro")
         h2(class="feat-intro-title") {{ t('app.features.heroTitle') }}
-        p {{ t('app.features.tapHint') }}
+        p {{ t(PLUS_UI ? 'app.features.tapHint' : 'app.features.tapHintFree') }}
         ul(class="feat-legend" :aria-label="t('app.features.legend')")
           li
             span(class="feat-tag is-free") {{ t('app.features.tagFree') }}
           li
-            PlusBadge(always)
+            PlusBadge(v-if="PLUS_UI" always)
+            span(v-else class="feat-tag is-buy") {{ t('app.features.tagBuy') }}
 
       nav(class="feat-jump" :aria-label="t('app.features.jump')")
         button(v-for="a in AREAS" :key="a.n" type="button" class="feat-jump-btn" @click="jump(a.n)")
@@ -139,27 +155,27 @@ const openOf = (a: Area) => a.features.find((f) => idOf(a, f) === openKey.value)
             v-for="f in a.features"
             :key="f.key"
             type="button"
-            :class="['feat-chip', `is-${f.tag}`, { 'is-open': openKey === idOf(a, f) }]"
+            :class="['feat-chip', `is-${tagOf(a, f)}`, { 'is-open': openKey === idOf(a, f) }]"
             :aria-expanded="openKey === idOf(a, f)"
             @click="toggle(idOf(a, f))"
           )
             span(class="feat-chip-title") {{ t(`app.features.s${a.n}${f.key}Title`) }}
-            PlusBadge(v-if="f.tag === 'plus'" always)
-            span(v-else :class="['feat-tag', `is-${f.tag}`]") {{ t(`app.features.${tagKey(f.tag)}`) }}
+            PlusBadge(v-if="tagOf(a, f) === 'plus'" always)
+            span(v-else :class="['feat-tag', `is-${tagOf(a, f)}`]") {{ t(`app.features.${tagKey(tagOf(a, f))}`) }}
 
         //- what is open: shown under the tiles of its area
-        div(v-if="openOf(a)" class="feat-detail" role="region")
-          h3(class="feat-item-title") {{ t(`app.features.s${a.n}${openOf(a)!.key}Title`) }}
-          p(class="feat-item-text") {{ t(`app.features.s${a.n}${openOf(a)!.key}Text`) }}
+        div(v-for="f in openOf(a)" :key="f.key" class="feat-detail" role="region")
+          h3(class="feat-item-title") {{ t(`app.features.s${a.n}${f.key}Title`) }}
+          p(class="feat-item-text") {{ t(textKey(a, f)) }}
           p(class="feat-line")
             span(class="feat-line-label") {{ t('app.features.where') }}
-            span {{ t(`app.features.s${a.n}${openOf(a)!.key}Where`) }}
-          p(v-if="openOf(a)!.plan" class="feat-line is-plan")
-            span(class="feat-line-label") {{ t('app.features.plan') }}
-            span {{ t(`app.features.s${a.n}${openOf(a)!.key}Plan`) }}
-          router-link(v-if="openOf(a)!.to" :to="{ name: openOf(a)!.to }" class="feat-try") {{ t('app.features.try') }}
+            span {{ t(`app.features.s${a.n}${f.key}Where`) }}
+          p(v-if="planKey(a, f)" class="feat-line is-plan")
+            span(class="feat-line-label") {{ t(PLUS_UI ? 'app.features.plan' : 'app.features.tagBuy') }}
+            span {{ t(planKey(a, f)) }}
+          router-link(v-if="f.to" :to="{ name: f.to }" class="feat-try") {{ t('app.features.try') }}
 
-      router-link(:to="{ name: 'app-plus' }" class="lk-btn lk-btn--full feat-plus") {{ t('app.features.plusLink') }}
+      router-link(v-if="PLUS_UI" :to="{ name: 'app-plus' }" class="lk-btn lk-btn--full feat-plus") {{ t('app.features.plusLink') }}
 </template>
 
 <style scoped lang="sass">
@@ -218,6 +234,11 @@ const openOf = (a: Area) => a.features.find((f) => idOf(a, f) === openKey.value)
   &.is-plus
     background: var(--lk-gold)
     color: #3a2c10
+
+  &.is-buy
+    background: #fff3df
+    color: #7a4b10
+    box-shadow: inset 0 0 0 1px #e7b86a
 
 // the four areas to jump to
 .feat-jump

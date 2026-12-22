@@ -48,6 +48,7 @@ import {
   botBlessing,
   botDecide,
   botMove,
+  canBless,
   decide,
   homeCount,
   homeSpot,
@@ -65,7 +66,6 @@ import {
   sheepSpot,
   startField,
   waitSpot,
-  swapDie,
   useBlessing,
   type SheepEvent,
   type SheepState,
@@ -261,19 +261,11 @@ function roll(byHer = false) {
       die.value = r.state.die
       if (r.events.includes('stuck')) message.value = 'none'
       persist()
+      // (a child taps the sheep that walks, also when only one can: Anton 22.12.2026)
       if (herTurn.value) botIfHers()
-      else autoMove()
     },
     reduced() ? 150 : ms(1050)
   )
-}
-
-/** Only one sheep can walk and there is nothing to think about: it walks by itself. */
-function autoMove() {
-  const s = game.value
-  if (!s || s.phase !== 'move' || s.seats[s.turn]!.blessings > 0 || s.alt > 0) return
-  const options = movable(s)
-  if (options.length === 1) later(() => go(options[0]!), ms(700))
 }
 
 /** The sheep of the one on turn walks, step by step on the board. */
@@ -310,7 +302,7 @@ function settle(r: SheepStep, by: number = game.value?.turn ?? 0) {
   walking.value = false
   game.value = r.state
   shown.value = copySteps(r.state)
-  const news = (['win', 'sent', 'spared', 'home', 'staff', 'dove', 'spring', 'out', 'comfort', 'again'] as SheepEvent[]).find((e) => r.events.includes(e))
+  const news = (['win', 'sent', 'spared', 'home', 'staff', 'dove', 'spring', 'blessOut', 'out', 'comfort', 'again'] as SheepEvent[]).find((e) => r.events.includes(e))
   message.value = news ?? ''
   if (r.events.includes('home')) void play('familyRight')
   // Lamby comments on what happened (her lines are heard only when she is switched on)
@@ -334,27 +326,16 @@ function skip() {
   stopTimers()
   settle(pass(s), s.turn)
 }
-function blessingRoll(byHer = false) {
+/** A blessing brings a waiting sheep out. */
+function bless(byHer = false) {
   const s = game.value
-  if (!s || walking.value || (herTurn.value && !byHer)) return
-  const next = useBlessing(s)
-  if (next === s) return
+  if (!s || walking.value || rolling.value || (herTurn.value && !byHer)) return
+  const r = useBlessing(s)
+  if (r.state === s) return
   stopTimers()
-  game.value = next
-  message.value = ''
-  persist()
-  roll(byHer)
-}
-/** After a blessing: take the other of the two numbers. */
-function pickDie() {
-  const s = game.value
-  if (!s || s.alt <= 0 || walking.value || rolling.value || herTurn.value) return
-  const next = swapDie(s)
-  if (next === s) return
-  game.value = next
-  die.value = next.die
-  void play('tap')
-  persist()
+  asked.value = null
+  void play('familyRight')
+  settle(r, s.turn)
 }
 function choose(choice: 'send' | 'spare', byHer = false) {
   const s = game.value
@@ -376,9 +357,8 @@ function botIfHers() {
     if (!now || !herTurn.value || walking.value || rolling.value) return
     if (now.phase === 'roll') roll(true)
     else if (now.phase === 'meet') choose(botDecide(now, skill()), true)
-    else if (botBlessing(now, skill())) blessingRoll(true)
+    else if (botBlessing(now, skill())) bless(true)
     else if (movable(now).length) go(botMove(now, skill()), true)
-    else if (now.seats[now.turn]!.blessings > 0 && now.alt === 0) blessingRoll(true)
     else settle(pass(now), now.turn)
   }, ms(BOT_THINK_MS))
 }
@@ -496,10 +476,7 @@ const barPlayers = computed(() =>
 )
 const turnSeat = computed(() => game.value?.turn ?? 0)
 const blessings = computed(() => game.value?.seats[turnSeat.value]?.blessings ?? 0)
-/** After a blessing: the two numbers to choose from. */
-const choice = computed(() => (game.value && game.value.alt > 0 && game.value.phase === 'move' && !herTurn.value && !walking.value && !rolling.value ? { now: game.value.die, other: game.value.alt } : null))
-const faceOf = (n: number) => prependBaseUrl(`images/familie/wuerfel6/${n}.webp`)
-const MESSAGE_KEY: Record<string, string> = { none: 'none', out: 'evOut', staff: 'evStaff', dove: 'evDove', spring: 'evSpring', home: 'evHome', sent: 'evSent', spared: 'evSpared', comfort: 'evComfort', again: 'evAgain' }
+const MESSAGE_KEY: Record<string, string> = { none: 'none', out: 'evOut', blessOut: 'evBlessOut', staff: 'evStaff', dove: 'evDove', spring: 'evSpring', home: 'evHome', sent: 'evSent', spared: 'evSpared', comfort: 'evComfort', again: 'evAgain' }
 const messageText = computed(() => (MESSAGE_KEY[message.value] ? t(F + MESSAGE_KEY[message.value]) : ''))
 /** What has just happened is a short note on the board; `tip` is the explanation of the blessing (a tap on its place). */
 const toastN = ref(0)
@@ -510,7 +487,7 @@ watch(message, (m) => {
 })
 const toastText = computed(() => tip.value || messageText.value)
 const toastImg = computed(() => {
-  if (tip.value || ['dove', 'spared', 'comfort'].includes(message.value)) return art.dove
+  if (tip.value || ['dove', 'spared', 'comfort', 'blessOut'].includes(message.value)) return art.dove
   return message.value === 'staff' ? art.staff : message.value === 'spring' ? art.spring : ''
 })
 function blessInfo() {
@@ -518,9 +495,17 @@ function blessInfo() {
   toastN.value++
 }
 /** The blessing has a fixed place beside the die: grey (none), there (not usable now), golden (tap it now). */
-const canBless = computed(() => !!game.value && game.value.phase === 'move' && game.value.alt === 0 && blessings.value > 0 && !herTurn.value && !walking.value && !rolling.value)
-const slotState = computed<'none' | 'have' | 'ready'>(() => (blessings.value <= 0 ? 'none' : canBless.value ? 'ready' : 'have'))
-const slotSub = computed(() => (slotState.value === 'none' ? t(F + 'slotNone') : slotState.value === 'ready' ? t(F + 'slotReady') : herTurn.value ? '' : t(F + 'slotHave')))
+const blessReady = computed(() => !!game.value && canBless(game.value) && !herTurn.value && !walking.value && !rolling.value)
+const slotState = computed<'none' | 'have' | 'ready'>(() => (blessings.value <= 0 ? 'none' : blessReady.value ? 'ready' : 'have'))
+const slotSub = computed(() => {
+  if (slotState.value === 'none') return t(F + 'slotNone')
+  if (slotState.value === 'ready') return t(F + 'slotReady')
+  const s = game.value
+  if (!s || herTurn.value) return ''
+  // why it cannot be used now
+  if (!s.seats[s.turn]!.sheep.includes(PEN)) return t(F + 'slotNoWait')
+  return s.phase === 'move' && s.die >= 5 ? t(F + 'slotNotNeeded') : t(F + 'slotHave')
+})
 const rollReady = computed(() => !!game.value && game.value.phase === 'roll' && !herTurn.value && !walking.value && !rolling.value)
 /** The ONE instruction of the one on turn: always what to do now. */
 const prompt = computed(() => {
@@ -531,9 +516,8 @@ const prompt = computed(() => {
   if (s.phase === 'roll') return t(F + 'roll')
   if (s.phase === 'meet') return t(F + 'meetHint')
   if (s.phase !== 'move') return ''
-  if (choice.value) return t(F + 'pickTwo')
-  if (!movable(s).length) return t(F + (blessings.value > 0 ? 'stuckBless' : 'stuck'))
-  return t(F + (blessings.value > 0 ? 'pickOrBless' : 'pick'))
+  if (!movable(s).length) return t(F + (canBless(s) ? 'stuckBless' : 'stuck'))
+  return t(F + (canBless(s) ? 'pickOrBless' : 'pick'))
 })
 const stuck = computed(() => !!game.value && game.value.phase === 'move' && !movable(game.value).length && !herTurn.value && !rolling.value)
 const meetName = computed(() => {
@@ -575,7 +559,7 @@ function explain(i: number) {
 }
 onBeforeUnmount(() => clearTimeout(askedTimer))
 const rules = computed(() => [1, 2, 3, 4, 5].map((n) => t(F + `rule${n}`)))
-defineExpose({ phase, game, roll, go, choose, skip, blessingRoll, pickDie, start, GOAL })
+defineExpose({ phase, game, roll, go, choose, skip, bless, start, GOAL })
 </script>
 
 <template lang="pug">
@@ -675,7 +659,7 @@ defineExpose({ phase, game, roll, go, choose, skip, blessingRoll, pickDie, start
             img(:src="p.skin.image" alt="" draggable="false")
 
           //- no sheep can walk: plain in the middle
-          div(v-if="stuck && !walking && !choice" class="sh-meet" data-test="sheep-stuck")
+          div(v-if="stuck && !walking" class="sh-meet" data-test="sheep-stuck")
             strong {{ t(F + 'none') }}
             FamilyButton(data-test="sheep-next" @click="skip") {{ t(F + 'next') }}
           div(v-if="game.phase === 'meet' && !herTurn && !walking" class="sh-meet" data-test="sheep-meet")
@@ -686,14 +670,7 @@ defineExpose({ phase, game, roll, go, choose, skip, blessingRoll, pickDie, start
         //- below the board, always the same: Lamby (left), the blessing in its fixed place, the die in its corner (right)
         div(:class="['sh-foot', { 'has-lamby': !!lambiLevel }]")
           div(class="sh-mid")
-            div(v-if="choice" class="sh-pick" data-test="sheep-pick" role="group" :aria-label="t(F + 'pickHead')")
-              button(type="button" class="sh-pickdie is-chosen" data-test="sheep-pick-now" :aria-pressed="true")
-                img(:src="faceOf(choice.now)" alt="" draggable="false")
-                span {{ t(F + 'pickTaken') }}
-              button(type="button" class="sh-pickdie" data-test="sheep-pick-other" :aria-pressed="false" @click="pickDie")
-                img(:src="faceOf(choice.other)" alt="" draggable="false")
-                span {{ t(F + 'pickOther') }}
-            FamilyBonusSlot(v-else :images="[art.dove]" :count="blessings" :title="t(F + 'slotTitle')" :sub="slotSub" :state="slotState" data-test="sheep-blessing" @use="blessingRoll()" @info="blessInfo")
+            FamilyBonusSlot(:images="[art.dove]" :count="blessings" :title="t(F + 'slotTitle')" :sub="slotSub" :state="slotState" data-test="sheep-blessing" @use="bless()" @info="blessInfo")
           FamilyDiceBox(:values="[die]" :spins="spins" :fast="fast" :ready="rollReady" :label="t(F + 'rollCap')" :caption="t(F + 'rollCap')" @roll="roll()")
 
       FamilyPodium(v-else-if="phase === 'result'" game="sheep" :headline="headline" :rows="rows" :winner-index="rows[0]?.index" @again="start" @change="phase = 'lobby'" @exit="goBackToOrigin(router, { name: 'app-family' })")
@@ -959,48 +936,6 @@ defineExpose({ phase, game, roll, go, choose, skip, blessingRoll, pickDie, start
   align-items: center
   justify-content: center
   container-type: inline-size
-
-// after a blessing: both numbers side by side, the one that is taken is lit
-.sh-pick
-  display: flex
-  align-items: center
-  justify-content: center
-  gap: 6px
-  padding: 4px 6px
-  border-radius: 18px
-  background: color-mix(in srgb, var(--fam-card) 94%, transparent)
-  box-shadow: var(--fam-shadow)
-
-.sh-pickdie
-  display: flex
-  flex-direction: column
-  align-items: center
-  gap: 2px
-  padding: 4px 5px
-  border: 3px solid transparent
-  border-radius: 14px
-  background: transparent
-  color: var(--fam-ink)
-  font: inherit
-  font-size: 0.74rem
-  font-weight: 800
-  line-height: 1.1
-  cursor: pointer
-  touch-action: manipulation
-  -webkit-tap-highlight-color: transparent
-
-  img
-    flex: none
-    width: 44px
-    height: 44px
-    border-radius: 9px
-    object-fit: cover
-    box-shadow: 0 3px 6px rgba(40, 30, 0, 0.35)
-
-  &.is-chosen
-    border-color: var(--fam-gold)
-    background: color-mix(in srgb, var(--fam-gold) 30%, transparent)
-    cursor: default
 
 .sh-meet
   position: absolute

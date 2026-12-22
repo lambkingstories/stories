@@ -1,11 +1,12 @@
 <script setup lang="ts">
 /**
- * The adventure tab: the journeys as painted medals. Josef is the first; the next ones (Adam and Eve, Noah, and on through the
- * whole Bible) stand there closed until they are written. A tap on a medal opens the map of that journey.
+ * The adventure tab: the journeys as painted medals, in the order of the Bible; those not yet written stand closed in their place. The
+ * adventures open one after the other, separately in the Old and in the New Testament (see `utils/adventureChain`): a tap on one that is not yet
+ * its turn says which comes first. On the first visit Lamby welcomes the child (`AdventureWelcome`). A tap on an open medal opens its window.
  */
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import AdvButton from '@/components/atoms/AdvButton.vue'
 import ZIconography from '@/components/atoms/ZIconography.vue'
 import AppHeader from '@/components/molecules/AppHeader.vue'
@@ -13,6 +14,11 @@ import AdvDialog from '@/components/molecules/AdvDialog.vue'
 import AdventureStars from '@/components/molecules/AdventureStars.vue'
 import AdventureHero from '@/components/molecules/AdventureHero.vue'
 import AdventureTimeline from '@/components/molecules/AdventureTimeline.vue'
+import AdventureWelcome from '@/components/molecules/AdventureWelcome.vue'
+import useAdventureLock from '@/use/useAdventureLock'
+import { firstOf, testamentOf, type Testament } from '@/utils/adventureChain'
+import { introSeen, rememberIntro } from '@/utils/adventureIntro'
+import useLambi from '@/use/useLambi'
 import { journeys } from '@/data/adventures'
 import { medalThumb, onThumbError } from '@/utils/medalThumb'
 import useGameWishes from '@/use/useGameWishes'
@@ -25,7 +31,7 @@ import useAdventure from '@/use/useAdventure'
 import { deleteArtwork, pageArtworkId } from '@/use/useArtworks'
 import useJourneyPack from '@/use/useJourneyPack'
 import { maxPoints, medalFor, nextStageIndex, pointsOf } from '@/utils/adventureScore'
-import { journeyToContinue } from '@/utils/continueJourney'
+import { inBibleOrder, journeyToContinue } from '@/utils/continueJourney'
 import { prependBaseUrl } from '@/utils/function'
 import { JESUS_PATH } from '@/data/jesusPath'
 import { adventureLanguage } from '@/use/adventureLanguage'
@@ -33,7 +39,10 @@ import { adventureLanguage } from '@/use/adventureLanguage'
 const jesusText = computed(() => JESUS_PATH[adventureLanguage.value])
 const { t } = useI18n({ useScope: 'global' })
 const router = useRouter()
+const route = useRoute()
 const adv = useAdventure()
+const { waitsFor, isClosed, keepWhatIsOpen } = useAdventureLock()
+const lambi = useLambi()
 
 const ui = (name: string) => prependBaseUrl(`images/abenteuer/ui/${name}.webp`)
 
@@ -60,7 +69,9 @@ const items = computed(() =>
       /** every stage is gone through: the tile gets its own colour (Anton, 12.11.2026) */
       finished: begun && next === null,
       /** the adventure comes with Lamby Plus: it is marked in the list, before it is opened */
-      plus: isJourneyPlusLocked(j.id)
+      plus: isJourneyPlusLocked(j.id),
+      /** the adventure that has to be finished first (the adventures open one after the other), `null` when this one is open */
+      waits: waitsFor(j.id)
     }
   })
 )
@@ -80,7 +91,7 @@ const groups = computed(() => groupByEpoch(items.value))
 
 // the adventure to go on with: the first one that was begun and is not finished (in the order of the time line)
 const goOn = computed(() => {
-  const j = journeyToContinue(journeys, adv.progressOf, isJourneyPlusLocked)
+  const j = journeyToContinue(journeys, adv.progressOf, isClosed)
   return items.value.find((i) => i.journey.id === j?.id) ?? null
 })
 
@@ -113,6 +124,94 @@ const cupsOf = (g: { entries: { item?: { medal: string | null } | null }[] }) =>
 // the window of the journey that was tapped
 const detailId = ref('')
 const detail = computed(() => items.value.find((i) => i.journey.id === detailId.value))
+
+// ── one after the other: a tap on an adventure that is not yet its turn says which one comes first
+const lockedId = ref('')
+const locked = computed(() => items.value.find((i) => i.journey.id === lockedId.value))
+/** Where the child goes on in a testament: the first adventure of its chain that is not finished (it is always open). */
+const goOnIn = (side: Testament) =>
+  inBibleOrder(journeys).find((j) => testamentOf(j.id) === side && nextStageIndex(j, adv.progressOf(j.id)) !== null) ?? null
+// the way to the tapped adventure begins at the first open one before it (what the child has begun is open)
+const lockedNow = computed(() => {
+  let first = locked.value?.waits ?? null
+  for (let before = first && waitsFor(first.id); before; before = waitsFor(before.id)) first = before
+  return first
+})
+function pick(id: string) {
+  if (waitsFor(id)) lockedId.value = id
+  else detailId.value = id
+}
+function goToNow() {
+  const id = lockedNow.value?.id
+  lockedId.value = ''
+  if (id) detailId.value = id
+}
+
+// ── the first visit: Lamby welcomes the child and asks where to begin (once, kept on the device)
+const welcome = ref(false)
+function closeWelcome() {
+  welcome.value = false
+  rememberIntro()
+}
+/** Where a testament goes on for the welcome: what the child has begun there, else its adventure in turn. */
+const welcomeAt = (side: Testament) => {
+  const chain = inBibleOrder(journeys).filter((j) => testamentOf(j.id) === side)
+  const started = journeyToContinue(chain, adv.progressOf, isClosed)
+  const journey = started ?? goOnIn(side) ?? firstOf(side, journeys)
+  if (!journey) return null
+  const before = chain.slice(0, chain.findIndex((j) => j.id === journey.id))
+  return { journey, begun: !!started || before.some((j) => nextStageIndex(j, adv.progressOf(j.id)) === null) }
+}
+/** What the welcome says under each testament. */
+const sideOf = (side: Testament) => {
+  const at = welcomeAt(side)
+  return at && { title: at.journey.title, begun: at.begun }
+}
+function pickSide(side: Testament) {
+  closeWelcome()
+  const at = welcomeAt(side)
+  if (at) detailId.value = at.journey.id
+}
+
+/**
+ * A link to an adventure that is not yet open leads here (from the map, a stage, the card album): the window says why. It is read once and then
+ * taken from the address, so that going back does not show the window again.
+ */
+function readAddress(): boolean {
+  const asked = String(route.query?.locked ?? '')
+  if (!asked) return false
+  const waits = !!waitsFor(asked)
+  if (waits) lockedId.value = asked
+  const rest = { ...route.query }
+  delete rest.locked
+  void router.replace({ name: 'app-adventure', query: rest })
+  return waits
+}
+/** The welcome comes on the first visit, but never while Lamby is explaining the page. */
+function welcomeIfFirst() {
+  welcome.value = !introSeen() && !lambi.explaining.value
+}
+function closeLocked() {
+  lockedId.value = ''
+  welcomeIfFirst()
+}
+onMounted(() => {
+  if (!readAddress()) welcomeIfFirst()
+})
+watch(() => route.query?.locked, (asked) => asked && readAddress())
+watch(
+  () => lambi.explaining.value,
+  (on) => !on && !lockedId.value && !detailId.value && welcomeIfFirst()
+)
+
+// ── to the Old or the New Testament at a tap (the New Testament stands far down the list)
+function jumpTo(side: Testament) {
+  if (view.value === 'timeline') {
+    tl.value?.scrollToEpoch(side === 'old' ? 'anfang' : 'jesus')
+    return
+  }
+  document.getElementById(`testament-${side}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+}
 
 function openFromDetail() {
   const id = detailId.value
@@ -155,6 +254,11 @@ function open(id: string) {
     showUpsell('adventure')
     return
   }
+  // not yet its turn
+  if (waitsFor(id)) {
+    lockedId.value = id
+    return
+  }
   if (pack.isReady(id) || !pack.supported) {
     go(id)
     return
@@ -191,6 +295,8 @@ function closeDialog() {
 async function doReset() {
   const j = dialogJourney.value
   if (!j) return
+  // starting again closes nothing (the stars go, the way stays open)
+  keepWhatIsOpen(j.id)
   adv.reset(j.id)
   for (const s of j.stages) {
     if (s.task.kind === 'ausmalen' && s.task.image) await deleteArtwork(pageArtworkId(prependBaseUrl(s.task.image), 1))
@@ -244,8 +350,15 @@ async function doDelete() {
         button(type="button" :class="['vs-btn', { 'is-on': view === 'list' }]" :aria-pressed="view === 'list'" @click="setView('list')") {{ t('app.adventure.viewList') }}
         button(type="button" :class="['vs-btn', { 'is-on': view === 'timeline' }]" :aria-pressed="view === 'timeline'" @click="setView('timeline')") {{ t('app.adventure.viewTimeline') }}
 
+      //- to the Old or the New Testament (the child may begin in either, or go both side by side)
+      div(class="jump" role="group" :aria-label="t('app.adventure.chainJump')")
+        button(type="button" class="jump-chip" data-test="jump-old" @click="jumpTo('old')") {{ t('app.adventure.timelineOld') }}
+        button(type="button" class="jump-chip" data-test="jump-new" @click="jumpTo('new')") {{ t('app.adventure.timelineNew') }}
+
       template(v-if="view === 'list'")
         section(v-for="g in groups" :key="g.epoch.id" :id="`epoch-${g.epoch.id}`" class="epoch")
+          h2(v-if="g.epoch.id === 'anfang'" id="testament-old" class="testament") {{ t('app.adventure.timelineOld') }}
+          h2(v-else-if="g.epoch.id === 'jesus'" id="testament-new" class="testament") {{ t('app.adventure.timelineNew') }}
           h2(class="epoch-title")
             span(class="epoch-name") {{ g.title }}
               small(class="epoch-sub") {{ g.sub }}
@@ -260,7 +373,7 @@ async function doDelete() {
             ZIconography(name="chevron-right" :size="20")
           div(class="tile-grid")
             template(v-for="e in g.entries" :key="e.id")
-              button(v-if="e.item" type="button" class="tile" :class="{ 'is-finished': e.item.finished }" @click="detailId = e.item.journey.id")
+              button(v-if="e.item" type="button" class="tile" :class="{ 'is-finished': e.item.finished, 'is-waiting': !!e.item.waits }" :data-journey="e.item.journey.id" @click="pick(e.item.journey.id)")
                 span(class="tile-no") {{ e.nr }}
                 span(v-if="e.item.finished" class="tile-check" aria-hidden="true") ✓
                 span(v-if="e.item.plus" class="tile-plus")
@@ -268,10 +381,13 @@ async function doDelete() {
                 span(class="tile-art")
                   img(:src="prependBaseUrl(medalThumb(e.item.journey.medal))" alt="" draggable="false" @error="(ev) => onThumbError(ev, prependBaseUrl(e.item?.journey.medal ?? ''))")
                   img(v-if="e.item.medal" :src="ui(`pokal-${e.item.medal === 'silver' ? 'silber' : e.item.medal}`)" alt="" class="tile-cup" draggable="false")
+                  img(v-if="e.item.waits" :src="ui('lock')" alt="" class="tile-lock" draggable="false")
                 span(class="tile-name") {{ e.title }}
-                span(v-if="e.item.begun && !e.item.medal" class="tile-bar" aria-hidden="true")
-                  span(class="tile-fill" :style="{ width: Math.round((e.item.doneCount / e.item.total) * 100) + '%' }")
-                AdventureStars(:stars="e.item.stars" :size="16")
+                span(v-if="e.item.waits" class="tile-after") {{ t('app.adventure.chainAfter', { title: e.item.waits.title }) }}
+                template(v-else)
+                  span(v-if="e.item.begun && !e.item.medal" class="tile-bar" aria-hidden="true")
+                    span(class="tile-fill" :style="{ width: Math.round((e.item.doneCount / e.item.total) * 100) + '%' }")
+                  AdventureStars(:stars="e.item.stars" :size="16")
               div(v-else class="tile is-closed")
                 span(class="tile-no") {{ e.nr }}
                 span(class="tile-art")
@@ -282,7 +398,7 @@ async function doDelete() {
 
     //- the time line: the whole width of the screen
     div(v-if="view === 'timeline'" class="tl-wrap")
-      AdventureTimeline(ref="tl" :groups="groups" :current-id="goOn?.journey.id ?? null" @pick="detailId = $event")
+      AdventureTimeline(ref="tl" :groups="groups" :current-id="goOn?.journey.id ?? null" @pick="pick($event)")
 
     //- the window of one journey
     AdvDialog(v-if="detail" :title="detail.journey.title" @close="detailId = ''")
@@ -307,6 +423,17 @@ async function doDelete() {
       template(#actions)
         AdvButton(tone="gold" @click="openFromDetail") {{ detail.plus ? t('app.adventure.plusNextButton') : detail.begun ? t('app.adventure.continueJourney') : t('app.adventure.beginJourney') }}
         button(type="button" class="dlg-link" @click="detailId = ''") {{ t('app.adventure.dlg_close') }}
+
+    //- an adventure that is not yet its turn: which comes first, and a way there
+    AdvDialog(v-if="locked && locked.waits" :title="locked.journey.title" data-test="chain-dialog" @close="closeLocked")
+      p(class="dlg-p" data-test="chain-text") {{ t('app.adventure.chainText', { title: locked.waits.title }) }}
+      p(v-if="lockedNow && lockedNow.id !== locked.waits.id" class="dlg-p") {{ t('app.adventure.chainNow', { title: lockedNow.title }) }}
+      template(#actions)
+        AdvButton(v-if="lockedNow" tone="gold" data-test="chain-go" @click="goToNow") {{ t('app.adventure.chainGo', { title: lockedNow.title }) }}
+        button(type="button" class="dlg-link" @click="closeLocked") {{ t('app.adventure.dlg_close') }}
+
+    //- the first visit: Lamby welcomes the child
+    AdventureWelcome(v-if="welcome" :old="sideOf('old')" :fresh="sideOf('new')" @pick="pickSide" @close="closeWelcome")
 
     //- the questions: download once, start again, remove the downloaded files
     AdvDialog(v-if="dialog && dialogJourney" :title="t(`app.adventure.dlg_${dialog.kind}_title`)" :closable="!pack.busy.value" @close="closeDialog")
@@ -840,6 +967,57 @@ $ink: var(--lk-text)
 .tile-soon
   font-size: 0.75rem
   color: var(--lk-muted)
+
+// an adventure that is not yet its turn: its medal in grey with a lock, and after which it comes
+.tile.is-waiting
+  .tile-art > img:first-child
+    filter: grayscale(1) opacity(0.55)
+
+  .tile-name
+    color: var(--lk-muted)
+
+.tile-art .tile-lock
+  position: absolute
+  left: 50%
+  top: 50%
+  width: 34%
+  transform: translate(-50%, -50%)
+  filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.35))
+
+.tile-after
+  padding: 0 8px
+  font-size: 0.75rem
+  line-height: 1.2
+  color: var(--lk-muted)
+
+// the two big parts of the list
+.testament
+  margin: 10px 4px 12px
+  padding-bottom: 6px
+  border-bottom: 2px solid var(--lk-line)
+  font-size: 1.4rem
+  font-weight: 800
+  scroll-margin-top: 56px
+
+.jump
+  display: flex
+  justify-content: center
+  flex-wrap: wrap
+  gap: 10px
+
+.jump-chip
+  min-height: 44px
+  padding: 8px 18px
+  border: 1px solid var(--lk-line)
+  border-radius: 999px
+  background: var(--lk-surface)
+  color: var(--lk-text)
+  box-shadow: var(--lk-shadow)
+  font: inherit
+  font-weight: 800
+  cursor: pointer
+  touch-action: manipulation
+  -webkit-tap-highlight-color: transparent
 
 .journey-title
   margin: 4px 0 0

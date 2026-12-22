@@ -3,10 +3,15 @@ import { josef } from '@/data/adventures/josef'
 import { localize } from '@/data/adventures/localize'
 import { fitMapToScreen } from '@/utils/mapFit'
 
-/** Every journey that enters the app passes here: its map is brought into the rule of `mapFit` (no name plate or button under the tab bar). */
+/**
+ * Every journey that enters the app passes here: its map is brought into the rule of `mapFit` (no name plate or button under the tab bar). The new map
+ * is put on the journey itself: a copy of the journey would freeze its titles in the language of that moment (the English texts are getters, see
+ * `localize`), and they stayed German after switching the app to English (22.12.2026).
+ */
 const fitted = (j: Journey): Journey => {
   const map = fitMapToScreen(j.map)
-  return map === j.map ? j : { ...j, map }
+  if (map !== j.map) j.map = map
+  return j
 }
 
 /** All journeys of this build. More follow, one after the other, through the whole Bible. */

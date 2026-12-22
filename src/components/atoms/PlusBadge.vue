@@ -5,14 +5,15 @@
  * It looks the same everywhere in the app, one size and one glint (Anton 22.11.2026): no small and big plates.
  * Whoever has Plus does not see it any more (Anton, 18.11.2026): the sign is only there to show what Plus would open, and it comes back when
  * Plus ends. `always` keeps it where the page is about Plus itself (the Plus page and the list of features).
+ * While Plus is switched off (see `usePremium`) no sign is shown anywhere.
  */
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { isPlus } from '@/use/usePremium'
+import { PLUS_UI, isPlus } from '@/use/usePremium'
 import { prependBaseUrl } from '@/utils/function'
 
 const props = withDefaults(defineProps<{ always?: boolean }>(), { always: false })
-const shown = computed(() => props.always || !isPlus())
+const shown = computed(() => PLUS_UI && (props.always || !isPlus()))
 
 const { t } = useI18n({ useScope: 'global' })
 const crown = prependBaseUrl('images/icons/navi/plus.webp')

@@ -8,6 +8,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import messages from '@/i18n/app'
 import ColoringSpread from '@/components/molecules/ColoringSpread.vue'
 
+vi.hoisted(() => {
+  vi.stubEnv('VITE_PREMIUM_TEASER', 'true')
+  vi.stubEnv('VITE_PLUS', 'true')
+})
+
 const i18n = createI18n({ legacy: false, locale: 'de', fallbackLocale: 'de', messages: messages as never, missingWarn: false, fallbackWarn: false })
 const pages = Array.from({ length: 4 }, (_, i) => ({ n: i + 1, url: `p/${i + 1}.webp`, title: `Bild ${i + 1}`, reference: `1. Mose ${i + 1}`, text: `Text ${i + 1}` }))
 
@@ -138,6 +143,7 @@ describe('ColoringSpread', () => {
     expect(open(0, [1]).find('.pt-layer:not([style*="opacity: 0.01"]) .sp-right .sp-veil').exists()).toBe(false)
   })
 
+  // (with Lamby Plus switched on; while it is off a locked picture shows a lock, see `plusOff.test.ts`)
   it('marks a locked picture with the Plus sign, not with a lock', () => {
     const w = open(1, [1])
     expect(w.find('.pt-layer:not([style*="opacity: 0.01"]) .sp-lock').exists()).toBe(true)

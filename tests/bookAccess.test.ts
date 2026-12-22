@@ -35,7 +35,8 @@ describe('what a person may use', () => {
 
   async function load(env: Record<string, string> = {}) {
     vi.resetModules()
-    for (const [k, v] of Object.entries(env)) vi.stubEnv(k, v)
+    // Lamby Plus is switched off in the app for now (`VITE_PLUS`, see usePremium): these tests are about Plus as it works when it is on again.
+    for (const [k, v] of Object.entries({ VITE_PLUS: 'true', ...env })) vi.stubEnv(k, v)
     const access = await import('@/use/useBookAccess')
     const premium = await import('@/use/usePremium')
     const adventure = await import('@/utils/adventureAccess')
