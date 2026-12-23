@@ -89,13 +89,13 @@ export const storeBooks: StoreBook[] = [
     coverEn: 'images/buecher/zachaeus-cover-en.webp',
     printedEn: false,
     previewEn: { pages: [1, 2, 3, 4, 5].map((n) => ({ src: `images/buecher/zachaeus-vorschau-en/seite-${n}.webp`, ratio: 1 })) },
-    digitalEn: { price: '1,99 €', pages: digitalPages('images/buecher/zachaeus-voll-k7q2/en', 30), pdf: 'images/buecher/zachaeus-voll-k7q2/en/The-Man-in-the-Tree-k7q2.pdf' },
+    digitalEn: { price: '2,99 €', pages: digitalPages('images/buecher/zachaeus-voll-k7q2/en', 30), pdf: 'images/buecher/zachaeus-voll-k7q2/en/The-Man-in-the-Tree-k7q2.pdf' },
     url: printedBookUrl('der-mann-im-baum-zachaeus', STORE_URL),
     // five sample pages (the sixth of the landing page is left out, so that the end of the story stays a surprise); with the cover and
     // the page about buying the preview has seven pages
     preview: { pages: [1, 2, 3, 4, 5].map((n) => ({ src: `images/buecher/zachaeus-vorschau/seite-${n}.webp`, ratio: 1 })) },
     // the whole book: 30 pages (the cover first, the imprint last); the price of the store replaces this one on the phone
-    digital: { price: '1,99 €', pages: digitalPages('images/buecher/zachaeus-voll-k7q2', 30), pdf: 'downloads/Der-Mann-im-Baum-Zachaeus-begegnet-Jesus-k7q2.pdf' }
+    digital: { price: '2,99 €', pages: digitalPages('images/buecher/zachaeus-voll-k7q2', 30), pdf: 'downloads/Der-Mann-im-Baum-Zachaeus-begegnet-Jesus-k7q2.pdf' }
   },
   {
     id: 'eine-nacht-voller-freude',
@@ -111,11 +111,11 @@ export const storeBooks: StoreBook[] = [
     coverEn: 'images/buecher/nacht-cover-en.webp',
     printedEn: false,
     previewEn: { pages: [1, 2, 3, 4, 5].map((n) => ({ src: `images/buecher/nacht-vorschau-en/seite-${n}.webp`, ratio: 1 })) },
-    digitalEn: { price: '1,99 €', pages: digitalPages('images/buecher/nacht-voll-r8m4/en', 40), pdf: 'images/buecher/nacht-voll-r8m4/en/A-Night-Full-of-Joy-r8m4.pdf' },
+    digitalEn: { price: '2,99 €', pages: digitalPages('images/buecher/nacht-voll-r8m4/en', 40), pdf: 'images/buecher/nacht-voll-r8m4/en/A-Night-Full-of-Joy-r8m4.pdf' },
     url: printedBookUrl('eine-nacht-voller-freude', STORE_URL),
     preview: { pages: [1, 2, 3, 4, 5].map((n) => ({ src: `images/buecher/nacht-vorschau/seite-${n}.webp`, ratio: 1 })) },
     // the whole book: the cover, the 38 pages and the imprint; the price of the store replaces this one on the phone
-    digital: { price: '1,99 €', pages: digitalPages('images/buecher/nacht-voll-r8m4', 40), pdf: 'downloads/Eine-Nacht-voller-Freude-r8m4.pdf' }
+    digital: { price: '2,99 €', pages: digitalPages('images/buecher/nacht-voll-r8m4', 40), pdf: 'downloads/Eine-Nacht-voller-Freude-r8m4.pdf' }
   },
   {
     // Band 2 (Anton 5.12.2026: sold in the app; the printed book is not in the store yet, so there is no button to it)
@@ -130,11 +130,11 @@ export const storeBooks: StoreBook[] = [
     cover: 'images/buecher/boot-cover.webp',
     coverEn: 'images/buecher/boot-cover-en.webp',
     previewEn: { pages: [1, 2, 3, 4, 5].map((n) => ({ src: `images/buecher/boot-vorschau-en/seite-${n}.webp`, ratio: 1 })) },
-    digitalEn: { price: '1,99 €', pages: digitalPages('images/buecher/boot-voll-x7q9/en', 37), pdf: 'images/buecher/boot-voll-x7q9/en/The-Guest-in-Simons-Boat-x7q9.pdf' },
+    digitalEn: { price: '2,99 €', pages: digitalPages('images/buecher/boot-voll-x7q9/en', 37), pdf: 'images/buecher/boot-voll-x7q9/en/The-Guest-in-Simons-Boat-x7q9.pdf' },
     url: STORE_URL,
     printed: false,
     preview: { pages: [1, 2, 3, 4, 5].map((n) => ({ src: `images/buecher/boot-vorschau/seite-${n}.webp`, ratio: 1 })) },
     // the whole book: the 36 pages (the title first) and the back with the imprint
-    digital: { price: '1,99 €', pages: digitalPages('images/buecher/boot-voll-x7q9', 37), pdf: 'downloads/Der-Gast-in-Simons-Boot-x7q9.pdf' }
+    digital: { price: '2,99 €', pages: digitalPages('images/buecher/boot-voll-x7q9', 37), pdf: 'downloads/Der-Gast-in-Simons-Boot-x7q9.pdf' }
   }
 ]

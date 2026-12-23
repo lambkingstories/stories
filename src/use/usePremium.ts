@@ -4,7 +4,7 @@
  * one change here and not a hunt through the views.
  *
  * Lamby Plus is SWITCHED OFF for now (Anton 22.12.2026): every function is free, no text or button about Plus is shown; only the
- * coloring books and the digital picture books are for sale (one purchase each, 1,99 €). Plus stays in the code, a build with
+ * coloring books (1,99 €) and the digital picture books (2,99 €) are for sale, one purchase each. Plus stays in the code, a build with
  * `VITE_PLUS=true` turns it on again. In a build without it, `VITE_PREMIUM_TEASER=true` only means: the books are sold (and
  * whoever still has a Plus subscription from before keeps every book).
  *
