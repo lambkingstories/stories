@@ -6,11 +6,11 @@ import { ref } from 'vue'
 import { journeys } from '@/data/adventures'
 import useAdventure from '@/use/useAdventure'
 import { isJourneyPlusLocked } from '@/utils/adventureAccess'
-import { lockedBehind, type Kept } from '@/utils/adventureChain'
+import { openAdventures, openedBy, type Kept } from '@/utils/adventureChain'
 import { nextStageIndex } from '@/utils/adventureScore'
 
 const KEPT_KEY = 'lk-adventure-kept-v1'
-/** Counted up on every change, so that a computed that asks `waitsFor` asks again. */
+/** Counted up on every change, so that a computed that asks `isWaiting` asks again. */
 const changes = ref(0)
 function kept(): Kept {
   void changes.value
@@ -24,9 +24,11 @@ function kept(): Kept {
 
 export default function useAdventureLock() {
   const adv = useAdventure()
-  /** The adventure to finish first, or `null` (reactive inside a computed: it reads the progress). */
-  const waitsFor = (journeyId: string) => lockedBehind(journeyId, journeys, adv.progressOf, kept())
-  const isClosed = (journeyId: string) => isJourneyPlusLocked(journeyId) || waitsFor(journeyId) !== null
+  /** Not yet open (reactive inside a computed: it reads the progress). Ids that are not in this build never wait. */
+  const isWaiting = (journeyId: string) => journeys.some((j) => j.id === journeyId) && !openAdventures(journeys, adv.progressOf, kept()).has(journeyId)
+  const isClosed = (journeyId: string) => isJourneyPlusLocked(journeyId) || isWaiting(journeyId)
+  /** What finishing this adventure has opened. */
+  const openedByFinishing = (journeyId: string) => openedBy(journeyId, journeys, adv.progressOf, kept())
   /** Before an open adventure is started again: it stays open, and a finished one still counts for the adventure after it. */
   function keepWhatIsOpen(journeyId: string) {
     const journey = journeys.find((j) => j.id === journeyId)
@@ -41,5 +43,5 @@ export default function useAdventureLock() {
     }
     changes.value++
   }
-  return { waitsFor, isClosed, keepWhatIsOpen }
+  return { isWaiting, isClosed, keepWhatIsOpen, openedByFinishing }
 }

@@ -94,10 +94,10 @@ function closeCard() {
   opened.value = null
 }
 
-const { waitsFor } = useAdventureLock()
+const { isWaiting } = useAdventureLock()
 function openJourney(id: string) {
   // not yet its turn: the list says which adventure comes first (and nothing is loaded for it)
-  if (waitsFor(id)) void router.push({ name: 'app-adventure', query: { locked: id } })
+  if (isWaiting(id)) void router.push({ name: 'app-adventure', query: { locked: id } })
   else void router.push({ name: 'app-adventure-map', params: { journeyId: id } })
 }
 </script>

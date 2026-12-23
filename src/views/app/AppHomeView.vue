@@ -134,14 +134,14 @@ async function openPlus() {
 
 // ── the journey through the Bible (a row of medals to open an adventure) ─────
 
-const { waitsFor, isClosed } = useAdventureLock()
+const { isWaiting, isClosed } = useAdventureLock()
 const journeyTiles = computed(() =>
-  inBibleOrder(journeys).map((j) => ({ id: j.id, title: j.title, image: prependBaseUrl(medalThumb(j.medal)), full: prependBaseUrl(j.medal), plus: isJourneyPlusLocked(j.id), waits: !!waitsFor(j.id) }))
+  inBibleOrder(journeys).map((j) => ({ id: j.id, title: j.title, image: prependBaseUrl(medalThumb(j.medal)), full: prependBaseUrl(j.medal), plus: isJourneyPlusLocked(j.id), waits: isWaiting(j.id) }))
 )
 
 function openJourney(id: string) {
   // not yet its turn: the list says what comes first
-  if (waitsFor(id)) void router.push({ name: 'app-adventure', query: { locked: id } })
+  if (isWaiting(id)) void router.push({ name: 'app-adventure', query: { locked: id } })
   else void router.push({ name: 'app-adventure-map', params: { journeyId: id } })
 }
 

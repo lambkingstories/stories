@@ -136,7 +136,7 @@ defineExpose({ scrollToEpoch, scrollToCurrent })
                     img(v-if="e.item.medal" :src="cupOf(e.item.medal)" alt="" class="tl-cup" draggable="false")
                     img(v-if="e.item.waits" :src="ui('lock')" alt="" class="tl-lock" draggable="false")
                   span(class="tl-name") {{ e.title }}
-                  span(v-if="e.item.waits" class="tl-after") {{ t('app.adventure.chainAfter', { title: e.item.waits.title }) }}
+                  span(v-if="e.item.waits" class="tl-after") {{ t('app.adventure.chainSoon') }}
                   template(v-else)
                     span(v-if="e.item.begun && !e.item.medal" class="tl-bar" aria-hidden="true")
                       span(class="tl-fill" :style="{ width: Math.round((e.item.doneCount / e.item.total) * 100) + '%' }")

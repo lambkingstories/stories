@@ -217,11 +217,11 @@ function starsSounded() {
   onStarsSounded()
 }
 
-const { waitsFor } = useAdventureLock()
+const { isWaiting } = useAdventureLock()
 
 onMounted(async () => {
   // an adventure that is not yet its turn cannot be reached by a link either: back to the list, which says what comes first
-  if (waitsFor(journey.value.id)) {
+  if (isWaiting(journey.value.id)) {
     void router.replace({ name: 'app-adventure', query: { locked: journey.value.id } })
     return
   }

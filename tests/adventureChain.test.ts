@@ -8,7 +8,8 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import messages from '@/i18n/app'
 import { journeys, loadPreviewJourneys } from '@/data/adventures'
 import useAdventure from '@/use/useAdventure'
-import { firstOf, lockedBehind, testamentOf } from '@/utils/adventureChain'
+import { firstOf, openAdventures, openedBy, testamentOf } from '@/utils/adventureChain'
+import { inBibleOrder } from '@/utils/continueJourney'
 
 const h = vi.hoisted(() => {
   // a few more adventures than the test build has, of both testaments
@@ -49,48 +50,52 @@ afterEach(() => {
   document.body.innerHTML = ''
 })
 
-describe('the two chains', () => {
-  const waits = (id: string) => lockedBehind(id, journeys, adv.progressOf)?.id ?? null
+describe('which adventures are open', () => {
+  const open = () => openAdventures(journeys, adv.progressOf)
+  const side = (s: 'old' | 'new') => inBibleOrder(journeys).filter((j) => testamentOf(j.id) === s).map((j) => j.id)
+  const openOf = (s: 'old' | 'new') => side(s).filter((id) => open().has(id))
 
-  it('the first of each testament is open, the others wait for the one before them', () => {
+  it('at the start the first one of each testament', () => {
     expect(testamentOf('josef')).toBe('old')
     expect(testamentOf('weihnachten')).toBe('new')
     expect(firstOf('old', journeys)?.id).toBe('adam-eva')
     expect(firstOf('new', journeys)?.id).toBe('weihnachten')
-    expect(waits('adam-eva')).toBeNull()
-    expect(waits('weihnachten')).toBeNull()
-    expect(waits('noah')).toBe('adam-eva')
-    expect(waits('josef')).toBe('noah')
-    expect(waits('taufe')).toBe('weihnachten')
+    expect([...open()].sort()).toEqual(['adam-eva', 'weihnachten'])
   })
 
-  it('finishing all stages opens the next one, in its testament only', () => {
+  it('every finished adventure opens three more: two of its testament and one of the other', () => {
     finish('adam-eva')
-    expect(waits('noah')).toBeNull()
-    expect(waits('josef')).toBe('noah')
-    expect(waits('taufe')).toBe('weihnachten')
+    expect(openOf('old')).toEqual(side('old').slice(0, 3))
+    expect(openOf('new')).toEqual(side('new').slice(0, 2))
+    const opened = openedBy('adam-eva', journeys, adv.progressOf).map((j) => j.id)
+    expect(opened.sort()).toEqual([...side('old').slice(1, 3), ...side('new').slice(1, 2)].sort())
     finish('weihnachten')
-    expect(waits('taufe')).toBeNull()
+    expect(openOf('old')).toEqual(side('old').slice(0, 4))
+    expect(openOf('new')).toEqual(side('new').slice(0, 4))
+  })
+
+  it('a testament without more adventures hands its share to the other one', () => {
+    const old = side('old')
+    const fresh = side('new')
+    old.forEach(finish)
+    expect(openOf('new')).toEqual(fresh)
   })
 
   it('an adventure that was already begun stays open', () => {
-    adv.completeStage('josef', 1)
-    expect(waits('josef')).toBeNull()
+    const last = side('old').at(-1)!
+    expect(open().has(last)).toBe(false)
+    adv.completeStage(last, 1)
+    expect(open().has(last)).toBe(true)
   })
 
   it('starting an adventure again closes nothing', async () => {
     const { default: useAdventureLock } = await import('@/use/useAdventureLock')
     const lock = useAdventureLock()
-    // begun out of turn (older progress), then started again
-    adv.completeStage('josef', 1)
-    lock.keepWhatIsOpen('josef')
-    adv.reset('josef')
-    expect(lock.waitsFor('josef')).toBeNull()
-    // a finished adventure that is started again still counts for the one after it
     finish('adam-eva')
+    const before = [...open()].sort()
     lock.keepWhatIsOpen('adam-eva')
     adv.reset('adam-eva')
-    expect(lock.waitsFor('noah')).toBeNull()
+    for (const id of before) expect(lock.isWaiting(id), id).toBe(false)
   })
 })
 
@@ -129,10 +134,10 @@ describe('the adventure page', () => {
     const w = await page()
     const noah = w.get('button.tile[data-journey="noah"]')
     expect(noah.classes()).toContain('is-waiting')
-    expect(noah.text()).toContain('Nach „Adam und Eva“')
+    expect(noah.text()).toContain('Bald offen')
     await noah.trigger('click')
     await flushPromises()
-    expect(inDoc('chain-text')?.textContent).toContain('wenn du „Adam und Eva“ geschafft hast')
+    expect(inDoc('chain-text')?.textContent).toContain('öffnet drei neue')
     inDoc('chain-go')!.click()
     await flushPromises()
     expect(inDoc('chain-text')).toBeNull()
@@ -178,7 +183,8 @@ describe('the adventure page', () => {
   it('a link to a waiting adventure leads here and says why, without the welcome', async () => {
     h.query = { locked: 'josef' }
     const w = await page()
-    expect(inDoc('chain-text')?.textContent).toContain('„Noah“')
+    expect(inDoc('chain-text')?.textContent).toContain('öffnet drei neue')
+    expect(document.body.textContent).toContain('Gerade geht es weiter mit „Adam und Eva“')
     expect(inDoc('adventure-welcome')).toBeNull()
     w.unmount()
   })

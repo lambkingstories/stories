@@ -564,11 +564,13 @@ const nextJourney = computed(() => {
   return (at >= 0 ? order[at + 1] : undefined) ?? null
 })
 const nextLocked = computed(() => !!nextJourney.value && isJourneyPlusLocked(nextJourney.value.id))
-const { waitsFor } = useAdventureLock()
+const { isWaiting, openedByFinishing } = useAdventureLock()
+// at the end of an adventure: which ones it has opened (three of them, fewer when there are no more)
+const opened = computed(() => (journey.value ? openedByFinishing(journey.value.id).map((j) => j.title) : []))
 function openNext() {
   const n = nextJourney.value
   if (!n) return
-  if (waitsFor(n.id)) void router.push({ name: 'app-adventure', query: { locked: n.id } })
+  if (isWaiting(n.id)) void router.push({ name: 'app-adventure', query: { locked: n.id } })
   else if (nextLocked.value) showUpsell('adventure')
   else void router.push({ name: 'app-adventure-map', params: { journeyId: n.id } })
 }
@@ -576,7 +578,7 @@ function openNext() {
 onMounted(() => {
   const j = journey.value
   // an adventure that is not yet its turn cannot be reached by a link either (the games of "Meine Spiele" are free to play)
-  if (j && !freePlay.value && waitsFor(j.id)) {
+  if (j && !freePlay.value && isWaiting(j.id)) {
     void router.replace({ name: 'app-adventure', query: { locked: j.id } })
     return
   }
@@ -1477,6 +1479,8 @@ function toFinale() {
             span(class="verse-ref") {{ memoryVerse.ref }}
             p(class="verse-card") {{ cardWon ? t('app.adventure.verseOnCard') : t('app.adventure.verseWinCard') }}
           p(v-if="journey?.id === 'ostern'" class="result-line result-plus") {{ jesusText.homeCardText }}
+          //- the adventures this one has opened, so that there is always something to choose
+          p(v-if="opened.length" class="result-line" data-test="newly-open") {{ t('app.adventure.openedByThis', { titles: opened.join(', ') }) }}
           //- 5. the next adventure, in the order of the Bible
           button(v-if="nextJourney" type="button" class="next-adv" data-test="next-adventure" @click="openNext")
             img(:src="prependBaseUrl(nextJourney.cover ?? nextJourney.medal)" alt="" class="next-adv-img" draggable="false")

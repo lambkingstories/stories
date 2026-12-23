@@ -41,7 +41,7 @@ const { t } = useI18n({ useScope: 'global' })
 const router = useRouter()
 const route = useRoute()
 const adv = useAdventure()
-const { waitsFor, isClosed, keepWhatIsOpen } = useAdventureLock()
+const { isWaiting, isClosed, keepWhatIsOpen } = useAdventureLock()
 const lambi = useLambi()
 
 const ui = (name: string) => prependBaseUrl(`images/abenteuer/ui/${name}.webp`)
@@ -71,7 +71,7 @@ const items = computed(() =>
       /** the adventure comes with Lamby Plus: it is marked in the list, before it is opened */
       plus: isJourneyPlusLocked(j.id),
       /** the adventure that has to be finished first (the adventures open one after the other), `null` when this one is open */
-      waits: waitsFor(j.id)
+      waits: isWaiting(j.id)
     }
   })
 )
@@ -131,14 +131,10 @@ const locked = computed(() => items.value.find((i) => i.journey.id === lockedId.
 /** Where the child goes on in a testament: the first adventure of its chain that is not finished (it is always open). */
 const goOnIn = (side: Testament) =>
   inBibleOrder(journeys).find((j) => testamentOf(j.id) === side && nextStageIndex(j, adv.progressOf(j.id)) !== null) ?? null
-// the way to the tapped adventure begins at the first open one before it (what the child has begun is open)
-const lockedNow = computed(() => {
-  let first = locked.value?.waits ?? null
-  for (let before = first && waitsFor(first.id); before; before = waitsFor(before.id)) first = before
-  return first
-})
+// where the child goes on in the testament of the tapped adventure: what it has begun there, else the next one in turn
+const lockedNow = computed(() => (locked.value ? welcomeAt(testamentOf(locked.value.journey.id))?.journey ?? null : null))
 function pick(id: string) {
-  if (waitsFor(id)) lockedId.value = id
+  if (isWaiting(id)) lockedId.value = id
   else detailId.value = id
 }
 function goToNow() {
@@ -180,7 +176,7 @@ function pickSide(side: Testament) {
 function readAddress(): boolean {
   const asked = String(route.query?.locked ?? '')
   if (!asked) return false
-  const waits = !!waitsFor(asked)
+  const waits = isWaiting(asked)
   if (waits) lockedId.value = asked
   const rest = { ...route.query }
   delete rest.locked
@@ -255,7 +251,7 @@ function open(id: string) {
     return
   }
   // not yet its turn
-  if (waitsFor(id)) {
+  if (isWaiting(id)) {
     lockedId.value = id
     return
   }
@@ -383,7 +379,7 @@ async function doDelete() {
                   img(v-if="e.item.medal" :src="ui(`pokal-${e.item.medal === 'silver' ? 'silber' : e.item.medal}`)" alt="" class="tile-cup" draggable="false")
                   img(v-if="e.item.waits" :src="ui('lock')" alt="" class="tile-lock" draggable="false")
                 span(class="tile-name") {{ e.title }}
-                span(v-if="e.item.waits" class="tile-after") {{ t('app.adventure.chainAfter', { title: e.item.waits.title }) }}
+                span(v-if="e.item.waits" class="tile-after") {{ t('app.adventure.chainSoon') }}
                 template(v-else)
                   span(v-if="e.item.begun && !e.item.medal" class="tile-bar" aria-hidden="true")
                     span(class="tile-fill" :style="{ width: Math.round((e.item.doneCount / e.item.total) * 100) + '%' }")
@@ -426,8 +422,8 @@ async function doDelete() {
 
     //- an adventure that is not yet its turn: which comes first, and a way there
     AdvDialog(v-if="locked && locked.waits" :title="locked.journey.title" data-test="chain-dialog" @close="closeLocked")
-      p(class="dlg-p" data-test="chain-text") {{ t('app.adventure.chainText', { title: locked.waits.title }) }}
-      p(v-if="lockedNow && lockedNow.id !== locked.waits.id" class="dlg-p") {{ t('app.adventure.chainNow', { title: lockedNow.title }) }}
+      p(class="dlg-p" data-test="chain-text") {{ t('app.adventure.chainText') }}
+      p(v-if="lockedNow" class="dlg-p") {{ t('app.adventure.chainNow', { title: lockedNow.title }) }}
       template(#actions)
         AdvButton(v-if="lockedNow" tone="gold" data-test="chain-go" @click="goToNow") {{ t('app.adventure.chainGo', { title: lockedNow.title }) }}
         button(type="button" class="dlg-link" @click="closeLocked") {{ t('app.adventure.dlg_close') }}
