@@ -26,6 +26,7 @@
 import { noticeLambi } from '@/use/useLambiNotice'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch, watchEffect } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { giveFile } from '@/use/useFileNote'
 import useContentLanguage from '@/use/useContentLanguage'
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
 import { prependBaseUrl } from '@/utils/function'
@@ -653,8 +654,9 @@ async function exportBackup() {
       backupMessage.value = t('app.coloring.backupEmpty')
       return
     }
-    await deliverBackup(blob, `Lamby-Bilder-${new Date().toISOString().slice(0, 10)}.zip`)
-    backupMessage.value = t('app.coloring.backupDone', { n: count })
+    const result = await deliverBackup(blob, `Lamby-Bilder-${new Date().toISOString().slice(0, 10)}.zip`)
+    // "done" only when the file has really left the app: parents rely on it
+    backupMessage.value = result === 'failed' ? t('app.coloring.backupFailed') : result === 'cancelled' ? t('app.coloring.backupCancelled') : t('app.coloring.backupDone', { n: count })
   } catch (err) {
     console.error('backup failed', err)
     backupMessage.value = t('app.coloring.backupFailed')
@@ -4107,18 +4109,17 @@ function downloadPng() {
   deliverCanvas(out, buildExportFilename())
 }
 
-/** A picture leaves the app as a file: on iOS straight into Photos, elsewhere as a download. */
+/** A picture leaves the app as a file: on iOS straight into Photos, on Android through the "save to" dialog, in a browser as a download. */
 function deliverCanvas(out: HTMLCanvasElement, filename: string) {
   // The iOS app's WKWebView ignores `<a download>` — the tap would do
   // nothing — so the picture goes straight into Photos instead.
   if (isIOS) {
-    void saveToPhotos(out)
+    void saveToPhotos(out, filename)
     return
   }
-  const a = document.createElement('a')
-  a.download = filename
-  a.href = out.toDataURL('image/png')
-  a.click()
+  out.toBlob((blob) => {
+    if (blob) void giveFile(new File([blob], filename, { type: 'image/png' }), {}, true)
+  }, 'image/png')
 }
 
 // Short confirmation under the header after a save to Photos. One message at
@@ -4133,7 +4134,7 @@ function showSaveNotice(kind: 'saved' | 'denied') {
   saveNoticeTimer = setTimeout(() => { saveNotice.value = null }, kind === 'saved' ? 2500 : 5000)
 }
 
-async function saveToPhotos(out: HTMLCanvasElement) {
+async function saveToPhotos(out: HTMLCanvasElement, filename: string) {
   const data = out.toDataURL('image/png').split(',')[1]
   try {
     const { invoke } = await import('@tauri-apps/api/core')
@@ -4143,7 +4144,10 @@ async function saveToPhotos(out: HTMLCanvasElement) {
     // The plugin is missing (an older build) or Photos refused the write —
     // the share sheet still lets the user save or send the picture.
     console.warn('save to Photos failed', err)
-    void shareCanvas()
+    if (!(await requireParent())) return
+    out.toBlob((blob) => {
+      if (blob) void giveFile(new File([blob], filename, { type: 'image/png' }), { title: t('app.coloring.shareTitle') })
+    }, 'image/png')
   }
 }
 
@@ -4168,24 +4172,7 @@ async function shareCanvas() {
   )
   if (!blob) return
   const file = new File([blob], buildExportFilename(), { type: 'image/png' })
-  if (navigator.canShare?.({ files: [file] })) {
-    try {
-      await navigator.share({
-        files: [file],
-        title: t('app.coloring.shareTitle'),
-        text: t('app.coloring.shareText')
-      })
-    } catch (err) {
-      // AbortError = user dismissed the share sheet — silent.
-      if ((err as Error).name !== 'AbortError') {
-        console.warn('share failed', err)
-      }
-    }
-  } else {
-    // Sharing files isn't supported (Safari sometimes blocks file shares
-    // over http) — fall back to a plain download.
-    downloadPng()
-  }
+  await giveFile(file, { title: t('app.coloring.shareTitle'), text: t('app.coloring.shareText') })
 }
 
 // ── The greeting card: the painting in a frame with "Für Oma" underneath ───────────────────────────────────────────
@@ -4221,20 +4208,7 @@ async function sendCard(payload: { to: string; line: string }) {
   const blob: Blob | null = await new Promise((resolve) => card.toBlob((b) => resolve(b), 'image/png'))
   if (!blob) return
   const file = new File([blob], buildExportFilename().replace('Ausmalbild', 'Karte'), { type: 'image/png' })
-  if (navigator.canShare?.({ files: [file] })) {
-    try {
-      await navigator.share({ files: [file], title: t('app.coloring.card.title'), text: payload.line })
-    } catch (err) {
-      if ((err as Error).name !== 'AbortError') console.warn('share failed', err)
-    }
-  } else {
-    // no file sharing here (a computer): the card is saved as a picture
-    const a = document.createElement('a')
-    a.download = file.name
-    a.href = URL.createObjectURL(blob)
-    a.click()
-    setTimeout(() => URL.revokeObjectURL(a.href), 4000)
-  }
+  await giveFile(file, { title: t('app.coloring.card.title'), text: payload.line })
 }
 
 function enterFullscreen() {

@@ -4,8 +4,8 @@
  * there is nothing to buy: `PURCHASES_AVAILABLE` is false and the Plus page only says where Plus can be bought.
  *
  * What the person owns is read from the store ("restore"): when the app starts, after every purchase and on the button "Käufe
- * wiederherstellen". The result is handed to `usePremium` and kept on the device (`lk-plus-owned-v1`), so that Plus keeps working
- * offline for a while (`OFFLINE_DAYS`) when the store cannot be asked. There is no server and no receipt check of our own: the
+ * wiederherstellen". The result is handed to `usePremium` and kept on the device (`lk-plus-owned-v1`): a book that was bought stays
+ * open without a connection for good, Plus keeps working for a while (`OFFLINE_DAYS`). There is no server and no receipt check of our own: the
  * store is asked on the device, which is enough for an app without money at stake per person.
  *
  * Every way to spend money starts with the parental gate (`requireParent`).
@@ -15,6 +15,7 @@ import { isIOS } from '@/utils/platform'
 import { requireParent } from '@/use/useParentalGate'
 import { PLUS_TEST, setOwnedBooks, setPlusInfo, setSubscribed, setTestBook, type PlusInfo } from '@/use/usePremium'
 import { introRuns, plusOffer } from '@/data/plus'
+import { storeBooks } from '@/data/storeBooks'
 import { PLUS_PRODUCTS, bookProductId, isBookProduct, type PlusPlan } from '@/data/plusProducts'
 import type { Product, Purchase, SubscriptionOffer } from '@choochmeque/tauri-plugin-iap-api'
 
@@ -22,7 +23,7 @@ import type { Product, Purchase, SubscriptionOffer } from '@choochmeque/tauri-pl
 export const PURCHASES_AVAILABLE: boolean = import.meta.env.VITE_APP_NATIVE === 'true'
 
 const CACHE_KEY = 'lk-plus-owned-v1'
-/** How long a purchase that was seen once is trusted while the store cannot be asked (no connection). */
+/** How long Plus is trusted while the store cannot be asked (no connection). A bought book has no such end: it was paid for good. */
 export const OFFLINE_DAYS = 14
 
 /**
@@ -136,16 +137,18 @@ interface Cache {
 function readCache(now = Date.now()): Cache | null {
   try {
     const c = JSON.parse(localStorage.getItem(CACHE_KEY) ?? 'null') as Cache | null
-    if (!c || typeof c.at !== 'number' || now - c.at > OFFLINE_DAYS * 86_400_000) return null
-    return { plus: !!c.plus, books: Array.isArray(c.books) ? c.books.filter((b) => typeof b === 'string') : [], at: c.at, info: c.info ?? null }
+    if (!c || typeof c.at !== 'number') return null
+    const plus = !!c.plus && now - c.at <= OFFLINE_DAYS * 86_400_000
+    return { plus, books: Array.isArray(c.books) ? c.books.filter((b) => typeof b === 'string') : [], at: c.at, info: plus ? (c.info ?? null) : null }
   } catch {
     return null
   }
 }
 
-function writeCache(plus: boolean, books: string[], info: PlusInfo | null) {
+/** `at` is the moment Plus was last seen in the store. */
+function writeCache(plus: boolean, books: string[], info: PlusInfo | null, at = Date.now()) {
   try {
-    localStorage.setItem(CACHE_KEY, JSON.stringify({ plus, books, at: Date.now(), info } satisfies Cache))
+    localStorage.setItem(CACHE_KEY, JSON.stringify({ plus, books, at, info } satisfies Cache))
   } catch {
     // no storage: only until the app is closed
   }
@@ -159,26 +162,134 @@ function apply(plus: boolean, books: string[], info: PlusInfo | null) {
 
 // ── asking the store ────────────────────────────────────────────────────────────────────
 
-/**
- * Reads what the store says the person owns. A store that cannot be reached (no connection) leaves what was seen last (for
- * `OFFLINE_DAYS` days); an answer, also an empty one, replaces it. Returns whether the store answered.
- */
-export async function refreshOwned(): Promise<boolean> {
-  if (!PURCHASES_AVAILABLE) return false
+/** The products of this list the store can name right now: it was really reached (without a connection it names none). */
+async function namedByStore(ids: string[], type: 'subs' | 'inapp'): Promise<string[]> {
+  if (!ids.length) return []
   try {
-    const { restorePurchases } = await iapApi()
-    const [subs, books] = await Promise.all([restorePurchases('subs'), restorePurchases('inapp')])
-    const owned = ownedFrom(subs.purchases ?? [], books.purchases ?? [])
-    apply(owned.plus, owned.books, owned.info)
-    writeCache(owned.plus, owned.books, owned.info)
-    lastAsked = Date.now()
-    return true
+    const { getProducts } = await iapApi()
+    return ((await getProducts(ids, type)).products ?? []).map((p) => p.productId)
+  } catch {
+    return []
+  }
+}
+
+let appliedCache = false
+
+async function askStore() {
+  const { restorePurchases, acknowledgePurchase } = await iapApi()
+  const [subs, books] = (await Promise.all([restorePurchases('subs'), restorePurchases('inapp')])).map((r) => r.purchases ?? []) as [Purchase[], Purchase[]]
+  // Google gives the money back after three days for a purchase nobody has acknowledged: one that was approved later (by the parents, or paid in cash), or
+  // whose acknowledgement did not get through right after the payment. Tried again with every question until it works.
+  if (!isIOS) {
+    for (const p of [...subs, ...books]) {
+      if (p.purchaseState !== 0 || p.isAcknowledged !== false || !p.purchaseToken) continue
+      try {
+        await acknowledgePurchase(p.purchaseToken)
+      } catch (error) {
+        console.warn('[purchases] acknowledge failed, tried again next time', error)
+      }
+    }
+  }
+  return ownedFrom(subs, books)
+}
+
+/**
+ * Which of these products, owned before and missing in the answer now, are really gone (a refund)? Without a connection the iPhone does not fail but answers with
+ * a list that lacks what it could not look up. So a product is only gone when the store can name it (it was reached) and, on the iPhone, its own question about
+ * this one product, which needs no looking up, says so too. In doubt what was paid for stays.
+ */
+async function reallyGone(ids: string[], type: 'subs' | 'inapp'): Promise<{ gone: string[]; reached: boolean }> {
+  if (!ids.length) return { gone: [], reached: true }
+  const named = await namedByStore(ids, type)
+  if (!isIOS) return { gone: named, reached: named.length > 0 }
+  const { getProductStatus } = await iapApi()
+  const gone: string[] = []
+  for (const id of named) {
+    try {
+      if ((await getProductStatus(id, type)).isOwned === false) gone.push(id)
+    } catch {
+      // no answer: it stays
+    }
+  }
+  return { gone, reached: named.length > 0 }
+}
+
+/**
+ * iPhone: Plus was there before and is missing in the answer now. One plan is enough to have it, so it has only ended when the store was reached and says of every
+ * plan that it is not owned.
+ */
+async function plusEnded(): Promise<boolean> {
+  const plans = Object.values(PLUS_PRODUCTS.ios)
+  if (!(await namedByStore(plans, 'subs')).length) return false
+  const { getProductStatus } = await iapApi()
+  try {
+    const answers = await Promise.all(plans.map((id) => getProductStatus(id, 'subs')))
+    return answers.every((a) => a.isOwned === false)
+  } catch {
+    return false
+  }
+}
+
+/** The number of the newest refresh, and of the one whose answer was used last: an answer that is older than that is worth nothing any more. */
+let newest = 0
+let used = 0
+
+/**
+ * Reads what the store says the person owns. A store that cannot be reached (no connection) leaves what was seen last: the books for
+ * good, Plus for `OFFLINE_DAYS` days. `sure`: asked by the person, so an empty answer of the iPhone is checked (was the store there at all?).
+ * Returns whether the store answered.
+ */
+export async function refreshOwned(sure = false): Promise<boolean> {
+  if (!PURCHASES_AVAILABLE) return false
+  const me = ++newest
+  // at the start of the app: what was bought is open at once, not only when the store has answered
+  if (!appliedCache) {
+    const seen = readCache()
+    if (seen) apply(seen.plus, seen.books, seen.info ?? null)
+    appliedCache = true
+  }
+  try {
+    const owned = await askStore()
+    const before = readCache()
+    const missing = (before?.books ?? []).filter((b) => !owned.books.includes(b))
+    const books = await reallyGone(missing, 'inapp')
+    // (Android says it when the store cannot be reached, so its answer about Plus counts at once)
+    const keepsPlus = isIOS && !owned.plus && !!before?.plus && !(await plusEnded())
+    // Android says it when it cannot be reached; an iPhone was reached when it knows of anything
+    let reached = !isIOS || owned.plus || owned.books.length > 0 || (missing.length > 0 && books.reached)
+    if (!reached && sure) reached = (await namedByStore(digitalProducts(), 'inapp')).length > 0
+    if (me < used) return reached
+    used = me
+    const all = [...owned.books, ...missing.filter((b) => !books.gone.includes(b))]
+    if (keepsPlus && before) {
+      apply(true, all, before.info ?? null)
+      writeCache(true, all, before.info ?? null, before.at)
+    } else {
+      apply(owned.plus, all, owned.info)
+      writeCache(owned.plus, all, owned.info)
+    }
+    if (reached) lastAsked = Date.now()
+    return reached
   } catch (error) {
     console.warn('[purchases] the store could not be asked', error)
     const cached = readCache()
     if (cached) apply(cached.plus, cached.books, cached.info ?? null)
     return false
   }
+}
+
+/** Products the store certainly sells: when it cannot name even one of them, it was not reached. */
+const digitalProducts = () => storeBooks.filter((b) => b.digital).map((b) => bookProductId(b.id))
+
+/** What has just been paid is kept at once, whatever the store answers next (the connection may break off right after the payment). */
+function keepBought(productId: string) {
+  // answers to questions from before the payment do not know of it
+  used = ++newest
+  const cached = readCache()
+  const plus = !!cached?.plus || !isBookProduct(productId)
+  const books = isBookProduct(productId) ? [...new Set([...(cached?.books ?? []), productId])] : (cached?.books ?? [])
+  apply(plus, books, cached?.info ?? null)
+  writeCache(plus, books, cached?.info ?? null, isBookProduct(productId) ? cached?.at : Date.now())
 }
 
 let lastAsked = 0
@@ -266,6 +377,28 @@ export function statusForRejection(error: unknown): PurchaseStatus {
   return 'failed'
 }
 
+/** How often a running purchase on Android is looked after. */
+const PENDING_LOOK_MS = 2500
+
+/** On Android the plugin never answers when a purchase still waits for approval (parents, cash): the list of the store shows it. */
+async function pendingOnAndroid(
+  productId: string,
+  type: 'subs' | 'inapp',
+  paid: Promise<unknown>,
+  restorePurchases: (type: 'subs' | 'inapp') => Promise<{ purchases: Purchase[] }>
+): Promise<Pick<Purchase, 'purchaseState' | 'purchaseToken'>> {
+  let over = false
+  const end = () => (over = true)
+  paid.then(end, end)
+  while (!over) {
+    await new Promise((r) => setTimeout(r, PENDING_LOOK_MS))
+    if (over) break
+    const waiting = await restorePurchases(type).then((r) => (r.purchases ?? []).find((p) => p.productId === productId && p.purchaseState === 2)).catch(() => undefined)
+    if (waiting) return waiting
+  }
+  return new Promise(() => undefined)
+}
+
 async function buy(productId: string, type: 'subs' | 'inapp', offerToken?: string): Promise<void> {
   if (status.value === 'purchasing') return
   if (!PURCHASES_AVAILABLE) {
@@ -275,9 +408,12 @@ async function buy(productId: string, type: 'subs' | 'inapp', offerToken?: strin
   if (!(await requireParent())) return
   status.value = 'purchasing'
   try {
-    const { purchase, acknowledgePurchase, PurchaseState } = await iapApi()
-    const result = await purchase(productId, type, offerToken ? { offerToken } : undefined)
+    const { purchase, acknowledgePurchase, restorePurchases, PurchaseState } = await iapApi()
+    const paid = purchase(productId, type, offerToken ? { offerToken } : undefined)
+    const result = await (isIOS ? paid : Promise.race([paid, pendingOnAndroid(productId, type, paid, restorePurchases)]))
     if (result?.purchaseState === PurchaseState.PENDING) {
+      // approved later: asked again as soon as the app is in front the next time
+      lastAsked = 0
       status.value = 'pending'
       return
     }
@@ -285,6 +421,7 @@ async function buy(productId: string, type: 'subs' | 'inapp', offerToken?: strin
       status.value = 'idle'
       return
     }
+    keepBought(productId)
     // Google refunds a purchase that is not acknowledged within three days (a no-op on iOS)
     try {
       if (result.purchaseToken) await acknowledgePurchase(result.purchaseToken)
@@ -298,6 +435,8 @@ async function buy(productId: string, type: 'subs' | 'inapp', offerToken?: strin
   } catch (error) {
     console.warn('[purchases] purchase did not complete', error)
     status.value = statusForRejection(error)
+    // (the iPhone says "waits for approval" this way)
+    if (status.value === 'pending') lastAsked = 0
   }
 }
 
@@ -335,7 +474,7 @@ export async function restoreAll(): Promise<void> {
     return
   }
   status.value = 'purchasing'
-  const answered = await refreshOwned()
+  const answered = await refreshOwned(true)
   if (!answered) {
     status.value = 'failed'
     return

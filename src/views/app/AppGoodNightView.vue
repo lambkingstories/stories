@@ -6,7 +6,7 @@
  * Every book can be chosen: a book with a recorded voice is played, any other is read with the voice of the device (`utils/deviceVoice.ts`).
  * The books are sorted by series: first the series are shown as tiles, a tap opens the stories of one series; a search looks in all of them.
  */
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { sizedImage } from '@/utils/sizedImage'
 import BookListSkeleton from '@/components/molecules/BookListSkeleton.vue'
 import { useI18n } from 'vue-i18n'
@@ -30,6 +30,7 @@ import { DeviceReader, speechAvailable, splitForSpeech } from '@/utils/deviceVoi
 import { forgetStory, trackStory } from '@/use/useStoryVoice'
 import { isColoringBook } from '@/utils/coloringBook'
 import { plainText } from '@/utils/plainText'
+import { keepAwake } from '@/utils/keepAwake'
 import { contentLocale } from '@/utils/contentLocale'
 
 const { t, locale } = useI18n({ useScope: 'global' })
@@ -98,6 +99,9 @@ type Phase = 'pick' | 'play' | 'done'
 const phase = ref<Phase>('pick')
 const currentTitle = ref('')
 const playing = ref(false)
+// the screen only looks dark: a phone that really locks itself would stop the story in the middle
+const awake = keepAwake()
+watch(playing, (on) => void awake(on))
 const remainingMs = ref(0)
 const dim = ref(false)
 const loading = ref(false)
@@ -133,8 +137,11 @@ function tick() {
 }
 
 let voiceUrl = ''
+/** Counts the starts and stops: what was still loading when something else was chosen (or the page was left) must not begin any more. */
+let run = 0
 
 function stopAudio() {
+  run++
   if (voiceUrl) {
     URL.revokeObjectURL(voiceUrl)
     voiceUrl = ''
@@ -143,6 +150,8 @@ function stopAudio() {
     forgetStory(audio)
     audio.pause()
     audio.onended = null
+    audio.onplaying = null
+    audio.onpause = null
     audio.onerror = null
     audio = null
   }
@@ -150,6 +159,24 @@ function stopAudio() {
   reader = null
   playing.value = false
   clearInterval(ticker)
+}
+
+/** The voice runs and the timer counts. (The sound says it itself too, so calling it twice does nothing.) */
+function runs() {
+  if (playing.value) return
+  failed.value = false
+  endsAt = Date.now() + remainingMs.value
+  playing.value = true
+  clearInterval(ticker)
+  ticker = setInterval(tick, 1000)
+}
+
+/** It is paused, by the button or by the phone (a call, unplugged headphones): the time of the pause is not counted, and the screen may go dark. */
+function rests() {
+  if (!playing.value) return
+  playing.value = false
+  clearInterval(ticker)
+  remainingMs.value = Math.max(0, endsAt - Date.now())
 }
 
 function finish() {
@@ -172,6 +199,7 @@ function start(book: ApiBook) {
 
 /** A book without a recorded voice: its text is read with the voice of the device. */
 async function beginDevice(book: ApiBook) {
+  const mine = run
   currentTitle.value = title(book)
   failed.value = false
   loading.value = true
@@ -181,7 +209,7 @@ async function beginDevice(book: ApiBook) {
   wake()
   const full = (await apiBooks.loadBook(book.bookId)) ?? book
   // the child may have chosen another story or gone back while the text was loading
-  if (phase.value !== 'play' || currentTitle.value !== title(book)) return
+  if (mine !== run) return
   const pages = full.localizations?.[lang.value]?.content ?? full.localizations?.de?.content ?? []
   const pieces = [title(book), ...splitForSpeech(pages.map((p) => plainText(p.text)).filter(Boolean).join('\n\n'))]
   if (pieces.length < 2) {
@@ -209,8 +237,9 @@ async function beginDevice(book: ApiBook) {
 
 /** A story that someone from the family has recorded: free of Plus, it is their own voice. */
 async function startVoice(v: VoiceMeta) {
+  const mine = run
   const blob = await getVoiceBlob(v.id)
-  if (!blob) return
+  if (!blob || mine !== run) return
   stopAudio()
   voiceUrl = URL.createObjectURL(blob)
   begin(v.bookTitle, voiceUrl)
@@ -230,17 +259,21 @@ function begin(name: string, src: string) {
   audio.onerror = () => {
     failed.value = true
     loading.value = false
-    playing.value = false
+    rests()
   }
   audio.oncanplay = () => (loading.value = false)
+  const own = audio
+  audio.onplaying = runs
+  audio.onpause = () => {
+    if (own.paused && !own.ended) rests()
+  }
   applyVolume()
   void audio
     .play()
-    .then(() => {
-      playing.value = true
-      ticker = setInterval(tick, 1000)
-    })
-    .catch(() => {
+    .then(() => audio === own && runs())
+    .catch((err: { name?: string }) => {
+      // paused again while it was still loading, or another story was chosen: not a failure
+      if (err?.name === 'AbortError' || audio !== own) return
       failed.value = true
       loading.value = false
     })
@@ -252,14 +285,11 @@ function togglePause() {
   if (reader) {
     if (playing.value) {
       reader.pause()
-      playing.value = false
-      clearInterval(ticker)
-      remainingMs.value = Math.max(0, endsAt - Date.now())
+      rests()
     } else {
-      endsAt = Date.now() + remainingMs.value
+      // (the clock first: the voice asks it how loud it may be)
+      runs()
       reader.resume()
-      playing.value = true
-      ticker = setInterval(tick, 1000)
     }
     wake()
     return
@@ -268,14 +298,21 @@ function togglePause() {
   if (playing.value) {
     forgetStory(audio)
     audio.pause()
-    playing.value = false
-    clearInterval(ticker)
-    remainingMs.value = Math.max(0, endsAt - Date.now())
+    rests()
   } else {
-    endsAt = Date.now() + remainingMs.value
-    void audio.play().then(() => {
-      playing.value = true
-      ticker = setInterval(tick, 1000)
+    const own = audio
+    // after an error (no connection) the player keeps to it until it is told to load again, and then begins in front: the place is put back
+    if (own.error) {
+      const at = own.currentTime
+      failed.value = false
+      loading.value = true
+      own.load()
+      if (at > 0) own.addEventListener('loadedmetadata', () => (own.currentTime = at), { once: true })
+    }
+    void own.play()?.then(() => audio === own && runs()).catch((err: { name?: string }) => {
+      if (err?.name === 'AbortError' || audio !== own) return
+      failed.value = true
+      loading.value = false
     })
   }
   wake()
@@ -298,6 +335,7 @@ onBeforeUnmount(() => {
   // asked to the good-night story: that was for this visit
   useLambi().tuckIn(false)
   stopAudio()
+  void awake(false)
   clearTimeout(dimTimer)
 })
 </script>

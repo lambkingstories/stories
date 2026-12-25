@@ -158,7 +158,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
                 span(class="row-sub") {{ t('app.parent.voicesText') }}
               ZIconography(name="chevron-right" :size="22")
 
-            button(type="button" class="sheet-row" @click="go('app-profile')")
+            button(type="button" class="sheet-row" @click="go('app-settings')")
               ZIconography(name="settings" :size="30" class="row-icon")
               span(class="row-text")
                 span(class="row-title") {{ t('app.parent.settingsTitle') }}

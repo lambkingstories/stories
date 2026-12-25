@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/mobile-schema.json",
   "identifier": "android-save-file",
-  "description": "Digital picture books in the Android build: save the PDF to a place the person chooses. Android only, like the plugin itself.",
+  "description": "Android build: save a file (PDF, picture, film, backup) to a place the person chooses, and keep the screen on while a story is read aloud. Android only, like the plugin itself.",
   "platforms": [
     "android"
   ],

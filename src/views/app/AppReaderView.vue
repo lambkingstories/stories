@@ -11,6 +11,7 @@
 import useContentLanguage from '@/use/useContentLanguage'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { giveUrl } from '@/use/useFileNote'
 import { useRoute, useRouter } from 'vue-router'
 import confetti from 'canvas-confetti'
 import ABookCard from '@/components/atoms/ABookCard.vue'
@@ -652,12 +653,7 @@ function saveColoringImageToPhone() {
     closeColoringMenu()
     return
   }
-  const a = document.createElement('a')
-  a.href = url
-  a.download = coloringImageDownloadName(url)
-  a.target = '_blank'
-  a.rel = 'noopener'
-  a.click()
+  void giveUrl(url, coloringImageDownloadName(url))
   closeColoringMenu()
 }
 

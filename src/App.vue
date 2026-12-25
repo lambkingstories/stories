@@ -18,6 +18,7 @@ import useSwipeTabs, { neighbourTab, type SwipeDirection } from '@/use/useSwipeT
 import ParentalGateModal from '@/components/molecules/ParentalGateModal.vue'
 import PremiumSheet from '@/components/molecules/PremiumSheet.vue'
 import MediaPackGate from '@/components/molecules/MediaPackGate.vue'
+import FileNote from '@/components/molecules/FileNote.vue'
 import LambiGuide from '@/components/molecules/LambiGuide.vue'
 import LambiCorner from '@/components/molecules/LambiCorner.vue'
 import { GAME_USER_LANGUAGE } from '@/utils/constants.ts'
@@ -209,6 +210,8 @@ useSwipeTabs(
 watch(userLanguage, (v) => {
   if (!v) return
   if (locale.value !== v) locale.value = v as any
+  // screen readers and the browser are told which language the page speaks
+  document.documentElement.lang = v
   try {
     localStorage.setItem(GAME_USER_LANGUAGE, v)
   } catch { /* quota / disabled */
@@ -362,6 +365,8 @@ function isCrazyGamesUrl() {
     PremiumSheet
     //- Android: waiting screen while the Google Play pack with the pictures and sounds is still downloading (renders nothing elsewhere).
     MediaPackGate
+    //- What became of a file that leaves the app (saved, ready for one more tap, did not work).
+    FileNote
     //- Lamby, the lamb that lives in the app: walks, hops, answers, feeds, shows the way (only on the screens where he may be; the parents can turn him off).
     LambiGuide
     //- where he does not walk about (painting sheet, adventure, reader, games) he sits in a corner

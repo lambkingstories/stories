@@ -2,9 +2,11 @@
 import { forgetStory, trackStory } from '@/use/useStoryVoice'
 import { bookListDestination, readingAreaOf } from '@/utils/readingAreas'
 import useContentLanguage from '@/use/useContentLanguage'
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, onUnmounted, ref, watch } from 'vue'
 import { sizedImage } from '@/utils/sizedImage'
 import { useI18n } from 'vue-i18n'
+import { giveUrl } from '@/use/useFileNote'
+import { keepAwake } from '@/utils/keepAwake'
 import { useRoute, useRouter } from 'vue-router'
 import ZButton from '@/components/atoms/ZButton.vue'
 import LkCompanion from '@/components/atoms/LkCompanion.vue'
@@ -42,7 +44,8 @@ const apiSeries = useApiSeries()
 const { seriesNameOfBook } = useCatalogNames()
 const { getPct, isCompleted } = useReadingProgress()
 
-const bookId = computed(() => String(route.params.bookId))
+/** The book this page was opened for. Every address has a page of its own (`pageKey` in App.vue); while this one is left, the address already belongs to the next. */
+const bookId = ref(String(route.params.bookId))
 const book = computed<ApiBook | null>(
   () => (apiBooks.state.byId[bookId.value] as ApiBook | undefined) ?? null
 )
@@ -131,14 +134,13 @@ function releaseCover() {
   coverBlob.value = ''
 }
 
+/** Where the story was left the last time; the player goes there as soon as it is ready (see `onLoadedMeta`). */
+let pendingResumeTime = Math.max(0, Number(getPlaybackState(bookId.value)?.time) || 0)
+
 async function fetchBook() {
   const loaded = await apiBooks.loadBook(bookId.value)
   if (loaded) {
     setLastRead(loaded.bookId)
-    const saved = getPlaybackState(loaded.bookId)
-    if (saved && typeof saved.time === 'number' && saved.time > 0) {
-      pendingResumeTime = saved.time
-    }
   }
 }
 
@@ -162,7 +164,13 @@ const isPlaying = ref(false)
 const currentTime = ref(0)
 const duration = ref(0)
 const audioLoading = ref(false)
+/** The recording could not be started (mostly: no connection). */
+const audioFailed = ref(false)
 let rafId = 0
+// a phone that locks itself would stop the story in the middle
+const awake = keepAwake()
+watch(isPlaying, (on) => void awake(on))
+onBeforeUnmount(() => void awake(false))
 
 const audioSrc = computed(() => {
   const b = book.value
@@ -184,14 +192,36 @@ function onAudioCanPlay() {
 
 function onAudioPlaying() {
   audioLoading.value = false
+  audioFailed.value = false
+  isPlaying.value = true
+  startRaf()
 }
 
 function onAudioStalled() {
   audioLoading.value = true
 }
 
+/** The connection broke off while the story was read (before it was started, an error says nothing yet). */
+function onAudioError() {
+  audioLoading.value = false
+  if (!isPlaying.value) return
+  isPlaying.value = false
+  audioFailed.value = true
+  stopRaf()
+}
+
+/** The sound itself says whether it runs: a phone call, unplugged headphones or Lamby's answer pause it without the button. */
+function onAudioPause() {
+  if (!audioEl.value?.paused) return
+  isPlaying.value = false
+  stopRaf()
+}
+
+let tracked: HTMLAudioElement | null = null
 function ensureAudio() {
-  if (!audioEl.value) return
+  // (the player appears only when the book is there, which can be after the page)
+  if (!audioEl.value || audioEl.value === tracked) return
+  tracked = audioEl.value
   trackStory(audioEl.value)
   audioEl.value.addEventListener('timeupdate', onTimeUpdate)
   audioEl.value.addEventListener('loadedmetadata', onLoadedMeta)
@@ -201,6 +231,8 @@ function ensureAudio() {
   audioEl.value.addEventListener('canplay', onAudioCanPlay)
   audioEl.value.addEventListener('playing', onAudioPlaying)
   audioEl.value.addEventListener('stalled', onAudioStalled)
+  audioEl.value.addEventListener('error', onAudioError)
+  audioEl.value.addEventListener('pause', onAudioPause)
 }
 
 function onTimeUpdate() {
@@ -237,32 +269,48 @@ function onLoadedMeta() {
   }
 }
 
-let pendingResumeTime = 0
-
 function onEnded() {
   isPlaying.value = false
   currentTime.value = 0
   stopRaf()
+  // heard to the end: the next time it begins in front
+  savePlayback()
 }
 
 function togglePlay() {
-  if (!audioEl.value) {
-    isPlaying.value = !isPlaying.value
-    return
-  }
+  if (!audioEl.value) return
   if (isPlaying.value) {
     forgetStory(audioEl.value)
     audioEl.value.pause()
     isPlaying.value = false
     stopRaf()
   } else {
-    audioEl.value.play().then(() => {
-      isPlaying.value = true
-      startRaf()
-    }).catch(() => {
-      isPlaying.value = !isPlaying.value
-    })
+    startAudio()
   }
+}
+
+/** Starts the recording, or goes on where it was. */
+function startAudio() {
+  const el = audioEl.value
+  if (!el) return
+  audioFailed.value = false
+  // after an error the player keeps to it until it is told to load again; loading goes back to the start, so the place is remembered
+  if (el.error) {
+    pendingResumeTime = currentTime.value || pendingResumeTime
+    el.load()
+  }
+  el.play().then(() => {
+    isPlaying.value = true
+    startRaf()
+  }).catch((err: { name?: string }) => {
+    // paused again while it was still loading (Lamby is asked something): not a failure
+    if (err?.name === 'AbortError') return
+    // nothing is playing, so the button must not say so
+    isPlaying.value = false
+    audioLoading.value = false
+    // (a start without a tap may be refused by the browser: one tap more and it plays)
+    if (err?.name !== 'NotAllowedError') audioFailed.value = true
+  })
 }
 
 function rewind(seconds = 15) {
@@ -284,7 +332,8 @@ function seek(seconds: number) {
 function savePlayback() {
   if (!book.value) return
   setPlaybackState(book.value.bookId, {
-    time: currentTime.value || 0,
+    // (a recording that is still loading stands at 0: the remembered place counts)
+    time: pendingResumeTime || currentTime.value || 0,
     audioSrc: audioSrc.value
   })
 }
@@ -293,33 +342,40 @@ onMounted(() => {
   window.addEventListener('online', setOnline)
   window.addEventListener('offline', setOnline)
   void offlineStories.init()
-  ensureAudio()
   void fetchBook()
   // Series records back the name shown in the eyebrow above the title.
   void apiSeries.loadAll()
 })
+watch(audioEl, ensureAudio, { immediate: true, flush: 'post' })
+/** Stops for good, also a story that waits for Lamby. */
+function stopListening() {
+  if (tracked) {
+    forgetStory(tracked)
+    tracked.pause()
+  }
+  isPlaying.value = false
+  stopRaf()
+}
+// (before the page is taken away: afterwards the player is no longer known and would read on, on another page)
+onBeforeUnmount(() => {
+  savePlayback()
+  stopListening()
+  tracked?.removeEventListener('timeupdate', onTimeUpdate)
+  tracked?.removeEventListener('loadedmetadata', onLoadedMeta)
+  tracked?.removeEventListener('ended', onEnded)
+  tracked?.removeEventListener('loadstart', onAudioLoadStart)
+  tracked?.removeEventListener('waiting', onAudioWaiting)
+  tracked?.removeEventListener('canplay', onAudioCanPlay)
+  tracked?.removeEventListener('playing', onAudioPlaying)
+  tracked?.removeEventListener('stalled', onAudioStalled)
+  tracked?.removeEventListener('error', onAudioError)
+  tracked?.removeEventListener('pause', onAudioPause)
+  tracked = null
+})
 onUnmounted(() => {
-  if (audioEl.value) forgetStory(audioEl.value)
   window.removeEventListener('online', setOnline)
   window.removeEventListener('offline', setOnline)
   releaseCover()
-  savePlayback()
-  stopRaf()
-  if (audioEl.value) {
-    audioEl.value.pause()
-    audioEl.value.removeEventListener('timeupdate', onTimeUpdate)
-    audioEl.value.removeEventListener('loadedmetadata', onLoadedMeta)
-    audioEl.value.removeEventListener('ended', onEnded)
-    audioEl.value.removeEventListener('loadstart', onAudioLoadStart)
-    audioEl.value.removeEventListener('waiting', onAudioWaiting)
-    audioEl.value.removeEventListener('canplay', onAudioCanPlay)
-    audioEl.value.removeEventListener('playing', onAudioPlaying)
-    audioEl.value.removeEventListener('stalled', onAudioStalled)
-  }
-})
-watch(bookId, () => {
-  offlineProblem.value = ''
-  void fetchBook()
 })
 watch(
   () => (book.value ? pickLocalizedImage(book.value.previewImage, lang.value) : ''),
@@ -344,25 +400,15 @@ watch(audioSrc, (src) => {
   // additional tap.
   if (mode.value === 'listen' && src) {
     setTimeout(() => {
-      if (audioEl.value && !isPlaying.value) {
-        audioEl.value.play().then(() => {
-          isPlaying.value = true
-          startRaf()
-        }).catch(() => {
-        })
-      }
+      if (!isPlaying.value) startAudio()
     }, 50)
   }
 }, { immediate: true })
 
 function goBack() {
   if (mode.value !== 'detail') {
-    if (audioEl.value && isPlaying.value) {
-      forgetStory(audioEl.value)
-      audioEl.value.pause()
-      isPlaying.value = false
-      stopRaf()
-    }
+    // also when it only waits for Lamby to finish speaking: here is no player to stop it with
+    stopListening()
     savePlayback()
     mode.value = 'detail'
     return
@@ -385,13 +431,7 @@ function onListen() {
   }
   mode.value = 'listen'
   setTimeout(() => {
-    if (audioEl.value && !isPlaying.value) {
-      audioEl.value.play().then(() => {
-        isPlaying.value = true
-        startRaf()
-      }).catch(() => {
-      })
-    }
+    if (!isPlaying.value) startAudio()
   }, 50)
 }
 
@@ -411,10 +451,7 @@ const readingDone = computed(() => (book.value ? isCompleted(book.value.bookId) 
 function onDownload() {
   const src = audioSrc.value
   if (!src) return
-  const a = document.createElement('a')
-  a.href = src
-  a.download = `${localizedTitle.value || 'audio'}.mp3`
-  a.click()
+  void giveUrl(src, `${localizedTitle.value || 'audio'}.mp3`)
 }
 
 // ----- Attachments row -----
@@ -472,12 +509,7 @@ function saveAttachmentToPhone() {
     closeAttachmentMenu()
     return
   }
-  const a = document.createElement('a')
-  a.href = att.data
-  a.download = attachmentDownloadName(att)
-  a.target = '_blank'
-  a.rel = 'noopener'
-  a.click()
+  void giveUrl(att.data, attachmentDownloadName(att))
   closeAttachmentMenu()
 }
 
@@ -655,6 +687,7 @@ const seriesName = computed(() => seriesNameOfBook(book.value))
               @forward="forward"
               @seek="seek"
             )
+            p(v-if="audioFailed" class="offline-note" role="alert" data-test="audio-failed") {{ t('app.bookDetail.audioFailed') }}
             div(v-if="audioSrc" class="audio-download")
               ZButton(type="secondary" icon="download" size="sm" @click="onDownload") {{ t('app.bookDetail.download') }}
 

@@ -25,7 +25,7 @@ export default {
       { name: 'Du bereitest vor mir einen Tisch', ref: 'Psalm 23,5–6' }
     ],
     levels: [
-      'Der erste Hügel', 'Die Drehbrücke', 'Zwei Brücken', 'Der Schieber', 'Das Drehbrett', 'Wie von Zauberhand', 'Der Aufzug', 'Die Klappbrücke', 'Eine Kurbel', 'Das Bild passt', 'Hoch hinaus', 'Die Blumenwiese', 'Der Blumenpfad',
+      'Der erste Hügel', 'Die Drehbrücke', 'Zwei Brücken', 'Der Schieber', 'Das Drehbrett', 'Trick fürs Auge', 'Der Aufzug', 'Die Klappbrücke', 'Eine Kurbel', 'Das Bild passt', 'Hoch hinaus', 'Die Blumenwiese', 'Der Blumenpfad',
       'Das Wassertor', 'Zwei Tore', 'Über den Bach', 'Der Steg', 'Hebel für zwei', 'Die Quelle', 'Stille Wasser', 'Die ersten Sterne', 'Mondlicht', 'Das stille Tal', 'Stecken und Stab', 'Die Sternenbrücke', 'Der lange Weg',
       'Licht im Tal', 'Das Hoftor', 'Die Olivenbäume', 'Der gedeckte Tisch', 'Gutes und Barmherzigkeit', 'Der Brunnen', 'Hirtenhaus', 'Zu Hause'
     ],

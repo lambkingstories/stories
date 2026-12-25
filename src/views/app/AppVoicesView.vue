@@ -8,6 +8,7 @@ import { forgetStory, trackStory } from '@/use/useStoryVoice'
  */
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { giveFile } from '@/use/useFileNote'
 import { useRouter } from 'vue-router'
 import { prependBaseUrl } from '@/utils/function'
 import LkPageHead from '@/components/molecules/LkPageHead.vue'
@@ -256,20 +257,7 @@ async function send(v: VoiceMeta) {
   const blob = await getVoiceBlob(v.id)
   if (!blob) return
   const file = new File([blob], voiceFileName(v), { type: blob.type || v.mime })
-  if (navigator.canShare?.({ files: [file] })) {
-    try {
-      await navigator.share({ files: [file], title: v.bookTitle, text: t('app.voices.shareText', { name: v.reader, title: v.bookTitle }) })
-    } catch (err) {
-      if ((err as Error).name !== 'AbortError') console.warn('share failed', err)
-    }
-    return
-  }
-  // no file sharing here (a computer): the recording is saved as a file
-  const a = document.createElement('a')
-  a.download = file.name
-  a.href = URL.createObjectURL(file)
-  a.click()
-  setTimeout(() => URL.revokeObjectURL(a.href), 4000)
+  await giveFile(file, { title: v.bookTitle, text: t('app.voices.shareText', { name: v.reader, title: v.bookTitle }) })
 }
 const canSend = typeof navigator !== 'undefined'
 

@@ -102,7 +102,17 @@ watch(owned, (yes) => { if (yes) void readPdf() }, { immediate: true })
 watch(() => edition.value?.digital?.pdf, () => { pdfFile.value = null; if (owned.value) void readPdf() })
 
 /** The file leaves the app, so the parental gate comes first. */
+let saving = false
 async function download() {
+  if (saving) return
+  saving = true
+  try {
+    await saveBook()
+  } finally {
+    saving = false
+  }
+}
+async function saveBook() {
   saveNote.value = ''
   if (!(await requireParent())) return
   const id = book.value?.id
@@ -112,7 +122,8 @@ async function download() {
   }
   const file = pdfFile.value ?? (await readPdf())
   const result = file ? await deliverFile(file) : 'failed'
-  if (result === 'failed') saveNote.value = 'digitalSaveFailed'
+  // (`tap`: the iPhone wants a fresh tap; the file is here now, and the note says to tap once more)
+  if (result === 'failed' || result === 'tap') saveNote.value = 'digitalSaveFailed'
   else if (result === 'saved') saveNote.value = 'digitalSaved'
 }
 

@@ -8,6 +8,7 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { FPS, frameSchedule, pickVideoType, videoExtension, type TimelapseData } from '@/utils/timelapse'
+import { giveFile } from '@/use/useFileNote'
 
 interface Props {
   open: boolean
@@ -208,25 +209,7 @@ async function shareVideo() {
 
 async function deliver(blob: Blob, type: string) {
   const name = `Lamby-Zeitraffer-${new Date().toISOString().slice(0, 10)}.${videoExtension(type)}`
-  const file = new File([blob], name, { type: type.split(';')[0] })
-  if (navigator.canShare?.({ files: [file] })) {
-    try {
-      await navigator.share({ files: [file], title: t('app.coloring.timelapse') })
-      return
-    } catch (err) {
-      // the child closed the share sheet
-      if ((err as Error).name === 'AbortError') return
-    }
-  }
-  // a plain download where files cannot be shared
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = name
-  document.body.appendChild(a)
-  a.click()
-  a.remove()
-  setTimeout(() => URL.revokeObjectURL(url), 30_000)
+  await giveFile(new File([blob], name, { type: type.split(';')[0] }), { title: t('app.coloring.timelapse') })
 }
 
 function close() {

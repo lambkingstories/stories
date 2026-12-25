@@ -7,6 +7,7 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import useSoundSettings from '@/use/useSoundSettings'
 import { forgetStory, trackStory } from '@/use/useStoryVoice'
 import { prependBaseUrl } from '@/utils/function'
+import { keepAwake } from '@/utils/keepAwake'
 import type { BookVoice } from '@/utils/bookVoice'
 
 export type ReadingMode = 'off' | 'page' | 'book'
@@ -150,20 +151,7 @@ export function useBookReading(o: Options) {
   }
 
   // the screen stays on while the book is read (it would otherwise go dark in the middle of the story)
-  let lock: { release: () => Promise<void> } | null = null
-  async function keepAwake(on: boolean) {
-    try {
-      const wake = (navigator as Navigator & { wakeLock?: { request: (type: 'screen') => Promise<{ release: () => Promise<void> }> } }).wakeLock
-      if (on && !lock) lock = (await wake?.request('screen')) ?? null
-      else if (!on && lock) {
-        const l = lock
-        lock = null
-        await l.release()
-      }
-    } catch {
-      lock = null
-    }
-  }
+  const awake = keepAwake()
 
   function stop() {
     mode.value = 'off'
@@ -175,7 +163,7 @@ export function useBookReading(o: Options) {
       player.pause()
       forgetStory(player)
     }
-    void keepAwake(false)
+    void awake(false)
   }
 
   function readPage() {
@@ -201,7 +189,7 @@ export function useBookReading(o: Options) {
       a.src = prependBaseUrl(SILENCE)
       void a.play()?.catch(() => undefined)
     }
-    void keepAwake(true)
+    void awake(true)
     startView()
   }
 
@@ -210,13 +198,13 @@ export function useBookReading(o: Options) {
     paused.value = true
     clearTimeout(timer)
     if (playing) player?.pause()
-    void keepAwake(false)
+    void awake(false)
   }
 
   function goOn() {
     if (mode.value === 'off') return
     paused.value = false
-    if (mode.value === 'book') void keepAwake(true)
+    if (mode.value === 'book') void awake(true)
     if (step) {
       const f = step
       step = null

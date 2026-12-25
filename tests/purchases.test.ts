@@ -8,6 +8,7 @@ const iap = {
   restorePurchases: vi.fn(),
   getProducts: vi.fn(),
   purchase: vi.fn(),
+  getProductStatus: vi.fn(),
   acknowledgePurchase: vi.fn(),
   PurchaseState: { PURCHASED: 0, CANCELED: 1, PENDING: 2 }
 }
@@ -122,6 +123,149 @@ describe('reading the store', () => {
     iap.restorePurchases.mockRejectedValue(new Error('no connection'))
     await old.refreshOwned()
     expect(old.isPlus()).toBe(false)
+  })
+
+  // iPhone in flight mode: the store does not fail, it answers with an empty list (the plugin leaves out what it cannot look up)
+  it('keeps a bought book open without a connection, also when the answer is an empty list', async () => {
+    localStorage.setItem('lk-plus-owned-v1', JSON.stringify({ plus: false, books: ['lambking_book_lokal_abraham'], at: Date.now() - 100 * 86_400_000 }))
+    const m = await load()
+    iap.restorePurchases.mockResolvedValue({ purchases: [] })
+    iap.getProducts.mockResolvedValue({ products: [] })
+    await m.refreshOwned()
+    expect(m.hasBook('lokal-abraham')).toBe(true)
+    expect(m.hasBook('lokal-mose')).toBe(false)
+    expect(JSON.parse(localStorage.getItem('lk-plus-owned-v1')!).books).toEqual(['lambking_book_lokal_abraham'])
+
+    // the same when the store does fail, long after the two weeks of Plus
+    localStorage.setItem('lk-plus-owned-v1', JSON.stringify({ plus: true, books: ['lambking_book_lokal_abraham'], at: Date.now() - 100 * 86_400_000 }))
+    const later = await load()
+    iap.restorePurchases.mockRejectedValue(new Error('Billing client not ready'))
+    await later.refreshOwned()
+    expect(later.hasBook('lokal-abraham')).toBe(true)
+    expect(later.isPlus()).toBe(false)
+  })
+
+  it('opens what was bought at once, before the store has answered', async () => {
+    localStorage.setItem('lk-plus-owned-v1', JSON.stringify({ plus: false, books: ['lambking_book_lokal_abraham'], at: Date.now() }))
+    const m = await load()
+    iap.restorePurchases.mockReturnValue(new Promise(() => undefined))
+    void m.refreshOwned()
+    expect(m.hasBook('lokal-abraham')).toBe(true)
+  })
+
+  it('takes a book away only when the store can name it and knows of no purchase (a refund)', async () => {
+    localStorage.setItem('lk-plus-owned-v1', JSON.stringify({ plus: false, books: ['lambking_book_lokal_abraham', 'lambking_book_lokal_mose'], at: Date.now() }))
+    const m = await load()
+    iap.restorePurchases.mockImplementation((type: string) => Promise.resolve({ purchases: type === 'inapp' ? [{ productId: 'lambking_book_lokal_mose', purchaseState: 0 }] : [] }))
+    iap.getProducts.mockResolvedValue({ products: [{ productId: 'lambking_book_lokal_abraham' }] })
+    await m.refreshOwned()
+    expect(iap.getProducts).toHaveBeenCalledWith(['lambking_book_lokal_abraham'], 'inapp')
+    expect(m.hasBook('lokal-abraham')).toBe(false)
+    expect(m.hasBook('lokal-mose')).toBe(true)
+  })
+
+  it('does not take a bad moment on the iPhone for a refund: the list lacks the book, its own question knows it', async () => {
+    const kept = JSON.stringify({ plus: false, books: ['lambking_book_lokal_abraham'], at: Date.now() })
+    vi.stubEnv('VITE_APP_PLATFORM', 'ios')
+    localStorage.setItem('lk-plus-owned-v1', kept)
+    const m = await load()
+    iap.restorePurchases.mockResolvedValue({ purchases: [] })
+    iap.getProducts.mockResolvedValue({ products: [{ productId: 'lambking_book_lokal_abraham' }] })
+    iap.getProductStatus.mockResolvedValue({ isOwned: true })
+    await m.refreshOwned()
+    expect(m.hasBook('lokal-abraham')).toBe(true)
+    // a real refund: the store is there and the book is not owned
+    iap.getProductStatus.mockResolvedValue({ isOwned: false })
+    await m.refreshOwned()
+    expect(m.hasBook('lokal-abraham')).toBe(false)
+  })
+
+  it('keeps Plus on the iPhone while one of the plans is owned, though the list lacks it, and ends it when none is', async () => {
+    vi.stubEnv('VITE_APP_PLATFORM', 'ios')
+    localStorage.setItem('lk-plus-owned-v1', JSON.stringify({ plus: true, books: [], at: Date.now() }))
+    const m = await load()
+    iap.restorePurchases.mockResolvedValue({ purchases: [] })
+    iap.getProducts.mockImplementation((ids: string[]) => Promise.resolve({ products: ids.map((productId) => ({ productId })) }))
+    iap.getProductStatus.mockImplementation((id: string) => Promise.resolve({ isOwned: id === 'com.stories.lambking.plus.year' }))
+    await m.refreshOwned()
+    expect(m.isPlus()).toBe(true)
+    iap.getProductStatus.mockResolvedValue({ isOwned: false })
+    await m.refreshOwned()
+    expect(m.isPlus()).toBe(false)
+  })
+
+  it('says that restoring failed, not that nothing was bought, when the iPhone could not reach the store', async () => {
+    vi.stubEnv('VITE_APP_PLATFORM', 'ios')
+    const m = await load()
+    iap.restorePurchases.mockResolvedValue({ purchases: [] })
+    iap.getProducts.mockResolvedValue({ products: [] })
+    await m.restoreAll()
+    expect(m.state().status.value).toBe('failed')
+    iap.getProducts.mockResolvedValue({ products: [{ productId: 'lambking_book_der_mann_im_baum_zachaeus' }] })
+    await m.restoreAll()
+    expect(m.state().status.value).toBe('nothing')
+  })
+
+  it('acknowledges on Android what was approved later, and tries again when that did not get through', async () => {
+    const m = await load()
+    const late = { productId: 'lambking_book_lokal_abraham', purchaseState: 0, isAcknowledged: false, purchaseToken: 'spaet' }
+    iap.restorePurchases.mockImplementation((type: string) => Promise.resolve({ purchases: type === 'inapp' ? [late] : [] }))
+    iap.acknowledgePurchase.mockRejectedValueOnce(new Error('Billing client not ready'))
+    await m.refreshOwned()
+    expect(m.hasBook('lokal-abraham')).toBe(true)
+    await m.refreshOwned()
+    expect(iap.acknowledgePurchase).toHaveBeenCalledTimes(2)
+    expect(iap.acknowledgePurchase).toHaveBeenLastCalledWith('spaet')
+    late.isAcknowledged = true
+    await m.refreshOwned()
+    expect(iap.acknowledgePurchase).toHaveBeenCalledTimes(2)
+  })
+
+  it('notices on Android that a purchase waits for approval (the plugin never answers then) and does not open the book', async () => {
+    const m = await load()
+    vi.useFakeTimers()
+    try {
+      iap.purchase.mockReturnValue(new Promise(() => undefined))
+      iap.restorePurchases.mockResolvedValue({ purchases: [{ productId: 'lambking_book_lokal_abraham', purchaseState: 2 }] })
+      const done = m.buyBook('lokal-abraham')
+      await vi.waitFor(() => expect(iap.purchase).toHaveBeenCalled())
+      await vi.advanceTimersByTimeAsync(3000)
+      await done
+      expect(m.state().status.value).toBe('pending')
+      expect(m.hasBook('lokal-abraham')).toBe(false)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('keeps a book that was just paid, when the connection breaks off and when an older question is answered late', async () => {
+    const m = await load()
+    let late: (v: unknown) => void = () => undefined
+    iap.restorePurchases.mockReturnValue(new Promise((r) => (late = r)))
+    const old = m.refreshOwned()
+    await vi.waitFor(() => expect(iap.restorePurchases).toHaveBeenCalledTimes(2))
+    iap.restorePurchases.mockResolvedValue({ purchases: [] })
+    iap.getProducts.mockResolvedValue({ products: [] })
+    iap.purchase.mockResolvedValue({ productId: 'lambking_book_lokal_abraham', purchaseState: 0 })
+    await m.buyBook('lokal-abraham')
+    expect(m.hasBook('lokal-abraham')).toBe(true)
+    late({ purchases: [] })
+    await old
+    expect(m.hasBook('lokal-abraham')).toBe(true)
+    expect(JSON.parse(localStorage.getItem('lk-plus-owned-v1')!).books).toEqual(['lambking_book_lokal_abraham'])
+  })
+
+  it('keeps Plus over an empty answer without a connection, but not longer than two weeks', async () => {
+    const at = Date.now() - 10 * 86_400_000
+    localStorage.setItem('lk-plus-owned-v1', JSON.stringify({ plus: true, books: [], at }))
+    vi.stubEnv('VITE_APP_PLATFORM', 'ios')
+    const m = await load()
+    iap.restorePurchases.mockResolvedValue({ purchases: [] })
+    iap.getProducts.mockResolvedValue({ products: [] })
+    await m.refreshOwned()
+    expect(m.isPlus()).toBe(true)
+    // the two weeks go on counting from the day the store really knew of Plus
+    expect(JSON.parse(localStorage.getItem('lk-plus-owned-v1')!).at).toBe(at)
   })
 
   it('does nothing outside the app from the store', async () => {

@@ -78,6 +78,8 @@ onUnmounted(() => clearInterval(timer))
   padding: 28px 24px
   border-radius: 24px
   background: #fffaf0
+  // the card is light by day and by night, so its writing is always dark
+  color: #22262e
   text-align: center
   box-shadow: 0 12px 40px rgba(0, 0, 0, 0.3)
 .mpg-title
@@ -106,4 +108,7 @@ onUnmounted(() => clearInterval(timer))
   opacity: 0.8
 .mpg-later
   margin-top: 16px
+:root .mpg .mpg-card .lk-btn.mpg-later
+  color: #22262e
+  border-color: rgba(34, 38, 46, 0.45)
 </style>

@@ -109,17 +109,20 @@ const watchListBooks = computed<ApiBook[]>(() =>
 
 // Editable display name — persists via `useUserName` (localStorage),
 // so the main-view greeting picks up changes immediately on next render.
-const { displayName, setUserName } = useUserName()
+const { displayName, hasCustomName, setUserName } = useUserName()
+/** Without a name of its own the child is "Entdecker", in the language of the app. */
+const shownName = computed(() => (hasCustomName.value ? displayName.value : t('app.main.helloExplorer')))
 const isEditingName = ref(false)
 const nameDraft = ref('')
 
 function startEditName() {
-  nameDraft.value = displayName.value
+  nameDraft.value = shownName.value
   isEditingName.value = true
 }
 
 function saveName() {
-  setUserName(nameDraft.value)
+  // the word that stands there without a name is no name
+  setUserName(nameDraft.value.trim() === t('app.main.helloExplorer') ? '' : nameDraft.value)
   isEditingName.value = false
 }
 
@@ -262,7 +265,7 @@ const tileImg = (path: string) => prependBaseUrl(`images/${path}.webp`)
             //- Edit mode: text input + save / cancel pills.
             template(v-if="!isEditingName")
               div(class="name-row")
-                h2(class="profile-name") {{ displayName }}
+                h2(class="profile-name") {{ shownName }}
                 button(
                   type="button"
                   class="name-edit-btn"

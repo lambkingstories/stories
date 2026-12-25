@@ -80,7 +80,7 @@ export const STALL_UI: Record<LambiLang, StallWords> = {
     levels: { active: 'Active', calm: 'Less active', off: 'Inactive' },
     levelHints: {
       active: 'She walks around, gives tips and suggests games.',
-      calm: 'She rarely hops about and rarely speaks up by himself.',
+      calm: 'She rarely hops about and rarely speaks up by herself.',
       off: 'Lamby is not there.'
     },
     volume: 'Volume',

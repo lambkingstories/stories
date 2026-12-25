@@ -15,6 +15,7 @@ import GreetingCardSheet from '@/components/molecules/GreetingCardSheet.vue'
 import useJournal, { MAX_TEXT, readDraft, writeDraft, type JournalEntry } from '@/use/useJournal'
 import useUserName from '@/use/useUserName'
 import { requireParent } from '@/use/useParentalGate'
+import { giveFile } from '@/use/useFileNote'
 import { drawThanksCard } from '@/utils/thanksCard'
 import { prependBaseUrl } from '@/utils/function'
 
@@ -73,20 +74,7 @@ async function sendSheet(payload: { to: string }) {
   const blob: Blob | null = await new Promise((resolve) => sheet.toBlob((b) => resolve(b), 'image/png'))
   if (!blob) return
   const file = new File([blob], `${t('app.journal.thanksFile')}.png`, { type: 'image/png' })
-  if (navigator.canShare?.({ files: [file] })) {
-    try {
-      await navigator.share({ files: [file], title: t('app.journal.thanksHeading'), text: to ? t('app.journal.thanksFor', { name: to }) : t('app.journal.thanksHeading') })
-    } catch (err) {
-      if ((err as Error).name !== 'AbortError') console.warn('share failed', err)
-    }
-    return
-  }
-  // no file sharing here (a computer): the sheet is saved as a picture
-  const a = document.createElement('a')
-  a.download = file.name
-  a.href = URL.createObjectURL(blob)
-  a.click()
-  setTimeout(() => URL.revokeObjectURL(a.href), 4000)
+  await giveFile(file, { title: t('app.journal.thanksHeading'), text: to ? t('app.journal.thanksFor', { name: to }) : t('app.journal.thanksHeading') })
 }
 
 // one grey hint per day, so the field is never empty-looking but nothing is put into it

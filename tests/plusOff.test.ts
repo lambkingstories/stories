@@ -140,7 +140,7 @@ describe('Lamby Plus switched off', () => {
     const w = mount(Sheet, opts)
     showUpsell('book', { bookId: 'ba-12-david-und-goliath-mutig-mit-gott', kind: 'coloring', title: 'David', freePages: 1, totalPages: 30 })
     await flushPromises()
-    expect(document.body.textContent).toContain('Dieses Buch kaufen')
+    expect(document.body.textContent).toContain('Für Eltern: Das ganze Buch')
     expect(document.body.textContent).not.toMatch(/Plus/)
     w.unmount()
   })

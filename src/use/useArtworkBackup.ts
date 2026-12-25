@@ -6,6 +6,8 @@
  * app: `sicherung/` with the painted layers and an index. Nothing leaves the device unless the parent shares the file.
  */
 import { getArtwork, listArtworks, saveArtwork, type ArtworkMeta } from '@/use/useArtworks'
+import { giveFile } from '@/use/useFileNote'
+import type { Delivery } from '@/utils/deliverFile'
 import { prependBaseUrl } from '@/utils/function'
 import { unzip, zip, type ZipEntry } from '@/utils/zipStore'
 
@@ -82,26 +84,9 @@ export async function buildBackup(onProgress?: (done: number, total: number) => 
   return { blob: new Blob([zip(files) as BlobPart], { type: 'application/zip' }), count: n }
 }
 
-/** Gives the file to the system share sheet when there is one (the apps), otherwise downloads it. */
-export async function deliverBackup(blob: Blob, filename: string): Promise<void> {
-  const file = new File([blob], filename, { type: 'application/zip' })
-  if (typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] })) {
-    try {
-      await navigator.share({ files: [file], title: 'Lamby Bilder' })
-      return
-    } catch (err) {
-      if ((err as Error).name === 'AbortError') return
-      // sharing did not work: download instead
-    }
-  }
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = filename
-  document.body.appendChild(a)
-  a.click()
-  a.remove()
-  setTimeout(() => URL.revokeObjectURL(url), 10_000)
+/** Gives the file to the parents: the share sheet, the "save to" dialog of Android or a download. The answer says whether it really left the app. */
+export function deliverBackup(blob: Blob, filename: string): Promise<Delivery> {
+  return giveFile(new File([blob], filename, { type: 'application/zip' }), { title: 'Lamby Bilder' })
 }
 
 /** Puts the paintings of a backup file back. A painting that is newer on this device stays as it is. */

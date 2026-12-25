@@ -648,6 +648,7 @@ export default {
   lettersRunTownHas: '{who}, hay una carta',
   lettersRunTownNot: '{who}, todavía sin carta',
   lettersRunPick: 'Ahora toca la ciudad.',
+  lettersRunFirst: 'Toca primero a un corredor.',
   lettersRunOk: 'Carta entregada.',
   lettersRunTaken: 'Aquí ya estuvo un corredor.',
   lettersRunEmpty: 'Este corredor ya no tiene cartas.',

@@ -22,7 +22,8 @@ const DEFAULT_NAME = 'Entdecker'
 function readStored(): string {
   try {
     const raw = localStorage.getItem(LS_USER_NAME)
-    return typeof raw === 'string' ? raw : ''
+    // earlier versions could store the word that stands there without a name ("Entdecker", also in the English app): that is no name
+    return typeof raw === 'string' && raw.trim() !== DEFAULT_NAME ? raw : ''
   } catch {
     return ''
   }

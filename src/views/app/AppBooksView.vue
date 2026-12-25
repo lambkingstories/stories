@@ -17,7 +17,7 @@ import useApiBooks from '@/use/useApiBooks'
 import { STORE_URL, digitalBooks, storeBooks, storeBookIn } from '@/data/storeBooks'
 import { bookProductId } from '@/data/plusProducts'
 import usePremium from '@/use/usePremium'
-import usePurchases from '@/use/usePurchases'
+import usePurchases, { shownPrice } from '@/use/usePurchases'
 import { booksOfArea } from '@/utils/readingAreas'
 import { pickLocalizedImage, type ApiBook, type Locale } from '@/types/apiBook'
 import { goBackTo } from '@/utils/navBack'
@@ -111,8 +111,8 @@ function toPreview(id: string) {
   void router.push({ name: 'app-book-preview', params: { bookId: id } })
 }
 
-/** A digital book: the price of the store (or the one of the data until the store has answered), whether it is bought, buying and reading. */
-const priceOf = (id: string) => purchases.prices.value[bookProductId(id)] ?? storeBooks.find((b) => b.id === id)?.digital?.price ?? ''
+/** A digital book: its price (only the one of the store, "loading" until it has answered: never a wrong amount), whether it is bought, buying and reading. */
+const priceOf = (id: string) => shownPrice(bookProductId(id), storeBooks.find((b) => b.id === id)?.digital?.price ?? '', t('app.plus.priceLoading'))
 const isOwned = (id: string) => ownsBook(id)
 /** A digital book that was bought is "mine"; every other book (to buy in the app or in the store) is still to buy. */
 const ownOf = (c: BookCardData) => ownershipOf({ free: false, owned: c.digital && ownsBook(c.id), plus: false })

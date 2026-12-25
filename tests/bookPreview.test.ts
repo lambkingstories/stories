@@ -63,7 +63,7 @@ describe('the preview of "Zachäus begegnet Jesus"', () => {
       await new Promise((r) => setTimeout(r, 900))
     }
     const end = document.body.querySelector('[data-test="book-end-page"]')!
-    expect(end.textContent).toContain('Gefällt dir das Buch?')
+    expect(end.textContent).toContain('Hier endet die Vorschau')
     expect(end.querySelector('.bp-digital')!.textContent).toBe('Digital kaufen · 2,99 €')
     // the printed book is in the store
     ;(end.querySelector('.bp-store') as HTMLButtonElement).click()
