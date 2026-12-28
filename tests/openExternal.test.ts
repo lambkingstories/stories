@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 
 /**
- * Pins the shape that made the PayPal / Ko-fi buttons dead in the Play Store
+ * Pins the shape that made the first external buttons dead in the Play Store
  * build: inside the Tauri WebView the link must leave through the opener
  * plugin (an ACTION_VIEW intent), never through a `target="_blank"` popup the
  * WebView drops on the floor.
@@ -46,9 +46,9 @@ describe('openExternal', () => {
     vi.stubGlobal('isTauri', true)
     const { openExternal } = await freshModule()
 
-    await expect(openExternal('https://ko-fi.com/U6U21YO0Z5')).resolves.toBe(true)
+    await expect(openExternal('https://lambking.store/buch/beispiel/')).resolves.toBe(true)
 
-    expect(openUrl).toHaveBeenCalledWith('https://ko-fi.com/U6U21YO0Z5')
+    expect(openUrl).toHaveBeenCalledWith('https://lambking.store/buch/beispiel/')
     // The WebView popup path is exactly what silently fails on Android.
     expect(windowOpen).not.toHaveBeenCalled()
     expect(assign).not.toHaveBeenCalled()
@@ -61,7 +61,7 @@ describe('openExternal', () => {
     })
     const { openExternal } = await freshModule()
 
-    await openExternal('https://www.paypal.com/ncp/payment/5CWTQPB6NGWLU')
+    await openExternal('https://lambking.store/')
 
     expect(windowOpen).toHaveBeenCalled()
     // Never a deliberate `location.assign` on top of it — one attempt only.
@@ -119,7 +119,7 @@ describe('openExternal', () => {
   it('accepts the protocols on the allow-list', async () => {
     const { isExternalUrl } = await freshModule()
 
-    expect(isExternalUrl('https://ko-fi.com/U6U21YO0Z5')).toBe(true)
+    expect(isExternalUrl('https://lambking.store/buch/beispiel/')).toBe(true)
     expect(isExternalUrl('http://lambking.store')).toBe(true)
     expect(isExternalUrl('mailto:hi@lambking.de')).toBe(true)
     expect(isExternalUrl('tel:+491234')).toBe(true)

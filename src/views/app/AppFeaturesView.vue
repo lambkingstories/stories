@@ -15,6 +15,7 @@ import { useRouter } from 'vue-router'
 import LkPageHead from '@/components/molecules/LkPageHead.vue'
 import PlusBadge from '@/components/atoms/PlusBadge.vue'
 import { PLUS_UI } from '@/use/usePremium'
+import { isIOS } from '@/utils/platform'
 import { prependBaseUrl } from '@/utils/function'
 
 const { t } = useI18n({ useScope: 'global' })
@@ -105,7 +106,10 @@ const isBooksFeature = (a: Area, f: Feature) => a.n === 3 && f.key === 'f3'
 const tagOf = (a: Area, f: Feature): Tag => (PLUS_UI ? f.tag : isBooksFeature(a, f) ? 'buy' : 'free')
 /** The features whose text says something about Plus have a second text without it. */
 const WITHOUT_PLUS = ['s1f2', 's2f1', 's2f8', 's3f1']
-const textKey = (a: Area, f: Feature) => `app.features.s${a.n}${f.key}Text${!PLUS_UI && WITHOUT_PLUS.includes(`s${a.n}${f.key}`) ? 'Free' : ''}`
+/** The tip exists only on the iPhone; elsewhere the text names just the printed books. */
+const isTipFeature = (a: Area, f: Feature) => a.n === 4 && f.key === 'f7' && isIOS
+const titleKey = (a: Area, f: Feature) => `app.features.s${a.n}${f.key}Title${isTipFeature(a, f) ? 'Tip' : ''}`
+const textKey = (a: Area, f: Feature) => isTipFeature(a, f) ? 'app.features.s4f7TextTip' : `app.features.s${a.n}${f.key}Text${!PLUS_UI && WITHOUT_PLUS.includes(`s${a.n}${f.key}`) ? 'Free' : ''}`
 const planKey = (a: Area, f: Feature) => {
   if (PLUS_UI) return f.plan ? `app.features.s${a.n}${f.key}Plan` : ''
   return isBooksFeature(a, f) ? 'app.features.s3f3PlanFree' : ''
@@ -159,13 +163,13 @@ const openOf = (a: Area) => a.features.filter((f) => idOf(a, f) === openKey.valu
             :aria-expanded="openKey === idOf(a, f)"
             @click="toggle(idOf(a, f))"
           )
-            span(class="feat-chip-title") {{ t(`app.features.s${a.n}${f.key}Title`) }}
+            span(class="feat-chip-title") {{ t(titleKey(a, f)) }}
             PlusBadge(v-if="tagOf(a, f) === 'plus'" always)
             span(v-else :class="['feat-tag', `is-${tagOf(a, f)}`]") {{ t(`app.features.${tagKey(tagOf(a, f))}`) }}
 
         //- what is open: shown under the tiles of its area
         div(v-for="f in openOf(a)" :key="f.key" class="feat-detail" role="region")
-          h3(class="feat-item-title") {{ t(`app.features.s${a.n}${f.key}Title`) }}
+          h3(class="feat-item-title") {{ t(titleKey(a, f)) }}
           p(class="feat-item-text") {{ t(textKey(a, f)) }}
           p(class="feat-line")
             span(class="feat-line-label") {{ t('app.features.where') }}

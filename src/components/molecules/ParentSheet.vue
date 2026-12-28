@@ -1,10 +1,11 @@
 <script setup lang="ts">
 /**
  * The parents' window, opened by the "Eltern" button: a floating, softly rounded window with the companion lamb on its rim.
- * It collects everything that is meant for grown-ups: the shop, bringing bought books back (and Lamby Plus, when it is on), the settings (and, as one small line at the end,
- * voluntary support: PayPal, Ko-fi, on iOS the in-app tip)
+ * It collects everything that is meant for grown-ups: the shop, bringing bought books back (and Lamby Plus, when it is on), the settings (and, on the iPhone, as one small line at
+ * the end, the voluntary tip through Apple)
  * and the legal texts. Everything that leaves the app goes through `openExternal`, which asks the parental gate first.
- * The symbols (PayPal, Ko-fi, shop, settings, shield) are pictures in `public/images/icons/ui/`.
+ * On Android nothing asks for support (Anton 28.12.2026): Google allows buttons to PayPal and the like only for tax exempt donations.
+ * The symbols (shop, settings, shield) are pictures in `public/images/icons/ui/`.
  */
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -18,8 +19,6 @@ import usePremium, { PLUS_UI, PREMIUM_TEASER } from '@/use/usePremium'
 import usePurchases from '@/use/usePurchases'
 import { MANAGE_URL } from '@/data/plusProducts'
 import { openExternal } from '@/utils/openExternal'
-import { prependBaseUrl } from '@/utils/function'
-import { bank } from '@/data/donation'
 import { requireParent } from '@/use/useParentalGate'
 
 defineProps<{ open: boolean }>()
@@ -29,26 +28,9 @@ const { t } = useI18n({ useScope: 'global' })
 const router = useRouter()
 
 const STORE_URL = 'https://lambking.store'
-const PAYPAL_URL = 'https://www.paypal.com/ncp/payment/5CWTQPB6NGWLU'
-const KOFI_URL = 'https://ko-fi.com/U6U21YO0Z5'
 
-// a normal bank transfer: shown only when the account is filled in (data/donation.ts)
-const showBank = computed(() => !isIOS && bank.iban.trim().length > 0 && bank.holder.trim().length > 0)
-const copied = ref('')
-/** The ways to give are folded away behind one small line. */
+/** iPhone only: the tip is folded away behind one small line. */
 const giveOpen = ref(false)
-
-async function copy(what: string, text: string) {
-  try {
-    await navigator.clipboard.writeText(text)
-    copied.value = what
-    setTimeout(() => (copied.value = ''), 1800)
-  } catch {
-    // the text is on the screen and can be copied by hand
-  }
-}
-
-const brand = (name: string) => prependBaseUrl(`images/icons/ui/${name}.webp`)
 
 function go(name: string) {
   emit('close')
@@ -78,12 +60,6 @@ async function openOverview() {
 async function openVoices() {
   if (!(await requireParent())) return
   go('app-voices')
-}
-
-/** A picture that does not exist yet is simply hidden. */
-function hideBroken(e: Event) {
-  const el = e.target
-  if (el instanceof HTMLElement) el.style.display = 'none'
 }
 
 function onKey(e: KeyboardEvent) {
@@ -174,40 +150,13 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
 
             ContactLinks
 
-            //- voluntary support: one small line at the very end; a tap opens the ways to give (Anton 10.11.2026)
-            div(class="give")
+            //- iPhone only: the voluntary tip, one small line at the very end; a tap opens the button (Anton 10.11.2026)
+            div(v-if="isIOS" class="give")
               button(type="button" class="give-toggle" :aria-expanded="giveOpen" @click="giveOpen = !giveOpen") {{ t('app.parent.giveLine') }}
               div(v-if="giveOpen" class="give-body")
                 p(class="support-text") {{ t('app.parent.supportText') }}
                 div(class="support-actions")
-                  TipButton(v-if="isIOS")
-                  template(v-else)
-                    button(type="button" class="support-btn is-main" @click="openExternal(PAYPAL_URL)")
-                      img(:src="brand('paypal')" alt="" class="brand-img" draggable="false" @error="hideBroken")
-                      span {{ t('app.parent.viaPaypal') }}
-                    button(type="button" class="support-btn is-second" @click="openExternal(KOFI_URL)")
-                      img(:src="brand('kofi')" alt="" class="brand-img" draggable="false" @error="hideBroken")
-                      span {{ t('app.parent.viaKofi') }}
-                section(v-if="showBank" class="bank")
-                  h3(class="bank-title") {{ t('app.parent.bankTitle') }}
-                  dl(class="bank-list")
-                    div(class="bank-line")
-                      dt {{ t('app.parent.bankHolder') }}
-                      dd {{ bank.holder }}
-                    div(class="bank-line")
-                      dt IBAN
-                      dd
-                        span(class="bank-iban") {{ bank.iban }}
-                        button(type="button" class="bank-copy" @click="copy('iban', bank.iban.replace(/\s/g, ''))") {{ copied === 'iban' ? t('app.parent.bankCopied') : t('app.parent.bankCopy') }}
-                    div(v-if="bank.bic" class="bank-line")
-                      dt BIC
-                      dd {{ bank.bic }}
-                    div(v-if="bank.bankName" class="bank-line")
-                      dt {{ t('app.parent.bankName') }}
-                      dd {{ bank.bankName }}
-                    div(class="bank-line")
-                      dt {{ t('app.parent.bankPurpose') }}
-                      dd {{ bank.purpose }}
+                  TipButton
 </template>
 
 <style scoped lang="sass">
@@ -296,7 +245,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
   height: 1px
   background: var(--lk-line)
 
-// voluntary support: a quiet line of text, not a button that asks
+// the tip (iPhone): a quiet line of text, not a button that asks
 .give
   margin-top: 4px
   text-align: center
@@ -331,55 +280,6 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
   grid-template-columns: minmax(0, 1fr)
   gap: 10px
   margin-top: 12px
-
-// the two support buttons: wide capsules with the sign of the service on the left and the label on one line
-.support-btn
-  display: flex
-  align-items: center
-  justify-content: center
-  gap: 12px
-  min-height: 60px
-  padding: 8px 18px
-  border: 1px solid transparent
-  border-radius: 32px
-  font-family: inherit
-  // shrinks a little on narrow phones instead of breaking the line
-  font-size: clamp(0.82rem, 4.3vw, 1.05rem)
-  font-weight: 700
-  line-height: 1.2
-  text-align: center
-  white-space: nowrap
-  cursor: pointer
-  -webkit-tap-highlight-color: transparent
-
-  &:active
-    transform: translateY(1px)
-
-  span
-    flex: 1
-    min-width: 0
-    white-space: nowrap
-    overflow: hidden
-    text-overflow: ellipsis
-
-  &.is-main
-    background: var(--lk-accent)
-    color: var(--lk-on-accent)
-
-  &.is-second
-    background: var(--lk-read)
-    color: var(--lk-on-color)
-
-:root[data-theme='night'] .support-btn.is-second
-  background: transparent
-  border-color: rgba(244, 244, 238, 0.45)
-
-.brand-img
-  flex: none
-  width: 34px
-  height: 34px
-  object-fit: contain
-  display: block
 
 .sheet-row
   display: flex
@@ -418,62 +318,6 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
   font-size: 0.95rem
   line-height: 1.35
   color: var(--lk-muted)
-
-.bank
-  padding: 14px 16px
-  border: 1px solid var(--lk-line)
-  border-radius: var(--lk-r-card)
-
-.bank-title
-  margin: 0 0 8px
-  font-weight: 800
-  font-size: 1.15rem
-
-.bank-list
-  margin: 0
-  display: flex
-  flex-direction: column
-  gap: 8px
-
-.bank-line
-  display: flex
-  flex-direction: column
-  gap: 2px
-
-  dt
-    font-size: 0.8rem
-    font-weight: 700
-    color: var(--lk-muted)
-    text-transform: uppercase
-    letter-spacing: 0.04em
-
-  dd
-    margin: 0
-    display: flex
-    align-items: center
-    flex-wrap: wrap
-    gap: 10px
-    font-weight: 700
-    font-size: 1.02rem
-    -webkit-user-select: text
-    user-select: text
-
-.bank-iban
-  letter-spacing: 0.03em
-  -webkit-user-select: text
-  user-select: text
-
-.bank-copy
-  min-height: 40px
-  padding: 0 16px
-  border: 1px solid var(--lk-line)
-  border-radius: 20px
-  background: var(--lk-surface-2)
-  color: var(--lk-text)
-  font: inherit
-  font-size: 0.9rem
-  font-weight: 700
-  cursor: pointer
 
 .parent-sheet-enter-active,
 .parent-sheet-leave-active

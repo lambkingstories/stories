@@ -1,13 +1,9 @@
 <script setup lang="ts">
 /**
  * "Support us" button for the iOS build: opens the amount picker, which buys
- * a consumable tip through StoreKit. The web and Android builds keep
- * `KoFiButton`, which links out to PayPal / Ko-fi — links the App Store does
- * not allow (see `useTips`).
- *
- * Shape and press behaviour mirror `KoFiButton` so the welcome slider looks
- * the same on every platform, including the pointer-driven press state the
- * native WebViews need.
+ * a consumable tip through StoreKit. No other build asks for support, and no
+ * build links to a payment outside the stores (see `useTips`). The press state
+ * is driven by the pointer, as the native WebViews need it.
  */
 import { onMounted, computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'

@@ -10,8 +10,6 @@ import { join } from 'node:path'
 const OWN_SERVER = ['lbs-be.onrender.com']
 const LINK_TARGETS = [
   'lambking.store',
-  'ko-fi.com',
-  'www.paypal.com',
   'www.amazon.de',
   'www.amazon.com',
   'www.apple.com',
@@ -46,10 +44,8 @@ describe('network purity', () => {
     expect([...found].map(([host, file]) => `${host} (${file})`)).toEqual([])
   })
 
-  it('pdf.js character tables and the Ko-fi cup are our own files, not loaded from outside', () => {
+  it('pdf.js character tables are our own files, not loaded from outside', () => {
     expect(readFileSync('src/views/app/AppColoringView.vue', 'utf8')).not.toMatch(/jsdelivr/i)
-    expect(readFileSync('src/components/molecules/KoFiButton.vue', 'utf8')).not.toMatch(/storage\.ko-fi\.com/i)
     expect(statSync('public/pdfjs/cmaps/Adobe-Japan1-UCS2.bcmap').size).toBeGreaterThan(1000)
-    expect(statSync('public/images/icons/ui/kofi.webp').size).toBeGreaterThan(1000)
   })
 })

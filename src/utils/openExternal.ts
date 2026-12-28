@@ -2,7 +2,7 @@
  * Open an external URL in the *system* browser, on every shell we ship to.
  *
  * A plain `<a target="_blank">` is NOT reliable inside a native WebView, and
- * that is exactly how the PayPal / Ko-fi donate CTAs shipped dead in the Play
+ * that is exactly how the first external buttons shipped dead in the Play
  * Store build while working fine on the web:
  *
  *  - **Tauri Android** — the generated `RustWebView` never calls
@@ -29,7 +29,7 @@
  * error: No such file or directory (os error 2)". The `ShellPlugin.kt` that
  * would fire the intent is only reachable from Rust (`shell().open(..)`),
  * never from JavaScript. Verified on-device — the fallback below then ran and
- * loaded PayPal *inside* the app's webview.
+ * loaded the page *inside* the app's webview.
  *
  * The opener plugin needs BOTH halves in `src-tauri/capabilities/default.json`:
  * `opener:allow-open-url` enables the command, `opener:allow-default-urls`
@@ -38,10 +38,9 @@
  * (`opener:default` bundles both plus `reveal-item-in-dir`, a filesystem
  * capability this app has no use for.)
  *
- * Note this is an app-side bug, not a store restriction: neither Google Play
- * nor the Play Console blocks an installed app from opening ko-fi.com or
- * paypal.com — and donations are exempt from the Play Billing requirement, so
- * handing the link to the system browser is also the policy-safe shape.
+ * What may be opened is a question of the stores: Google and Apple forbid buttons and links to a payment outside their own system (Google exempts only TAX EXEMPT
+ * donations, which a business cannot offer; other free apps had their updates refused for such links in 2026). So the app links to no payment page:
+ * printed books, legal texts and contact only.
  */
 import { isTauri } from '@tauri-apps/api/core'
 import { requireParent } from '@/use/useParentalGate'
@@ -58,7 +57,7 @@ function inTauriApp(): boolean {
 }
 
 // Keeps a value that sneaked in from the API (or a future caller) from
-// turning a donate button into a `javascript:` or `file:` navigation. The
+// turning a button into a `javascript:` or `file:` navigation. The
 // opener plugin has no URL scope of its own, so this list is the gate.
 const ALLOWED_PROTOCOLS = new Set(['https:', 'http:', 'mailto:', 'tel:'])
 
@@ -80,7 +79,7 @@ function openInBrowserTab(url: string): boolean {
 
 /**
  * Hands `url` to the OS browser after the parental gate. Resolves `true` when something took the link.
- * Never throws — a dead donate button is a bug, a crashing one is worse.
+ * Never throws — a dead button is a bug, a crashing one is worse.
  */
 export async function openExternal(url: string): Promise<boolean> {
   if (!isExternalUrl(url)) return false
