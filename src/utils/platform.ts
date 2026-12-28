@@ -1,8 +1,7 @@
 /**
- * `true` in the iOS App Store build. That build replaces the PayPal / Ko-fi
- * donation CTAs with a StoreKit tip (App Review Guideline 3.1.1(a): no calls
- * to action for payments outside in-app purchase, except on the US
- * storefront; a tip *through* in-app purchase is allowed by 3.1.1).
+ * `true` in the iOS App Store build. Only that build offers a voluntary tip,
+ * through in-app purchase (App Review Guideline 3.1.1). No build links to a
+ * payment outside the stores (3.1.1(a), and the payments policy of Google).
  *
  * `ios-build.yml` and `pnpm tauri:build-ios` set VITE_APP_PLATFORM=ios. The
  * user-agent check covers a local iOS build that forgot it; iPadOS WebViews

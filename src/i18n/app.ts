@@ -2965,14 +2965,6 @@ export default {
         supportText: 'Help Lamby grow.',
         plusText: 'What Plus brings and what stays free.',
         featuresText: 'Everything that is in the app, with pictures.',
-        bankTitle: 'Bank transfer',
-        bankHolder: 'Account holder',
-        bankName: 'Bank',
-        bankPurpose: 'Purpose',
-        bankCopy: 'Copy IBAN',
-        bankCopied: 'Copied',
-        viaPaypal: 'Support with PayPal',
-        viaKofi: 'Support via Ko-fi',
         shopTitle: 'Shop',
         shopText: 'Lovely products for little explorers.',
         settingsTitle: 'Settings',
@@ -3504,8 +3496,10 @@ export default {
         s4f6Title: 'Parental gate',
         s4f6Text: 'Everything that leaves the app or costs money sits behind a small task that only grown-ups can solve.',
         s4f6Where: 'It appears by itself, for example before "Overview", before the shop or before sending.',
-        s4f7Title: 'Printed books and supporting',
-        s4f7Text: 'In the window for parents the shop leads to the printed books. Whoever wants to help Lamby can also support us there.',
+        s4f7Title: 'Printed books',
+        s4f7Text: 'In the window for parents the shop leads to the printed books.',
+        s4f7TitleTip: 'Printed books and supporting',
+        s4f7TextTip: 'In the window for parents the shop leads to the printed books. Whoever wants to help Lamby can also leave a tip there.',
         s4f7Where: 'Tap your child\'s picture at the top right, then the gear and "Parents".'
       },
       journal: {
@@ -3796,9 +3790,6 @@ export default {
         searchResultsTitle: 'Search results',
         searchEmpty: 'No books found.',
         discoverBooks: 'Discover',
-        // Screen-reader name for the PayPal / Ko-fi donate buttons, which
-        // show only a brand glyph plus the brand word.
-        donateVia: 'Donate via {method}',
         welcomeTitle0: 'Welcome to Lamby!',
         welcomeText0: 'Discover Bible stories to read and listen to, set out on an adventure with games and stars, and color the loveliest pictures.',
         welcomeTitle1: 'Support our mission',
@@ -4384,7 +4375,6 @@ export default {
         status_pending: 'The purchase is waiting for approval.',
         status_unavailable: 'The store has nothing to offer right now. Please try again later.',
         status_failed: 'That did not work. Please try again later.',
-        donateHint: 'You would rather just help? In the window for parents you find a way to donate.',
         testTitle: 'Test build',
         testText: 'Only in the test app: try Lamby with Plus switched on or off. Nothing is bought.',
         testOn: 'Switch Plus on (test)',
@@ -4477,7 +4467,7 @@ export default {
         }
       },
       // In-app tip, iOS only — the App Store build cannot link out to
-      // PayPal / Ko-fi, so it offers a StoreKit tip instead. See `useTips`.
+      // payment links, so it offers a StoreKit tip instead. See `useTips`.
       gate: {
         title: 'Grown-ups only',
         text: 'Please hand the device to a parent or another adult.',
@@ -7545,14 +7535,6 @@ export default {
         supportText: 'Hilf mit, dass Lamby weiter wächst.',
         plusText: 'Was Plus bringt und was gratis bleibt.',
         featuresText: 'Alles, was in der App steckt, mit Bildern.',
-        bankTitle: 'Überweisung (IBAN)',
-        bankHolder: 'Kontoinhaber',
-        bankName: 'Bank',
-        bankPurpose: 'Verwendungszweck',
-        bankCopy: 'IBAN kopieren',
-        bankCopied: 'Kopiert',
-        viaPaypal: 'Mit PayPal unterstützen',
-        viaKofi: 'Über Ko-fi unterstützen',
         shopTitle: 'Shop',
         shopText: 'Schöne Produkte für kleine Entdecker.',
         settingsTitle: 'Einstellungen',
@@ -8084,8 +8066,10 @@ export default {
         s4f6Title: 'Eltern-Sperre',
         s4f6Text: 'Alles, was die App verlässt oder Geld kostet, liegt hinter einer kleinen Aufgabe, die nur Erwachsene lösen.',
         s4f6Where: 'Sie erscheint von selbst, zum Beispiel vor der „Übersicht“, vor dem Shop oder vor dem Verschicken.',
-        s4f7Title: 'Gedruckte Bücher und Unterstützen',
-        s4f7Text: 'Im Eltern-Fenster führt der Shop zu den gedruckten Büchern. Wer Lamby helfen möchte, kann uns dort auch unterstützen.',
+        s4f7Title: 'Gedruckte Bücher',
+        s4f7Text: 'Im Eltern-Fenster führt der Shop zu den gedruckten Büchern.',
+        s4f7TitleTip: 'Gedruckte Bücher und Unterstützen',
+        s4f7TextTip: 'Im Eltern-Fenster führt der Shop zu den gedruckten Büchern. Wer Lamby helfen möchte, kann dort auch ein Trinkgeld geben.',
         s4f7Where: 'Oben rechts auf das Bild deines Kindes, dann auf das Zahnrad und „Eltern“.'
       },
       journal: {
@@ -8376,7 +8360,6 @@ export default {
         searchResultsTitle: 'Suchergebnisse',
         searchEmpty: 'Keine Bücher gefunden.',
         discoverBooks: 'Entdecke',
-        donateVia: 'Spenden über {method}',
         welcomeTitle0: 'Willkommen bei Lamby!',
         welcomeText0: 'Entdecke Geschichten aus der Bibel zum Lesen und Anhören, erlebe ein Abenteuer mit Spielen und Sternen und male die schönsten Bilder aus.',
         welcomeTitle1: 'Unterstütze unsere Mission',
@@ -8962,7 +8945,6 @@ export default {
         status_pending: 'Der Kauf wartet noch auf Bestätigung.',
         status_unavailable: 'Der Store hat im Moment nichts anzubieten. Bitte versuche es später noch einmal.',
         status_failed: 'Das hat nicht geklappt. Bitte versuche es später noch einmal.',
-        donateHint: 'Du möchtest lieber nur helfen? Im Eltern-Fenster findest du eine Möglichkeit zu spenden.',
         testTitle: 'Test-Fassung',
         testText: 'Nur in der Test-App: Lamby mit eingeschaltetem oder ausgeschaltetem Plus ausprobieren. Es wird nichts gekauft.',
         testOn: 'Plus einschalten (Test)',
@@ -9055,7 +9037,7 @@ export default {
         }
       },
       // In-app tip, iOS only — the App Store build cannot link out to
-      // PayPal / Ko-fi, so it offers a StoreKit tip instead. See `useTips`.
+      // payment links, so it offers a StoreKit tip instead. See `useTips`.
       gate: {
         title: 'Nur für Erwachsene',
         text: 'Bitte gib das Gerät an ein Elternteil oder einen anderen Erwachsenen.',

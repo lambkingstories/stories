@@ -7,8 +7,8 @@ import { isIOS } from '@/utils/platform'
  *
  * The App Store forbids buttons or links to payment outside in-app purchase
  * on every storefront except the United States (App Review Guideline
- * 3.1.1(a)), so the iOS build cannot show the PayPal / Ko-fi buttons the web
- * and Android builds use. A tip through in-app purchase is explicitly allowed
+ * 3.1.1(a)), and Google allows them only for tax exempt donations, so no build
+ * has them. A tip through in-app purchase is explicitly allowed
  * ("Apps may use in-app purchase currencies to enable customers to tip the
  * developer", 3.1.1), and that is what these buy.
  *
