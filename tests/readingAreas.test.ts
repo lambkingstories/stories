@@ -82,7 +82,7 @@ describe('Lesen: the front door', () => {
     const shelf = wrapper.find('.lib-shelf')
     expect(shelf.exists()).toBe(true)
     expect(shelf.element.compareDocumentPosition(doors[0]!.element) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    for (const [id, to] of [['library-open', { name: 'app-library' }], ['library-discover', { name: 'app-library', query: { part: 'neu' } }], ['library-parents', { name: 'app-buy-books' }]] as const) {
+    for (const [id, to] of [['library-open', { name: 'app-library' }], ['library-all', { name: 'app-library' }], ['library-parents', { name: 'app-buy-books' }]] as const) {
       push.mockClear()
       await shelf.find(`[data-test="${id}"]`).trigger('click')
       expect(push, id).toHaveBeenCalledWith(to)

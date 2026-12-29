@@ -38,7 +38,7 @@ const owned = computed(() => !!book.value?.digital && ownsBook(book.value.id))
 const fullBook = computed(() => route.name === 'app-book-read' && owned.value)
 
 function goBack() {
-  goBackToOrigin(router, book.value && !fullBook.value ? { name: 'app-library-book', params: { bookId: book.value.id } } : { name: 'app-library' })
+  goBackToOrigin(router, book.value && !fullBook.value ? { name: 'app-library-book', params: { bookId: book.value.id } } : { name: 'app-my-books' })
 }
 
 /**

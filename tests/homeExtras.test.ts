@@ -20,7 +20,7 @@ vi.mock('@/use/useArtworks', () => ({
 }))
 
 vi.mock('@/data/sponsors', () => ({
-  sponsors: [{ id: 's1', name: 'Beispiel GmbH', url: 'https://example.org' }]
+  sponsors: [{ id: 's1', name: 'Beispiel GmbH', logo: 'images/x.webp', who: { de: 'Wer' }, thanks: { de: 'Danke' } }]
 }))
 
 vi.mock('@/components/molecules/AppHeader.vue', () => ({
@@ -57,7 +57,10 @@ describe('start page extras', () => {
     expect(slides).toHaveLength(3)
     // the welcome comes first, the sponsors after the shop; the start page does not ask for gifts
     expect(slides[2]!.text()).toContain('Unsere Sponsoren')
-    expect(slides[2]!.text()).toContain('Beispiel GmbH')
+    await slides[2]!.find('[aria-label="Beispiel GmbH"]').trigger('click')
+    expect(push).toHaveBeenLastCalledWith({ name: 'app-sponsor', params: { sponsorId: 's1' } })
+    await slides[2]!.find('[data-test="sponsors-all"]').trigger('click')
+    expect(push).toHaveBeenLastCalledWith({ name: 'app-sponsors' })
     expect(wrapper.text()).not.toContain('Unterstütze unsere Mission')
   })
 })

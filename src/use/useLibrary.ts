@@ -1,6 +1,6 @@
 /**
  * "Lambys Bibliothek" (Anton 29.12.2026): the picture books and the coloring books in one list, wherever they come from (`storeBooks`, the server). What the family
- * has (bought, or free) stands in "Meine Bücher"; everything else is there to be discovered. The child sees no price and no buy button: prices and buying are on the
+ * has (bought, or free) stands in "Meine Bücher", a place of its own next to the library; everything else is in the library, to be discovered. The child sees no price and no buy button: prices and buying are on the
  * page for parents (`AppBuyBooksView`, behind the parental gate). The stories are not part of it, they have their own place in "Lesen".
  */
 import { computed, onMounted, ref } from 'vue'

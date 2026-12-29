@@ -12,6 +12,8 @@ import { prependBaseUrl } from '@/utils/function'
 const AppReadView = () => import('@/views/app/AppReadView.vue')
 const AppLibraryView = () => import('@/views/app/AppLibraryView.vue')
 const AppLibraryBookView = () => import('@/views/app/AppLibraryBookView.vue')
+const AppSponsorsView = () => import('@/views/app/AppSponsorsView.vue')
+const AppSponsorView = () => import('@/views/app/AppSponsorView.vue')
 const AppBuyBooksView = () => import('@/views/app/AppBuyBooksView.vue')
 const AppBookPreviewView = () => import('@/views/app/AppBookPreviewView.vue')
 const AppColoringBooksView = () => import('@/views/app/AppColoringBooksView.vue')
@@ -88,6 +90,11 @@ const routes: RouteRecordRaw[] = [
   // "Lambys Bibliothek" (29.12.2026) took the place of the page "Bücher"; the old address leads there
   { path: '/app/books', name: 'app-books', redirect: (to) => ({ name: 'app-library', query: { kind: 'picture', ...to.query } }) },
   { path: '/app/bibliothek', name: 'app-library', component: AppLibraryView },
+  // what the family has: a page of its own, not part of the library
+  { path: '/app/meine-buecher', name: 'app-my-books', component: AppLibraryView, props: { family: true } },
+  // "Lamby sagt Danke": the sponsors, each with a small page
+  { path: '/app/danke', name: 'app-sponsors', component: AppSponsorsView },
+  { path: '/app/danke/:sponsorId', name: 'app-sponsor', component: AppSponsorView },
   { path: '/app/bibliothek/:bookId', name: 'app-library-book', component: AppLibraryBookView },
   // the page with the prices, for parents: it asks the parental gate itself before it shows anything
   { path: '/app/buecher-kaufen', name: 'app-buy-books', component: AppBuyBooksView },

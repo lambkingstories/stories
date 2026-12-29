@@ -19,6 +19,7 @@ import usePremium, { PLUS_UI, PREMIUM_TEASER } from '@/use/usePremium'
 import usePurchases from '@/use/usePurchases'
 import { MANAGE_URL } from '@/data/plusProducts'
 import { openExternal } from '@/utils/openExternal'
+import { sponsors } from '@/data/sponsors'
 import { STORE_BOOKS_URL } from '@/data/storeBooks'
 import { requireParent } from '@/use/useParentalGate'
 
@@ -147,6 +148,13 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
               span(class="row-text")
                 span(class="row-title") {{ t('app.parent.settingsTitle') }}
                 span(class="row-sub") {{ t('app.parent.settingsText') }}
+              ZIconography(name="chevron-right" :size="22")
+
+            button(v-if="sponsors.length" type="button" class="sheet-row" data-test="parent-sponsors" @click="go('app-sponsors')")
+              ZIconography(name="heart" :size="30" class="row-icon")
+              span(class="row-text")
+                span(class="row-title") {{ t('app.home.sponsorsTitle') }}
+                span(class="row-sub") {{ t('app.sponsors.parentSub') }}
               ZIconography(name="chevron-right" :size="22")
 
             button(type="button" class="sheet-row" @click="go('app-legal')")

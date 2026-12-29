@@ -39,12 +39,12 @@ import usePremium, { PLUS_UI } from '@/use/usePremium'
 import { isJourneyPlusLocked } from '@/utils/adventureAccess'
 import useAdventureLock from '@/use/useAdventureLock'
 import { paintableArtworks } from '@/use/artworkAccess'
+import SponsorLogo from '@/components/atoms/SponsorLogo.vue'
 import PlusBadge from '@/components/atoms/PlusBadge.vue'
 import { requireParent } from '@/use/useParentalGate'
 import type { ApiBook, Locale } from '@/types/apiBook'
 import { pickLocalizedImage } from '@/types/apiBook'
 import { onImgFallback, withPlaceholder } from '@/utils/placeholder'
-import { openExternal } from '@/utils/openExternal'
 import { prependBaseUrl } from '@/utils/function'
 import { contentLocale } from '@/utils/contentLocale'
 import useGameWishes from '@/use/useGameWishes'
@@ -112,14 +112,12 @@ const slides = computed(() => {
     list.push({ id: 'plus', image: prependBaseUrl('images/bg/willkommen-plus-4.webp'), title: t('app.main.plusTitle'), text: t('app.main.plusText') })
   }
   if (sponsors.length) {
-    list.push({ id: 'sponsors', image: prependBaseUrl('images/bg/welcome-bg-2.webp'), title: t('app.home.sponsorsTitle'), text: t('app.home.sponsorsText') })
+    list.push({ id: 'sponsors', image: prependBaseUrl('images/bg/welcome-bg-2.webp'), title: t('app.home.sponsorsTitle'), slogan: t('app.home.sponsorsShort'), text: t('app.home.sponsorsText') })
   }
   return list
 })
 
-function openSponsor(url?: string) {
-  if (url) void openExternal(url)
-}
+const openSponsor = (id: string) => void router.push({ name: 'app-sponsor', params: { sponsorId: id } })
 
 function openLibrary() {
   void router.push({ name: 'app-library' })
@@ -344,16 +342,9 @@ function openBook(bookId: string) {
             span(class="hero-shop-label") {{ t('app.library.slideButton') }}
             ZIconography(name="chevron-right" :size="22")
           template(v-else-if="id === 'sponsors'")
-            button(
-              v-for="sp in sponsors"
-              :key="sp.id"
-              type="button"
-              class="sponsor"
-              :aria-label="sp.name"
-              @click="openSponsor(sp.url)"
-            )
-              img(v-if="sp.logo" :src="prependBaseUrl(sp.logo)" :alt="sp.name" draggable="false")
-              span(v-else) {{ sp.name }}
+            button(v-for="sp in sponsors.slice(0, 3)" :key="sp.id" type="button" class="sponsor" :aria-label="sp.name" :data-sponsor="sp.id" @click="openSponsor(sp.id)")
+              SponsorLogo(:sponsor="sp")
+            button(type="button" class="lk-btn lk-btn--outline lk-btn--small sponsor-all" data-test="sponsors-all" @click="router.push({ name: 'app-sponsors' })") {{ t('app.home.seeAll') }}
 
       //- the tiles: the adventure, reading, painting, the games and the family, and what else the child has put here (a long press arranges them)
       HomeTileGrid(:cards="tileCards")
@@ -424,21 +415,21 @@ button
   gap: 28px
 
 .sponsor
-  min-height: 44px
-  padding: 4px 14px
-  border: 1px solid var(--lk-line)
-  border-radius: var(--lk-r-btn)
-  background: var(--lk-surface-2)
-  color: var(--lk-text)
-  font-weight: 700
-  display: inline-flex
-  align-items: center
+  flex: none
+  width: 72px
+  padding: 0
+  border: none
+  border-radius: 18px
+  background: transparent
   cursor: pointer
 
-  img
-    height: 32px
-    width: auto
-    display: block
+  &:focus-visible
+    outline: 3px solid var(--lk-accent)
+    outline-offset: 2px
+
+.sponsor-all
+  align-self: center
+  margin-left: auto
 
 .hero-shop
   width: 100%

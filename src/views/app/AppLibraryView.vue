@@ -1,9 +1,9 @@
 <script setup lang="ts">
 /**
- * "Lambys Bibliothek" (Anton 29.12.2026): on top what the family has, below it everything new to look into. A tap on a book of one's own opens it at once; a new one
- * opens its page (`AppLibraryBookView`). No price and no buy button here: one quiet line leads the parents to their page.
+ * Two pages with the same look (Anton 29.12.2026: kept apart): "Lambys Bibliothek" with the books to discover (a tap opens the page of the book, `AppLibraryBookView`), and,
+ * with `family`, "Meine Bücher" with what the family has (a tap opens the book at once). No price and no buy button: one quiet line leads the parents to their page.
  */
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import BookListError from '@/components/molecules/BookListError.vue'
@@ -15,12 +15,29 @@ import useAskedBook from '@/use/useAskedBook'
 import useLibrary, { isMine, noteBookUsed, openRoute, type LibraryBook, type LibraryFilter } from '@/use/useLibrary'
 import { goBackToOrigin } from '@/utils/navBack'
 
+const props = defineProps<{ family?: boolean }>()
+/** The page "Meine Bücher". */
+const own = props.family === true
 const { t } = useI18n({ useScope: 'global' })
 const route = useRoute()
 const router = useRouter()
 const { mine, fresh, flagBooks, ready, failed, reload } = useLibrary()
 // a book of "New for you" leads here with `?book=<id>` (see `useAskedBook`)
+const askedId = String(route.query.book ?? '')
 const { asked } = useAskedBook()
+// the book that was asked for belongs to the family already: it stands on the other page (after the hook above, which takes the sign from the address)
+onMounted(() => {
+  if (own || !askedId) return
+  const stop = watch(
+    () => mine.value.some((b) => b.id === askedId),
+    (there) => {
+      if (!there) return
+      void Promise.resolve().then(() => stop())
+      void router.replace({ name: 'app-my-books', query: { book: askedId } })
+    },
+    { immediate: true }
+  )
+})
 
 const KINDS: LibraryFilter[] = ['all', 'picture', 'coloring']
 // the choice stays with this place in the history: coming back from a book, the child finds the same books again
@@ -37,12 +54,6 @@ interface Group {
   title: string
   books: LibraryBook[]
 }
-interface Part {
-  id: 'mine' | 'fresh'
-  title: string
-  groups: Group[]
-  empty: string
-}
 /** The new books by kind and age, so that a child finds the ones that fit. */
 function byKind(list: LibraryBook[]): Group[] {
   const groups: Group[] = []
@@ -56,8 +67,6 @@ function byKind(list: LibraryBook[]): Group[] {
   return groups
 }
 const onlySquare = (g: Group) => g.books.every((b) => b.ratio >= 0.9)
-/** Opened with "discover new books" the new ones stand first. */
-const newFirst = route.query.part === 'neu'
 /** The coloring books come from the server: they may still be on their way, or it could not be reached. */
 const retrying = ref(false)
 function retry() {
@@ -66,11 +75,11 @@ function retry() {
 }
 const waiting = computed(() => (!ready.value || retrying.value) && kind.value !== 'picture')
 const missing = computed(() => failed.value && !retrying.value && kind.value !== 'picture')
-const parts = computed<Part[]>(() => {
-  const have = ofKind(mine.value)
-  const own: Part = { id: 'mine', title: t('app.library.mine'), groups: have.length ? [{ id: 'mine', title: '', books: have }] : [], empty: t('app.library.mineEmpty') }
-  const news: Part = { id: 'fresh', title: t('app.library.discover'), groups: byKind(ofKind(fresh.value)), empty: t(have.length ? 'app.library.allMine' : 'app.library.none') }
-  return newFirst ? [news, own] : [own, news]
+const books = computed(() => ofKind(own ? mine.value : fresh.value))
+const groups = computed<Group[]>(() => (own ? (books.value.length ? [{ id: 'mine', title: '', books: books.value }] : []) : byKind(books.value)))
+const empty = computed(() => {
+  if (own) return t('app.library.mineEmpty')
+  return t(ofKind(mine.value).length ? 'app.library.allMine' : 'app.library.none')
 })
 
 function openBook(b: LibraryBook) {
@@ -83,7 +92,7 @@ function openBook(b: LibraryBook) {
 
 <template lang="pug">
   div(class="library-page")
-    LkPageHead(:title="t('app.library.title')" :subtitle="t('app.library.sub')" pose="lesen" @back="goBackToOrigin(router, { name: 'app-read' })")
+    LkPageHead(:title="t(own ? 'app.library.mine' : 'app.library.title')" :subtitle="t(own ? 'app.library.mineSub' : 'app.library.sub')" pose="lesen" @back="goBackToOrigin(router, { name: 'app-read' })")
       template(#tools)
         ContentLanguageSwitch(:books="flagBooks")
 
@@ -100,18 +109,20 @@ function openBook(b: LibraryBook) {
           @click="choose(k)"
         ) {{ t('app.library.kind_' + k) }}
 
-      section(v-for="p in parts" :key="p.id" class="library-part" :data-part="p.id")
-        h2(class="library-title") {{ p.title }}
-        template(v-for="g in p.groups" :key="g.id")
+      section(class="library-part" :data-part="own ? 'mine' : 'fresh'")
+        h2(v-if="!own" class="library-title") {{ t('app.library.discover') }}
+        template(v-for="g in groups" :key="g.id")
           h3(v-if="g.title" class="library-group") {{ g.title }}
           ul(:class="['library-grid', { 'is-square': onlySquare(g) }]" :data-group="g.id")
             li(v-for="b in g.books" :key="b.id" :data-book-id="b.id")
               LibraryCard(:book="b" :asked="asked === b.id" @open="openBook")
         BookListSkeleton(v-if="waiting" variant="grid" :count="3")
-        p(v-else-if="!p.groups.length && !missing" class="library-empty") {{ p.empty }}
+        template(v-else-if="!groups.length && !missing")
+          p(class="library-empty") {{ empty }}
+          button(v-if="own" type="button" class="lk-btn library-to" data-test="to-library" @click="router.push({ name: 'app-library' })") {{ t('app.library.slideButton') }}
       BookListError(v-if="missing" class="library-error" @retry="retry")
 
-      button(type="button" class="library-parents" data-test="library-parents" @click="router.push({ name: 'app-buy-books' })") {{ t('app.library.parentsLine') }}
+      button(v-if="!own" type="button" class="library-parents" data-test="library-parents" @click="router.push({ name: 'app-buy-books' })") {{ t('app.library.parentsLine') }}
 </template>
 
 <style scoped lang="sass">
@@ -183,6 +194,9 @@ button
   margin: 0
   color: var(--lk-muted)
   font-size: 1.05rem
+
+.library-to
+  margin-top: 16px
 
 .library-error
   margin-top: 22px

@@ -117,7 +117,7 @@ function openBook(b: LibraryBook) {
   // opened from the very same coloring book or its picture (locked a moment ago): one step back, and it is open
   if (painting || (b.kind === 'coloring' && isBefore('app-coloring-book', { bookId: b.id }))) return router.back()
   if (isBefore('app-book-preview', { bookId: b.id })) return stepBackThen(router, () => void router.replace(openRoute(b)))
-  if (isBefore('app-parents')) return stepBackThen(router, () => void router.replace({ name: 'app-library' }).then(() => router.push(openRoute(b))))
+  if (isBefore('app-parents')) return stepBackThen(router, () => void router.replace({ name: 'app-my-books' }).then(() => router.push(openRoute(b))))
   void router.replace(openRoute(b))
 }
 const toPrinted = (b?: LibraryBook) => void openExternal(b?.printedUrl || STORE_BOOKS_URL, true)

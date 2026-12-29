@@ -23,6 +23,6 @@ describe('coloring books: one way', () => {
   })
 
   it('leaves the other reading places in Lesen', () => {
-    for (const name of ['app-read', 'app-all-books', 'app-library', 'app-library-book', 'app-buy-books', 'app-series', 'app-goodnight']) expect(routeToNav(name)).toBe('series')
+    for (const name of ['app-read', 'app-all-books', 'app-library', 'app-my-books', 'app-library-book', 'app-buy-books', 'app-series', 'app-goodnight']) expect(routeToNav(name)).toBe('series')
   })
 })

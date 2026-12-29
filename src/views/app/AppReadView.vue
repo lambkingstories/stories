@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * "Lesen": the front door of reading. On top stands "Lambys Bibliothek" with the family's own books (Anton 29.12.2026: the books are the heart of it), below it two big
- * tiles lead to the stories of the app and to "Gute Nacht". Each tile has a picture on top and its name and a short line below.
+ * "Lesen": the front door of reading. On top stands "Lambys Bibliothek" with the books to discover, right below it, as a place of its own, "Meine Bücher"
+ * (Anton 29.12.2026: the books are the heart of it, and what the family has is not inside the library). Below them two big tiles lead to the stories of the app and to "Gute Nacht". Each tile has a picture on top and its name and a short line below.
  * The look follows the day/night theme (assets/css/theme.css).
  */
 import { computed, ref } from 'vue'
@@ -12,6 +12,7 @@ import PlusBadge from '@/components/atoms/PlusBadge.vue'
 import usePremium from '@/use/usePremium'
 import AppHeader from '@/components/molecules/AppHeader.vue'
 import LibraryShelf from '@/components/molecules/LibraryShelf.vue'
+import MyBooksShelf from '@/components/molecules/MyBooksShelf.vue'
 import { prependBaseUrl } from '@/utils/function'
 
 const { t } = useI18n({ useScope: 'global' })
@@ -49,6 +50,8 @@ const doors = computed<Door[]>(() => [
         p(class="hub-sub") {{ t('app.read.hubSub') }}
 
       LibraryShelf
+
+      MyBooksShelf
 
       nav(class="doors")
         button(

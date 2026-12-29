@@ -301,7 +301,7 @@ export function areaForPage(route: string): AreaId | null {
   if (route === 'app-plus') return 'plus'
   if (route.startsWith('app-adventure')) return 'abenteuer'
   if (route.startsWith('app-family') || route.startsWith('app-game') || route === 'app-big-game' || route === 'app-collection') return 'spiele'
-  if (['app-read', 'app-library', 'app-library-book', 'app-coloring-books', 'app-all-books', 'app-series', 'app-book', 'app-reader', 'app-book-read', 'app-book-preview', 'app-goodnight'].includes(route)) return 'lesen'
+  if (['app-read', 'app-library', 'app-my-books', 'app-library-book', 'app-coloring-books', 'app-all-books', 'app-series', 'app-book', 'app-reader', 'app-book-read', 'app-book-preview', 'app-goodnight'].includes(route)) return 'lesen'
   return null
 }
 
