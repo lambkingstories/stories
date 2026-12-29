@@ -1,12 +1,11 @@
 <script setup lang="ts">
 /**
- * "Lesen → Books → Vorschau" and "Jetzt lesen": both are read the same way, full screen with pages that turn (`BookFlip`; Anton 27.11.2026).
- * The look inside has the cover, the sample pages and a closing page: a book that is for sale as a digital book (`digital` in `storeBooks`)
- * offers "Digital kaufen" there (one purchase of the store, not part of Plus) and the printed book (a button to the store, which leaves the
- * app through `openExternal`, which asks the parents first); who owns it finds "Jetzt lesen" and "Als PDF speichern" instead. A book that
+ * The look inside a picture book and "Lesen": both are read the same way, full screen with pages that turn (`BookFlip`; Anton 27.11.2026).
+ * The look inside has the cover, the sample pages and a closing page: it shows no price (Anton 29.12.2026): "Für Eltern"
+ * leads to the page for parents (`AppBuyBooksView`), the other button back to the page of the book; who owns the book finds "Jetzt lesen" and "Als PDF speichern" instead. A book that
  * is not in the store yet ("coming soon") only says that it comes soon. The route "lesen" shows all pages of a bought book.
  */
-import { computed, onMounted, ref, shallowRef, watch } from 'vue'
+import { computed, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import BookFlip from '@/components/molecules/BookFlip.vue'
@@ -14,12 +13,9 @@ import type { BookFlipEnd, BookFlipPage } from '@/components/atoms/BookFlipPage.
 import ZIconography from '@/components/atoms/ZIconography.vue'
 import { storeBookEdition, storeBooks } from '@/data/storeBooks'
 import useContentLanguage from '@/use/useContentLanguage'
-import { bookProductId } from '@/data/plusProducts'
 import usePremium, { PLUS_TEST } from '@/use/usePremium'
-import usePurchases, { shownPrice } from '@/use/usePurchases'
 import { requireParent } from '@/use/useParentalGate'
-import { goBackTo } from '@/utils/navBack'
-import { openExternal } from '@/utils/openExternal'
+import { goBackToOrigin } from '@/utils/navBack'
 import { deliverFile, loadFile } from '@/utils/deliverFile'
 import { prependBaseUrl } from '@/utils/function'
 import { bookNeedsPack, ensureBookPack } from '@/utils/mediaSplit'
@@ -36,15 +32,13 @@ const { shelfLanguage } = useContentLanguage()
 const edition = computed(() => (book.value ? storeBookEdition(book.value, shelfLanguage([{ localizations: { de: 1, en: 1 } }])) : null))
 
 const { ownsBook, setTestBook } = usePremium()
-const purchases = usePurchases()
 /** The person has bought this book as a digital book. */
 const owned = computed(() => !!book.value?.digital && ownsBook(book.value.id))
 /** The whole book is read (the route "lesen", and the book is owned); anything else is the look inside. */
 const fullBook = computed(() => route.name === 'app-book-read' && owned.value)
-const price = computed(() => (book.value?.digital ? shownPrice(bookProductId(book.value.id), book.value.digital.price, t('app.plus.priceLoading')) : ''))
 
 function goBack() {
-  goBackTo(router, { name: 'app-books' })
+  goBackToOrigin(router, book.value && !fullBook.value ? { name: 'app-library-book', params: { bookId: book.value.id } } : { name: 'app-library' })
 }
 
 /**
@@ -63,18 +57,14 @@ watch(
   { immediate: true }
 )
 
-function toStore() {
-  if (book.value) void openExternal(book.value.url)
+/** The parents' page with this book on top (it asks the parental gate). */
+function toParents() {
+  if (book.value) void router.push({ name: 'app-buy-books', query: { book: book.value.id } })
 }
 
-/** The digital book is bought through the store of the phone (the parental gate comes first); the test build only pretends. */
-function buyDigital() {
-  if (book.value) void purchases.buyBook(book.value.id)
-}
-
-/** The whole book, page by page. */
+/** The whole book, page by page. It takes the place of the look inside, so that closing it does not open the look inside again. */
 function toRead() {
-  if (book.value) void router.push({ name: 'app-book-read', params: { bookId: book.value.id } })
+  if (book.value) void router.replace({ name: 'app-book-read', params: { bookId: book.value.id } })
 }
 
 /**
@@ -127,21 +117,6 @@ async function saveBook() {
   else if (result === 'saved') saveNote.value = 'digitalSaved'
 }
 
-/** Bought before (a new phone, the app installed again): the store says so and the book is open. */
-async function restore() {
-  if (await requireParent()) await purchases.restoreAll()
-}
-
-/** Said under the buy button when the purchase did not go through, or what bringing purchases back found. */
-const buyMessage = computed(() => {
-  const s = purchases.status.value
-  if (s === 'restored' || s === 'nothing') return t(`app.buy.status_${s}`)
-  if (s === 'pending') return t('app.read.digitalPending')
-  if (s === 'failed') return t('app.read.digitalFailed')
-  if (s === 'unavailable') return t('app.read.digitalUnavailable')
-  return ''
-})
-
 /** The closing page of the look inside. */
 const endPage = computed<BookFlipEnd>(() => {
   const b = book.value!
@@ -156,21 +131,15 @@ const endPage = computed<BookFlipEnd>(() => {
     if (PLUS_TEST) buttons.push({ label: t('app.read.digitalTestUndo'), kind: 'link', testid: 'bp-test-undo', action: () => setTestBook(b.id, false) })
     return { cover, title: t('app.read.digitalOwned'), text: t('app.read.digitalOwnedText'), note: saveNote.value ? t(`app.read.${saveNote.value}`) : undefined, buttons }
   }
-  const store = (label: string, kind: 'primary' | 'outline') => ({ label, kind, testid: 'bp-store', action: toStore })
-  if (b.digital) {
-    return {
-      cover,
-      title: t('app.read.previewBuyTitle'),
-      text: t(ed.printed ? 'app.read.digitalBuyText' : 'app.read.digitalOnlyText'),
-      note: buyMessage.value || t('app.read.digitalNote'),
-      buttons: [
-        { label: t('app.read.digitalBuy', { price: price.value }), kind: 'primary', testid: 'bp-digital', disabled: purchases.status.value === 'purchasing', action: buyDigital },
-        ...(ed.printed ? [store(t('app.read.printedBook'), 'outline')] : []),
-        ...(purchases.available ? [{ label: t('app.buy.restore'), kind: 'link' as const, testid: 'bp-restore', disabled: purchases.status.value === 'purchasing', action: restore }] : [])
-      ]
-    }
+  return {
+    cover,
+    title: t('app.read.previewBuyTitle'),
+    text: t(!b.digital ? 'app.read.previewBuyText' : ed.printed ? 'app.read.digitalBuyText' : 'app.read.digitalOnlyText'),
+    buttons: [
+      { label: t('app.library.parents'), kind: 'primary', testid: 'bp-parents', action: toParents },
+      { label: t('app.library.backToBook'), kind: 'outline', testid: 'bp-back-to-book', action: goBack }
+    ]
   }
-  return { cover, title: t('app.read.previewBuyTitle'), text: t('app.read.previewBuyText'), note: t('app.read.storeParents'), buttons: [store(t('app.read.storeButton'), 'primary')] }
 })
 
 /** The whole book, or the cover, the sample pages and the closing page. */
@@ -182,10 +151,16 @@ const pages = computed<BookFlipPage[]>(() => {
   return [prependBaseUrl(ed.cover), ...ed.preview.map((p) => prependBaseUrl(p.src)), { end: endPage.value }]
 })
 
-/** A bought book can be read aloud (the recordings of the language of its pages). */
+/** A bought book can be read aloud (the recordings of the language of its pages), and so can the sample pages of the look inside. */
 const voices = computed<(BookVoice | null)[] | undefined>(() => {
   const b = book.value
-  if (!b || !fullBook.value) return undefined
+  if (!b) return undefined
+  if (!fullBook.value) {
+    const ed = edition.value!
+    const lang = ed.cover === b.coverEn ? 'en' : 'de'
+    const list = ed.preview.map((_, i) => (ed.sample[i] ? pictureVoice(b.id, lang, ed.sample[i]!) : null)).map((src) => (src ? { src } : null))
+    return b.digital ? [null, ...list, null] : undefined
+  }
   return (edition.value?.digital ?? b.digital!).pages.map((p) => {
     const n = /seite-(\d+)\./.exec(p.src)?.[1]
     const src = n ? pictureVoice(b.id, p.src.includes('/en/') ? 'en' : 'de', Number(n)) : null
@@ -193,17 +168,13 @@ const voices = computed<(BookVoice | null)[] | undefined>(() => {
   })
 })
 
-onMounted(() => {
-  purchases.resetPurchaseStatus()
-  if (book.value?.digital) void purchases.loadBookPrice(book.value.id)
-})
 </script>
 
 <template lang="pug">
   div(class="bp-page")
     //- a full-screen reader on top of everything (the page below stays empty); the look inside and the whole book each start at the cover
     Teleport(v-if="book" to="body")
-      BookFlip(v-if="!waitsForPack" :key="fullBook ? 'lesen' : 'vorschau'" :pages="pages" :voices="voices" :ratio="edition?.ratio ?? 1" :back-cover="fullBook" @close="goBack")
+      BookFlip(v-if="!waitsForPack" :key="fullBook ? 'lesen' : 'vorschau'" :pages="pages" :voices="voices" :sample="!fullBook" :ratio="edition?.ratio ?? 1" :back-cover="fullBook" @close="goBack")
     template(v-else)
       button(type="button" class="bp-back lk-btn lk-btn--outline lk-btn--small" @click="goBack")
         ZIconography(name="chevron-left" :size="20")

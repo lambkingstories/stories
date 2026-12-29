@@ -1,13 +1,14 @@
 /**
- * Printed books of LambKing Stories that can be bought in the store (https://lambking.store). They are shown in "Lesen → Books"
- * as a pointer to the store: a picture, a short text, a look inside (the preview) and a button that leaves the app through
- * `openExternal` (which asks the parents first). The books are not read in the app. A book that is not in the store yet is marked
+ * The picture books of LambKing Stories. They stand in "Lambys Bibliothek" (`useLibrary`): the child looks inside (the preview) and listens to a sample, the parents
+ * buy the digital book on their own page (`AppBuyBooksView`) or go on to the printed one at https://lambking.store. A book that is not in the store yet is marked
  * "coming soon": it shows only the preview, and the last page of the preview says that it comes soon. Books of the backend series
- * "Einzelne Bücher" are shown there as well. (The coming-soon preview of "Völker der Bibel" was taken out again on 22.11.2026.)
+ * "Einzelne Bücher" (printed only) stand in the library as well. (The coming-soon preview of "Völker der Bibel" was taken out again on 22.11.2026.)
  */
 import { printedBookUrl } from '@/data/bookPages'
 
 export const STORE_URL = 'https://lambking.store'
+/** The printed books on our website (straight to the books, not to the start of the page). */
+export const STORE_BOOKS_URL = 'https://lambking.store/#buecher'
 
 /** One picture of a preview; `ratio` is its width divided by its height (a double page is 1.5, a single page 0.75). */
 export interface PreviewPage {
@@ -44,6 +45,8 @@ export interface StoreBook {
   comingSoon?: boolean
   /** A look inside: the cover, then these pictures; the last page says that the book can be bought (or that it comes soon). */
   preview?: { pages: PreviewPage[] }
+  /** Which pages of the whole book the look inside shows (in the same order): their recordings are the sample to listen to. */
+  sample?: number[]
   /**
    * The book can also be bought as a digital book in the app (one purchase of the store, product `bookProductId(id)`): all pages are read in the app,
    * and the whole book can be downloaded as a PDF. `price` is shown until the store has answered with its own price. The pages and the file lie
@@ -66,6 +69,7 @@ export const storeBookEdition = (b: StoreBook, lang: 'de' | 'en') => {
     cover: en ? b.coverEn! : b.cover,
     ratio: (en ? b.coverRatioEn : b.coverRatio) ?? 1,
     preview: (en ? b.previewEn : b.preview)?.pages ?? [],
+    sample: b.sample ?? [],
     digital: en ? b.digitalEn : b.digital,
     printed: (en ? (b.printedEn ?? b.printed) : b.printed) !== false
   }
@@ -94,6 +98,7 @@ export const storeBooks: StoreBook[] = [
     // five sample pages (the sixth of the landing page is left out, so that the end of the story stays a surprise); with the cover and
     // the page about buying the preview has seven pages
     preview: { pages: [1, 2, 3, 4, 5].map((n) => ({ src: `images/buecher/zachaeus-vorschau/seite-${n}.webp`, ratio: 1 })) },
+    sample: [3, 5, 10, 16, 21],
     // the whole book: 30 pages (the cover first, the imprint last); the price of the store replaces this one on the phone
     digital: { price: '2,99 €', pages: digitalPages('images/buecher/zachaeus-voll-k7q2', 30), pdf: 'downloads/Der-Mann-im-Baum-Zachaeus-begegnet-Jesus-k7q2.pdf' }
   },
@@ -114,6 +119,7 @@ export const storeBooks: StoreBook[] = [
     digitalEn: { price: '2,99 €', pages: digitalPages('images/buecher/nacht-voll-r8m4/en', 40), pdf: 'images/buecher/nacht-voll-r8m4/en/A-Night-Full-of-Joy-r8m4.pdf' },
     url: printedBookUrl('eine-nacht-voller-freude', STORE_URL),
     preview: { pages: [1, 2, 3, 4, 5].map((n) => ({ src: `images/buecher/nacht-vorschau/seite-${n}.webp`, ratio: 1 })) },
+    sample: [3, 4, 5, 11, 14],
     // the whole book: the cover, the 38 pages and the imprint; the price of the store replaces this one on the phone
     digital: { price: '2,99 €', pages: digitalPages('images/buecher/nacht-voll-r8m4', 40), pdf: 'downloads/Eine-Nacht-voller-Freude-r8m4.pdf' }
   },
@@ -134,6 +140,7 @@ export const storeBooks: StoreBook[] = [
     url: STORE_URL,
     printed: false,
     preview: { pages: [1, 2, 3, 4, 5].map((n) => ({ src: `images/buecher/boot-vorschau/seite-${n}.webp`, ratio: 1 })) },
+    sample: [3, 4, 5, 6, 7],
     // the whole book: the 36 pages (the title first) and the back with the imprint
     digital: { price: '2,99 €', pages: digitalPages('images/buecher/boot-voll-x7q9', 37), pdf: 'downloads/Der-Gast-in-Simons-Boot-x7q9.pdf' }
   }

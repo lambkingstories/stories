@@ -61,7 +61,6 @@ const bigGames = useBigGames()
 const memoryBoards = boardsOf(journeys).length
 const { plusOn } = usePremium()
 
-const STORE_URL = 'https://lambking.store'
 
 
 const { lang } = useContentLanguage()
@@ -95,7 +94,7 @@ onMounted(() => {
 
 const { userName } = useUserName()
 
-// The slides on top of the page: first the welcome (a short greeting, Anton 12.11.2026), then the shop, Lamby Plus and the sponsors when there are some.
+// The slides on top of the page: first the welcome (a short greeting, Anton 12.11.2026), then the library (29.12.2026: in the app, no longer the shop on the internet), Lamby Plus and the sponsors when there are some.
 const slides = computed(() => {
   const list: HeroSlide[] = [
     {
@@ -105,7 +104,7 @@ const slides = computed(() => {
       slogan: t('app.home.slogan'),
       text: userName.value ? t('app.home.welcomeShortName', { name: userName.value }) : t('app.home.welcomeShort')
     },
-    { id: 'shop', image: prependBaseUrl('images/bg/welcome-bg-3.webp'), title: t('app.main.welcomeTitle2'), text: t('app.home.shopText') }
+    { id: 'shop', image: prependBaseUrl('images/bg/welcome-bg-3.webp'), title: t('app.library.title'), text: t('app.library.slideText') }
   ]
   // Lamby Plus is the second slide (Anton 11.11.2026), the rest is on the Plus page. The app does not ask for gifts here any more
   // (Anton 10.11.2026): voluntary support is one small line at the end of the window for parents.
@@ -122,8 +121,8 @@ function openSponsor(url?: string) {
   if (url) void openExternal(url)
 }
 
-function openStore() {
-  void openExternal(STORE_URL)
+function openLibrary() {
+  void router.push({ name: 'app-library' })
 }
 
 /** The way to the page for parents about Plus leads through the parental gate. */
@@ -341,9 +340,8 @@ function openBook(bookId: string) {
           button(v-if="id === 'plus'" type="button" class="lk-btn hero-shop" @click="openPlus")
             span(class="hero-shop-label") {{ t('app.main.plusMore') }}
             ZIconography(name="chevron-right" :size="22")
-          button(v-else-if="id === 'shop'" type="button" class="lk-btn hero-shop" @click="openStore")
-            ZIconography(name="shop" :size="24")
-            span(class="hero-shop-label") {{ t('app.home.slide3Button') }}
+          button(v-else-if="id === 'shop'" type="button" class="lk-btn hero-shop" @click="openLibrary")
+            span(class="hero-shop-label") {{ t('app.library.slideButton') }}
             ZIconography(name="chevron-right" :size="22")
           template(v-else-if="id === 'sponsors'")
             button(

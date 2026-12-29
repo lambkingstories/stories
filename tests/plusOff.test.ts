@@ -75,11 +75,11 @@ describe('Lamby Plus switched off', () => {
     expect(usePremium().isOpen.value).toBe(true)
   })
 
-  it('shows no Plus sign; a book for sale says "Zu kaufen"', () => {
+  it('shows no Plus sign; a book the family does not have says "Reinschauen" (Anton 29.12.2026)', () => {
     expect(mount(PlusBadge, opts).find('.plus-badge').exists()).toBe(false)
     const locked = mount(OwnBadge, { props: { state: 'locked' }, ...opts })
     expect(locked.find('.plus-badge').exists()).toBe(false)
-    expect(locked.text()).toBe('Zu kaufen')
+    expect(locked.text()).toBe('Reinschauen')
   })
 
   it('shows a lock, not a Plus sign, on a locked picture of the open coloring book', async () => {
@@ -94,6 +94,8 @@ describe('Lamby Plus switched off', () => {
 
   it.each([
     ['AppReadView', () => import('@/views/app/AppReadView.vue')],
+    ['AppLibraryView', () => import('@/views/app/AppLibraryView.vue')],
+    ['AppBuyBooksView', () => import('@/views/app/AppBuyBooksView.vue')],
     ['AppGoodNightView', () => import('@/views/app/AppGoodNightView.vue')],
     ['AppProfileView', () => import('@/views/app/AppProfileView.vue')],
     ['AppFamilyGamesView', () => import('@/views/app/AppFamilyGamesView.vue')],
@@ -135,12 +137,14 @@ describe('Lamby Plus switched off', () => {
     w.unmount()
   })
 
-  it('sells the single book in the lock window, without a word about Plus', async () => {
+  it('leads the parents to their page from the lock window, without a price and without a word about Plus', async () => {
     const { default: Sheet } = await import('@/components/molecules/PremiumSheet.vue')
     const w = mount(Sheet, opts)
     showUpsell('book', { bookId: 'ba-12-david-und-goliath-mutig-mit-gott', kind: 'coloring', title: 'David', freePages: 1, totalPages: 30 })
     await flushPromises()
-    expect(document.body.textContent).toContain('Für Eltern: Das ganze Buch')
+    expect(document.body.textContent).toContain('Für Eltern')
+    expect(document.body.querySelector('[data-test="sheet-parents"]')).toBeTruthy()
+    expect(document.body.textContent).not.toMatch(/€/)
     expect(document.body.textContent).not.toMatch(/Plus/)
     w.unmount()
   })

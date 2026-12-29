@@ -79,8 +79,8 @@ const PLAY: Control[] = [
 
 const MAIN: Control[] = [
   // the big pictures at the top: what is on the one that is shown now
-  c('.hero-slide[data-slide="welcome"]', 'Die großen Bilder oben: Hier wirst du begrüßt. Wisch zur Seite, dann findest du unseren Bücher-Shop.', 'The big pictures at the top: here you are welcomed. Swipe sideways to find our book shop.', 'Las imágenes grandes de arriba: aquí te damos la bienvenida. Desliza para ver nuestra tienda de libros.'),
-  c('.hero-slide[data-slide="shop"]', 'Hier geht es zu unserem Shop im Internet. Der ist für Erwachsene.', 'This leads to our shop on the internet. It is for grown-ups.', 'Por aquí se va a nuestra tienda en internet. Es para adultos.'),
+  c('.hero-slide[data-slide="welcome"]', 'Die großen Bilder oben: Hier wirst du begrüßt. Wisch zur Seite, dann geht es in meine Bibliothek.', 'The big pictures at the top: here you are welcomed. Swipe sideways and you get to my library.', 'Las imágenes grandes de arriba: aquí te damos la bienvenida. Desliza y llegas a mi biblioteca.'),
+  c('.hero-slide[data-slide="shop"]', 'Hier geht es in meine Bibliothek. Dort stehen Bilderbücher und Malbücher.', 'This takes you to my library. It has picture books and coloring books.', 'Esto lleva a mi biblioteca. Allí hay libros ilustrados y para colorear.'),
   c('.hero-slide[data-slide="plus"]', 'Hier geht es um Lamby Plus. Das ist ein Bereich für Erwachsene.', 'This is about Lamby Plus. It is a part for grown-ups.', 'Aquí se trata de Lamby Plus. Es una parte para adultos.'),
   c('.hero-slide[data-slide="sponsors"]', 'Hier siehst du, wer Lamby unterstützt.', 'Here you see who supports Lamby.', 'Aquí ves quién apoya a Lamby.'),
   c('[data-tile-id="adventure"]', 'Dein Abenteuer: Tipp hier und geh los.', 'Your adventure: tap here and go.', 'Tu aventura: toca aquí y empieza.'),
@@ -95,7 +95,7 @@ const MAIN: Control[] = [
   c('.new-row', 'Hier sind neue Bücher.', 'Here are new books.', 'Aquí hay libros nuevos.')
 ]
 const READ: Control[] = [
-  c('.door.is-books', 'Die Bücher zum Lesen und Anhören.', 'The books to read and to listen to.', 'Los libros para leer y escuchar.'),
+  c('.lib-shelf', 'Die Bücher zum Lesen und Anhören.', 'The books to read and to listen to.', 'Los libros para leer y escuchar.'),
   c('.door.is-goodnight', 'Die Gute-Nacht-Geschichte zum Einschlafen.', 'The good-night story for falling asleep.', 'El cuento de buenas noches.'),
   c('.doors', 'Jede große Kachel ist eine Tür. Tipp eine an.', 'Every big tile is a door. Tap one.', 'Cada ficha grande es una puerta. Toca una.')
 ]
@@ -158,7 +158,7 @@ const TABS: Control[] = [
   c('tab:start', '„Start“: die erste Seite der App.', '“Start”: the first page of the app.', '«Inicio»: la primera página.'),
   c('tab:lesen', '„Lesen“: Geschichten und Bücher.', '“Read”: stories and books.', '«Leer»: historias y libros.'),
   c('tab:abenteuer', '„Abenteuer“: Reisen durch die Geschichten der Bibel.', '“Adventures”: journeys through the stories of the Bible.', '«Aventuras»: viajes por las historias de la Biblia.'),
-  c('tab:malen', '„Malen“: Bilder und Malbücher.', '“Paint”: pictures and coloring books.', '«Pintar»: dibujos y libros para colorear.'),
+  c('tab:malen', '„Malen“: Bilder und Malbücher.', '“Color”: pictures and coloring books.', '«Pintar»: dibujos y libros para colorear.'),
   c('tab:spielen', '„Spielen“: alle deine Spiele und mein Stall.', '“Play”: all your games and my stall.', '«Jugar»: todos tus juegos y mi establo.')
 ]
 
@@ -171,12 +171,12 @@ export const TUTORIAL: Control[] = [
   c('', 'Wir gehen zusammen durch die ganze App, Seite für Seite. Du kannst jederzeit aufhören.', 'We go through the whole app together, page by page. You can stop at any time.', 'Recorremos juntos toda la app, página por página. Puedes parar cuando quieras.'),
   // the start page
   at('app-main', '.app-head .head-right', 'Oben rechts bist du. Tipp auf dein Bild, dann kommst du zu „Ich“: zu deinen Belohnungen, deinem Dankbuch und den Einstellungen.', 'You are at the top right. Tap your picture and you get to “Me”: to your rewards, your thank-you book and the settings.', 'Arriba a la derecha estás tú. Toca tu imagen y llegas a «Yo»: tus premios, tu libro de gratitud y los ajustes.'),
-  at('app-main', '.hero-slide', 'Die großen Bilder oben wischst du zur Seite. Dort findest du den Bücher-Shop. Der ist für Erwachsene.', 'You swipe the big pictures at the top sideways. There you find the book shop. It is for grown-ups.', 'Las imágenes grandes de arriba se deslizan a un lado. Allí está la tienda de libros. Es para adultos.'),
+  at('app-main', '.hero-slide', 'Die großen Bilder oben wischst du zur Seite. Dort geht es auch in meine Bibliothek.', 'You swipe the big pictures at the top sideways. From there you also get to my library.', 'Las imágenes grandes de arriba se deslizan a un lado. Desde allí también se llega a mi biblioteca.'),
   at('app-main', '.hg-grid', 'Das sind deine Kacheln. Mit einem Tipp geht es los. Hältst du eine Kachel lange fest, kannst du sie verschieben.', 'These are your tiles. One tap and off you go. Hold a tile and you can move it.', 'Estos son tus mosaicos. Un toque y empieza. Si mantienes uno, puedes moverlo.'),
   c('tab:start', 'Auf „Start“ siehst du, was neu ist. Dort machst du weiter, wo du aufgehört hast.', 'On “Start” you see what is new. There you go on where you stopped.', 'En «Inicio» ves lo nuevo. Allí sigues donde lo dejaste.'),
   // reading
   at('app-read', 'tab:lesen', 'Bei „Lesen“ gibt es Geschichten, Bücher, Malbücher und die Gute-Nacht-Geschichte.', 'In “Read” there are stories, books, coloring books and the good-night story.', 'En «Leer» hay historias, libros, libros para colorear y el cuento de buenas noches.'),
-  at('app-read', '.door.is-books', 'Bei „Bücher“ blätterst du durch Bilderbücher. Reinschauen darf jeder. Kaufen dürfen nur Erwachsene.', 'In “Books” you page through picture books. Anybody may look inside. Only grown-ups may buy.', 'En «Libros» hojeas libros ilustrados. Ojear puede cualquiera. Comprar solo los adultos.'),
+  at('app-read', '.lib-shelf', 'Ganz oben ist meine Bibliothek. Dort findest du Bücher zum Lesen und zum Ausmalen, und in neue darfst du hineinschauen. Kaufen dürfen nur Erwachsene.', 'At the very top is my library. It has books to read and to color, and you may look inside the new ones. Only grown-ups may buy.', 'Arriba del todo está mi biblioteca. Allí hay libros para leer y colorear, y puedes mirar dentro de los nuevos. Comprar solo pueden los adultos.'),
   at('app-read', '.door.is-goodnight', 'Bei „Gute Nacht“ stellst du ein, wie lange vorgelesen wird. Dann wird es dunkel, und die Geschichte hört von selbst auf.', 'In “Good night” you set how long the story is read. Then it gets dark, and the story stops by itself.', 'En «Buenas noches» eliges cuánto tiempo se lee. Luego se oscurece y el cuento se para solo.'),
   at('app-read', '', 'Geschichten kannst du selber lesen, und viele kannst du dir vorlesen lassen.', 'You can read the stories yourself, and many of them can be read to you.', 'Las historias las puedes leer tú mismo, y muchas también te las pueden leer.'),
   // adventures
@@ -187,7 +187,7 @@ export const TUTORIAL: Control[] = [
   at('app-adventure', '.jesus-row', 'Bei „Wer ist Jesus?“ erfährst du Schritt für Schritt, wer er ist.', 'In “Who is Jesus?” you find out step by step who he is.', 'En «¿Quién es Jesús?» descubres paso a paso quién es.'),
   at('app-adventure', '', 'Du kannst ein Abenteuer jederzeit unterbrechen. Auf der Startseite machst du dann dort weiter, wo du aufgehört hast.', 'You can stop an adventure at any time. On the start page you then go on where you stopped.', 'Puedes parar una aventura cuando quieras. En la página de inicio sigues donde lo dejaste.'),
   // painting
-  at('app-coloring', 'tab:malen', 'Bei „Malen“ malst du Bilder aus: auf einem leeren Blatt oder in einem Malbuch.', 'In “Paint” you color pictures: on an empty sheet or in a coloring book.', 'En «Pintar» coloreas dibujos: en una hoja en blanco o en un libro para colorear.'),
+  at('app-coloring', 'tab:malen', 'Bei „Malen“ malst du Bilder aus: auf einem leeren Blatt oder in einem Malbuch.', 'In “Color” you color pictures: on an empty sheet or in a coloring book.', 'En «Pintar» coloreas dibujos: en una hoja en blanco o en un libro para colorear.'),
   at('app-coloring', '[data-test="new-sheet"]', 'Hier gibt es ein leeres Blatt. Dort malst du, was du willst.', 'Here is an empty sheet. You paint whatever you like there.', 'Aquí hay una hoja en blanco. Allí pintas lo que quieras.'),
   at('app-coloring', '.ac-allbooks, .ac-door, .ac-onebook-go', 'Hier findest du die Malbücher. Der erste Band ist gratis.', 'Here are the coloring books. The first one is free.', 'Aquí están los libros para colorear. El primero es gratis.'),
   at('app-coloring', '[data-test="own-image"]', 'Hier öffnest du ein Foto oder ein eigenes Bild von deinem Gerät.', 'Here you open a photo or a picture of your own from your device.', 'Aquí abres una foto o una imagen tuya de tu aparato.'),

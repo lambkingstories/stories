@@ -5,7 +5,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { storeBookIn, storeBooks, type StoreBook } from '@/data/storeBooks'
+import { storeBookEdition, storeBookIn, storeBooks, type StoreBook } from '@/data/storeBooks'
 import { bookListDestination } from '@/utils/readingAreas'
 
 const read = (p: string) => readFileSync(resolve(process.cwd(), 'src', p), 'utf8')
@@ -25,12 +25,13 @@ describe('books in English', () => {
     expect(storeBooks[0]!.seriesEn).toBe('The Man in the Tree')
   })
 
-  it('the shelf takes series, cover and shape from the English edition in English and says so when there is none', () => {
-    const s = read('views/app/AppBooksView.vue')
-    expect(s).toContain('storeBooks.filter((b) => storeBookIn(b, lang.value))')
-    expect(s).toContain("lang.value === 'en' ? (b.seriesEn ?? b.series) : b.series")
-    expect(s).toContain("lang.value === 'en' ? (b.coverEn ?? b.cover) : b.cover")
-    expect(s).toContain("t('app.read.booksNoneInLanguage')")
+  it('the library takes title and cover from the English edition in English and leaves out what does not exist in it', () => {
+    const s = read('use/useLibrary.ts')
+    expect(s).toContain('storeBookIn(b, lang.value)')
+    expect(s).toContain('storeBookEdition(b, lang.value)')
+    const en = storeBookEdition(storeBooks[0]!, 'en')
+    expect(en.cover).toBe(storeBooks[0]!.coverEn)
+    expect(en.title).toBe(storeBooks[0]!.title.en)
   })
 })
 
@@ -94,9 +95,10 @@ describe('"The Man in the Tree – Zacchaeus meets Jesus!" in English (Anton 22.
     expect(b.digitalEn?.pages).toHaveLength(30)
     for (const p of [...b.previewEn!.pages, ...b.digitalEn!.pages, { src: b.digitalEn!.pdf }]) expect(existsSync(resolve(process.cwd(), 'public', p.src)), p.src).toBe(true)
     expect(b.printedEn).toBe(false)
-    const s = read('views/app/AppBooksView.vue')
-    expect(s).toContain("preview: !!(lang.value === 'en' ? b.previewEn : b.preview)?.pages.length")
-    expect(s).toContain("digital: !!(lang.value === 'en' ? b.digitalEn : b.digital)")
+    const en = storeBookEdition(b, 'en')
+    expect(en.preview).toHaveLength(5)
+    expect(en.digital).toBe(b.digitalEn)
+    expect(en.printed).toBe(false)
   })
 })
 
@@ -112,12 +114,12 @@ describe('the page of a coloring book that is new (Anton 22.11.2026)', () => {
 })
 
 describe('"To the book" on the page of a new book leads into its area (Anton 22.11.2026)', () => {
-  it('a coloring book leads to the coloring books, a printed book to the books, a story to the stories, each with the book that is asked for', () => {
-    expect(bookListDestination({ bookId: 'ba-02', kind: 'coloring' })).toEqual({ name: 'app-coloring-books', query: { book: 'ba-02' } })
-    expect(bookListDestination({ bookId: 'x', bookSeriesId: 'einzelne-bucher' })).toEqual({ name: 'app-books', query: { book: 'x' } })
+  it('a coloring book or a printed book leads into the library, a story to the stories, each with the book that is asked for', () => {
+    expect(bookListDestination({ bookId: 'ba-02', kind: 'coloring' })).toEqual({ name: 'app-library', query: { book: 'ba-02' } })
+    expect(bookListDestination({ bookId: 'x', bookSeriesId: 'einzelne-bucher' })).toEqual({ name: 'app-library', query: { book: 'x' } })
     expect(bookListDestination({ bookId: 'story-1', bookSeriesId: 'talheim' })).toEqual({ name: 'app-all-books', query: { book: 'story-1' } })
     // an old coloring book without a kind is known by its category
-    expect(bookListDestination({ bookId: 'old', category: 'Ausmalbücher' })).toEqual({ name: 'app-coloring-books', query: { book: 'old' } })
+    expect(bookListDestination({ bookId: 'old', category: 'Ausmalbücher' })).toEqual({ name: 'app-library', query: { book: 'old' } })
   })
   it('a tap on a book in "New for you" opens its page first (the start page and the list of new books)', () => {
     for (const f of ['views/app/AppHomeView.vue', 'views/app/AppAllNewBooksView.vue']) {
@@ -134,11 +136,11 @@ describe('"To the book" on the page of a new book leads into its area (Anton 22.
     expect(s).not.toContain("query: { read: '1' }")
   })
   it('the three lists mark their cards and bring the asked one into view', () => {
-    for (const f of ['views/app/AppBooksView.vue', 'views/app/AppColoringBooksView.vue', 'views/app/AppAllBooksView.vue']) {
+    for (const f of ['views/app/AppLibraryView.vue', 'views/app/AppColoringBooksView.vue', 'views/app/AppAllBooksView.vue']) {
       const s = read(f)
       expect(s, f).toContain('useAskedBook()')
       expect(s, f).toContain('data-book-id')
-      expect(s, f).toContain('is-asked')
+      expect(f.includes('AppLibraryView') ? s + read('components/molecules/LibraryCard.vue') : s, f).toContain('is-asked')
     }
   })
   it('the ring comes once: the sign is taken from the address, and for these lists it is no part of the key of the screen', () => {

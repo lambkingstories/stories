@@ -7,7 +7,7 @@ const LANGS: LambiLang[] = ['de', 'en', 'es']
 const read = (p: string) => readFileSync(`src/${p}`, 'utf-8')
 const pages = [
   'App.vue', 'components/molecules/ColoringMenu.vue', 'views/app/AppReadView.vue', 'views/app/AppProfileView.vue', 'views/app/AppCollectionView.vue',
-  'views/app/AppGameRoomView.vue', 'views/app/AppBooksView.vue', 'views/app/AppColoringBooksView.vue', 'views/app/AppAdventureHomeView.vue'
+  'views/app/AppGameRoomView.vue', 'views/app/AppLibraryView.vue', 'components/molecules/LibraryShelf.vue', 'components/molecules/LibraryCard.vue', 'views/app/AppColoringBooksView.vue', 'views/app/AppAdventureHomeView.vue'
 ].map(read).join('\n')
 
 describe('the ways Lamby shows (Anton 3.12.2026: the child taps every button itself)', () => {

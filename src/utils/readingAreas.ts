@@ -1,5 +1,5 @@
-// "Lesen" has three areas: Stories (the stories of the app), Books (printed books that can be bought in the store) and Malbücher (the
-// coloring books). Every book belongs to exactly one.
+// The books of the app fall into three areas: Stories (the stories of the app), Books (single printed books) and Malbücher (the coloring books). Every book belongs
+// to exactly one. Books and Malbücher stand together in "Lambys Bibliothek" (29.12.2026).
 import { isColoringBook } from '@/utils/coloringBook'
 
 export type ReadingArea = 'stories' | 'books' | 'coloring'
@@ -22,15 +22,14 @@ export function booksOfArea<T extends AreaBook>(list: readonly T[], area: Readin
 
 /**
  * "To the book" on the page of a new book (Anton 22.11.2026): the whole list of the area where the book was put, scrolled to the book (`?book=<id>`, see `useAskedBook`). A coloring
- * book leads to the coloring books, a printed book to the books, a story to the stories. (A tap on the book in "New for you" itself opens its page first.)
+ * book or a printed book leads into the library, a story to the stories. (A tap on the book in "New for you" itself opens its page first.)
  */
 export function bookListDestination(book: (AreaBook & { bookId: string }) | null | undefined, bookId?: string) {
   const id = book?.bookId ?? bookId ?? ''
   switch (readingAreaOf(book)) {
     case 'coloring':
-      return { name: 'app-coloring-books', query: { book: id } }
     case 'books':
-      return { name: 'app-books', query: { book: id } }
+      return { name: 'app-library', query: { book: id } }
     default:
       return { name: 'app-all-books', query: { book: id } }
   }

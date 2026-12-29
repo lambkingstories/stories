@@ -19,6 +19,7 @@ import usePremium, { PLUS_UI, PREMIUM_TEASER } from '@/use/usePremium'
 import usePurchases from '@/use/usePurchases'
 import { MANAGE_URL } from '@/data/plusProducts'
 import { openExternal } from '@/utils/openExternal'
+import { STORE_BOOKS_URL } from '@/data/storeBooks'
 import { requireParent } from '@/use/useParentalGate'
 
 defineProps<{ open: boolean }>()
@@ -27,7 +28,6 @@ const emit = defineEmits<{ (e: 'close'): void }>()
 const { t } = useI18n({ useScope: 'global' })
 const router = useRouter()
 
-const STORE_URL = 'https://lambking.store'
 
 /** iPhone only: the tip is folded away behind one small line. */
 const giveOpen = ref(false)
@@ -86,6 +86,14 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
 
             div(class="sheet-rule")
 
+            //- the books are what the app lives on: they stand first (Anton 29.12.2026); the page asks the parental gate
+            button(v-if="PREMIUM_TEASER" type="button" class="sheet-row" data-test="parent-books" @click="go('app-buy-books')")
+              ZIconography(name="series" :size="30" class="row-icon")
+              span(class="row-text")
+                span(class="row-title") {{ t('app.library.parentTitle') }}
+                span(class="row-sub") {{ t('app.library.parentSub') }}
+              ZIconography(name="chevron-right" :size="22")
+
             button(v-if="PLUS_UI" type="button" class="sheet-row" @click="go('app-plus')")
               ZIconography(name="star" :size="30" class="row-icon")
               span(class="row-text")
@@ -113,7 +121,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKey))
                 span(class="row-title") {{ t('app.plus.manage') }}
               ZIconography(name="chevron-right" :size="22")
 
-            button(type="button" class="sheet-row" @click="openExternal(STORE_URL)")
+            button(type="button" class="sheet-row" @click="openExternal(STORE_BOOKS_URL)")
               ZIconography(name="shop" :size="30" class="row-icon")
               span(class="row-text")
                 span(class="row-title") {{ t('app.parent.shopTitle') }}
