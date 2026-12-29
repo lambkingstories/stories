@@ -144,6 +144,20 @@ describe('the library', () => {
     expect(h.push).toHaveBeenLastCalledWith({ name: 'app-library' })
     m.unmount()
   })
+  it('"Meine Bücher" never stands there as an empty box: it waits, or says that the list could not be loaded and tries again', async () => {
+    const keep = { ...h.state }
+    Object.assign(h.state, { all: null, listReady: false })
+    let w = await show(() => import('@/views/app/AppReadView.vue'), 'app-read')
+    expect(w.find('.my-books .my-wait').exists()).toBe(true)
+    w.unmount()
+    Object.assign(h.state, { all: null, listReady: true, listFailed: true })
+    w = await show(() => import('@/views/app/AppReadView.vue'), 'app-read')
+    h.load.mockClear()
+    await w.find('[data-test="my-books-retry"]').trigger('click')
+    expect(h.load).toHaveBeenCalledTimes(1)
+    w.unmount()
+    Object.assign(h.state, keep)
+  })
   it('in "Lesen" the two stand one below the other, and none of the own books is in the library', async () => {
     const w = await show(() => import('@/views/app/AppReadView.vue'), 'app-read')
     const [shelf, own] = [w.find('.lib-shelf'), w.find('.my-books')]

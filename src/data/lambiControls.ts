@@ -96,7 +96,7 @@ const MAIN: Control[] = [
 ]
 const READ: Control[] = [
   c('.lib-shelf', 'Die Bücher zum Lesen und Anhören.', 'The books to read and to listen to.', 'Los libros para leer y escuchar.'),
-  c('.my-books', 'Hier stehen deine eigenen Bücher. Tipp eins an, dann geht es auf.', 'Your own books are here. Tap one and it opens.', 'Aquí están tus propios libros. Toca uno y se abre.'),
+  c('.my-books .lib-row-wrap', 'Hier stehen deine eigenen Bücher. Tipp eins an, dann geht es auf.', 'Your own books are here. Tap one and it opens.', 'Aquí están tus propios libros. Toca uno y se abre.'),
   c('.door.is-goodnight', 'Die Gute-Nacht-Geschichte zum Einschlafen.', 'The good-night story for falling asleep.', 'El cuento de buenas noches.'),
   c('.doors', 'Jede große Kachel ist eine Tür. Tipp eine an.', 'Every big tile is a door. Tap one.', 'Cada ficha grande es una puerta. Toca una.')
 ]

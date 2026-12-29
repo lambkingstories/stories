@@ -9,12 +9,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import messages from '@/i18n/app'
 import { sponsors } from '@/data/sponsors'
 
-const h = vi.hoisted(() => ({ push: vi.fn(), gate: vi.fn(async () => true), external: vi.fn(), params: {} as Record<string, string> }))
+const h = vi.hoisted(() => ({ push: vi.fn(), gate: vi.fn(async () => true), external: vi.fn(), cancel: vi.fn(), params: {} as Record<string, string> }))
 vi.mock('vue-router', () => ({
   useRoute: () => ({ params: h.params, query: {}, name: 'app-sponsors' }),
   useRouter: () => ({ push: h.push, replace: vi.fn(), back: vi.fn(), beforeEach: vi.fn(), afterEach: vi.fn(), onError: vi.fn() })
 }))
-vi.mock('@/use/useParentalGate', () => ({ requireParent: h.gate, GATE_REQUIRED: true, default: () => ({ cancel: vi.fn() }) }))
+vi.mock('@/use/useParentalGate', () => ({ requireParent: h.gate, GATE_REQUIRED: true, default: () => ({ cancel: h.cancel }) }))
 vi.mock('@/utils/openExternal', () => ({ openExternal: (...a: unknown[]) => h.external(...a) }))
 vi.mock('@/components/molecules/AppHeader.vue', () => ({ default: { template: '<header />' } }))
 
@@ -58,6 +58,16 @@ describe('the sponsors', () => {
     expect(w.text()).not.toMatch(/€|PayPal|IBAN|Ko-fi/i)
     await w.find('[data-test="sponsors-mail"]').trigger('click')
     expect(h.external).toHaveBeenCalledWith('mailto:hello@lambking.store', true)
+  })
+  it('closes the question of the gate when the page is left while it is open', async () => {
+    const { default: View } = await import('@/views/app/AppSponsorsView.vue')
+    h.gate.mockImplementationOnce(() => new Promise<boolean>(() => {}))
+    const w = mount(View, opts)
+    await w.find('[data-test="sponsors-help"]').trigger('click')
+    w.unmount()
+    expect(h.cancel).toHaveBeenCalledTimes(1)
+    mount(View, opts).unmount()
+    expect(h.cancel).toHaveBeenCalledTimes(1)
   })
   it('the small page says who it is and what became possible; an unknown one says so', async () => {
     const { default: View } = await import('@/views/app/AppSponsorView.vue')

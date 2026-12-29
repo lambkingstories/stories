@@ -40,13 +40,13 @@ export const sponsors: Sponsor[] = [
     name: 'REACH Kids',
     logo: 'images/sponsors/reach-kids.webp',
     who: {
-      de: 'REACH Kids ist eine christliche Kinderarbeit in Trossingen. Beim Kinderfrühstück und im Bibelkreis lernen Kinder Jesus kennen.',
+      de: 'REACH Kids ist ein christliches Angebot für Kinder in Trossingen. Beim Kinderfrühstück und im Bibelkreis lernen Kinder Jesus kennen.',
       en: 'REACH Kids is a Christian children’s ministry in Trossingen, Germany. At kids’ breakfasts and in the Bible club, children get to know Jesus.',
       es: 'REACH Kids es un ministerio cristiano para niños en Trossingen, Alemania. En el desayuno infantil y en el club bíblico, los niños conocen a Jesús.'
     },
     thanks: {
       de: 'REACH Kids hilft als Sponsor mit, dass es mit Lamby weitergeht. Herzlichen Dank!',
-      en: 'As a sponsor, REACH Kids helps Lamby to go on. Thank you so much!',
+      en: 'As a sponsor, REACH Kids helps keep Lamby going. Thank you so much!',
       es: 'Como patrocinador, REACH Kids ayuda a que Lamby siga adelante. ¡Muchas gracias!'
     }
   }

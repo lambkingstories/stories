@@ -124,11 +124,12 @@ export const TOURS: Record<TourId, Tour> = {
     ]
   },
   buch: {
-    route: 'app-library',
+    // both shelves of "Lesen": the library and "Meine Bücher"
+    route: 'app-read',
     label: { de: 'Ein Buch finden', en: 'Find a book', es: 'Buscar un libro' },
     arrived: { de: 'Hier sind die Bücher.', en: 'Here are the books.', es: 'Aquí están los libros.' },
-    steps: [TAB.lesen, press(['.read-hub [data-test="library-open"]'], 'Jetzt auf meine Bibliothek.', 'Now tap my library.', 'Ahora toca mi biblioteca.')],
-    pick: { cards: '.library-page li[data-book-id]', title: '.lb-title', ask: { de: 'Welches Buch suchst du?', en: 'Which book are you looking for?', es: '¿Qué libro buscas?' } }
+    steps: [TAB.lesen],
+    pick: { cards: '.read-hub .lib-slot[data-book-id]', title: '.lb-title', ask: { de: 'Welches Buch suchst du?', en: 'Which book are you looking for?', es: '¿Qué libro buscas?' } }
   },
   gutenacht: {
     route: 'app-goodnight',

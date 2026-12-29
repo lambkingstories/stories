@@ -3,14 +3,14 @@
  * "Lamby sagt Danke": all sponsors, each with a logo of the same size that leads to its small page (Anton 29.12.2026). Below, for grown-ups only (the parental gate is asked
  * first): how to help, with nothing but the e-mail address. No amounts, no bank details, no payment link: the stores do not allow them.
  */
-import { ref } from 'vue'
+import { onBeforeUnmount, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import SponsorLogo from '@/components/atoms/SponsorLogo.vue'
 import LkPageHead from '@/components/molecules/LkPageHead.vue'
 import { CONTACT_EMAIL, CONTACT_MAILTO } from '@/data/contact'
 import { sponsors } from '@/data/sponsors'
-import { requireParent } from '@/use/useParentalGate'
+import useParentalGate, { requireParent } from '@/use/useParentalGate'
 import { goBackToOrigin } from '@/utils/navBack'
 import { openExternal } from '@/utils/openExternal'
 
@@ -18,9 +18,17 @@ const { t } = useI18n({ useScope: 'global' })
 const router = useRouter()
 
 const helpOpen = ref(false)
+let asking = false
 async function openHelp() {
-  if (await requireParent()) helpOpen.value = true
+  asking = true
+  const passed = await requireParent()
+  asking = false
+  if (passed) helpOpen.value = true
 }
+// left with the back button of the phone while the question is open: it must not stay over the next page
+onBeforeUnmount(() => {
+  if (asking) useParentalGate().cancel()
+})
 </script>
 
 <template lang="pug">

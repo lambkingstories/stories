@@ -3,7 +3,6 @@
  * "Lambys Bibliothek" at the very top of "Lesen" (Anton 29.12.2026): the books to discover stand here, a tap leads to the page of the book (look inside, listen); the whole
  * library is one tap away. What the family has is NOT in here: "Meine Bücher" is a place of its own right below (`MyBooksShelf`).
  */
-import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import ZIconography from '@/components/atoms/ZIconography.vue'
@@ -11,13 +10,9 @@ import LibraryRow from '@/components/molecules/LibraryRow.vue'
 import useLibrary, { type LibraryBook } from '@/use/useLibrary'
 import { prependBaseUrl } from '@/utils/function'
 
-/** So many books of each kind stand here (picture books first, then coloring books); the rest is in the library. */
-const PER_KIND = 4
-
 const { t } = useI18n({ useScope: 'global' })
 const router = useRouter()
 const { fresh, ready, failed } = useLibrary()
-const shown = computed(() => (['picture', 'coloring'] as const).flatMap((k) => fresh.value.filter((b) => b.kind === k).slice(0, PER_KIND)))
 const head = prependBaseUrl('images/lesen/buecher-lesen.webp')
 
 const openBook = (b: LibraryBook) => void router.push({ name: 'app-library-book', params: { bookId: b.id } })
@@ -35,7 +30,7 @@ const toLibrary = () => void router.push({ name: 'app-library' })
       div(class="lib-row-head")
         h2(class="lib-row-title") {{ t('app.library.discover') }}
         button(type="button" class="lib-all" data-test="library-all" @click="toLibrary") {{ t('app.library.showAll') }}
-      LibraryRow(v-if="shown.length" :books="shown" @open="openBook")
+      LibraryRow(v-if="fresh.length" :books="fresh" @open="openBook")
       p(v-else-if="ready && !failed" class="lib-empty") {{ t('app.library.allMine') }}
       button(type="button" class="lib-parents" data-test="library-parents" @click="router.push({ name: 'app-buy-books' })") {{ t('app.library.parentsLine') }}
 </template>
