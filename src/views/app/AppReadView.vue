@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * "Lesen": the front door of reading. Three big tiles lead to the three areas: Stories (the stories of the app), Books (printed
- * books from the store) and Malbücher (the coloring books). Each tile has a picture on top and its name and a short line below.
+ * "Lesen": the front door of reading. On top stands "Lambys Bibliothek" with the books to discover, right below it, as a place of its own, "Meine Bücher"
+ * (Anton 29.12.2026: the books are the heart of it, and what the family has is not inside the library). Below them two big tiles lead to the stories of the app and to "Gute Nacht". Each tile has a picture on top and its name and a short line below.
  * The look follows the day/night theme (assets/css/theme.css).
  */
 import { computed, ref } from 'vue'
@@ -11,6 +11,8 @@ import ZIconography from '@/components/atoms/ZIconography.vue'
 import PlusBadge from '@/components/atoms/PlusBadge.vue'
 import usePremium from '@/use/usePremium'
 import AppHeader from '@/components/molecules/AppHeader.vue'
+import LibraryShelf from '@/components/molecules/LibraryShelf.vue'
+import MyBooksShelf from '@/components/molecules/MyBooksShelf.vue'
 import { prependBaseUrl } from '@/utils/function'
 
 const { t } = useI18n({ useScope: 'global' })
@@ -21,7 +23,7 @@ const { hasFeature } = usePremium()
 const plusDoor = (d: { id: string }) => d.id === 'goodnight' && !hasFeature('readAloud')
 
 interface Door {
-  id: 'stories' | 'books' | 'coloring' | 'goodnight'
+  id: 'stories' | 'goodnight'
   title: string
   sub: string
   route: string
@@ -33,8 +35,6 @@ const nightPicOk = ref(true)
 
 const doors = computed<Door[]>(() => [
   { id: 'stories', title: t('app.read.storiesTitle'), sub: t('app.read.storiesSub'), route: 'app-all-books', image: prependBaseUrl('images/bg/lesen-geschichten-leben.webp') },
-  { id: 'books', title: t('app.read.booksTitle'), sub: t('app.read.booksSub'), route: 'app-books', image: prependBaseUrl('images/lesen/buecher-lesen.webp') },
-  { id: 'coloring', title: t('app.read.coloringTitle'), sub: t('app.read.coloringSub'), route: 'app-coloring-books', image: prependBaseUrl('images/bg/malen-malbuch.webp') },
   // for bedtime: a painted night picture; without it a night-blue tile with the moon
   { id: 'goodnight', title: t('app.read.goodnightTitle'), sub: t('app.read.goodnightSub'), route: 'app-goodnight', image: nightPicOk.value ? prependBaseUrl('images/lesen/gute-nacht-kachel.webp') : undefined }
 ])
@@ -49,6 +49,10 @@ const doors = computed<Door[]>(() => [
         h1(class="hub-title") {{ t('app.read.hubTitle') }}
         p(class="hub-sub") {{ t('app.read.hubSub') }}
 
+      LibraryShelf
+
+      MyBooksShelf
+
       nav(class="doors")
         button(
           v-for="d in doors"
@@ -56,7 +60,7 @@ const doors = computed<Door[]>(() => [
           type="button"
           :class="['door', 'is-' + d.id]"
           :aria-label="d.title + ': ' + d.sub"
-          @click="router.push(d.route === 'app-coloring-books' ? { name: d.route, query: { from: 'read' } } : { name: d.route })"
+          @click="router.push({ name: d.route })"
         )
           span(class="door-pic")
             img(v-if="d.image" :src="d.image" alt="" draggable="false" decoding="async" @error="d.id === 'goodnight' ? (nightPicOk = false) : undefined")

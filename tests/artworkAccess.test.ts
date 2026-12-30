@@ -33,9 +33,9 @@ describe('paintings on locked pages', () => {
     expect(m.paintableArtworks([{}, ostern(1), ostern(3)])).toEqual([{}, ostern(1)])
   })
 
-  it('shows every page of the book that is free in full', async () => {
+  it('opens the first three pages of the trial book', async () => {
     const m = await load({ VITE_PREMIUM_TEASER: 'true' })
-    expect(m.isArtworkLocked({ bookId: 'ba-02-gott-erschafft-die-welt', bookPage: 30 })).toBe(false)
+    expect([1, 2, 3, 4, 30].map((bookPage) => m.isArtworkLocked({ bookId: 'ba-02-gott-erschafft-die-welt', bookPage }))).toEqual([false, false, false, true, true])
   })
 
   it('shows the paintings again with Plus, and hides them again when Plus is off (nothing is deleted)', async () => {

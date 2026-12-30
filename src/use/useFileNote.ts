@@ -54,6 +54,12 @@ async function give(file: File, words: ShareWords, save: boolean, mine: number):
   return result
 }
 
+/** The file could not even be read: the same note as after a failed save. */
+export function noteFileFailed(): Delivery {
+  show('failed')
+  return 'failed'
+}
+
 /** The kind of a file by its name, where the server does not say it. */
 const KINDS: Record<string, string> = { pdf: 'application/pdf', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', mp3: 'audio/mpeg' }
 const kindOf = (name: string) => KINDS[name.split('.').pop()?.toLowerCase() ?? ''] ?? ''

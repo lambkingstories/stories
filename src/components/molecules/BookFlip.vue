@@ -21,7 +21,7 @@ import { ZOOM_TAP, clampZoom, zoomAround, type Zoom, type ZoomRoom } from '@/uti
 import { useBookReading } from '@/use/useBookReading'
 import type { BookVoice } from '@/utils/bookVoice'
 
-const props = withDefaults(defineProps<{ pages: Page[]; ratio?: number; backCover?: boolean; voices?: (BookVoice | null)[] }>(), { ratio: 1, backCover: false, voices: undefined })
+const props = withDefaults(defineProps<{ pages: Page[]; ratio?: number; backCover?: boolean; voices?: (BookVoice | null)[]; /** Only the look inside: the words must not promise the whole book. */ sample?: boolean }>(), { ratio: 1, backCover: false, voices: undefined, sample: false })
 const emit = defineEmits<{ close: [] }>()
 const { t } = useI18n({ useScope: 'global' })
 
@@ -420,7 +420,7 @@ defineExpose({ go, page, double, zoom, toggleZoom, turner, reading })
 </script>
 
 <template lang="pug">
-  div(class="bf-root" role="group" :aria-label="t('app.read.digitalReading')" @touchstart.passive="onTouchStart" @touchmove.passive="onTouchMove" @touchend.passive="onTouchEnd" @touchcancel.passive="onTouchEnd" @click="onTap")
+  div(class="bf-root" role="group" :aria-label="t(sample ? 'app.library.lookInside' : 'app.read.digitalReading')" @touchstart.passive="onTouchStart" @touchmove.passive="onTouchMove" @touchend.passive="onTouchEnd" @touchcancel.passive="onTouchEnd" @click="onTap")
     div(class="bf-bg is-base" :style="{ backgroundImage: groundBase ? `url(${groundBase})` : 'none' }")
     div(class="bf-bg is-over" :class="{ 'is-in': groundOn, 'is-reset': groundReset }" :style="{ backgroundImage: groundOver ? `url(${groundOver})` : 'none' }")
     button(type="button" class="bf-back" :aria-label="t('app.read.back')" @click.stop="emit('close')")
@@ -434,7 +434,7 @@ defineExpose({ go, page, double, zoom, toggleZoom, turner, reading })
           span {{ t('app.read.voicePage') }}
         button(type="button" class="bf-voice-btn is-main" data-test="voice-book" @click="reading.readBook()")
           ZIconography(name="headphones" :size="20")
-          span {{ t('app.read.voiceBook') }}
+          span {{ t(sample ? 'app.library.sampleRead' : 'app.read.voiceBook') }}
       template(v-else)
         span(class="bf-voice-status" role="status" data-test="voice-status") {{ readingPaused ? t('app.read.voicePaused') : t('app.read.voiceReading') }}
         button(type="button" class="bf-voice-btn is-main" data-test="voice-pause" @click="readingPaused ? reading.goOn() : reading.pause()") {{ readingPaused ? t('app.read.voiceGo') : t('app.read.voicePause') }}

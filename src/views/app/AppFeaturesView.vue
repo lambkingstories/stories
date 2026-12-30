@@ -79,7 +79,7 @@ const AREAS: Area[] = [
       { key: 'f2', tag: 'free' },
       { key: 'f9', tag: 'free' },
       { key: 'f4', tag: 'free' },
-      { key: 'f3', tag: 'plus', to: 'app-coloring-books', plan: true },
+      { key: 'f3', tag: 'plus', to: 'app-library', plan: true },
       { key: 'f5', tag: 'plus', plan: true }
     ]
   },

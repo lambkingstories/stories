@@ -109,16 +109,34 @@ describe('the way into the painting area is as before', () => {
 })
 
 describe('the list from the paint shelf (from=shelf)', () => {
-  it('starts with the chip "Meine": only the free book (no book still to buy, also not "Die Schöpfung")', async () => {
+  it('starts with the chip "Meine" when the family has a book (no book still to buy)', async () => {
     h.query = { from: 'shelf' }
+    h.bought = ['ba-02-gott-erschafft-die-welt']
     const w = await list()
     expect(names(w)).toEqual(['Gott erschafft die Welt'])
     expect(w.find('.own-chip.is-on').text()).toContain('Meine')
   })
 
-  it('adds a book that was bought, and every book with Plus', async () => {
+  it('shows all books to a family without a book of its own, the trial book with its three free pictures (Anton 30.12.2026)', async () => {
+    h.query = { from: 'shelf' }
+    const w = await list()
+    expect(names(w)).toHaveLength(4)
+    expect(w.find('.own-chip.is-on').text()).toContain('Alle')
+  })
+
+  it('shows all books when the only book of the family stands on the shelf already', async () => {
     h.query = { from: 'shelf' }
     h.bought = ['ba-11-schoepfung-gott-macht-die-welt']
+    vi.resetModules()
+    const shelf = await shelfModule()
+    shelf.add('ba-11-schoepfung-gott-macht-die-welt')
+    const w = await list(false)
+    expect(names(w)).toHaveLength(4)
+  })
+
+  it('adds a book that was bought, and every book with Plus', async () => {
+    h.query = { from: 'shelf' }
+    h.bought = ['ba-02-gott-erschafft-die-welt', 'ba-11-schoepfung-gott-macht-die-welt']
     let w = await list()
     expect(names(w)).toEqual(['Gott erschafft die Welt', 'Die Schöpfung - Gott macht die Welt'])
     w.unmount()
@@ -142,6 +160,7 @@ describe('the list from the paint shelf (from=shelf)', () => {
 
   it('a tap on a book that is mine does not open it: it goes on the shelf and the transfer shows', async () => {
     h.query = { from: 'shelf' }
+    h.bought = ['ba-02-gott-erschafft-die-welt']
     const w = await list()
     const shelf = await shelfModule()
     expect(shelf.has('ba-02-gott-erschafft-die-welt')).toBe(false)
@@ -156,6 +175,7 @@ describe('the list from the paint shelf (from=shelf)', () => {
   it('after about 1.5 seconds it leads back to the painting program, and the book is marked to be lifted once', async () => {
     vi.useFakeTimers()
     h.query = { from: 'shelf' }
+    h.bought = ['ba-02-gott-erschafft-die-welt']
     const w = await list()
     await w.find('.cb-card').trigger('click')
     vi.advanceTimersByTime(1400)
@@ -171,6 +191,7 @@ describe('the list from the paint shelf (from=shelf)', () => {
   it('a tap skips the transfer (once only)', async () => {
     vi.useFakeTimers()
     h.query = { from: 'shelf' }
+    h.bought = ['ba-02-gott-erschafft-die-welt']
     const w = await list()
     await w.find('.cb-card').trigger('click')
     await w.find('[data-test="transfer"]').trigger('click')
@@ -181,6 +202,7 @@ describe('the list from the paint shelf (from=shelf)', () => {
 
   it('a book that already stood on the shelf stays there (once) and the words say so', async () => {
     h.query = { from: 'shelf' }
+    h.bought = ['ba-02-gott-erschafft-die-welt']
     vi.resetModules()
     const shelf = await shelfModule()
     shelf.add('ba-02-gott-erschafft-die-welt')

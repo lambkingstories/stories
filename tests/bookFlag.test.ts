@@ -84,7 +84,7 @@ describe('where the shelves have the flags and filter by language', () => {
   it.each([
     ['views/app/AppAllBooksView.vue', 'ContentLanguageSwitch(:books="storyBooks")'],
     ['views/app/AppColoringBooksView.vue', 'ContentLanguageSwitch(:books="coloringBooks")'],
-    ['views/app/AppBooksView.vue', 'ContentLanguageSwitch('],
+    ['views/app/AppLibraryView.vue', 'ContentLanguageSwitch(:books="flagBooks")'],
     ['views/app/AppAllNewBooksView.vue', 'ContentLanguageSwitch(:books="allBooks")']
   ])('%s', (file, line) => {
     expect(read(file)).toContain(line)

@@ -25,7 +25,7 @@ const { t } = useI18n({ useScope: 'global' })
         //- tools at the right of the back button (for example the round flags of the language of a shelf)
         div(v-if="$slots.tools" class="head-tools")
           slot(name="tools")
-      div(class="head-row")
+      div(:class="['head-row', { 'is-plain': !lamb }]")
         div(class="head-text")
           h1(class="head-title") {{ title }}
           p(v-if="subtitle" class="head-sub") {{ subtitle }}
@@ -62,6 +62,11 @@ const { t } = useI18n({ useScope: 'global' })
   min-height: 92px
   margin-top: 6px
 
+  // without the lamb there is no place to keep free for it
+  &.is-plain
+    min-height: 0
+    margin-top: 12px
+
 .head-text
   min-width: 0
   padding-bottom: 6px
@@ -69,6 +74,10 @@ const { t } = useI18n({ useScope: 'global' })
 .head-title
   margin: 0
   font-size: 1.9rem
+  // the name of a book can hold a very long word
+  overflow-wrap: anywhere
+  -webkit-hyphens: auto
+  hyphens: auto
   font-weight: 800
   line-height: 1.1
 

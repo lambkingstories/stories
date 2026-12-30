@@ -11,7 +11,7 @@ import { OWN_TAB, contextNav, decideNav, resetNavTracking, trackNav, type AppNav
 
 const page = { template: '<div />' }
 const names = [
-  'app-main', 'app-read', 'app-books', 'app-coloring-books', 'app-all-books', 'app-all-new-books', 'app-series', 'app-book', 'app-reader', 'app-goodnight', 'app-family', 'app-family-quiz',
+  'app-main', 'app-read', 'app-library', 'app-my-books', 'app-coloring-books', 'app-all-books', 'app-all-new-books', 'app-series', 'app-book', 'app-reader', 'app-goodnight', 'app-family', 'app-family-quiz',
   'app-gameroom', 'app-big-game', 'app-collection', 'app-coloring', 'app-coloring-book', 'app-adventure', 'app-adventure-map', 'app-adventure-stage', 'app-profile', 'app-plus', 'app-journal'
 ]
 
@@ -46,7 +46,7 @@ describe('the rule for one step', () => {
     expect(decideNav('app-big-game', {}, 'profile', null)).toBe('profile')
   })
   it('the list of an area that a new book asked for (?book=) is "Lesen", from wherever the child comes', () => {
-    for (const name of ['app-coloring-books', 'app-books', 'app-all-books']) {
+    for (const name of ['app-coloring-books', 'app-library', 'app-my-books', 'app-all-books']) {
       expect(decideNav(name, { book: 'x' }, 'home', null)).toBe('series')
       expect(decideNav(name, { book: 'x' }, 'malen', null)).toBe('series')
       // without the book it keeps the tab of the page it was opened from

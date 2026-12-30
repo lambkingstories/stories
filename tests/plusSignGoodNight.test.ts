@@ -37,7 +37,7 @@ describe('the Plus sign of Good night', () => {
     const { default: View } = await import('@/views/app/AppReadView.vue')
     const w = mount(View, { global: { plugins: [i18n] }, attachTo: document.body })
     await flushPromises()
-    expect(w.findAll('.door').length).toBe(4)
+    expect(w.findAll('.door').length).toBe(2)
     expect(w.findAll('.door-plus').length).toBe(1)
     expect(w.find('.door.is-goodnight .door-plus .plus-badge').exists()).toBe(true)
   })

@@ -9,7 +9,8 @@ import PlusBadge from '@/components/atoms/PlusBadge.vue'
 import { PLUS_UI } from '@/use/usePremium'
 import type { Ownership } from '@/utils/bookOwnership'
 
-defineProps<{ state: Ownership }>()
+/** `trial`: more than one picture may be painted before the book is bought; the sign says how many. */
+withDefaults(defineProps<{ state: Ownership; trial?: number }>(), { trial: 0 })
 const { t } = useI18n({ useScope: 'global' })
 </script>
 
@@ -19,7 +20,7 @@ const { t } = useI18n({ useScope: 'global' })
   PlusBadge(v-else-if="PLUS_UI && state === 'locked'" always :title="t('app.read.own_plus')")
   span(v-else :class="['own-badge', 'is-' + state]")
     span(v-if="state !== 'locked'" class="own-check" aria-hidden="true") ✓
-    span {{ t('app.read.own_' + state) }}
+    span {{ state === 'locked' && trial > 1 ? t('app.library.trial', { n: trial }) : t('app.read.own_' + state) }}
 </template>
 
 <style scoped lang="sass">

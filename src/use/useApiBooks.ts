@@ -150,6 +150,18 @@ function takeIntoStore(books: ApiBook[]): void {
   }
 }
 
+/** Once per start, as soon as there is a list: paintings that have lost their book get it back (see `artworkBooks`). */
+let paintingsSeen = false
+async function lookAtPaintings(books: ApiBook[]): Promise<void> {
+  if (paintingsSeen) return
+  paintingsSeen = true
+  try {
+    await (await import('@/use/artworkBooks')).repairPaintings(books)
+  } catch {
+    // the next start tries again
+  }
+}
+
 async function loadAllBooks(): Promise<ApiBook[]> {
   if (state.listLoading) return state.all ?? []
   state.listLoading = true
@@ -169,6 +181,7 @@ async function loadAllBooks(): Promise<ApiBook[]> {
       state.all = books
       takeIntoStore(books)
       state.listReady = true
+      void lookAtPaintings(books)
     }
   }
   try {
@@ -188,6 +201,7 @@ async function loadAllBooks(): Promise<ApiBook[]> {
       if (!b.lean && !localBookById(b.bookId) && offline().isStored(b.bookId)) void cache.saveBook(b)
     }
     void writeBookList(remote)
+    void lookAtPaintings(books)
     return books
   } catch (err) {
     state.error = (err as Error).message

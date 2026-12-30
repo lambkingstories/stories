@@ -31,7 +31,7 @@ describe('a swipe between the main pages', () => {
   })
 
   it('does nothing on the pages behind a main page', () => {
-    for (const name of ['app-books', 'app-adventure-map', 'app-adventure-stage', 'app-reader', 'app-games-adventure']) {
+    for (const name of ['app-library', 'app-library-book', 'app-buy-books', 'app-adventure-map', 'app-adventure-stage', 'app-reader', 'app-games-adventure']) {
       expect(neighbourTab(name, 'next')).toBeNull()
       expect(neighbourTab(name, 'prev')).toBeNull()
     }

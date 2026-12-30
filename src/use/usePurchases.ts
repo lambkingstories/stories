@@ -399,13 +399,13 @@ async function pendingOnAndroid(
   return new Promise(() => undefined)
 }
 
-async function buy(productId: string, type: 'subs' | 'inapp', offerToken?: string): Promise<void> {
+async function buy(productId: string, type: 'subs' | 'inapp', offerToken?: string, asked = false): Promise<void> {
   if (status.value === 'purchasing') return
   if (!PURCHASES_AVAILABLE) {
     status.value = 'unavailable'
     return
   }
-  if (!(await requireParent())) return
+  if (!asked && !(await requireParent())) return
   status.value = 'purchasing'
   try {
     const { purchase, acknowledgePurchase, restorePurchases, PurchaseState } = await iapApi()
@@ -454,16 +454,16 @@ export async function buyPlus(plan: PlusPlan): Promise<void> {
 
 /**
  * Buys one coloring book or one digital picture book for good. The test build (no store) pretends: after the parental gate the book counts as
- * bought on this device (`setTestBook`), so the way from the buy button to the reader can be tried.
+ * bought on this device (`setTestBook`), so the way from the buy button to the reader can be tried. `asked`: the page has asked the parental gate already.
  */
-export async function buyBook(bookId: string): Promise<void> {
+export async function buyBook(bookId: string, asked = false): Promise<void> {
   if (!PURCHASES_AVAILABLE && PLUS_TEST) {
-    if (status.value === 'purchasing' || !(await requireParent())) return
+    if (status.value === 'purchasing' || (!asked && !(await requireParent()))) return
     setTestBook(bookId, true)
     status.value = 'done'
     return
   }
-  return buy(bookProductId(bookId), 'inapp')
+  return buy(bookProductId(bookId), 'inapp', undefined, asked)
 }
 
 /** The button "Käufe wiederherstellen" (Apple asks for it): asks the store again and says what it found. */

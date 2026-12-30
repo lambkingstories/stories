@@ -49,7 +49,7 @@ export const HELP: Area[] = [
       q('tiles', l('Kann ich die Kacheln ändern?', 'Can I change the tiles?', '¿Puedo cambiar los mosaicos?'),
         l('Ja! Halte eine Kachel lange gedrückt. Dann kannst du sie sortieren und neue dazuholen.', 'Yes! Press and hold a tile. Then you can sort them and add new ones.', '¡Sí! Mantén pulsado un mosaico. Así puedes ordenarlos y añadir otros.'), { tour: 'start' }),
       q('switch', l('Wie komme ich auf andere Seiten?', 'How do I get to other pages?', '¿Cómo voy a otras páginas?'),
-        l('Unten sind fünf Knöpfe: Start, Lesen, Abenteuer, Malen und Spielen. Zu „Ich“ kommst du oben rechts mit deinem Bild. Du kannst auch mit dem Finger zur Seite wischen.', 'Below are five buttons: Start, Read, Adventures, Paint and Play. You get to “Me” with your picture at the top right. You can also swipe sideways with your finger.', 'Abajo hay cinco botones: Inicio, Leer, Aventuras, Pintar y Jugar. A «Yo» llegas con tu imagen, arriba a la derecha. También puedes deslizar el dedo a un lado.')),
+        l('Unten sind fünf Knöpfe: Start, Lesen, Abenteuer, Malen und Spielen. Zu „Ich“ kommst du oben rechts mit deinem Bild. Du kannst auch mit dem Finger zur Seite wischen.', 'Below are five buttons: Start, Read, Adventure, Color and Play. You get to “Me” with your picture at the top right. You can also swipe sideways with your finger.', 'Abajo hay cinco botones: Inicio, Leer, Aventuras, Pintar y Jugar. A «Yo» llegas con tu imagen, arriba a la derecha. También puedes deslizar el dedo a un lado.')),
       q('goon', l('Wo habe ich aufgehört?', 'Where did I stop?', '¿Dónde lo dejé?'),
         l('Auf der Startseite merkt sich die App, wo du warst. Tipp dort auf die Kachel, und du machst weiter.', 'The start page remembers where you were. Tap the tile there and go on.', 'La página de inicio recuerda dónde estabas. Toca el mosaico y sigue.'), { tour: 'start' }),
       q('topright', l('Wo finde ich „Ich“?', 'Where do I find “Me”?', '¿Dónde está «Yo»?'),
@@ -64,7 +64,7 @@ export const HELP: Area[] = [
       q('stories', l('Wo finde ich Geschichten?', 'Where are the stories?', '¿Dónde están las historias?'),
         l('Unten auf „Lesen“. Dort gibt es Geschichten, Bücher, Malbücher und die Gute-Nacht-Geschichte.', 'Tap “Read” below. There are stories, books, coloring books and the good-night story.', 'Toca «Leer» abajo. Allí hay historias, libros, libros para colorear y el cuento de buenas noches.'), { tour: 'lesen' }),
       q('book', l('Wie finde ich ein Buch?', 'How do I find a book?', '¿Cómo encuentro un libro?'),
-        l('Geh auf „Lesen“ und dann auf „Bücher“. Ich zeige es dir gern.', 'Go to “Read” and then to “Books”. I am happy to show you.', 'Ve a «Leer» y luego a «Libros». Te lo enseño con gusto.'), { tour: 'buch' }),
+        l('Geh auf „Lesen“. Ganz oben ist meine Bibliothek. Ich zeige sie dir gern.', 'Go to “Read”. My library is at the very top. I am happy to show you.', 'Ve a «Leer». Mi biblioteca está arriba del todo. Te la enseño con gusto.'), { tour: 'buch' }),
       q('aloud', l('Kann die App mir vorlesen?', 'Can the app read to me?', '¿La app puede leerme?'),
         l('Ja. In den Abenteuern tippst du auf „Vorlesen“, bei vielen Geschichten auf „Anhören“.', 'Yes. In the adventures tap “Read aloud”, and in many stories tap “Listen”.', 'Sí. En las aventuras toca «Leer en voz alta», y en muchas historias «Escuchar».')),
       q('letters', l('Kann ich die Buchstaben größer machen?', 'Can I make the letters bigger?', '¿Puedo agrandar las letras?'),
@@ -125,13 +125,13 @@ export const HELP: Area[] = [
       q('straight', l('Wie wird ein Strich gerade?', 'How do I make a straight line?', '¿Cómo hago una línea recta?'),
         l('Halte den Stift am Ende kurz still. Dann wird der Strich gerade, und aus Rundem wird ein Kreis.', 'Hold still for a moment at the end. The stroke becomes straight, and a round one becomes a circle.', 'Quédate quieto un momento al final. El trazo se endereza y lo redondo se vuelve círculo.')),
       q('saved', l('Wird mein Bild gespeichert?', 'Is my picture saved?', '¿Se guarda mi dibujo?'),
-        l('Ja, von selbst. Unter „Malen“ findest du es bei „Zuletzt gemalt“ und kannst weitermalen.', 'Yes, by itself. Under “Paint” you find it with your latest pictures and can go on.', 'Sí, solo. En «Pintar» está entre tus últimos dibujos y puedes seguir.'), { tour: 'meinebilder' }),
+        l('Ja, von selbst. Unter „Malen“ findest du es bei „Zuletzt gemalt“ und kannst weitermalen.', 'Yes, by itself. Under “Color” you find it with your latest pictures and can go on.', 'Sí, solo. En «Pintar» está entre tus últimos dibujos y puedes seguir.'), { tour: 'meinebilder' }),
       q('hang', l('Was ist die Ausstellung?', 'What is the exhibition?', '¿Qué es la exposición?'),
         l('Dort hängst du drei deiner Bilder auf, die dir am besten gefallen.', 'There you hang up the three pictures you like best.', 'Allí cuelgas los tres dibujos que más te gustan.'), { tour: 'ausstellung' }),
       q('photo', l('Kann ich ein eigenes Bild ausmalen?', 'Can I color my own picture?', '¿Puedo colorear mi propia imagen?'),
-        l('Ja. Unter „Malen“ gibt es „Eigenes Bild“. Damit holst du ein Bild von deinem Gerät.', 'Yes. Under “Paint” there is “Own picture”. With it you open a picture from your device.', 'Sí. En «Pintar» está «Imagen propia». Con eso abres una imagen de tu aparato.'), { tour: 'foto' }),
+        l('Ja. Unter „Malen“ gibt es „Eigenes Bild öffnen“. Damit holst du ein Bild von deinem Gerät.', 'Yes. Under “Color” there is “Open my own picture”. With it you open a picture from your device.', 'Sí. En «Pintar» está «Imagen propia». Con eso abres una imagen de tu aparato.'), { tour: 'foto' }),
       q('books', l('Was sind Malbücher?', 'What are coloring books?', '¿Qué son los libros para colorear?'),
-        l('Ganze Bücher mit Bibelgeschichten zum Ausmalen. Der erste Band ist gratis.', 'Whole books with Bible stories to color in. The first one is free.', 'Libros enteros con historias de la Biblia para colorear. El primero es gratis.'), { tour: 'malbuch' }),
+        l('Ganze Bücher mit Bibelgeschichten zum Ausmalen. Ein paar Bilder darfst du gleich ausmalen.', 'Whole books with Bible stories to color in. You can color a few pictures right away.', 'Libros enteros con historias de la Biblia para colorear. Algunos dibujos los puedes colorear ya.'), { tour: 'malbuch' }),
       q('send', l('Kann ich mein Bild verschicken?', 'Can I send my picture?', '¿Puedo enviar mi dibujo?'),
         l('Tipp im Bild oben auf die drei Punkte. Beim Verschicken muss dir ein Erwachsener helfen.', 'Tap the three dots at the top of your picture. For sending, a grown-up has to help you.', 'Toca los tres puntos arriba en tu dibujo. Para enviarlo te tiene que ayudar un adulto.')),
       q('doodle', l('Malst du etwas für mich?', 'Will you draw something for me?', '¿Dibujas algo por mí?'),
@@ -196,7 +196,7 @@ export const HELP: Area[] = [
       q('voices', l('Kann Oma mir vorlesen?', 'Can grandma read to me?', '¿Puede leerme la abuela?'),
         l('Ja. Deine Familie kann eine Geschichte einsprechen, und du hörst sie bei der Gute-Nacht-Geschichte. Das richten die Eltern ein.', 'Yes. Your family can record a story, and you hear it with the good-night story. Your parents set it up.', 'Sí. Tu familia puede grabar un cuento y lo escuchas por la noche. Lo preparan los padres.')),
       q('parents', l('Was ist der Knopf „Eltern“?', 'What is the “Parents” button?', '¿Qué es el botón «Padres»?'),
-        l('Der ist für Mama und Papa. Davor gibt es eine kleine Aufgabe, die nur Erwachsene lösen.', 'That one is for mum and dad. Before it comes a little task that only grown-ups solve.', 'Es para mamá y papá. Antes hay una pequeña tarea que solo resuelven los adultos.')),
+        l('Der ist für Mama und Papa. Vor den wichtigen Sachen kommt eine kleine Aufgabe, die nur Erwachsene lösen.', 'That one is for mum and dad. Before the important things comes a little task that only grown-ups solve.', 'Es para mamá y papá. Antes de las cosas importantes hay una pequeña tarea que solo resuelven los adultos.')),
       q('whatinme', l('Was ist bei „Ich“?', 'What is in “Me”?', '¿Qué hay en «Yo»?'),
         l('Dein Bild und dein Name, deine Belohnungen, dein Dankbuch und das Zahnrad für die Einstellungen.', 'Your picture and your name, your rewards, your thank-you book and the gear for the settings.', 'Tu imagen y tu nombre, tus premios, tu libro de gratitud y la rueda de los ajustes.'), { tour: 'ich' })
     ]
@@ -224,7 +224,7 @@ export const HELP: Area[] = [
       q('pluscancel', l('Kann man Plus wieder beenden?', 'Can Plus be ended again?', '¿Se puede terminar Plus?'),
         l('Ja, jederzeit. Das machen die Eltern im Store bei „Abo verwalten“. Einzeln gekaufte Bücher bleiben.', 'Yes, any time. Your parents do that in the store under “Manage subscription”. Books bought one by one stay.', 'Sí, cuando quieran. Los padres lo hacen en la tienda, en «Gestionar suscripción». Los libros comprados sueltos se quedan.')),
       q('single', l('Kann man Bücher einzeln kaufen?', 'Can you buy single books?', '¿Se pueden comprar libros sueltos?'),
-        l('Ja, manche Bücher können Erwachsene einzeln kaufen. Du findest sie unter „Lesen“ bei „Bücher“.', 'Yes, grown-ups can buy some books one by one. You find them under “Read” in “Books”.', 'Sí, algunos libros los pueden comprar los adultos sueltos. Están en «Leer», en «Libros».'), { tour: 'buch' })
+        l('Ja, manche Bücher können Erwachsene einzeln kaufen. Das geht in meiner Bibliothek bei „Für Eltern“.', 'Yes, grown-ups can buy some books one by one. That works in my library under “For parents”.', 'Sí, algunos libros los pueden comprar los adultos sueltos. Se hace en mi biblioteca, en «Para los padres».'), { tour: 'buch' })
     ]
   },
   {
@@ -301,7 +301,7 @@ export function areaForPage(route: string): AreaId | null {
   if (route === 'app-plus') return 'plus'
   if (route.startsWith('app-adventure')) return 'abenteuer'
   if (route.startsWith('app-family') || route.startsWith('app-game') || route === 'app-big-game' || route === 'app-collection') return 'spiele'
-  if (['app-read', 'app-books', 'app-coloring-books', 'app-all-books', 'app-series', 'app-book', 'app-reader', 'app-book-read', 'app-book-preview', 'app-goodnight'].includes(route)) return 'lesen'
+  if (['app-read', 'app-library', 'app-my-books', 'app-library-book', 'app-coloring-books', 'app-all-books', 'app-series', 'app-book', 'app-reader', 'app-book-read', 'app-book-preview', 'app-goodnight'].includes(route)) return 'lesen'
   return null
 }
 

@@ -1,6 +1,6 @@
 /**
  * The look inside a printed book (Books → Vorschau): read full screen with turning pages like the bought book (Anton 27.11.2026): seven pages
- * (the cover, five sample pages, the closing page), the last one offers the digital book (a purchase in the app) and the printed book.
+ * (the cover, five sample pages, the closing page), the last one leads the parents to their page and the child back to the library (no price, Anton 29.12.2026).
  */
 import { flushPromises, mount } from '@vue/test-utils'
 import { createI18n } from 'vue-i18n'
@@ -9,10 +9,11 @@ import messages from '@/i18n/app'
 import { storeBooks } from '@/data/storeBooks'
 
 const push = vi.fn()
+const replace = vi.fn()
 const current = vi.hoisted(() => ({ bookId: 'der-mann-im-baum-zachaeus', name: 'app-book-preview' }))
 vi.mock('vue-router', () => ({
   useRoute: () => ({ params: { bookId: current.bookId }, query: {}, name: current.name }),
-  useRouter: () => ({ push, replace: vi.fn(), back: vi.fn(), resolve: (to: { name: string }) => ({ path: '/' + to.name }), beforeEach: vi.fn(), afterEach: vi.fn(), onError: vi.fn() })
+  useRouter: () => ({ push, replace, back: vi.fn(), resolve: (to: { name: string }) => ({ path: '/' + to.name }), beforeEach: vi.fn(), afterEach: vi.fn(), onError: vi.fn() })
 }))
 const openExternal = vi.fn()
 vi.mock('@/utils/openExternal', () => ({ openExternal: (...a: unknown[]) => openExternal(...a) }))
@@ -45,7 +46,7 @@ describe('the preview of "Zachäus begegnet Jesus"', () => {
     expect(b.preview!.pages.map((p) => p.src).join(' ')).not.toContain('seite-6')
   })
 
-  it('is read full screen like the bought book; page 7 offers the digital book and the printed book', async () => {
+  it('is read full screen like the bought book; page 7 shows no price: it leads the parents to their page and back to the library; the sample pages are read aloud', async () => {
     const { default: View } = await import('@/views/app/AppBookPreviewView.vue')
     const { default: Flip } = await import('@/components/molecules/BookFlip.vue')
     const wrapper = mount(View, { global: { plugins: [i18n] }, attachTo: document.body })
@@ -64,10 +65,17 @@ describe('the preview of "Zachäus begegnet Jesus"', () => {
     }
     const end = document.body.querySelector('[data-test="book-end-page"]')!
     expect(end.textContent).toContain('Hier endet die Vorschau')
-    expect(end.querySelector('.bp-digital')!.textContent).toBe('Digital kaufen · 2,99 €')
-    // the printed book is in the store
-    ;(end.querySelector('.bp-store') as HTMLButtonElement).click()
-    expect(openExternal).toHaveBeenCalledWith('https://lambking.store/buch/der-mann-im-baum-zachaeus-begegnet-jesus/')
+    expect(end.textContent).not.toMatch(/€|kaufen ·/i)
+    push.mockClear()
+    ;(end.querySelector('.bp-parents') as HTMLButtonElement).click()
+    expect(push).toHaveBeenCalledWith({ name: 'app-buy-books', query: { book: 'der-mann-im-baum-zachaeus' } })
+    expect(end.querySelector('.bp-back-to-book')).not.toBeNull()
+    expect(openExternal).not.toHaveBeenCalled()
+    expect(flip.props('sample')).toBe(true)
+    expect(document.body.querySelector('[data-test="voice-book"]')!.textContent).toContain('Hörprobe vorlesen')
+    const voices = flip.props('voices') as ({ src: string } | null)[]
+    expect(voices).toHaveLength(7)
+    expect(voices.map((v) => !!v)).toEqual([false, true, true, true, true, true, false])
     expect(warnings.filter((w) => /not defined on instance|is not a function|ERROR/.test(w))).toEqual([])
     wrapper.unmount()
   }, 15000)
@@ -97,7 +105,7 @@ describe('the preview of "Zachäus begegnet Jesus"', () => {
     expect(end.title).toContain('Dieses Buch gehört dir.')
     expect(end.buttons.map((x) => x.testid)).toEqual(['bp-read', 'bp-download', 'bp-test-undo'])
     end.buttons[0]!.action()
-    expect(push).toHaveBeenCalledWith({ name: 'app-book-read', params: { bookId: b.id } })
+    expect(replace).toHaveBeenCalledWith({ name: 'app-book-read', params: { bookId: b.id } })
     wrapper.unmount()
     // the route "lesen" has all 30 pages and no closing page
     current.name = 'app-book-read'

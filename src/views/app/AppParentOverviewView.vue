@@ -10,6 +10,8 @@ import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import LkPageHead from '@/components/molecules/LkPageHead.vue'
 import useActivity, { type Section } from '@/use/useActivity'
+import useLibrary, { isMine, type LibraryBook } from '@/use/useLibrary'
+import useLookedInside from '@/use/useLookedInside'
 
 const { t, locale } = useI18n({ useScope: 'global' })
 const router = useRouter()
@@ -46,9 +48,15 @@ const empty = computed(() => weekMinutes.value === 0 && totals.value.pages + tot
 const weekday = (day: string) => new Date(`${day}T12:00:00`).toLocaleDateString(locale.value, { weekday: 'short' })
 const hm = (min: number) => (min >= 60 ? t('app.parents.hm', { h: Math.floor(min / 60), m: min % 60 }) : t('app.parents.min', { n: min }))
 
+// the books the child has looked into and the family does not have
+const looked = useLookedInside()
+const { bookOf } = useLibrary()
+const lookedBooks = computed(() => looked.ids.value.map((id) => bookOf(id)).filter((b): b is LibraryBook => !!b && !isMine(b)).slice(0, 3))
+
 const confirmClear = ref(false)
 function clearAll() {
   activity.clear()
+  looked.clear()
   confirmClear.value = false
 }
 </script>
@@ -102,6 +110,15 @@ function clearAll() {
           div(class="po-did-item")
             span(class="po-did-n") {{ totals.pictures }}
             span(class="po-did-t") {{ t('app.parents.pictures', totals.pictures) }}
+
+      //- books the child has looked into: the parents decide
+      div(v-if="lookedBooks.length" class="po-card" data-test="looked-inside")
+        h3(class="po-h") {{ t('app.library.looked') }}
+        p(class="po-looked-text") {{ t('app.library.lookedText') }}
+        button(v-for="b in lookedBooks" :key="b.id" type="button" class="po-book" @click="router.push({ name: 'app-buy-books', query: { book: b.id } })")
+          img(:src="b.cover" alt="" draggable="false")
+          span(class="po-book-name") {{ b.title }}
+          span(class="po-book-go") {{ t('app.library.lookedButton') }}
 
       //- Lamby as a player of the family games: allowed or not, and her highest level
       LambiParentCard
@@ -282,4 +299,39 @@ function clearAll() {
 
 .po-clear-q
   font-weight: 700
+
+.po-looked-text
+  margin: 0 0 8px
+  color: var(--lk-muted)
+
+.po-book
+  display: flex
+  align-items: center
+  gap: 12px
+  width: 100%
+  min-height: 64px
+  padding: 8px 0
+  border: none
+  border-top: 1px solid var(--lk-line)
+  background: transparent
+  color: var(--lk-text)
+  font: inherit
+  text-align: left
+  cursor: pointer
+
+  img
+    flex: none
+    width: 42px
+    border-radius: 6px
+
+.po-book-name
+  flex: 1
+  min-width: 0
+  font-weight: 700
+
+.po-book-go
+  color: var(--lk-accent)
+  font-weight: 700
+  text-decoration: underline
+  text-underline-offset: 3px
 </style>

@@ -124,11 +124,12 @@ export const TOURS: Record<TourId, Tour> = {
     ]
   },
   buch: {
-    route: 'app-books',
+    // both shelves of "Lesen": the library and "Meine Bücher"
+    route: 'app-read',
     label: { de: 'Ein Buch finden', en: 'Find a book', es: 'Buscar un libro' },
     arrived: { de: 'Hier sind die Bücher.', en: 'Here are the books.', es: 'Aquí están los libros.' },
-    steps: [TAB.lesen, press(['.read-hub .door.is-books'], 'Jetzt auf „Bücher“.', 'Now tap “Books”.', 'Ahora toca «Libros».')],
-    pick: { cards: '.books-page li[data-book-id]', title: '.book-title', ask: { de: 'Welches Buch suchst du?', en: 'Which book are you looking for?', es: '¿Qué libro buscas?' } }
+    steps: [TAB.lesen],
+    pick: { cards: '.read-hub .lib-slot[data-book-id]', title: '.lb-title', ask: { de: 'Welches Buch suchst du?', en: 'Which book are you looking for?', es: '¿Qué libro buscas?' } }
   },
   gutenacht: {
     route: 'app-goodnight',
@@ -216,7 +217,7 @@ export const FAQ: Faq[] = [
   {
     id: 'paint',
     keys: { de: ['mal', 'farbe', 'stift', 'bunt', 'bild'], en: ['paint', 'color', 'colour', 'draw', 'pencil', 'picture'], es: ['pint', 'color', 'dibuj', 'lapiz'] },
-    answer: { de: 'Beim Malen findest du Bilder zum Ausmalen. Du kannst auch ganze Malbücher anmalen.', en: 'In Painting you find pictures to color in. You can also paint whole coloring books.', es: 'En Pintar encuentras dibujos para colorear. También puedes pintar libros enteros.' },
+    answer: { de: 'Bei „Malen“ malst du Bilder aus: auf einem leeren Blatt oder in einem Malbuch.', en: 'In “Color” you color pictures: on an empty sheet or in a coloring book.', es: 'En «Pintar» coloreas dibujos: en una hoja en blanco o en un libro para colorear.' },
     tour: 'malen'
   },
   {

@@ -27,3 +27,16 @@ export function goBackToOrigin(router: Router, fallback: RouteLocationRaw): void
   if (previousPath() !== null) router.back()
   else void router.replace(fallback)
 }
+
+/**
+ * One step back and then on to somewhere else, so that the page before this one does not stay in the history either: `go` replaces it. For a page that must not lie behind
+ * the next one (the parents' overview behind a book the child reads).
+ */
+export function stepBackThen(router: Router, go: () => void): void {
+  const off = router.afterEach(() => {
+    off()
+    // (outside the navigation that is just ending)
+    setTimeout(go)
+  })
+  router.back()
+}

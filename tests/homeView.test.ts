@@ -71,15 +71,17 @@ describe('the start page', () => {
     expect(warnings.filter((w) => /not defined on instance|is not a function|ERROR/.test(w))).toEqual([])
   })
 
-  it('the slides for grown-ups come first, show the shop (and Plus in a build with Plus), asks for no gifts and has no partner slide', async () => {
+  it('the slides for grown-ups come first, show the shop (and Plus in a build with Plus), asks for no gifts, and the thanks to the sponsors come last (Anton 29.12.2026)', async () => {
     const { default: Home } = await import('@/views/app/AppHomeView.vue')
     const wrapper = mount(Home, { global: { plugins: [i18n], stubs: { RouterLink: true } }, attachTo: document.body })
     await flushPromises()
-    // the welcome (a short greeting) and the shop
-    expect(wrapper.findAll('.hero-slide')).toHaveLength(2)
+    // the welcome (a short greeting), the library and the thanks to the sponsors (the word "Sponsoren" can be read without opening the text)
+    const slides = wrapper.findAll('.hero-slide')
+    expect(slides).toHaveLength(3)
+    expect(slides[2]!.find('.hero-slogan').text()).toBe('Unsere Sponsoren')
+    expect(slides[2]!.findAll('[data-sponsor]').map((x) => x.attributes('data-sponsor'))).toEqual(['vera-bike', 'reach-kids'])
     expect(wrapper.find('.hero-slide').text()).toContain('Willkommen bei Lamby')
     expect(wrapper.html()).not.toMatch(/paypal|ko-?fi/i)
     expect(wrapper.find('.home-body > *:first-child').classes()).toContain('hero')
-    expect(wrapper.text()).not.toMatch(/Reach/i)
   })
 })

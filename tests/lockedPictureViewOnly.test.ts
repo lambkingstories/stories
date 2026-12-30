@@ -27,10 +27,10 @@ describe('a picture on a locked page is only looked at', () => {
     return mount(ArtworkViewer, { global: { plugins: [i18n] }, props: { work: painting(bookPage) as never, hung: false }, attachTo: document.body })
   }
 
-  it('shows the picture and says that going on needs unlocking', async () => {
+  it('shows the picture and says that going on needs the whole book', async () => {
     const w = await viewer(5)
     expect(document.body.querySelector('.av-pic')?.getAttribute('src')).toContain('data:image')
-    expect(document.body.querySelector('[data-test="viewer-continue"]')?.textContent).toContain('Zum Weitermalen freischalten')
+    expect(document.body.querySelector('[data-test="viewer-continue"]')?.textContent).toContain('Das ganze Buch')
     w.unmount()
   })
 

@@ -39,12 +39,12 @@ import usePremium, { PLUS_UI } from '@/use/usePremium'
 import { isJourneyPlusLocked } from '@/utils/adventureAccess'
 import useAdventureLock from '@/use/useAdventureLock'
 import { paintableArtworks } from '@/use/artworkAccess'
+import SponsorLogo from '@/components/atoms/SponsorLogo.vue'
 import PlusBadge from '@/components/atoms/PlusBadge.vue'
 import { requireParent } from '@/use/useParentalGate'
 import type { ApiBook, Locale } from '@/types/apiBook'
 import { pickLocalizedImage } from '@/types/apiBook'
 import { onImgFallback, withPlaceholder } from '@/utils/placeholder'
-import { openExternal } from '@/utils/openExternal'
 import { prependBaseUrl } from '@/utils/function'
 import { contentLocale } from '@/utils/contentLocale'
 import useGameWishes from '@/use/useGameWishes'
@@ -61,7 +61,6 @@ const bigGames = useBigGames()
 const memoryBoards = boardsOf(journeys).length
 const { plusOn } = usePremium()
 
-const STORE_URL = 'https://lambking.store'
 
 
 const { lang } = useContentLanguage()
@@ -95,7 +94,7 @@ onMounted(() => {
 
 const { userName } = useUserName()
 
-// The slides on top of the page: first the welcome (a short greeting, Anton 12.11.2026), then the shop, Lamby Plus and the sponsors when there are some.
+// The slides on top of the page: first the welcome (a short greeting, Anton 12.11.2026), then the library (29.12.2026: in the app, no longer the shop on the internet), Lamby Plus and the sponsors when there are some.
 const slides = computed(() => {
   const list: HeroSlide[] = [
     {
@@ -105,7 +104,7 @@ const slides = computed(() => {
       slogan: t('app.home.slogan'),
       text: userName.value ? t('app.home.welcomeShortName', { name: userName.value }) : t('app.home.welcomeShort')
     },
-    { id: 'shop', image: prependBaseUrl('images/bg/welcome-bg-3.webp'), title: t('app.main.welcomeTitle2'), text: t('app.home.shopText') }
+    { id: 'shop', image: prependBaseUrl('images/bg/welcome-bg-3.webp'), title: t('app.library.title'), text: t('app.library.slideText') }
   ]
   // Lamby Plus is the second slide (Anton 11.11.2026), the rest is on the Plus page. The app does not ask for gifts here any more
   // (Anton 10.11.2026): voluntary support is one small line at the end of the window for parents.
@@ -113,17 +112,15 @@ const slides = computed(() => {
     list.push({ id: 'plus', image: prependBaseUrl('images/bg/willkommen-plus-4.webp'), title: t('app.main.plusTitle'), text: t('app.main.plusText') })
   }
   if (sponsors.length) {
-    list.push({ id: 'sponsors', image: prependBaseUrl('images/bg/welcome-bg-2.webp'), title: t('app.home.sponsorsTitle'), text: t('app.home.sponsorsText') })
+    list.push({ id: 'sponsors', image: prependBaseUrl('images/bg/welcome-bg-2.webp'), title: t('app.home.sponsorsTitle'), slogan: t('app.home.sponsorsShort'), text: t('app.home.sponsorsText') })
   }
   return list
 })
 
-function openSponsor(url?: string) {
-  if (url) void openExternal(url)
-}
+const openSponsor = (id: string) => void router.push({ name: 'app-sponsor', params: { sponsorId: id } })
 
-function openStore() {
-  void openExternal(STORE_URL)
+function openLibrary() {
+  void router.push({ name: 'app-library' })
 }
 
 /** The way to the page for parents about Plus leads through the parental gate. */
@@ -341,21 +338,13 @@ function openBook(bookId: string) {
           button(v-if="id === 'plus'" type="button" class="lk-btn hero-shop" @click="openPlus")
             span(class="hero-shop-label") {{ t('app.main.plusMore') }}
             ZIconography(name="chevron-right" :size="22")
-          button(v-else-if="id === 'shop'" type="button" class="lk-btn hero-shop" @click="openStore")
-            ZIconography(name="shop" :size="24")
-            span(class="hero-shop-label") {{ t('app.home.slide3Button') }}
+          button(v-else-if="id === 'shop'" type="button" class="lk-btn hero-shop" @click="openLibrary")
+            span(class="hero-shop-label") {{ t('app.library.slideButton') }}
             ZIconography(name="chevron-right" :size="22")
           template(v-else-if="id === 'sponsors'")
-            button(
-              v-for="sp in sponsors"
-              :key="sp.id"
-              type="button"
-              class="sponsor"
-              :aria-label="sp.name"
-              @click="openSponsor(sp.url)"
-            )
-              img(v-if="sp.logo" :src="prependBaseUrl(sp.logo)" :alt="sp.name" draggable="false")
-              span(v-else) {{ sp.name }}
+            button(v-for="sp in sponsors.slice(0, 3)" :key="sp.id" type="button" class="sponsor" :aria-label="sp.name" :data-sponsor="sp.id" @click="openSponsor(sp.id)")
+              SponsorLogo(:sponsor="sp")
+            button(type="button" class="lk-btn lk-btn--outline lk-btn--small sponsor-all" data-test="sponsors-all" @click="router.push({ name: 'app-sponsors' })") {{ t('app.home.seeAll') }}
 
       //- the tiles: the adventure, reading, painting, the games and the family, and what else the child has put here (a long press arranges them)
       HomeTileGrid(:cards="tileCards")
@@ -426,21 +415,21 @@ button
   gap: 28px
 
 .sponsor
-  min-height: 44px
-  padding: 4px 14px
-  border: 1px solid var(--lk-line)
-  border-radius: var(--lk-r-btn)
-  background: var(--lk-surface-2)
-  color: var(--lk-text)
-  font-weight: 700
-  display: inline-flex
-  align-items: center
+  flex: none
+  width: 60px
+  padding: 0
+  border: none
+  border-radius: 18px
+  background: transparent
   cursor: pointer
 
-  img
-    height: 32px
-    width: auto
-    display: block
+  &:focus-visible
+    outline: 3px solid var(--lk-accent)
+    outline-offset: 2px
+
+.sponsor-all
+  align-self: center
+  margin-left: auto
 
 .hero-shop
   width: 100%

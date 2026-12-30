@@ -87,8 +87,13 @@ const bookPrice = computed(() => shownPrice(bookProductId(bookId.value), plusOff
 watch(bookId, (id) => {
   purchases.resetPurchaseStatus()
   if (id && PLUS_UI) void purchases.loadPlusProducts()
-  if (id) void purchases.loadBookPrice(id)
+  if (id && PLUS_UI) void purchases.loadBookPrice(id)
 }, { immediate: true })
+
+/** The parents' page with this book on top (it asks the parental gate). */
+function toParents() {
+  void router.push({ name: 'app-buy-books', query: { book: bookId.value } })
+}
 
 /** Plus is a matter for grown-ups: the way to its page leads through the parental gate. */
 async function openPlus() {
@@ -107,7 +112,7 @@ function unlock() {
     bookId: bookId.value,
     kind: 'coloring',
     title: title.value,
-    freePages: freePageCount('coloring', pages.value.length, ownFree.value),
+    freePages: freePageCount(bookId.value, 'coloring', pages.value.length, ownFree.value),
     totalPages: pages.value.length,
     shopLink: shopLink.value || undefined
   })
@@ -333,8 +338,8 @@ async function start() {
     const printed = printedBookUrl(bookId.value, (book as ApiBook).etsyLink?.[contentLocale(locale.value)] ?? '', contentLocale(locale.value))
     shopLink.value = printed || pickLocalizedImage((book as ApiBook).etsyLink, contentLocale(locale.value))
     printedLink.value = printed
-    // Back from the editor the page that was painted last is open (or the one named in the address);
-    // a new book starts at page one.
+    // Back from the editor the page that was painted last is open (or the one named in the address); a new book starts at page one.
+    // A page that is locked by now (painted while the book was free) is not where the book opens: the child wants to paint.
     const wanted = Number(route.query.p)
     if (Number.isFinite(wanted) && wanted >= 1 && wanted <= list.length) {
       index.value = wanted - 1
@@ -343,7 +348,7 @@ async function start() {
       let when = 0
       list.forEach((p, i) => {
         const w = works.value[idOf(p)]
-        if (w && w.updatedAt > when) {
+        if (w && i < allowed.value && w.updatedAt > when) {
           when = w.updatedAt
           best = i
         }
@@ -447,24 +452,28 @@ watch(bookId, () => {
           button(type="button" class="bk-nav" :disabled="index >= pages.length - 1" :aria-label="t('app.coloring.nextPage')" @click="go(index + 1)") ›
 
         //- open the whole book: buy this one book (and, only while Plus exists, Plus for all books)
-        div(v-if="bookLocked" class="bk-offer")
+        //- without Plus there is no price here: the parents have their own page (Anton 29.12.2026)
+        div(v-if="bookLocked && !PLUS_UI" class="bk-offer")
+          p(class="bk-offer-title") {{ t('app.coloring.offerTitle') }}
+          button(type="button" class="bk-offer-parents" data-test="book-parents" @click="toParents") {{ t('app.library.parents') }}
+        div(v-else-if="bookLocked" class="bk-offer")
           p(class="bk-offer-title") {{ t('app.coloring.offerTitle') }}
           div(class="bk-offer-cols")
-            button(v-if="PLUS_UI" type="button" class="bk-offer-opt is-plus is-best" @click="openPlus")
+            button(type="button" class="bk-offer-opt is-plus is-best" @click="openPlus")
               span(class="bk-offer-name")
                 img(:src="crown" alt="" draggable="false")
                 | {{ t('app.premium.optPlus') }}
               span(class="bk-offer-text") {{ t('app.premium.optPlusAll') }}
             button(type="button" class="bk-offer-opt is-book" @click="buyBook")
-              span(class="bk-offer-name") {{ t(PLUS_UI ? 'app.premium.optBook' : 'app.buy.thisBook') }}
+              span(class="bk-offer-name") {{ t('app.premium.optBook') }}
               span(v-if="hasBookVoice(bookId)" class="bk-offer-text" data-test="book-voice-note") {{ t('app.read.voiceIncluded') }}
               span(class="bk-offer-price") {{ bookPrice }}
           //- the store does not answer, or does not know the single book yet: a friendly note, never an error
-          p(v-if="purchases.status.value !== 'idle' && purchases.status.value !== 'done'" class="bk-offer-status" role="status" data-test="book-status") {{ t(`${PLUS_UI ? 'app.plus' : 'app.buy'}.status_${purchases.status.value}`) }}
+          p(v-if="purchases.status.value !== 'idle' && purchases.status.value !== 'done'" class="bk-offer-status" role="status" data-test="book-status") {{ t(`app.plus.status_${purchases.status.value}`) }}
 
-        div(v-if="current || printedLink" class="bk-links")
+        div(v-if="(current && !pageLocked) || (PLUS_UI && printedLink)" class="bk-links")
           button(v-if="current && !pageLocked" type="button" class="bk-link" @click="confirming = true") {{ t('app.coloring.resetPage') }}
-          button(v-if="printedLink" type="button" class="bk-link" @click="openExternal(printedLink)") {{ t('app.coloring.printedAt') }} ›
+          button(v-if="PLUS_UI && printedLink" type="button" class="bk-link" @click="openExternal(printedLink)") {{ t('app.coloring.printedAt') }} ›
 
     div(
       v-if="confirming"

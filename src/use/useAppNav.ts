@@ -25,7 +25,10 @@ export function routeToNav(name: string, query?: Record<string, unknown>): AppNa
   if (name === 'app-main') return 'home'
   if (
     name === 'app-read'
-    || name === 'app-books'
+    || name === 'app-library'
+    || name === 'app-my-books'
+    || name === 'app-library-book'
+    || name === 'app-buy-books'
     || name === 'app-book-preview'
     || name === 'app-book-read'
     || name === 'app-all-books'
@@ -64,7 +67,7 @@ export const OWN_TAB: Readonly<Record<string, AppNavId>> = {
 }
 
 /** The lists of the area "Lesen" that a book of "New for you" opens. */
-export const ASKED_LISTS: readonly string[] = ['app-all-books', 'app-books', 'app-coloring-books']
+export const ASKED_LISTS: readonly string[] = ['app-all-books', 'app-library', 'app-my-books', 'app-coloring-books']
 
 /**
  * The tab of a page that is entered. `previous` is the tab that was lit on the page the child comes from (none when the app has just been opened), `remembered` the tab this

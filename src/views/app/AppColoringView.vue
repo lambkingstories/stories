@@ -813,7 +813,7 @@ function openWork(meta: ArtworkMeta) {
   if (isArtworkLocked(meta)) {
     const card = coloringBooks.value.find((b) => b.bookId === meta.bookId)
     const total = card?.total ?? meta.bookPage ?? 1
-    showUpsell('book', { bookId: meta.bookId ?? '', kind: 'coloring', title: card?.title ?? meta.title, freePages: freePageCount('coloring', total), totalPages: total })
+    showUpsell('book', { bookId: meta.bookId ?? '', kind: 'coloring', title: card?.title ?? meta.title, freePages: freePageCount(meta.bookId ?? '', 'coloring', total), totalPages: total })
     return
   }
   if (meta.kind === 'blank') {
@@ -1501,6 +1501,9 @@ async function restoreSavedDrawing(): Promise<boolean> {
   const rec = await getArtwork(identity.id)
   if (!rec) return false
   identity.done = !!rec.done
+  // opened from "my pictures" the page does not know its book: it keeps the one it was painted in (else it would be saved without it)
+  identity.bookId ??= rec.bookId
+  identity.bookPage ??= rec.bookPage
   try {
     const bmp = await createImageBitmap(rec.drawing)
     drawCtx.clearRect(0, 0, dc.width, dc.height)
@@ -1787,7 +1790,7 @@ function upsellForBook(ctx: BookContext) {
     bookId: ctx.bookId,
     kind: 'coloring',
     title: ctx.title,
-    freePages: freePageCount('coloring', ctx.pages.length, ctx.freePages),
+    freePages: freePageCount(ctx.bookId, 'coloring', ctx.pages.length, ctx.freePages),
     totalPages: ctx.pages.length,
     shopLink: ctx.shopLink
   })
