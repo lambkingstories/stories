@@ -1501,6 +1501,9 @@ async function restoreSavedDrawing(): Promise<boolean> {
   const rec = await getArtwork(identity.id)
   if (!rec) return false
   identity.done = !!rec.done
+  // opened from "my pictures" the page does not know its book: it keeps the one it was painted in (else it would be saved without it)
+  identity.bookId ??= rec.bookId
+  identity.bookPage ??= rec.bookPage
   try {
     const bmp = await createImageBitmap(rec.drawing)
     drawCtx.clearRect(0, 0, dc.width, dc.height)

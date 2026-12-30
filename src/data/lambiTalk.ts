@@ -217,7 +217,7 @@ export const FAQ: Faq[] = [
   {
     id: 'paint',
     keys: { de: ['mal', 'farbe', 'stift', 'bunt', 'bild'], en: ['paint', 'color', 'colour', 'draw', 'pencil', 'picture'], es: ['pint', 'color', 'dibuj', 'lapiz'] },
-    answer: { de: 'Beim Malen findest du Bilder zum Ausmalen. Du kannst auch ganze Malbücher anmalen.', en: 'In Painting you find pictures to color in. You can also paint whole coloring books.', es: 'En Pintar encuentras dibujos para colorear. También puedes pintar libros enteros.' },
+    answer: { de: 'Bei „Malen“ malst du Bilder aus: auf einem leeren Blatt oder in einem Malbuch.', en: 'In “Color” you color pictures: on an empty sheet or in a coloring book.', es: 'En «Pintar» coloreas dibujos: en una hoja en blanco o en un libro para colorear.' },
     tour: 'malen'
   },
   {

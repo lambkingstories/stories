@@ -338,8 +338,8 @@ async function start() {
     const printed = printedBookUrl(bookId.value, (book as ApiBook).etsyLink?.[contentLocale(locale.value)] ?? '', contentLocale(locale.value))
     shopLink.value = printed || pickLocalizedImage((book as ApiBook).etsyLink, contentLocale(locale.value))
     printedLink.value = printed
-    // Back from the editor the page that was painted last is open (or the one named in the address);
-    // a new book starts at page one.
+    // Back from the editor the page that was painted last is open (or the one named in the address); a new book starts at page one.
+    // A page that is locked by now (painted while the book was free) is not where the book opens: the child wants to paint.
     const wanted = Number(route.query.p)
     if (Number.isFinite(wanted) && wanted >= 1 && wanted <= list.length) {
       index.value = wanted - 1
@@ -348,7 +348,7 @@ async function start() {
       let when = 0
       list.forEach((p, i) => {
         const w = works.value[idOf(p)]
-        if (w && w.updatedAt > when) {
+        if (w && i < allowed.value && w.updatedAt > when) {
           when = w.updatedAt
           best = i
         }

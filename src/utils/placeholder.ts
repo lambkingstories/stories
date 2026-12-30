@@ -18,6 +18,8 @@ export function withPlaceholder(...candidates: Array<string | undefined | null>)
  * full shelf can lose some pictures the first time (Anton 30.12.2026: grey covers at "Der Christus Code", all of them were on the server).
  */
 const RETRY_AFTER = [1500, 5000, 15000, 45000]
+/** After that it is asked for once in a while as long as the page is open (a Wi-Fi without internet, for example). */
+const RETRY_LATER = 300_000
 /** So many pictures are asked for again at the same time (a shelf of grey covers must not be the next rush on the server). */
 const RETRY_PARALLEL = 4
 
@@ -33,9 +35,14 @@ function next() {
 }
 
 /** The picture itself, loaded beside the page: true when it came. */
-function loads(url: string): Promise<boolean> {
+function loads(url: string, wanted: () => boolean): Promise<boolean> {
   return new Promise((resolve) => {
     queue.push(() => {
+      // the page was left while the picture was waiting for its turn: the others go first
+      if (!wanted()) {
+        running--
+        return resolve(false)
+      }
       const probe = new Image()
       let over = false
       const done = (ok: boolean) => {
@@ -47,7 +54,10 @@ function loads(url: string): Promise<boolean> {
         resolve(ok)
       }
       // a server that never answers must not hold the place of the others
-      const patience = setTimeout(() => done(false), 60_000)
+      const patience = setTimeout(() => {
+        done(false)
+        probe.src = ''
+      }, 60_000)
       probe.onload = () => done(true)
       probe.onerror = () => done(false)
       probe.src = url
@@ -64,13 +74,13 @@ async function bringBack(el: HTMLImageElement, url: string) {
   const job = { url }
   missing.set(el, job)
   const stillMissing = () => missing.get(el) === job && el.isConnected && el.src.endsWith(PLACEHOLDER_IMAGE)
-  for (const [i, ms] of RETRY_AFTER.entries()) {
-    await wait(ms)
+  for (let i = 0; ; i++) {
+    await wait(RETRY_AFTER[i] ?? RETRY_LATER)
     await online()
     if (!stillMissing()) return
     // near the end the original instead of the small version: the server only has to send the file
     const ask = i === RETRY_AFTER.length - 2 ? url.replace(/\?w=\d+$/, '') : url
-    const came = await loads(ask)
+    const came = await loads(ask, stillMissing)
     if (!stillMissing()) return
     if (came) {
       missing.delete(el)

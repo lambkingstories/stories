@@ -124,6 +124,34 @@ async function repairThumb(record: ArtworkRecord): Promise<void> {
   }
 }
 
+/**
+ * Paintings of a book page that have lost the name of their book (until 30.12.2026 going on with "Keep painting" saved them without it) get it back; `books` says which
+ * painting (id) belongs to which page. Without it the page would not count as a page of a book that is still to be bought. Returns how many were put right. Never throws.
+ */
+export async function nameBookPages(books: ReadonlyMap<string, { bookId: string; bookPage: number }>): Promise<number> {
+  try {
+    const nameless = ((await request('readonly', (s) => s.getAll())) as ArtworkRecord[]).filter((r) => !r.bookId && books.has(r.id))
+    if (!nameless.length) return 0
+    const db = await openDb()
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(STORE, 'readwrite')
+      const store = tx.objectStore(STORE)
+      for (const { id } of nameless) {
+        // read again inside of the same transaction: a painting that is being saved right now is not set back
+        const req = store.get(id)
+        req.onsuccess = () => {
+          if (req.result) store.put({ ...req.result, ...books.get(id) })
+        }
+      }
+      tx.oncomplete = () => resolve()
+      tx.onerror = () => reject(tx.error)
+    })
+    return nameless.length
+  } catch {
+    return 0
+  }
+}
+
 export async function deleteArtwork(id: string): Promise<void> {
   try {
     await request('readwrite', (s) => s.delete(id))

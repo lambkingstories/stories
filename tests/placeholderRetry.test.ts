@@ -42,12 +42,14 @@ describe('a cover that did not come (Anton 30.12.2026: grey covers at "Der Chris
     await vi.advanceTimersByTimeAsync(2000)
     expect(el.src).toBe(COVER)
   })
-  it('asks a few times, near the end for the original, and then stops', async () => {
+  it('asks a few times, near the end for the original, then only once in a while', async () => {
     answers = [false]
     const el = shelfPicture()
     fail(el)
     await vi.advanceTimersByTimeAsync(200_000)
     expect(asked).toEqual([COVER, COVER, COVER.replace('?w=240', ''), COVER])
+    await vi.advanceTimersByTimeAsync(300_000)
+    expect(asked).toHaveLength(5)
     expect(el.src.endsWith(PLACEHOLDER_IMAGE)).toBe(true)
   })
   it('leaves the place alone when it is gone or shows another picture by now', async () => {
@@ -59,6 +61,17 @@ describe('a cover that did not come (Anton 30.12.2026: grey covers at "Der Chris
     await vi.advanceTimersByTimeAsync(100_000)
     expect(asked).toEqual([])
     expect(other.src).toBe('https://server.test/b.jpg')
+  })
+  it('a picture that is still waiting for its turn when the page is left is not asked for any more', async () => {
+    const old = Array.from({ length: 10 }, (_, i) => shelfPicture(`https://server.test/${i}.jpg`))
+    old.forEach(fail)
+    await vi.advanceTimersByTimeAsync(1505)
+    old.forEach((el) => el.remove())
+    const here = shelfPicture()
+    fail(here)
+    await vi.advanceTimersByTimeAsync(2000)
+    expect(asked).toHaveLength(5)
+    expect(here.src).toBe(COVER)
   })
   it('asks for four pictures at a time, not for the whole shelf at once', async () => {
     const all = Array.from({ length: 10 }, (_, i) => shelfPicture(`https://server.test/${i}.jpg`))

@@ -124,6 +124,16 @@ describe('the list from the paint shelf (from=shelf)', () => {
     expect(w.find('.own-chip.is-on').text()).toContain('Alle')
   })
 
+  it('shows all books when the only book of the family stands on the shelf already', async () => {
+    h.query = { from: 'shelf' }
+    h.bought = ['ba-11-schoepfung-gott-macht-die-welt']
+    vi.resetModules()
+    const shelf = await shelfModule()
+    shelf.add('ba-11-schoepfung-gott-macht-die-welt')
+    const w = await list(false)
+    expect(names(w)).toHaveLength(4)
+  })
+
   it('adds a book that was bought, and every book with Plus', async () => {
     h.query = { from: 'shelf' }
     h.bought = ['ba-02-gott-erschafft-die-welt', 'ba-11-schoepfung-gott-macht-die-welt']

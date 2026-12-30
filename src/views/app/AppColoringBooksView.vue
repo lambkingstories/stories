@@ -108,10 +108,13 @@ const cards = computed<Card[]>(() => {
 })
 
 const counts = computed(() => ownCounts(cards.value.map((c) => c.own)))
+const paintShelf = useColoringShelf()
+/** The books that stood on the paint shelf when the page was opened. */
+const onShelf = new Set(paintShelf.ids.value)
 /** The chip that was tapped. */
 const chosen = ref<OwnFilterValue | null>(null)
-/** From the paint shelf the books that are mine come first; a family without a book of its own sees all of them (no book is free in full, so there it would be empty). */
-const filter = computed<OwnFilterValue>({ get: () => chosen.value ?? (fromShelf.value && counts.value.mine ? 'mine' : 'all'), set: (v) => (chosen.value = v) })
+/** From the paint shelf the books that are mine come first, as long as one of them is not on the shelf yet; else there is nothing to choose among them, and all books are shown. */
+const filter = computed<OwnFilterValue>({ get: () => chosen.value ?? (fromShelf.value && cards.value.some((c) => c.own !== 'locked' && !onShelf.has(c.bookId)) ? 'mine' : 'all'), set: (v) => (chosen.value = v) })
 /** The books of the chosen chip (the whole shelf is on show with "Alle"). */
 const shown = computed(() => cards.value.filter((c) => matchesOwnFilter(c.own, filter.value)))
 /** The books in their age groups, the volumes rising. */
@@ -131,7 +134,6 @@ function goBack() {
   goBackToOrigin(router, { name: fromPainting.value ? 'app-coloring' : 'app-read' })
 }
 
-const paintShelf = useColoringShelf()
 /** The book that is going onto the paint shelf (the short transfer is on show). */
 const moving = ref<{ card: Card; already: boolean } | null>(null)
 
