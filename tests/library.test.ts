@@ -23,7 +23,7 @@ vi.mock('@/use/useParentalGate', () => ({ requireParent: h.gate, GATE_REQUIRED: 
 vi.mock('@/utils/openExternal', () => ({ openExternal: (...a: unknown[]) => h.external(...a) }))
 vi.mock('@/use/useUserDb', () => ({ default: () => ({ storeUser: vi.fn() }) }))
 const NOAH = 'ba-03-noah-die-arche-und-der-regenbogen'
-const FREE = 'ba-02-gott-erschafft-die-welt'
+const TRIAL = 'ba-02-gott-erschafft-die-welt'
 vi.mock('@/use/useApiBooks', () => {
   const book = (bookId: string, title: string) => ({
     bookId, kind: 'coloring', category: 'Ausmalbücher', releaseDate: '2026-10-01',
@@ -69,7 +69,7 @@ beforeEach(() => {
   vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {})
 })
 afterEach(() => {
-  for (const id of [ZACH, NOAH, FREE]) setTestBook(id, false)
+  for (const id of [ZACH, NOAH, TRIAL]) setTestBook(id, false)
   useLookedInside().clear()
   document.body.innerHTML = ''
 })
@@ -101,17 +101,22 @@ describe('the rules', () => {
 describe('the library', () => {
   it('has only the books to discover, without a price; what the family has stands on its own page (Anton 29.12.2026)', async () => {
     const w = await library()
-    expect(w.findAll('li[data-book-id]').map((l) => l.attributes('data-book-id'))).toEqual([...storeBooks.map((b) => b.id), NOAH])
+    expect(w.findAll('li[data-book-id]').map((l) => l.attributes('data-book-id'))).toEqual([...storeBooks.map((b) => b.id), TRIAL, NOAH])
     expect(w.text()).not.toMatch(/€|wird geladen|Meine Bücher/)
+    // the trial book says how much of it is free, no other book is called free
+    expect(w.find(`li[data-book-id="${TRIAL}"]`).text()).toContain('3 Bilder gratis')
+    expect(w.findAll('.lib-free')).toHaveLength(0)
+    expect(w.find(`li[data-book-id="${NOAH}"]`).text()).not.toContain('gratis')
     await w.find(`li[data-book-id="${ZACH}"] button`).trigger('click')
     expect(h.push).toHaveBeenLastCalledWith({ name: 'app-library-book', params: { bookId: ZACH } })
     w.unmount()
+    setTestBook(TRIAL, true)
     const m = await myBooks()
     expect(m.find('h1').text()).toBe('Meine Bücher')
-    expect(m.findAll('li[data-book-id]').map((l) => l.attributes('data-book-id'))).toEqual([FREE])
+    expect(m.findAll('li[data-book-id]').map((l) => l.attributes('data-book-id'))).toEqual([TRIAL])
     expect(m.text()).not.toMatch(/€|Neue Bücher entdecken/)
-    await m.find(`li[data-book-id="${FREE}"] button`).trigger('click')
-    expect(h.push).toHaveBeenLastCalledWith({ name: 'app-coloring-book', params: { bookId: FREE }, query: { from: 'read' } })
+    await m.find(`li[data-book-id="${TRIAL}"] button`).trigger('click')
+    expect(h.push).toHaveBeenLastCalledWith({ name: 'app-coloring-book', params: { bookId: TRIAL }, query: { from: 'read' } })
     m.unmount()
   })
   it('a bought book moves from the library to "Meine Bücher"', async () => {
@@ -124,8 +129,9 @@ describe('the library', () => {
     m.unmount()
   })
   it('leads on to "Meine Bücher" when the book that was asked for belongs to the family already', async () => {
-    const w = await library({ book: FREE })
-    expect(h.replace).toHaveBeenLastCalledWith({ name: 'app-my-books', query: { book: FREE } })
+    setTestBook(TRIAL, true)
+    const w = await library({ book: TRIAL })
+    expect(h.replace).toHaveBeenLastCalledWith({ name: 'app-my-books', query: { book: TRIAL } })
     w.unmount()
     h.replace.mockClear()
     const other = await library({ book: ZACH })
@@ -135,7 +141,7 @@ describe('the library', () => {
   it('shows one kind only; without books of this kind "Meine Bücher" leads to the library', async () => {
     const w = await library()
     await w.find('[data-kind="coloring"]').trigger('click')
-    expect(w.findAll('li[data-book-id]').map((l) => l.attributes('data-book-id'))).toEqual([NOAH])
+    expect(w.findAll('li[data-book-id]').map((l) => l.attributes('data-book-id'))).toEqual([TRIAL, NOAH])
     w.unmount()
     window.history.replaceState(null, '')
     const m = await myBooks({ kind: 'picture' })
@@ -159,13 +165,14 @@ describe('the library', () => {
     Object.assign(h.state, keep)
   })
   it('in "Lesen" the two stand one below the other, and none of the own books is in the library', async () => {
+    setTestBook(TRIAL, true)
     const w = await show(() => import('@/views/app/AppReadView.vue'), 'app-read')
     const [shelf, own] = [w.find('.lib-shelf'), w.find('.my-books')]
     expect(shelf.element.contains(own.element)).toBe(false)
     expect(shelf.element.nextElementSibling).toBe(own.element)
-    expect(shelf.find(`[data-book-id="${FREE}"]`).exists()).toBe(false)
+    expect(shelf.find(`[data-book-id="${TRIAL}"]`).exists()).toBe(false)
     expect(shelf.find(`[data-book-id="${NOAH}"]`).exists()).toBe(true)
-    expect(own.findAll('[data-book-id]').map((x) => x.attributes('data-book-id'))).toEqual([FREE])
+    expect(own.findAll('[data-book-id]').map((x) => x.attributes('data-book-id'))).toEqual([TRIAL])
     await own.find('[data-test="my-books-all"]').trigger('click')
     expect(h.push).toHaveBeenLastCalledWith({ name: 'app-my-books' })
     w.unmount()
@@ -189,10 +196,14 @@ describe('the page of a new book', () => {
     w.unmount()
   })
   it('opens a book that is mine and says so when a book is not there', async () => {
-    const mine = await page(FREE)
+    const trial = await page(TRIAL)
+    expect(trial.find('[data-test="lbk-look"]').text()).toBe('3 Bilder gratis ausmalen')
+    trial.unmount()
+    setTestBook(TRIAL, true)
+    const mine = await page(TRIAL)
     expect(mine.find('[data-test="lbk-look"]').exists()).toBe(false)
     await mine.find('[data-test="lbk-open"]').trigger('click')
-    expect(h.push).toHaveBeenLastCalledWith(openRoute({ id: FREE, kind: 'coloring' }))
+    expect(h.push).toHaveBeenLastCalledWith(openRoute({ id: TRIAL, kind: 'coloring' }))
     mine.unmount()
     const none = await page('gibt-es-nicht')
     expect(none.text()).toContain('Dieses Buch ist gerade nicht da.')

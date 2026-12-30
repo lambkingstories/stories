@@ -3,26 +3,29 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 describe('free part of a book', () => {
   it('gives a coloring book its first picture', async () => {
     const { freePageCount } = await import('@/use/useBookAccess')
-    expect(freePageCount('coloring', 36)).toBe(1)
-    expect(freePageCount('coloring', 20)).toBe(1)
-    expect(freePageCount('coloring', 1)).toBe(1)
+    expect(freePageCount('ba-14-ostern-jesus-lebt', 'coloring', 36)).toBe(1)
+    expect(freePageCount('ba-14-ostern-jesus-lebt', 'coloring', 20)).toBe(1)
+    expect(freePageCount('ba-14-ostern-jesus-lebt', 'coloring', 1)).toBe(1)
+    // the trial book gives three (Anton 30.12.2026), unless the AdminUI says another number
+    expect(freePageCount('ba-02-gott-erschafft-die-welt', 'coloring', 36)).toBe(3)
+    expect(freePageCount('ba-02-gott-erschafft-die-welt', 'coloring', 36, 5)).toBe(5)
     // a book can have its own number
-    expect(freePageCount('coloring', 36, 8)).toBe(8)
-    expect(freePageCount('coloring', 36, 0)).toBe(0)
-    expect(freePageCount('coloring', 4, 8)).toBe(4)
-    expect(freePageCount('coloring', 36, null)).toBe(1)
+    expect(freePageCount('ba-14-ostern-jesus-lebt', 'coloring', 36, 8)).toBe(8)
+    expect(freePageCount('ba-14-ostern-jesus-lebt', 'coloring', 36, 0)).toBe(0)
+    expect(freePageCount('ba-14-ostern-jesus-lebt', 'coloring', 4, 8)).toBe(4)
+    expect(freePageCount('ba-14-ostern-jesus-lebt', 'coloring', 36, null)).toBe(1)
   })
 
   it('shows every story in full', async () => {
     const { freePageCount } = await import('@/use/useBookAccess')
-    expect(freePageCount('story', 20)).toBe(20)
-    expect(freePageCount('story', 1)).toBe(1)
+    expect(freePageCount('some-story', 'story', 20)).toBe(20)
+    expect(freePageCount('some-story', 'story', 1)).toBe(1)
   })
 
   it('shows nothing of an empty book', async () => {
     const { freePageCount } = await import('@/use/useBookAccess')
-    expect(freePageCount('coloring', 0)).toBe(0)
-    expect(freePageCount('story', 0)).toBe(0)
+    expect(freePageCount('ba-14-ostern-jesus-lebt', 'coloring', 0)).toBe(0)
+    expect(freePageCount('some-story', 'story', 0)).toBe(0)
   })
 })
 
@@ -52,10 +55,10 @@ describe('what a person may use', () => {
     expect(m.hasFeature('glitter')).toBe(true)
   })
 
-  it('shows a coloring book in part, except Band 1 of the Buntstift series, once Plus is shown', async () => {
+  it('shows every coloring book in part once books are sold', async () => {
     const m = await load({ VITE_PREMIUM_TEASER: 'true' })
     expect(m.allowedPages('lokal-abraham', 'coloring', 30)).toBe(1)
-    expect(m.allowedPages('ba-02-gott-erschafft-die-welt', 'coloring', 30)).toBe(30)
+    expect(m.allowedPages('ba-02-gott-erschafft-die-welt', 'coloring', 30)).toBe(3)
     // "Die Schöpfung" (9 to 12) is not free any more (Anton, 18.11.2026): one picture, like every other book of the series
     expect(m.allowedPages('ba-11-schoepfung-gott-macht-die-welt', 'coloring', 30)).toBe(1)
     expect(m.allowedPages('lokal-912-schoepfung', 'coloring', 30)).toBe(1)
@@ -69,24 +72,14 @@ describe('what a person may use', () => {
     expect(m.hasFeature('adventure')).toBe(false)
   })
 
-  it('keeps only Band 1 of the Buntstift series ("Gott erschafft die Welt") open in full, page 2 to the last one', async () => {
+  it('opens three pictures of the trial book "Gott erschafft die Welt", and all of them when it was bought (Anton 30.12.2026)', async () => {
     const m = await load({ VITE_PREMIUM_TEASER: 'true' })
-    expect(m.FREE_COLORING_BOOKS).toEqual(['ba-02-gott-erschafft-die-welt'])
-    // the wrong id of the earlier entry is gone, and "Die Schöpfung" (9 to 12) is not free any more
-    expect(m.FREE_COLORING_BOOKS).not.toContain('ba-1-buntstift-schoepfung')
-    expect(m.FREE_COLORING_BOOKS).not.toContain('ba-11-schoepfung-gott-macht-die-welt')
-    expect(m.FREE_COLORING_BOOKS).not.toContain('lokal-912-schoepfung')
     const id = 'ba-02-gott-erschafft-die-welt'
-    const total = 30
-    const allowed = m.allowedPages(id, 'coloring', total)
-    expect(m.isBookLocked(id, 'coloring', total)).toBe(false)
-    // every page from the second one to the last is open (a page index is open when it is below the allowed number)
-    for (let page = 1; page < total; page++) expect(page < allowed, `page ${page + 1}`).toBe(true)
-    // every other book stays locked after the first picture, also Band 1 of the 9-to-12 series
-    for (const other of ['ba-11-schoepfung-gott-macht-die-welt', 'lokal-912-schoepfung', 'ba-12-david-und-goliath-mutig-mit-gott']) {
-      expect(m.isBookLocked(other, 'coloring', 30), other).toBe(true)
-      expect(m.allowedPages(other, 'coloring', 30), other).toBe(1)
-    }
+    expect(m.TRIAL_PAGES).toEqual({ [id]: 3 })
+    expect(m.isBookLocked(id, 'coloring', 36)).toBe(true)
+    m.setOwnedBooks(['lambking_book_ba_02'])
+    expect(m.allowedPages(id, 'coloring', 36)).toBe(36)
+    expect(m.isBookLocked(id, 'coloring', 36)).toBe(false)
   })
 
   it('opens "Die Schöpfung" (9 to 12) with Plus or after the single purchase, and its first picture is free', async () => {

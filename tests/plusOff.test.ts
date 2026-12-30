@@ -55,10 +55,10 @@ describe('Lamby Plus switched off', () => {
     }
   })
 
-  it('still sells the coloring books: one picture free, the book when bought (and for a subscription from before)', () => {
+  it('still sells the coloring books: one picture free (three of the trial book), the book when bought (and for a subscription from before)', () => {
     const id = 'ba-12-david-und-goliath-mutig-mit-gott'
     expect(allowedPages(id, 'coloring', 30)).toBe(1)
-    expect(allowedPages('ba-02-gott-erschafft-die-welt', 'coloring', 30)).toBe(30)
+    expect(allowedPages('ba-02-gott-erschafft-die-welt', 'coloring', 30)).toBe(3)
     setOwnedBooks([bookProductId(id)])
     expect(allowedPages(id, 'coloring', 30)).toBe(30)
     setOwnedBooks([])

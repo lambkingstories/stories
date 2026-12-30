@@ -11,7 +11,7 @@ import useApiBooks from '@/use/useApiBooks'
 import useContentLanguage, { bookIn } from '@/use/useContentLanguage'
 import { listArtworks, pageArtworkId, type ArtworkMeta } from '@/use/useArtworks'
 import { cacheUrlToBlobUrl } from '@/use/useBookCache'
-import { FREE_COLORING_BOOKS, isBookLocked } from '@/use/useBookAccess'
+import { freePicturesOf, isBookLocked } from '@/use/useBookAccess'
 import { PLUS_UI, PREMIUM_TEASER, hasBook, hasFeature, ownsBook } from '@/use/usePremium'
 import { pickLocalizedImage, type ApiBook } from '@/types/apiBook'
 import { ownershipOf, type Ownership } from '@/utils/bookOwnership'
@@ -46,6 +46,8 @@ export interface LibraryBook {
   voice: boolean
   /** There is something to look at before it is bought. */
   inside: boolean
+  /** Pictures of a coloring book that may be painted before it is bought (0: a picture book). */
+  trial: number
   /** It is sold in the app (else there is only the printed book). */
   digital: boolean
   /** The page of the printed book; empty when there is none in this language. */
@@ -123,6 +125,7 @@ export default function useLibrary() {
           done: 0,
           voice: hasBookVoice(b.id),
           inside: ed.preview.length > 0,
+          trial: 0,
           digital: !!ed.digital,
           printedUrl: ed.printed ? b.url : ''
         }
@@ -144,6 +147,7 @@ export default function useLibrary() {
           done: 0,
           voice: false,
           inside: false,
+          trial: 0,
           digital: false,
           printedUrl: printedBookUrl(b.bookId, pickLocalizedImage(b.etsyLink, lang.value), lang.value)
         }
@@ -159,7 +163,7 @@ export default function useLibrary() {
         const loc = b.localizations?.[lang.value] ?? b.localizations?.de
         const title = loc?.title || b.bookId
         const pages = coloringPagesOfBook(b, locale.value)
-        const free = !PREMIUM_TEASER || FREE_COLORING_BOOKS.includes(b.bookId) || (pages.length > 0 && !hasBook(b.bookId) && !isBookLocked(b.bookId, 'coloring', pages.length, b.freePages))
+        const free = !PREMIUM_TEASER || (pages.length > 0 && !hasBook(b.bookId) && !isBookLocked(b.bookId, 'coloring', pages.length, b.freePages))
         const book: LibraryBook = {
           id: b.bookId,
           kind: 'coloring',
@@ -173,6 +177,7 @@ export default function useLibrary() {
           age: coloringAgeGroup(b, title),
           voice: hasBookVoice(b.bookId),
           inside: true,
+          trial: freePicturesOf(b.bookId, b.freePages),
           digital: true,
           printedUrl: printedBookUrl(b.bookId, b.etsyLink?.[contentLocale(locale.value)] ?? '', contentLocale(locale.value))
         }

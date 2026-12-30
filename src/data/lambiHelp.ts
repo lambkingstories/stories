@@ -131,7 +131,7 @@ export const HELP: Area[] = [
       q('photo', l('Kann ich ein eigenes Bild ausmalen?', 'Can I color my own picture?', '¿Puedo colorear mi propia imagen?'),
         l('Ja. Unter „Malen“ gibt es „Eigenes Bild öffnen“. Damit holst du ein Bild von deinem Gerät.', 'Yes. Under “Color” there is “Open my own picture”. With it you open a picture from your device.', 'Sí. En «Pintar» está «Imagen propia». Con eso abres una imagen de tu aparato.'), { tour: 'foto' }),
       q('books', l('Was sind Malbücher?', 'What are coloring books?', '¿Qué son los libros para colorear?'),
-        l('Ganze Bücher mit Bibelgeschichten zum Ausmalen. Der erste Band ist gratis.', 'Whole books with Bible stories to color in. The first one is free.', 'Libros enteros con historias de la Biblia para colorear. El primero es gratis.'), { tour: 'malbuch' }),
+        l('Ganze Bücher mit Bibelgeschichten zum Ausmalen. Ein paar Bilder darfst du gleich ausmalen.', 'Whole books with Bible stories to color in. You can color a few pictures right away.', 'Libros enteros con historias de la Biblia para colorear. Algunos dibujos los puedes colorear ya.'), { tour: 'malbuch' }),
       q('send', l('Kann ich mein Bild verschicken?', 'Can I send my picture?', '¿Puedo enviar mi dibujo?'),
         l('Tipp im Bild oben auf die drei Punkte. Beim Verschicken muss dir ein Erwachsener helfen.', 'Tap the three dots at the top of your picture. For sending, a grown-up has to help you.', 'Toca los tres puntos arriba en tu dibujo. Para enviarlo te tiene que ayudar un adulto.')),
       q('doodle', l('Malst du etwas für mich?', 'Will you draw something for me?', '¿Dibujas algo por mí?'),

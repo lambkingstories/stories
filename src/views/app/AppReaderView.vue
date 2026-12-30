@@ -161,7 +161,7 @@ function openUpsell() {
     bookId: b.bookId,
     kind: bookKind,
     title: localization.value?.title ?? b.bookId,
-    freePages: freePageCount(bookKind, pageAccess.value.units, book.value?.freePages),
+    freePages: freePageCount(b.bookId, bookKind, pageAccess.value.units, book.value?.freePages),
     totalPages: pageAccess.value.units,
     shopLink: shop || undefined
   })
@@ -904,7 +904,7 @@ function goToBookDetail() {
             )
               div(class="locked-inner")
                 h3(class="locked-title") {{ t(`app.premium.bookTitle_${bookKind}`) }}
-                p(class="locked-text") {{ t(PLUS_UI ? `app.premium.bookText_${bookKind}` : 'app.buy.bookTextFree', { title: localization?.title ?? '', free: freePageCount(bookKind, pageAccess.units, book?.freePages), total: pageAccess.units }) }}
+                p(class="locked-text") {{ t(PLUS_UI ? `app.premium.bookText_${bookKind}` : 'app.buy.bookTextFree', { title: localization?.title ?? '', free: pageAccess.allowed, total: pageAccess.units }, pageAccess.allowed) }}
                 ZButton(type="primary" @click="openUpsell") {{ t('app.reader.unlockBook') }}
 
             //- Celebration

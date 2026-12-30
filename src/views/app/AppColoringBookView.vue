@@ -112,7 +112,7 @@ function unlock() {
     bookId: bookId.value,
     kind: 'coloring',
     title: title.value,
-    freePages: freePageCount('coloring', pages.value.length, ownFree.value),
+    freePages: freePageCount(bookId.value, 'coloring', pages.value.length, ownFree.value),
     totalPages: pages.value.length,
     shopLink: shopLink.value || undefined
   })

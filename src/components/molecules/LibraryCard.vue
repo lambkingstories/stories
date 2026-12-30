@@ -11,6 +11,8 @@ const { t } = useI18n({ useScope: 'global' })
 
 const line = computed(() => {
   const b = props.book
+  // a trial of more than one picture is said here (one picture to try is the rule and says nothing)
+  if (!isMine(b) && b.trial > 1) return t('app.library.trial', { n: b.trial })
   if (!isMine(b)) return b.inside ? t('app.library.look') : ''
   if (b.kind === 'picture') return t('app.library.read')
   return b.done > 0 && b.total ? t('app.read.paintedOf', { done: b.done, total: b.total }) : t('app.library.paint')

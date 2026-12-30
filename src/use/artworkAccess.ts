@@ -6,7 +6,7 @@
  * wherever painting would go on, only the paintable ones are offered (`paintableArtworks`, `isArtworkLocked`).
  */
 import { PREMIUM_TEASER, hasBook } from '@/use/usePremium'
-import { FREE_COLORING_BOOKS, FREE_COLORING_PAGES } from '@/use/useBookAccess'
+import { freePicturesOf } from '@/use/useBookAccess'
 import type { ArtworkMeta } from '@/use/useArtworks'
 
 const KEY = 'lk-book-free-pages-v1'
@@ -28,7 +28,7 @@ export function rememberFreePages(bookId: string, own: number | null | undefined
     else delete map[bookId]
     localStorage.setItem(KEY, JSON.stringify(map))
   } catch {
-    // no storage: the rule of the app (one free picture) applies
+    // no storage: the rule of the app (see `freePicturesOf`) applies
   }
 }
 
@@ -37,9 +37,8 @@ export function isArtworkLocked(meta: Pick<ArtworkMeta, 'bookId' | 'bookPage'>):
   if (!PREMIUM_TEASER) return false
   const { bookId, bookPage } = meta
   if (!bookId || !bookPage) return false
-  if (FREE_COLORING_BOOKS.includes(bookId) || hasBook(bookId)) return false
-  const own = readMap()[bookId]
-  return bookPage > (typeof own === 'number' ? own : FREE_COLORING_PAGES)
+  if (hasBook(bookId)) return false
+  return bookPage > freePicturesOf(bookId, readMap()[bookId])
 }
 
 /** The paintings that can be painted on: the ones on locked pages are left out (they are only looked at). */

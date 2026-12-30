@@ -23,7 +23,7 @@ import { goBackToOrigin } from '@/utils/navBack'
 import useColoringShelf from '@/use/useColoringShelf'
 import ColoringTransfer from '@/components/molecules/ColoringTransfer.vue'
 import { PLUS_UI, PREMIUM_TEASER, hasBook, hasFeature, ownsBook } from '@/use/usePremium'
-import { FREE_COLORING_BOOKS } from '@/use/useBookAccess'
+import { freePicturesOf } from '@/use/useBookAccess'
 import OwnBadge from '@/components/atoms/OwnBadge.vue'
 import OwnFilter from '@/components/molecules/OwnFilter.vue'
 import { matchesOwnFilter, ownCounts, ownershipOf, type OwnFilterValue, type Ownership } from '@/utils/bookOwnership'
@@ -74,6 +74,8 @@ interface Card {
   done: number
   /** What the person has of this book: free, bought, with Plus, or still to buy. */
   own: Ownership
+  /** Pictures that may be painted before the book is bought. */
+  trial: number
 }
 
 /** All coloring books; the shelf shows those that exist in the language of the round flags on top. */
@@ -96,17 +98,20 @@ const cards = computed<Card[]>(() => {
       coverBig: withPlaceholder(sizedImage(pickLocalizedImage(book.previewImage, lang.value), 260)),
       released: Date.parse(book.releaseDate) || 0,
       total: pages.length,
+      trial: freePicturesOf(book.bookId, book.freePages),
       done: pages.filter((p) => painted.has(pageArtworkId(p.url, 1))).length,
       // without Plus a book is the person's own when it was bought (or comes with a subscription from before)
-      own: ownershipOf({ free: !PREMIUM_TEASER || FREE_COLORING_BOOKS.includes(book.bookId), owned: ownsBook(book.bookId) || (!PLUS_UI && hasBook(book.bookId)), plus: PLUS_UI && hasFeature('allBooks') })
+      own: ownershipOf({ free: !PREMIUM_TEASER, owned: ownsBook(book.bookId) || (!PLUS_UI && hasBook(book.bookId)), plus: PLUS_UI && hasFeature('allBooks') })
     })
   }
   return list.sort((a, b) => a.released - b.released || a.bookId.localeCompare(b.bookId))
 })
 
-// from the paint shelf the books that are mine come first (the chips can still be changed to "Alle" or "Zu kaufen")
-const filter = ref<OwnFilterValue>(fromShelf.value ? 'mine' : 'all')
 const counts = computed(() => ownCounts(cards.value.map((c) => c.own)))
+/** The chip that was tapped. */
+const chosen = ref<OwnFilterValue | null>(null)
+/** From the paint shelf the books that are mine come first; a family without a book of its own sees all of them (no book is free in full, so there it would be empty). */
+const filter = computed<OwnFilterValue>({ get: () => chosen.value ?? (fromShelf.value && counts.value.mine ? 'mine' : 'all'), set: (v) => (chosen.value = v) })
 /** The books of the chosen chip (the whole shelf is on show with "Alle"). */
 const shown = computed(() => cards.value.filter((c) => matchesOwnFilter(c.own, filter.value)))
 /** The books in their age groups, the volumes rising. */
@@ -175,7 +180,7 @@ function arrived() {
                   img(:src="c.cover" :alt="c.title" loading="lazy" draggable="false" @error="onImgFallback")
                 //- the sign (free, to buy…) stands under the cover, never over its title
                 span(v-if="PREMIUM_TEASER" class="cb-own")
-                  OwnBadge(:state="c.own")
+                  OwnBadge(:state="c.own" :trial="c.trial")
                 span(class="cb-title") {{ c.title }}
                 span(v-if="c.parts.volume || (c.parts.series && c.parts.series !== sec.series)" class="cb-vol")
                   | {{ [c.parts.series && c.parts.series !== sec.series ? c.parts.series : '', c.parts.volume ? t('app.read.volumeNo', { n: c.parts.volume }) : ''].filter(Boolean).join(' · ') }}

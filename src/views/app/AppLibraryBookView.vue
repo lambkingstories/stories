@@ -96,7 +96,7 @@ function toParents() {
           button(v-if="mine" type="button" class="lk-btn lk-btn--full" data-test="lbk-open" @click="open")
             span {{ t(book.kind === 'picture' ? 'app.library.read' : 'app.library.paint') }}
           button(v-else-if="book.inside" type="button" class="lk-btn lk-btn--full" data-test="lbk-look" @click="lookInside")
-            span {{ t('app.library.lookInside') }}
+            span {{ book.trial > 1 ? t('app.library.trialPaint', { n: book.trial }) : t('app.library.lookInside') }}
           button(v-if="!mine && sample.length" type="button" class="lk-btn lk-btn--outline lk-btn--full" data-test="lbk-sample" :aria-pressed="playing" @click="listen")
             ZIconography(v-if="!playing" name="headphones" :size="22")
             span {{ t(playing ? 'app.library.sampleStop' : 'app.library.sample') }}
